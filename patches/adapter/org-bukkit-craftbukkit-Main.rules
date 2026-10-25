@@ -27,3 +27,14 @@ with:
                 }
                 dev.shifu.event.ShifuBootstrap.options = options; // Shifu - 構築子の引数を増やせないので static で渡す
                 net.minecraft.server.MinecraftServer.main(vanillaArgs.toArray(new String[0]));
+
+# 保存の途中で読み込まれるクラスの先読み。1.15.2 の Paper は spigot の名前を文字列で書いていて、mojang の名前に
+# 写しても文字列は写らない(起動で「was not found for preloading」が 2 行出ていた)。1.16.5 の Paper と同じく
+# クラスの literal から名前を取る(読んだ位置: Paper-Server の org/bukkit/craftbukkit/Main.java:346-347)
+file: org/bukkit/craftbukkit/Main.java
+replace:
+            Main.tryPreloadClass("net.minecraft.server.LightEngineLayerEventListener$Void");
+            Main.tryPreloadClass("net.minecraft.server.LightEngineLayerEventListener");
+with:
+            Main.tryPreloadClass(net.minecraft.world.level.lighting.LayerLightEventListener.DummyLightLayerEventListener.class.getName()); // Shifu
+            Main.tryPreloadClass(net.minecraft.world.level.lighting.LayerLightEventListener.class.getName()); // Shifu
