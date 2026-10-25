@@ -95,7 +95,21 @@ def fix_type_use(text):
     return text
 
 
+REPEATED = re.compile(r"\b(public|protected|private) \1 ")
+
+
+def fix_repeated_modifiers(text):
+    """重なった可視性の修飾子を 1 つにする。
+
+    1.15.2 の ServerChunkCache は `private static final List<ChunkStatus> CHUNK_STATUSES = ...; public public static final
+    List<ChunkStatus> getPossibleChunkStatuses() { ... } // Paper - OBFHELPER` の形で写った(1 行に欄と別名を並べた行で、
+    後ろのメソッドの public が 2 つになり、前の欄は private のまま。26 ファイル 56 行)。javac は「repeated modifier」で止める
+    """
+    return REPEATED.sub(r"\1 ", text)
+
+
 def fix_all(text):
+    text = fix_repeated_modifiers(text)
     text = fix_type_use(text)
     text = LEVEL_CALL.sub(r"\1.getCraftServer().", text)
     text = LEVEL_ASSIGN.sub(r"\1\2\3.getCraftServer();", text)
