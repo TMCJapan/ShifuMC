@@ -471,10 +471,11 @@ public final class SemDiff {
 			return;
 		}
 
-		List<AbstractInsnNode> oi = real(ours);
-		List<AbstractInsnNode> fi = real(off);
-		Map<LabelNode, Integer> ol = labels(ours);
-		Map<LabelNode, Integer> fl = labels(off);
+		boolean java8 = (node(fc, false).version & 0xFFFF) <= Opcodes.V1_8;
+		List<AbstractInsnNode> oi = real(ours, false);
+		List<AbstractInsnNode> fi = real(off, java8);
+		Map<LabelNode, Integer> ol = labels(ours, false);
+		Map<LabelNode, Integer> fl = labels(off, java8);
 		int limit = Math.min(oi.size(), fi.size());
 
 		for (int i = 0; i < limit; i++) {
@@ -501,11 +502,11 @@ public final class SemDiff {
 		}
 	}
 
-	private static List<AbstractInsnNode> real(MethodNode method) {
+	private static List<AbstractInsnNode> real(MethodNode method, boolean java8) {
 		List<AbstractInsnNode> out = new ArrayList<>();
 
 		for (AbstractInsnNode insn : method.instructions) {
-			if (insn.getOpcode() >= 0) {
+			if (insn.getOpcode() >= 0 && !castBeforePop(insn, java8)) {
 				out.add(insn);
 			}
 		}
@@ -513,8 +514,28 @@ public final class SemDiff {
 		return out;
 	}
 
+	/**
+	 * Java 8 の javac は、値を捨てる式のラムダ({@code pack -> map.put(pack.getId(), pack)})の戻り値に
+	 * checkcast を付けてから pop する。JDK 17 の javac は pop だけにする(2026-10-26 に同じソースを両方で組んで確かめた)。
+	 * ソースの書き方では同じにできないので、Java 8 で組まれた公式(1.16.5 以前)の側だけ、pop の直前の checkcast を比べない。
+	 * 1.16.5 の {@code PackRepository.discoverAvailable} のラムダで踏んだ。
+	 */
+	private static boolean castBeforePop(AbstractInsnNode insn, boolean java8) {
+		if (!java8 || insn.getOpcode() != Opcodes.CHECKCAST) {
+			return false;
+		}
+
+		AbstractInsnNode next = insn.getNext();
+
+		while (next != null && next.getOpcode() < 0) {
+			next = next.getNext();
+		}
+
+		return next != null && next.getOpcode() == Opcodes.POP;
+	}
+
 	/** ラベル -> 次の実命令の番号。 */
-	private static Map<LabelNode, Integer> labels(MethodNode method) {
+	private static Map<LabelNode, Integer> labels(MethodNode method, boolean java8) {
 		Map<LabelNode, Integer> out = new HashMap<>();
 		List<LabelNode> pending = new ArrayList<>();
 		int index = 0;
@@ -522,7 +543,7 @@ public final class SemDiff {
 		for (AbstractInsnNode insn : method.instructions) {
 			if (insn instanceof LabelNode label) {
 				pending.add(label);
-			} else if (insn.getOpcode() >= 0) {
+			} else if (insn.getOpcode() >= 0 && !castBeforePop(insn, java8)) {
 				for (LabelNode label : pending) {
 					out.put(label, index);
 				}

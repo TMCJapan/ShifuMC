@@ -81,6 +81,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1482,14 +1483,32 @@ def top_block_ok(block):
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
-def run(args, cwd, ok=(0,)):
-    # 起動の直後に落ちたとき(0xC0000005 / 0xC0000142 / 0xC000001D)だけは掛け直す(closure.ps1 の Py と同じ。
-    # i9-14900KF のこのマシンでは git の起動が数百回に 1 回この形で落ち、stderr が空のまま止まった)
-    for attempt in range(4):
-        done = subprocess.run(args, cwd=cwd, capture_output=True)
+CRASHED = (-1073741819, -1073741502, -1073741795, 3221225477, 3221225794, 3221225501)
 
-        if done.returncode not in (-1073741819, -1073741502, -1073741795, 3221225477, 3221225794, 3221225501):
+
+def launch(args, **kwargs):
+    """subprocess.run。起動の直後に落ちたとき(0xC0000005 / 0xC0000142 / 0xC000001D)と、起動そのものが
+    「アクセスが拒否されました」(PermissionError、WinError 5)で失敗したときは掛け直す(closure.ps1 の Py と同じ。
+    i9-14900KF のこのマシンでは git の起動が数百回に 1 回この形で落ち、stderr が空のまま止まった。
+    WinError 5 は 1.16.5 の閉包で cat-file の起動に 1 回出た)"""
+    for attempt in range(4):
+        try:
+            done = subprocess.run(args, **kwargs)
+        except PermissionError:
+            if attempt == 3:
+                raise
+
+            time.sleep(0.5 * (attempt + 1))
+            continue
+
+        if done.returncode not in CRASHED:
             break
+
+    return done
+
+
+def run(args, cwd, ok=(0,)):
+    done = launch(args, cwd=cwd, capture_output=True)
 
     if done.returncode not in ok:
         raise SystemExit("%s が失敗した(exit %s): %s" % (" ".join(args[:3]), done.returncode,
@@ -1867,8 +1886,8 @@ def blobs(tree, names):
     git show に渡すと、長いパスで「Filename too long」になる(Windows)。
     cat-file --batch は引数に載せないので通る。1 回の起動で全部読める。
     """
-    done = subprocess.run(["git", "cat-file", "--batch"], cwd=tree, capture_output=True,
-                          input="".join(name + "\n" for name in names).encode("utf-8"))
+    done = launch(["git", "cat-file", "--batch"], cwd=tree, capture_output=True,
+                  input="".join(name + "\n" for name in names).encode("utf-8"))
 
     if done.returncode != 0:
         raise SystemExit("git cat-file が失敗した: %s" % done.stderr.decode("utf-8", "replace")[:300])

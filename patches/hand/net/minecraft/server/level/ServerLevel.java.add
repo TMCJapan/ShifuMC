@@ -93,6 +93,14 @@
         return true;
     }
 
+// ServerLevel.addAllEntities
+    // CraftBukkit が ServerLevelAccessor に足した default と同じ中身。ServerLevelAccessor は公式のバイトコードに戻るので、
+    // ここに置く。呼ぶのは make_classic_shim が写した EntityType.spawnCreature(Paper の WanderingTraderSpawner を組むために要る)
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/ServerLevelAccessor.java:15
+    public void addAllEntities(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        entity.getSelfAndPassengers().forEach(e -> this.addEntity(e, reason));
+    }
+
 // ServerLevel.ServerLevel
     // CraftServer.createWorld が呼ぶ 14 引数の版(1.16.5 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
     // vanilla の 12 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の

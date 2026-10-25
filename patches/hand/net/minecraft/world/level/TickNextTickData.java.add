@@ -1,0 +1,9 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// TickNextTickData.comparator
+    // Paper の別名(OBFHELPER)。Paper は createTimeComparator の型を Comparator<Object> に替えていて、
+    // vanilla の Comparator<TickNextTickData<T>> はそのままでは返せないので、型を外して返す。
+    // 呼ぶのは Paper の TickListServerInterval だけで、Shifu は PaperTickList を作らない
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/TickNextTickData.java:51
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static <T> Comparator<Object> comparator() { return (Comparator) TickNextTickData.createTimeComparator(); }

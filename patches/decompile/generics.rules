@@ -192,25 +192,7 @@ with:
         if (this.liquidTicks == EmptyTickList.<Fluid>empty()) {
 
 
-file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
-replace:
-        this.getAllChunksToSave().forEach(pos -> {
-with:
-        this.getAllChunksToSave().forEach((java.util.function.LongConsumer) pos -> {
-
-file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
-replace:
-            allChunksToSave.removeIf(pos -> {
-with:
-            allChunksToSave.removeIf((java.util.function.LongPredicate) pos -> {
-
-file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
-replace:
-            .forEach(
-                chunkPos -> {
-with:
-            .forEach(
-                (java.util.function.LongConsumer) chunkPos -> {
+# 1.17.1 の PersistentEntitySectionManager の 3 件は外した。1.16.5 に無い(実体の表は 1.17 から)
 
 # 1.17.1 の木から写した直しのうち、1.16.5 の木に無い形のもの(instanceof のパターン、1.17 の実体の表)は外した
 
@@ -251,3 +233,24 @@ replace:
         return this.byType(recipeType).values().stream().map(recipe -> (Recipe)recipe).collect(Collectors.toList());
 with:
         return this.byType(recipeType).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());
+
+# Registry は 1.16.5 では Paper の別名(getWorldRegistry)を写すので触ったファイルになり、vanilla の木から組む。
+# 逆コンパイラは根の表の型を WritableRegistry<WritableRegistry<?>> のまま代入し、raw の register の戻り値を
+# T に戻していない。どちらも消去すると同じ型(WritableRegistry と Object)なので、命令は増えない
+file: net/minecraft/core/Registry.java
+replace:
+        WritableRegistry<R> writableRegistry = WRITABLE_REGISTRY;
+with:
+        WritableRegistry<R> writableRegistry = (WritableRegistry<R>) (WritableRegistry) WRITABLE_REGISTRY;
+
+file: net/minecraft/core/Registry.java
+replace:
+        return ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry, Lifecycle.stable());
+with:
+        return (T) ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry, Lifecycle.stable());
+
+file: net/minecraft/core/Registry.java
+replace:
+        return ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry, Lifecycle.stable());
+with:
+        return (T) ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry, Lifecycle.stable());

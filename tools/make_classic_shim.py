@@ -52,8 +52,13 @@ def tail(line):
     区切りは波括弧の外の `;` だけ。中まで切ると
     `... byType = Maps.newHashMap(); public Map<...> getData() { return this.byType; }`
     のような「欄と読み出しを 1 行に並べた」書き方が壊れる。
+
+    文字列は長さを保ったまま中身を空ける。`""` に縮めると、そこより後ろの `;` の位置が元の行とずれて、
+    1.16.5 の Registry の `createRegistryKey("dimension"); public static ... getWorldRegistry() {` の 2 つめを
+    途中から切っていた(宣言に見えず、写されなかった)。
     """
-    text = fs.STRING.sub('""', line).split("//")[0]
+    text = fs.STRING.sub(lambda hit: hit.group(0)[0] + " " * (len(hit.group(0)) - 2) + hit.group(0)[-1], line)
+    text = text.split("//")[0]
     lead = line[:len(line) - len(line.lstrip())]
     cuts = []
     depth = 0
