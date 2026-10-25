@@ -210,7 +210,7 @@ public final class PlayerEvents {
     private static final java.util.Set<String> initializedMaps = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * PreCreatureSpawnEvent(自然湧き)。位置の判定の前。取り消しはこの位置を諦める。
+     * PreCreatureSpawnEvent(自然湧き)。位置の判定のあと(1.14.4 の Paper と同じ)。取り消しはこの位置を諦める。
      * {@code shouldAbortSpawn} は控えて、判定のあとで {@link #takeSpawnGoesOn} が読む。
      *
      * 読んだ位置: Paper-Server src/main/java/net/minecraft/world/entity/EntityType.java:416
@@ -566,21 +566,24 @@ public final class PlayerEvents {
 
 
     /**
-     * PlayerBedLeaveEvent。ベッドから出る直前。
+     * PlayerBedLeaveEvent。ベッドから出る直前。1.14.4 のイベントは取り消せない。
      *
-     * @return 出てよいか
+     * @return ベッドを湧く位置にするか(登録が無ければ渡した setSpawn のまま)
      */
-    public static boolean bedLeave(final ServerPlayer player) {
+    public static boolean bedLeave(final ServerPlayer player, final boolean setSpawn) {
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerBedLeaveEvent.getHandlerList())) {
-            return true;
+            return setSpawn;
         }
 
         final org.bukkit.block.Block bed = player.getSleepingPos()
                 .<org.bukkit.block.Block>map(pos -> org.bukkit.craftbukkit.block.CraftBlock.at(player.level, pos))
                 .orElseGet(() -> player.getBukkitEntity().getLocation().getBlock());
 
-        return new org.bukkit.event.player.PlayerBedLeaveEvent(
-                player.getBukkitEntity(), bed, true).callEvent();
+        final org.bukkit.event.player.PlayerBedLeaveEvent event =
+                new org.bukkit.event.player.PlayerBedLeaveEvent(player.getBukkitEntity(), bed, setSpawn);
+        event.callEvent();
+
+        return event.shouldSetSpawnLocation();
     }
 
     /**
@@ -1066,8 +1069,12 @@ public final class PlayerEvents {
         final net.minecraft.core.Direction face = hit == null
                 ? net.minecraft.core.Direction.UP : hit.getDirection();
 
+        // clicked は当てたブロック。Paper の BucketItem.use も hit の位置を渡す
+        // (読んだ位置: <Paper の作業場>/paper-head/src/main/java/net/minecraft/world/item/BucketItem.java:167)
+        final net.minecraft.core.BlockPos clicked = hit == null ? pos : hit.getBlockPos();
+
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(
-                (net.minecraft.server.level.ServerLevel) level, player, pos, pos, face, bucket, hand).isCancelled();
+                (net.minecraft.server.level.ServerLevel) level, player, pos, clicked, face, bucket, hand).isCancelled();
     }
 
 

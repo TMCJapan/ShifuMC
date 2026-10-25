@@ -1,13 +1,15 @@
 # ベッドから出る、設定を受け取る、視点を移す。
 
 # PlayerBedLeaveEvent
+# 1.14.4 のイベントは取り消せず、ベッドを湧く位置にするか(setSpawn)を変えられる。Paper は setSpawn を渡し、
+# shouldSetSpawnLocation() を setSpawn に戻す。テレポートや死亡で起こされるときの setSpawn は false。
+# 読んだ位置: <Paper の作業場>/paper-head/src/main/java/net/minecraft/world/entity/player/Player.java:1426-1448
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     public void stopSleepInBed(boolean flag, boolean flag1, boolean setSpawn) {
 insert-after:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBedLeaveEvent.class)
-            && this.isSleeping() && !dev.shifu.event.PlayerEvents.bedLeave(this)) {
-        return;
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBedLeaveEvent.class) && this.isSleeping()) {
+        setSpawn = dev.shifu.event.PlayerEvents.bedLeave(this, setSpawn);
     }
 
 # PlayerChangedMainHandEvent と PlayerLocaleChangeEvent

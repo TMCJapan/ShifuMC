@@ -82,12 +82,15 @@ insert-after:
 
 # 落とすかを BlockDestroyEvent で決める規則は外した。1.14.4 の BlockDestroyEvent は willDrop を変えられず、Paper 1.14.4 も vanilla の旗のまま落とす
 
-# PreCreatureSpawnEvent(自然湧き)。位置の判定の前
+# PreCreatureSpawnEvent(自然湧き)。位置の 3 つの判定(isSpawnPositionOk、checkSpawnRules、noCollision)のあと。
+# 1.14.4 の Paper はここで出す(判定の前へ移ったのは 1.16 の Paper から)
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/world/NaturalSpawner.java.patch
+# 読んだ位置: <Paper の作業場>/paper-head/src/main/java/net/minecraft/world/level/NaturalSpawner.java:116
 file: net/minecraft/world/level/NaturalSpawner.java
 anchor:
-    if (!entityType.canSummon() || !canSpawnMobAt(generator, category, spawnerData, mutableBlockPos)) {
+    if (!isSpawnPositionOk(placementType, world, mutableBlockPos, entityType)
+    || !SpawnPlacements.checkSpawnRules(entityType, world, MobSpawnType.NATURAL, mutableBlockPos, world.random)
+    || !world.noCollision(entityType.getAABB(f, y, f1))) {
     break label115;
     }
 insert-after:
