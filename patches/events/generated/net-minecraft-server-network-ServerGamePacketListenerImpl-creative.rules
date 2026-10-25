@@ -2,7 +2,11 @@
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-                this.player.inventoryMenu.getSlot(packet.getSlotNum()).set(item);
+                if (item.isEmpty()) {
+                    this.player.inventoryMenu.setItem(packet.getSlotNum(), ItemStack.EMPTY);
+                } else {
+                    this.player.inventoryMenu.setItem(packet.getSlotNum(), item);
+                }
 insert:
     if (!dev.shifu.event.ItemEvents.inventoryCreative(this.player, packet.getSlotNum(), item)) {
         return;

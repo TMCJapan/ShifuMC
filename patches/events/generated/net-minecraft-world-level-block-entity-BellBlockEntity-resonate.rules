@@ -1,9 +1,9 @@
 # BellResonateEvent と BellRevealRaiderEvent。登録があるときだけ組み直す。
 file: net/minecraft/world/level/block/entity/BellBlockEntity.java
 anchor:
-    hearingEntities.stream().filter(livingEntity -> isRaiderWithinRange(pos, livingEntity)).forEach(BellBlockEntity::glow);
+    this.nearbyEntities.stream().filter(this::isRaiderWithinRange).forEach(this::glow);
 insert:
     if (dev.shifu.event.BlockEvents.bellResonateListening()) {
-        dev.shifu.event.BlockEvents.bellResonate(world, pos, hearingEntities);
+        dev.shifu.event.BlockEvents.bellResonate(world, this.worldPosition, this.nearbyEntities);
         return;
     }

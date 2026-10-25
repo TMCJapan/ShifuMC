@@ -5,17 +5,21 @@
 # EnderDragonPart の登録、onTrackingEnd の末尾は GameEventListenerRegistrar の外し。
 
 file: net/minecraft/server/level/ServerLevel.java
+# 1.16.5 は ServerLevel.add の最後(Paper 1.16.5 と同じく chunkSource.addEntity のあと)
 anchor:
-                    ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
-                }
-            }
+    this.getChunkSource().addEntity(entity);
+    if (entity instanceof Mob) {
+    this.navigations.add(((Mob)entity).getNavigation());
+    }
 insert-after:
-    dev.shifu.event.ShifuEvents.entityAddToWorld(entity, ServerLevel.this);
+    dev.shifu.event.ShifuEvents.entityAddToWorld(entity, this);
 
 file: net/minecraft/server/level/ServerLevel.java
+# 1.16.5 は onEntityRemoved の最後。valid を false にする(patches/wire)より前
 anchor:
-            if (gameEventListenerRegistrar != null) {
-                gameEventListenerRegistrar.onListenerRemoved(entity.level);
-            }
+    this.getScoreboard().entityRemoved(entity);
+    if (entity instanceof Mob) {
+    this.navigations.remove(((Mob)entity).getNavigation());
+    }
 insert-after:
-    dev.shifu.event.ShifuEvents.entityRemoveFromWorld(entity, ServerLevel.this);
+    dev.shifu.event.ShifuEvents.entityRemoveFromWorld(entity, this);

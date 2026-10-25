@@ -95,24 +95,6 @@ insert-after:
         return InteractionResult.SUCCESS;
     }
 
-# ============================================================ 誘い(EntityTargetLivingEntityEvent TEMPT)
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/ai/sensing/TemptingSensor.java.patch
-file: net/minecraft/world/entity/ai/sensing/TemptingSensor.java
-anchor:
-    brain.setMemory(MemoryModuleType.TEMPTING_PLAYER, player);
-insert:
-    final int shifuTempt = dev.shifu.event.AnimalEvents.tempt(entity, player);
-    if (shifuTempt == dev.shifu.event.AnimalEvents.CANCEL) {
-        return;
-    }
-    if (shifuTempt == dev.shifu.event.AnimalEvents.KEEP) {
-insert-after:
-    } else if (shifuTempt == dev.shifu.event.AnimalEvents.ERASE) {
-        brain.eraseMemory(MemoryModuleType.TEMPTING_PLAYER);
-    } else {
-        brain.setMemory(MemoryModuleType.TEMPTING_PLAYER, dev.shifu.event.AnimalEvents.temptTarget());
-    }
 
 # ============================================================ 繁殖
 
@@ -271,7 +253,7 @@ insert-after:
 
 file: net/minecraft/world/entity/monster/Slime.java
 anchor:
-    super.remove(reason);
+    super.remove();
 insert:
     dev.shifu.event.AnimalEvents.splitEnd(this);
 
@@ -309,12 +291,7 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.PIGLIN_ZOMBIFIED);
 
-# スケルトンがストレイになる
-file: net/minecraft/world/entity/monster/Skeleton.java
-anchor:
-    this.convertTo(EntityType.STRAY, true);
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.FROZEN);
+# スケルトンが凍えてストレイになる(1.17)規則は外した。1.16.5 に無い
 
 # ゾンビが溺死ゾンビになる
 file: net/minecraft/world/entity/monster/Zombie.java
@@ -460,7 +437,7 @@ insert:
 file: net/minecraft/world/entity/monster/ZombifiedPiglin.java
 anchor:
     this.level
-    .getEntitiesOfClass(ZombifiedPiglin.class, aabb, EntitySelector.NO_SPECTATORS)
+    .getLoadedEntitiesOfClass(ZombifiedPiglin.class, aabb)
     .stream()
     .filter(zombifiedPiglin -> zombifiedPiglin != this)
     .filter(zombifiedPiglin -> zombifiedPiglin.getTarget() == null)
@@ -531,36 +508,26 @@ insert:
 # フグ
 file: net/minecraft/world/entity/animal/Pufferfish.java
 anchor:
-    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 file: net/minecraft/world/entity/animal/Pufferfish.java
 anchor:
-    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # イルカ(同じ行が 2 箇所にある)
 file: net/minecraft/world/entity/animal/Dolphin.java
 anchor:
-    this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100), this.dolphin);
+    this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100));
 count: 2
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN);
 
-# ウーパールーパー
-file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
-anchor:
-    player.removeEffect(MobEffects.DIG_SLOWDOWN);
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
-anchor:
-    player.removeEffect(MobEffects.DIG_SLOWDOWN);
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+# 1.17 の TemptingSensor と Axolotl の規則は外した。1.16.5 に無い
 
 # スプラッシュポーション。1.20.6 は ThrownPotion が splash と lingering の両方を持つ
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
@@ -572,14 +539,14 @@ insert:
 # シュルカーの弾
 file: net/minecraft/world/entity/projectile/ShulkerBullet.java
 anchor:
-    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # 光の矢
 file: net/minecraft/world/entity/projectile/SpectralArrow.java
 anchor:
-    target.addEffect(mobEffectInstance, this.getEffectSource());
+    target.addEffect(mobEffectInstance);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
 
@@ -587,7 +554,7 @@ insert:
 file: net/minecraft/world/entity/projectile/Arrow.java
 anchor:
     for (MobEffectInstance mobEffectInstance : this.effects) {
-    target.addEffect(mobEffectInstance, effectSource);
+    target.addEffect(mobEffectInstance);
     }
 insert:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
@@ -611,7 +578,7 @@ insert:
 # ハスク
 file: net/minecraft/world/entity/monster/Husk.java
 anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)effectiveDifficulty), this);
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)effectiveDifficulty));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
@@ -629,7 +596,7 @@ insert-after:
 # 洞窟グモ
 file: net/minecraft/world/entity/monster/CaveSpider.java
 anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
@@ -643,21 +610,21 @@ insert:
 # ウィザースケルトン
 file: net/minecraft/world/entity/monster/WitherSkeleton.java
 anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.WITHER, 200));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # ウィザーの頭
 file: net/minecraft/world/entity/projectile/WitherSkull.java
 anchor:
-    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1), this.getEffectSource());
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # 幻術師
 file: net/minecraft/world/entity/monster/Illusioner.java
 anchor:
-    Illusioner.this.getTarget().addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400), Illusioner.this);
+    Illusioner.this.getTarget().addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
@@ -670,7 +637,7 @@ insert:
 # エリアの効果雲
 file: net/minecraft/world/entity/AreaEffectCloud.java
 anchor:
-    livingEntity.addEffect(new MobEffectInstance(mobEffectInstance1), this);
+    livingEntity.addEffect(new MobEffectInstance(mobEffectInstance1));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
 
@@ -684,7 +651,7 @@ insert:
 # ハチの毒針
 file: net/minecraft/world/entity/animal/Bee.java
 anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 

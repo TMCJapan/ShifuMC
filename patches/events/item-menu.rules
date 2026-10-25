@@ -19,38 +19,38 @@ insert:
 
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 anchor:
-    itemStack.setCount(count);
-    this.setCarried(itemStack);
+    itemStack1.setCount(count);
+    inventory.setCarried(itemStack1);
 insert-after:
     // quickcraftType の読みと比較は登録があるときだけ
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryDragEvent.class)) {
         dev.shifu.event.ItemEvents.drag(this, this.quickcraftType == QUICKCRAFT_TYPE_GREEDY, player);
     }
 
-file: net/minecraft/world/inventory/GrindstoneMenu.java
-anchor:
-    ExperienceOrb.award((ServerLevel)world, Vec3.atCenterOf(pos), this.getExperienceAmount(world));
-insert:
-    if (!dev.shifu.event.ItemEvents.grindstoneExpListening()
-            || dev.shifu.event.ItemEvents.grindstoneExp((net.minecraft.server.level.ServerLevel) world, pos, this.getExperienceAmount(world))) {
-insert-after:
-    }
+# 砥石の経験値の規則は外した。Paper 1.16.5 は発火しない
 
 # ---------------------------------------------------------------- トロッコ
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/MinecartItem.java.patch
 file: net/minecraft/world/item/MinecartItem.java
+# 1.16.5 は addFreshEntity(abstractMinecart) の行がディスペンサーの側にもあるので、名前を付ける塊から囲む。
+# 登録があるときは Paper 1.16.5 と同じ手順(名前を付ける → EntityPlaceEvent → 足す)をこちらで行う。
+# Paper 1.16.5 は取り消されたときに持ち物を送り直さない
 anchor:
-    level.addFreshEntity(abstractMinecart);
-    level.gameEvent(context.getPlayer(), GameEvent.ENTITY_PLACE, clickedPos);
-insert:
-    if (!dev.shifu.event.ItemEvents.entityPlace(level, clickedPos, context.getClickedFace(), context.getPlayer(), abstractMinecart, context.getHand())) {
-        if (context.getPlayer() != null) {
-            context.getPlayer().containerMenu.sendAllDataToRemote();
-        }
-        return InteractionResult.FAIL;
+    if (itemInHand.hasCustomHoverName()) {
+    abstractMinecart.setCustomName(itemInHand.getHoverName());
     }
-    if (dev.shifu.event.ItemEvents.spawnCancelListening()) {
+
+    level.addFreshEntity(abstractMinecart);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
+            || dev.shifu.event.ItemEvents.spawnCancelListening()) {
+        if (itemInHand.hasCustomHoverName()) {
+            abstractMinecart.setCustomName(itemInHand.getHoverName());
+        }
+        if (!dev.shifu.event.ItemEvents.entityPlace(level, clickedPos, context.getClickedFace(), context.getPlayer(), abstractMinecart, context.getHand())) {
+            return InteractionResult.FAIL;
+        }
         if (!level.addFreshEntity(abstractMinecart)) {
             return InteractionResult.PASS;
         }
@@ -65,14 +65,7 @@ insert-after:
 file: net/minecraft/world/item/SnowballItem.java
 anchor:
     world.playSound(
-    null,
-    user.getX(),
-    user.getY(),
-    user.getZ(),
-    SoundEvents.SNOWBALL_THROW,
-    SoundSource.NEUTRAL,
-    0.5F,
-    0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F)
+    null, user.getX(), user.getY(), user.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F)
     );
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
@@ -82,7 +75,7 @@ insert-after:
 file: net/minecraft/world/item/SnowballItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    if (!user.getAbilities().instabuild) {
+    if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
 insert:
@@ -93,7 +86,7 @@ insert-after:
 file: net/minecraft/world/item/EggItem.java
 anchor:
     world.playSound(
-    null, user.getX(), user.getY(), user.getZ(), SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F)
+    null, user.getX(), user.getY(), user.getZ(), SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F)
     );
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
@@ -103,7 +96,7 @@ insert-after:
 file: net/minecraft/world/item/EggItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    if (!user.getAbilities().instabuild) {
+    if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
 insert:
@@ -114,14 +107,7 @@ insert-after:
 file: net/minecraft/world/item/EnderpearlItem.java
 anchor:
     world.playSound(
-    null,
-    user.getX(),
-    user.getY(),
-    user.getZ(),
-    SoundEvents.ENDER_PEARL_THROW,
-    SoundSource.NEUTRAL,
-    0.5F,
-    0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F)
+    null, user.getX(), user.getY(), user.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F)
     );
     user.getCooldowns().addCooldown(this, 20);
 insert:
@@ -132,7 +118,7 @@ insert-after:
 file: net/minecraft/world/item/EnderpearlItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    if (!user.getAbilities().instabuild) {
+    if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
 insert:
@@ -150,7 +136,7 @@ anchor:
     SoundEvents.EXPERIENCE_BOTTLE_THROW,
     SoundSource.NEUTRAL,
     0.5F,
-    0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F)
+    0.4F / (random.nextFloat() * 0.4F + 0.8F)
     );
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
@@ -160,7 +146,7 @@ insert-after:
 file: net/minecraft/world/item/ExperienceBottleItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    if (!user.getAbilities().instabuild) {
+    if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
 insert:
@@ -172,7 +158,7 @@ insert-after:
 file: net/minecraft/world/item/ThrowablePotionItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    if (!user.getAbilities().instabuild) {
+    if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
 insert:
@@ -220,7 +206,7 @@ anchor:
     SoundEvents.FISHING_BOBBER_THROW,
     SoundSource.NEUTRAL,
     0.5F,
-    0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F)
+    0.4F / (random.nextFloat() * 0.4F + 0.8F)
     );
 insert:
     if (!dev.shifu.event.ItemEvents.fishListening()) {

@@ -130,12 +130,6 @@ replace:
 with:
         return (Map<ResourceLocation, Recipe<C>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
 
-# 逆コンパイラが要素の cast を raw な Recipe にしている。返り値の List<T> に届かない
-file: net/minecraft/world/item/crafting/RecipeManager.java
-replace:
-        return this.byType(type).values().stream().map(recipe -> (Recipe)recipe).collect(Collectors.toList());
-with:
-        return this.byType(type).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());
 
 # ItemInput の部品を並べる Stream.empty() は 1.18.2 に無い(serialize は NBT をそのまま書く)
 
@@ -143,16 +137,6 @@ with:
 
 # RegistrySetBuilder と BuiltInRegistries は 1.18.2 に無い(登録は Registry / BuiltinRegistries)
 
-# Paper が addEffect(MobEffectInstance, Cause) を足したので、null が両方に当たる
-file: net/minecraft/world/entity/LivingEntity.java
-replace:
-    public final boolean addEffect(MobEffectInstance effect) {
-        return this.addEffect(effect, null);
-    }
-with:
-    public final boolean addEffect(MobEffectInstance effect) {
-        return this.addEffect(effect, (Entity)null);
-    }
 
 # CommandNode<CommandSourceStack>.createBuilder() から見ると 1 段では届かない
 file: net/minecraft/commands/Commands.java
@@ -163,14 +147,6 @@ with:
 
 # 本の頁を Filterable<Component> に直す行(filterableFromOutgoing)は 1.18.2 に無い
 
-# Object2IntMap.Entry のメソッド参照は受け手が Object になって当たらない。
-# comparing の型引数を書く(comparingInt とラムダに書き換えると、ラムダが 1 つ増えて
-# 公式の lambda$…$N の番号がずれる。公式はメソッド参照 getIntValue をそのまま渡している)
-file: net/minecraft/server/level/ServerLevel.java
-replace:
-                .sorted(Comparator.comparing(Entry::getIntValue).reversed())
-with:
-                .sorted(Comparator.<Entry<String>, Integer>comparing(Entry::getIntValue).reversed())
 
 # BlockPos の無名クラスの局所変数は、1.18.2 の逆コンパイラが i4〜i7 と別の名前にしているので直すものが無い
 
@@ -178,18 +154,6 @@ with:
 
 # OldUsersConverter は、1.18.2 の逆コンパイラが file3 = new File(worldPlayersDirectory, …) と名前を残しているので直すものが無い
 
-# instanceof のパターンに実引数付きの型を書くと、javac 17 は「安全に cast できない」で止める。
-# パターンは型引数を ? にして、使う 2 か所に cast を書く(cast は同じクラス間なので
-# checkcast は出ない。局所変数を足すと公式に無い番号の欄が 1 つ増える)
-file: net/minecraft/commands/Commands.java
-replace:
-                if (argumentBuilder instanceof RequiredArgumentBuilder<SharedSuggestionProvider, ?> requiredArgumentBuilder
-                    && requiredArgumentBuilder.getSuggestionsProvider() != null) {
-                    requiredArgumentBuilder.suggests(SuggestionProviders.safelySwap(requiredArgumentBuilder.getSuggestionsProvider()));
-with:
-                if (argumentBuilder instanceof RequiredArgumentBuilder<?, ?> requiredArgumentBuilder
-                    && requiredArgumentBuilder.getSuggestionsProvider() != null) {
-                    ((RequiredArgumentBuilder<SharedSuggestionProvider, ?>) requiredArgumentBuilder).suggests(SuggestionProviders.safelySwap(((RequiredArgumentBuilder<SharedSuggestionProvider, ?>) requiredArgumentBuilder).getSuggestionsProvider()));
 
 # ChunkMap.scheduleChunkLoad は 1.18.2 では supplyAsync の返り値に Either.left を返すだけで、exceptionallyAsync が無いので型が決まる
 
@@ -227,16 +191,6 @@ replace:
 with:
         if (this.liquidTicks == EmptyTickList.<Fluid>empty()) {
 
-# 同じ木。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
-# LongConsumer)の 2 つがあり、型を書かない lambda ではどちらか決まらない。公式は LongPredicate と
-# LongConsumer の版を呼ぶ(javap -c で LongSet.removeIf:(Ljava/util/function/LongPredicate;)Z)ので、
-# lambda をその型へ cast する。lambda への cast は checkcast を出さないので命令列は変わらない
-# (引数に long を書く形は verify_additive.py の許す形に無い)
-file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
-replace:
-        this.chunksToUnload.removeIf(pos ->
-with:
-        this.chunksToUnload.removeIf((java.util.function.LongPredicate) pos ->
 
 file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
 replace:
@@ -258,11 +212,7 @@ with:
             .forEach(
                 (java.util.function.LongConsumer) chunkPos -> {
 
-file: net/minecraft/world/level/entity/EntitySectionStorage.java
-replace:
-        this.sections.keySet().forEach(sectionPos ->
-with:
-        this.sections.keySet().forEach((java.util.function.LongConsumer) sectionPos ->
+# 1.17.1 の木から写した直しのうち、1.16.5 の木に無い形のもの(instanceof のパターン、1.17 の実体の表)は外した
 
 # 同じ木。supplyAsync の型引数が raw の ImmutableList なので、thenCompose の lambda が raw の
 # 引数で loadResources を呼び、返りが raw の CompletableFuture になる。thenAcceptAsync の引数が

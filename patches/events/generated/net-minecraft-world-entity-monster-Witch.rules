@@ -7,11 +7,11 @@
 # 差し替えと取り消しは、その引き元になる mainHandItem を入れ替えて表す。
 file: net/minecraft/world/entity/monster/Witch.java
 anchor:
-    if (mainHandItem.is(Items.POTION)) {
+    if (mainHandItem.getItem() == Items.POTION) {
 insert:
     // Paper start - WitchConsumePotionEvent
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)
-            && mainHandItem.is(Items.POTION)) {
+            && mainHandItem.getItem() == Items.POTION) {
         com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(mainHandItem));
         mainHandItem = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion()) : ItemStack.EMPTY;
     }

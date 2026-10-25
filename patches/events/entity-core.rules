@@ -27,7 +27,7 @@ insert-after:
 # 取り消されたら繋いだままにして、クライアントへ繋ぎ直しの packet を送る。
 file: net/minecraft/world/entity/Mob.java
 anchor:
-    this.dropLeash(true, !player.getAbilities().instabuild);
+    this.dropLeash(true, !player.abilities.instabuild);
 insert:
     final org.bukkit.event.player.PlayerUnleashEntityEvent shifuUnleash =
             dev.shifu.event.EntityEvents.unleashByPlayer(this, player, hand);
@@ -43,7 +43,7 @@ insert:
 # EntityAirChangeEvent
 file: net/minecraft/world/entity/ExperienceOrb.java
 anchor:
-    if (this.followingPlayer != null && (this.followingPlayer.isSpectator() || this.followingPlayer.isDeadOrDying())) {
+    if (this.followingPlayer != null && this.followingPlayer.isSpectator()) {
 insert:
     dev.shifu.event.EntityEvents.orbTargetBefore(this.followingPlayer);
 
@@ -55,10 +55,10 @@ anchor:
     this.followingPlayer.getY() + this.followingPlayer.getEyeHeight() / 2.0 - this.getY(),
     this.followingPlayer.getZ() - this.getZ()
     );
-    double d = vec3.lengthSqr();
-    if (d < 64.0) {
-    double d1 = 1.0 - Math.sqrt(d) / 8.0;
-    this.setDeltaMovement(this.getDeltaMovement().add(vec3.normalize().scale(d1 * d1 * 0.1)));
+    double d1 = vec3.lengthSqr();
+    if (d1 < 64.0) {
+    double d2 = 1.0 - Math.sqrt(d1) / 8.0;
+    this.setDeltaMovement(this.getDeltaMovement().add(vec3.normalize().scale(d2 * d2 * 0.1)));
     }
     }
 insert:
@@ -208,7 +208,7 @@ insert-after:
 # EntityDamageEvent と ExplosionPrimeEvent。Paper と同じく、remove の前に出す。
 file: net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
 anchor:
-    this.remove(Entity.RemovalReason.KILLED);
+    this.remove();
 insert:
     if (!dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount, false, false)) {
         return false;
@@ -256,7 +256,7 @@ insert-after:
 # EntityDamageEvent(BYPASSES_INVULNERABILITY)。
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 anchor:
-    this.kill();
+    this.remove();
     return false;
     } else if (this.isInvulnerableTo(source) || this.invisible || this.isMarker()) {
 insert:
@@ -297,9 +297,7 @@ insert:
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     target.push(
-    -Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * i * 0.5F,
-    0.1,
-    Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * i * 0.5F
+    -Mth.sin(this.yRot * (float) (Math.PI / 180.0)) * i * 0.5F, 0.1, Mth.cos(this.yRot * (float) (Math.PI / 180.0)) * i * 0.5F
     );
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, target);
@@ -434,13 +432,4 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.exhaustionReason(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK);
 
-# 死亡の経験値のうち、既にあるオーブへ足し込まれる分(ExperienceOrb.award → tryMergeToExisting)。
-# 足し込まれた分は addFreshEntity を通らないので addEntityGoesOn で控えられず、死亡イベントの
-# getDroppedExp に入らず setDroppedExp(0) でも消せなかった。控えている最中だけ、その回を控えに入れて飛ばす。
-file: net/minecraft/world/entity/ExperienceOrb.java
-anchor:
-    if (!tryMergeToExisting(world, pos, experienceValue)) {
-insert:
-    if (!dev.shifu.event.ShifuEvents.awardGoesOn(pos, experienceValue)) {
-        continue;
-    }
+# 1.17 の経験値の玉をまとめる処理(tryMergeToExisting)の規則は外した。1.16.5 に無い

@@ -68,7 +68,7 @@ insert-after:
 # 3 つ後ろの slot に入る(boolean 1 + long 2)。
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    if (this.sleepStatus.areEnoughSleeping(clearWeatherTime) && this.sleepStatus.areEnoughDeepSleeping(clearWeatherTime, this.players)) {
+    if (this.allPlayersSleeping && this.players.stream().noneMatch(player -> !player.isSpectator() && !player.isSleepingLongEnough())) {
 insert-after:
     dev.shifu.event.PlayerEvents.nightBefore(this);
 
@@ -110,7 +110,7 @@ insert-after:
 file: net/minecraft/world/level/Level.java
 anchor:
     if (drop) {
-    BlockEntity blockEntity = blockState.hasBlockEntity() ? this.getBlockEntity(pos) : null;
+    BlockEntity blockEntity = blockState.getBlock().isEntityBlock() ? this.getBlockEntity(pos) : null;
     Block.dropResources(blockState, this, pos, blockEntity, breakingEntity, ItemStack.EMPTY);
     }
 insert:
@@ -169,16 +169,16 @@ insert-after:
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayer.java(setRespawnPosition)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos pos, float angle, boolean spawnPointSet, boolean sendMessage) {
+    public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos pos, float angle, boolean spawnPointSet, boolean flag) {
 insert-after:
-    if (!dev.shifu.event.PlayerEvents.setSpawn(this, dimension, pos, angle, spawnPointSet, sendMessage)) {
+    if (!dev.shifu.event.PlayerEvents.setSpawn(this, dimension, pos, angle, spawnPointSet, flag)) {
         return;
     }
 
 # 理由(ベッド)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    this.setRespawnPosition(this.level.dimension(), pos, this.getYRot(), false, true);
+    this.setRespawnPosition(this.level.dimension(), pos, this.yRot, false, true);
 insert:
     dev.shifu.event.PlayerEvents.spawnCause(this, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.BED);
 

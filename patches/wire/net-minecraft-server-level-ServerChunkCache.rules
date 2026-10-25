@@ -20,12 +20,12 @@ insert:
 # 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerChunkCache.java:1038-1045
 file: net/minecraft/server/level/ServerChunkCache.java
 anchor:
-    if (this.level.isPositionEntityTicking(pos) && !this.chunkMap.noPlayersCloseForSpawning(pos)) {
+    if (!this.chunkMap.noPlayersCloseForSpawning(pos)) {
 insert:
     if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
-        if (this.level.isPositionEntityTicking(pos) && !this.chunkMap.noPlayersCloseForSpawning(pos)) {
+        if (!this.chunkMap.noPlayersCloseForSpawning(pos)) {
             levelChunk.setInhabitedTime(levelChunk.getInhabitedTime() + l);
-            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(pos)
+            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(levelChunk.getPos())
                 && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(pos)) {
                 NaturalSpawner.spawnForChunk(this.level, levelChunk, spawnState, this.spawnFriendlies, this.spawnEnemies, flag);
             }

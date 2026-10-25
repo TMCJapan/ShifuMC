@@ -4,17 +4,17 @@
 # PlayerItemHeldEvent
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-            if (this.player.getInventory().selected != packet.getSlot() && this.player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
+    if (this.player.inventory.selected != packet.getSlot() && this.player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
 insert:
     // 同じ枠を押したとき、Paper はここで return するが、
     // それだと vanilla の resetLastActionTime も飛んで放置キックの測りがずれる。
     // 発火だけを飛ばして、vanilla の行はそのまま通す。
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemHeldEvent.class)
-            && packet.getSlot() != this.player.getInventory().selected) {
+            && packet.getSlot() != this.player.inventory.selected) {
         org.bukkit.event.player.PlayerItemHeldEvent shifuHeld = new org.bukkit.event.player.PlayerItemHeldEvent(
-                this.getCraftPlayer(), this.player.getInventory().selected, packet.getSlot());
+                this.getCraftPlayer(), this.player.inventory.selected, packet.getSlot());
         if (!shifuHeld.callEvent()) {
-            this.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(this.player.getInventory().selected));
+            this.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(this.player.inventory.selected));
             this.player.resetLastActionTime();
             return;
         }

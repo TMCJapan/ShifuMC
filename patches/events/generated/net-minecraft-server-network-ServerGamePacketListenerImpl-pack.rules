@@ -5,6 +5,8 @@
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     public void handleResourcePackResponse(ServerboundResourcePackPacket packet) {
-    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.getLevel());
 insert-after:
-    dev.shifu.event.PlayerEvents.resourcePackStatus(this.player, packet.getAction().ordinal());
+    if (dev.shifu.event.ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
+        PacketUtils.ensureRunningOnSameThread(packet, this, this.player.getLevel());
+        dev.shifu.event.PlayerEvents.resourcePackStatus(this.player, packet.action.ordinal());
+    }

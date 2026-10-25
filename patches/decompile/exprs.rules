@@ -17,22 +17,8 @@ replace:
 with:
             } while (mutableBlockPos.getY() < d3);
 
-# handleFill で、逆コンパイラが double への cast を落としたところ。公式は
-# (double)getX() + 0.13125F + 0.7375F * (double)nextFloat() を double で計算する。cast が無いと
-# float で計算してから広げるので、粒子の位置の丸めが変わる。粒子はクライアントでだけ出る
-file: net/minecraft/world/level/block/ComposterBlock.java
-method: net/minecraft/world/level/block/ComposterBlock handleFill(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)V
-replace:
-                pos.getX() + 0.13125F + 0.7375F * random.nextFloat(),
-with:
-                (double)pos.getX() + 0.13125F + 0.7375F * (double)random.nextFloat(),
 
-file: net/minecraft/world/level/block/ComposterBlock.java
-method: net/minecraft/world/level/block/ComposterBlock handleFill(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)V
-replace:
-                pos.getZ() + 0.13125F + 0.7375F * random.nextFloat(),
-with:
-                (double)pos.getZ() + 0.13125F + 0.7375F * (double)random.nextFloat(),
+# ComposterBlock.handleFill の 2 件は外した。1.16.5 のサーバーの ComposterBlock に handleFill は無い
 
 # extractProduce も同じ。公式は (double)(nextFloat() * 0.7F) + 0.15F と double で足す。cast が無いと
 # float で足してから広げるので、堆肥箱から出る骨粉の ItemEntity の位置が vanilla と少しずれる

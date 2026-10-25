@@ -21,8 +21,9 @@
 # 登録が無ければ呼ばない。doEntityAddEventCalling は分類に関わらずイベントを
 # 組み立てるので、エンティティが 1 つ増えるたびに仕事が増える。
 file: net/minecraft/server/level/ServerLevel.java
+# 1.16.5 の addEntity は UUID の重なりを見たあと chunk を取って足す。Paper 1.16.5 は chunk を取る前に出す
 anchor:
-    return this.entityManager.addNewEntity(entity);
+    ChunkAccess chunk = this.getChunk(Mth.floor(entity.getX() / 16.0), Mth.floor(entity.getZ() / 16.0), ChunkStatus.FULL, entity.forcedLoading);
 insert:
     if (dev.shifu.event.ShifuEvents.entityAddListening()
             && !dev.shifu.event.ShifuEvents.teleportAdding()
@@ -34,16 +35,4 @@ insert:
         return false;
     }
 
-# 次元を移る個体(Entity.changeDimension → addDuringTeleport)ではスポーンのイベントを出さない。
-# Paper は理由 null で addEntity を呼んで飛ばしている(SPIGOT-6415)。出すと、取り消しで
-# doEntityAddEventCalling が discard し、移る前の個体はもう消えているので実体がどこにも残らない。
-# addEntity を前後で挟んで印を付け、上の差し込みはその間は発火しない。
-#
-# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerLevel.java(addDuringTeleport、addEntity)
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    this.addEntity(entity);
-insert:
-    dev.shifu.event.ShifuEvents.beginTeleportAdd();
-insert-after:
-    dev.shifu.event.ShifuEvents.endTeleportAdd();
+# 次元を移る個体でスポーンのイベントを飛ばす規則(SPIGOT-6415、1.17 の CraftBukkit から)は外した。Paper 1.16.5 は addFromAnotherDimension でも出す

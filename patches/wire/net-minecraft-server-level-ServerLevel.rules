@@ -1,33 +1,17 @@
 
 # Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
 
-# Paper が ServerLevel の構築子で入れる欄(patches/server/Paper-config-files.patch:5011)と、
-# 構築子の最後で呼ぶ addWorld。入れないと次のものが全部空になる。
-#   convertable  — Configurations.getWorldConfigFile が読む(InvSee++ が踏んで NPE)
-#   uuid         — CraftWorld.getUID()。Paper は世界ごとのフォルダの uid.dat から作る。
-#                  Shifu は 1 つのフォルダに 3 次元を置くので、次元ごとのフォルダ
-#                  (overworld は世界の直下、他は DIM-1 / DIM1)から作る。addWorld は
-#                  UUID が同じ世界を「重複」として弾くため、次元ごとに違う必要がある
-#   worlds       — Bukkit.getWorlds() と Bukkit.getWorld(名前)。addWorld で入る
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    this.sleepStatus = new SleepStatus();
-insert-after:
-    this.convertable = session;
-    // 次元のフォルダはチャンクを保存するときに作られるので、この時点ではまだ無い。
-    // 先に作らないと WorldUUID が uid.dat を書けず、起動のたびに別の UUID になる。
-    // 局所変数を足すと vanilla の LVT がずれるので、同じ式を 2 回書く。1.17.1 の getDimensionPath は File を返す。
-    session.getDimensionPath(worldKey).mkdirs();
-    this.uuid = org.bukkit.craftbukkit.util.WorldUUID.getUUID(session.getDimensionPath(worldKey));
-    this.getCraftServer().addWorld(this.getWorld());
+# SleepStatus(1.17)の欄の規則は外した。1.16.5 に無い
 
 # 1.18.2 に updateDynamicGameEventListener は無い。onTrackingEnd の末尾は
 # GameEventListenerRegistrar の外し。
+# 1.16.5 は onEntityRemoved の最後(Paper 1.16.5 と同じ)
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-            if (gameEventListenerRegistrar != null) {
-                gameEventListenerRegistrar.onListenerRemoved(entity.level);
-            }
+    this.getScoreboard().entityRemoved(entity);
+    if (entity instanceof Mob) {
+    this.navigations.remove(((Mob)entity).getNavigation());
+    }
 insert-after:
     entity.valid = false;
 
@@ -57,12 +41,10 @@ insert-after:
 # 1.18.2 に updateDynamicGameEventListener は無い。onTrackingStart の末尾は EnderDragonPart の登録で、
 # その後ろには generated の entityAddToWorld が入る。Paper は valid を立ててからイベントを出すので、前に置く。
 # 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java(onTrackingStart の `entity.valid = true; // CraftBukkit`)
+# 1.16.5 は ServerLevel.add が登録する。Paper 1.16.5 は chunkSource.addEntity の前に true にする
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-            if (entity instanceof EnderDragon) {
-                for (EnderDragonPart enderDragonPart : ((EnderDragon)entity).getSubEntities()) {
-                    ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
-                }
-            }
+    this.entitiesByUuid.put(entity.getUUID(), entity);
+    this.getChunkSource().addEntity(entity);
 insert:
     entity.valid = true;

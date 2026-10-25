@@ -5,15 +5,15 @@
 # 引数が変わり、Fabric API の BedBlockMixin(ラムダに @Inject)が当たらない。文 1 つで static に控える
 file: net/minecraft/world/level/block/BedBlock.java
 anchor:
-    player.startSleepInBed(pos).ifLeft(reason -> {
+    player.startSleepInBed(pos).ifLeft(bedSleepingProblem -> {
 insert:
     dev.shifu.event.PlayerEvents.armBedPos(world, pos);
 # 1.18.2 のラムダの引数は var1x。理由が null のことがあるので、
 # Paper 1.18.2 と同じく null を弾いた中で出す
 file: net/minecraft/world/level/block/BedBlock.java
 anchor:
-    player.displayClientMessage(reason.getMessage(), true);
+    player.displayClientMessage(bedSleepingProblem.getMessage(), true);
 insert:
-    if (!dev.shifu.event.PlayerEvents.bedFailEnter(player, reason)) {
+    if (!dev.shifu.event.PlayerEvents.bedFailEnter(player, bedSleepingProblem)) {
         return;
     }

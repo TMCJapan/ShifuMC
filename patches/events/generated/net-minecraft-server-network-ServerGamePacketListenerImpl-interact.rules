@@ -2,16 +2,16 @@
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-                            this.performInteraction(hand, Player::interactOn);
+                    optional = Optional.of(this.player.interactOn(target, hand));
 insert:
-    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, null)) {
+    if (!dev.shifu.event.PlayerEvents.interactEntity(this.player, target, hand, null)) {
         return;
     }
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-                            this.performInteraction(hand, (player, entity, hand1) -> entity.interactAt(player, pos, hand1));
+                    optional = Optional.of(target.interactAt(this.player, packet.getLocation(), hand));
 insert:
-    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, pos)) {
+    if (!dev.shifu.event.PlayerEvents.interactEntity(this.player, target, hand, packet.getLocation())) {
         return;
     }
