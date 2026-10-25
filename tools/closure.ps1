@@ -65,10 +65,11 @@ function Py {
     for ($try = 1; $try -le 4; $try++) {
         $out = & python @a 2>&1 | ForEach-Object { "$_" }
 
+        # 0xC000001D(不正な命令)で落ちることもある(git で 1 回)。
         # WindowsApps の python.exe(ストアの起動用の包み)が台本ではなく自分自身を開こうとして
         # 「can't open file ...\python.exe: [Errno 22]」で exit 2 になることもある(1.17.1 の閉包で 1 回)
         $selfOpen = $LASTEXITCODE -eq 2 -and (($out -join "`n") -match "can't open file .*python\.exe")
-        if ($LASTEXITCODE -ne -1073741819 -and $LASTEXITCODE -ne -1073741502 -and -not $selfOpen) {
+        if ($LASTEXITCODE -ne -1073741819 -and $LASTEXITCODE -ne -1073741502 -and $LASTEXITCODE -ne -1073741795 -and -not $selfOpen) {
             break
         }
 

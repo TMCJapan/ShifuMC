@@ -46,3 +46,39 @@ with:
             double d = (double)(world.random.nextFloat() * 0.7F) + 0.15F;
             double d1 = (double)(world.random.nextFloat() * 0.7F) + 0.060000002F + 0.6;
             double d2 = (double)(world.random.nextFloat() * 0.7F) + 0.15F;
+
+# 1.17.1 の木(codebook + Vineflower)。2 つめの for で公式は 1 つめの i を使い直すが、逆コンパイラが
+# 別の int(var5)を宣言した。int の局所変数が公式より 1 つ増え、@Local int の候補が変わる
+# (postcompile.sh の check_extra_locals.py が止めた)。命令列は SemDiff が公式と比べる
+file: net/minecraft/server/level/ThreadedLevelLightEngine.java
+method: net/minecraft/server/level/ThreadedLevelLightEngine runUpdate()V
+replace:
+        for (int var5 = 0; objectListIterator.hasNext() && var5 < min; var5++) {
+with:
+        for (i = 0; objectListIterator.hasNext() && i < min; i++) {
+
+# 同じ木。try の中の return を、逆コンパイラが try の外の局所変数(var16)に置き換えた。
+# 公式の return の値は名前の無い一時の slot に入る。ChunkAccess の局所変数が公式より 1 つ増える
+file: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+method: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator fillFromNoise(Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/StructureFeatureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;
+replace:
+                ChunkAccess var16;
+                try {
+with:
+                try {
+
+file: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+method: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator fillFromNoise(Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/StructureFeatureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;
+replace:
+                    var16 = this.doFill(accessor, chunk, i, i1);
+with:
+                    return this.doFill(accessor, chunk, i, i1);
+
+file: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+method: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator fillFromNoise(Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/StructureFeatureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;
+replace:
+
+                return var16;
+            }, Util.backgroundExecutor());
+with:
+            }, Util.backgroundExecutor());

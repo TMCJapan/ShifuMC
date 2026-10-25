@@ -115,7 +115,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 	}
 
 	/** vanilla の server.jar が bundler になったのは 1.18。それより前か。 */
-	private static boolean beforeBundler(String version) {
+	static boolean beforeBundler(String version) {
 		String[] parts = version.split("\\.");
 
 		try {
