@@ -1516,10 +1516,14 @@ public final class PlayerEvents {
         return event;
     }
 
-    /** 壊す効果を、イベントの値で出す(vanilla の行の代わり)。 */
+    /**
+     * 壊す効果を、イベントの値で出す(vanilla の行の代わり)。
+     *
+     * <p>1.15.2 の vanilla の destroyBlock は火でも効果を出す(火を除くのは 1.16 から)。
+     */
     public static void destroyEffect(final Level level, final BlockPos pos, final BlockState state,
                                      final com.destroystokyo.paper.event.block.BlockDestroyEvent event) {
-        if (!event.playEffect() || state.getBlock() instanceof net.minecraft.world.level.block.FireBlock) {
+        if (!event.playEffect()) {
             return;
         }
 
