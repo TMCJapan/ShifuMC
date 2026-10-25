@@ -35,12 +35,16 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 # 落ちたところから掛け直す(paperweight はできた段を飛ばす)
 function Gradle([string] $name, [string] $done, [string[]] $tasks) {
     Push-Location $Paper
+    # 作り直すときは前の回の出力が残っている。この段を始めたあとに書かれたものだけを、できた印にする
+    # (1.15.2 の作り直しで applyServerPatches が「You must have git installed」で落ちたのに、前の回の
+    # MinecraftServer.java を見て通ったことにし、古い対応表で写した Paper-Server のまま先へ進んだ)
+    $start = Get-Date
     try {
         for ($i = 1; $i -le $Tries; $i++) {
             $log = Join-Path $logs "$name.$i.log"
             & .\gradlew.bat --no-daemon @tasks @skip -x initSubmodules "-Dorg.gradle.jvmargs=-Xmx6G" *> $log
             "${name}: try $i exit $LASTEXITCODE"
-            if ($LASTEXITCODE -eq 0 -or (Test-Path $done)) { return }
+            if ($LASTEXITCODE -eq 0 -or ((Test-Path $done) -and (Get-Item $done).LastWriteTime -gt $start)) { return }
         }
         throw "$name が $Tries 回とも通らない。$logs を見る"
     } finally {
