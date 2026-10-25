@@ -277,7 +277,7 @@ public final class PlayerEvents {
     private static final java.util.Set<String> initializedMaps = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * PreCreatureSpawnEvent(自然湧き)。位置の判定の前。取り消しはこの位置を諦める。
+     * PreCreatureSpawnEvent(自然湧き)。位置の判定のあと(1.15.2 の Paper と同じ)。取り消しはこの位置を諦める。
      * {@code shouldAbortSpawn} は控えて、判定のあとで {@link #takeSpawnGoesOn} が読む。
      *
      * 読んだ位置: Paper-Server src/main/java/net/minecraft/world/entity/EntityType.java:416
@@ -1156,8 +1156,12 @@ public final class PlayerEvents {
         final net.minecraft.core.Direction face = hit == null
                 ? net.minecraft.core.Direction.UP : hit.getDirection();
 
+        // clicked は当てたブロック。Paper の BucketItem.use も hit の位置を渡す
+        // (読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/BucketItem.java:164)
+        final net.minecraft.core.BlockPos clicked = hit == null ? pos : hit.getBlockPos();
+
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(
-                (net.minecraft.server.level.ServerLevel) level, player, pos, pos, face, bucket, hand).isCancelled();
+                (net.minecraft.server.level.ServerLevel) level, player, pos, clicked, face, bucket, hand).isCancelled();
     }
 
 

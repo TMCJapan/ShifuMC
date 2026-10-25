@@ -630,7 +630,9 @@ public final class ItemEvents {
             return false;
         }
 
-        user.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(stack.getItem()));
+        // 手の最後の 1 つを減らすと stack.getItem() は AIR を返す。vanilla は Item の this に付ける
+        final net.minecraft.world.item.Item item = stack.getItem();
+        user.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(item));
 
         if (event.shouldConsume()) {
             if (!user.abilities.instabuild) {
@@ -646,7 +648,7 @@ public final class ItemEvents {
         }
 
         if (cooldown > 0) {
-            user.getCooldowns().addCooldown(stack.getItem(), cooldown);
+            user.getCooldowns().addCooldown(item, cooldown);
         }
 
         return true;
