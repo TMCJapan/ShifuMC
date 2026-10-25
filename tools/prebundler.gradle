@@ -89,6 +89,9 @@ gradle.projectsEvaluated {
         dependsOn(root.project(':Paper-API').tasks.named('jar'))
         dependsOn(root.project(':Paper-MojangAPI').tasks.named('jar'))
         def out = server.layout.buildDirectory.file("shifu/shifu-server-${mcVersion}.jar")
+        // 入力を書かないと、出力が残っている間は最新とみなされて組み直さない(1.16.5 で古いクラスのまま配った)
+        inputs.file(server.tasks.named('shifuServerJar').flatMap { it.archiveFile })
+        inputs.files(server.configurations.runtimeClasspath)
         outputs.file(out)
 
         doLast {
