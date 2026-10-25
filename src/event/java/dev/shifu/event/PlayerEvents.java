@@ -40,7 +40,6 @@ import org.bukkit.craftbukkit.block.CraftBlockState;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.event.world.TimeSkipEvent;
 
 import java.net.DatagramPacket;
 import java.util.ArrayList;
@@ -203,73 +202,7 @@ public final class PlayerEvents {
     }
 
 
-    // ------------------------------------------------------------ 時間
-
-    private static boolean timeListening() {
-        return listening(TimeSkipEvent.getHandlerList());
-    }
-
-    /** TimeSkipEvent を作って発火する。vanilla の時間は世界ごと。 */
-    private static TimeSkipEvent timeSkip(final org.bukkit.World world, final TimeSkipEvent.SkipReason reason, final long amount) {
-        final TimeSkipEvent event = new TimeSkipEvent(world, reason, amount);
-        event.callEvent();
-
-        return event;
-    }
-
-
-
-    /**
-     * 夜を飛ばす前の時刻。控えていなければ {@link Long#MIN_VALUE}。
-     *
-     * <p>静的で持てるのは、ここを通るのがサーバースレッドだけだから
-     * ({@code ServerLevel.tick})。局所変数にすると vanilla の {@code l} が
-     * 3 つ後ろの slot に入り、MixinExtras の {@code @Local} が当たらなくなる。
-     */
-    private static long nightTime = Long.MIN_VALUE;
-
-    /** 夜を飛ばしたあと、プレイヤーを起こしてよいか。取り消されたときだけ false。 */
-    private static boolean nightWake = true;
-
-    /** 夜を飛ばす前の時刻を控える。登録が無ければ読まない。 */
-    public static void nightBefore(final ServerLevel level) {
-        nightTime = timeListening() ? level.getDayTime() : Long.MIN_VALUE;
-        nightWake = true;
-    }
-
-    /**
-     * TimeSkipEvent(NIGHT_SKIP)。vanilla が朝へ動かしたあと。
-     * 取り消されたら時刻を戻して、起こさないことにする。
-     */
-    public static void nightSkipped(final ServerLevel level) {
-        if (nightTime == Long.MIN_VALUE) {
-            return;
-        }
-
-        final long before = nightTime;
-        nightTime = Long.MIN_VALUE;
-        final long after = level.getDayTime();
-        final TimeSkipEvent event = timeSkip(level.getWorld(), TimeSkipEvent.SkipReason.NIGHT_SKIP, after - before);
-
-        if (event.isCancelled()) {
-            level.setDayTime(before);
-            nightWake = false;
-
-            return;
-        }
-
-        if (before + event.getSkipAmount() != after) {
-            level.setDayTime(before + event.getSkipAmount());
-        }
-    }
-
-    /** 起こしてよいか。1 度読んだら true に戻る。 */
-    public static boolean shouldWake() {
-        final boolean wake = nightWake;
-        nightWake = true;
-
-        return wake;
-    }
+    // TimeSkipEvent の発火は外した。1.14.4 の Paper-API に無い
 
 
     // ------------------------------------------------------------ 世界
@@ -282,7 +215,7 @@ public final class PlayerEvents {
      *
      * 読んだ位置: Paper-Server src/main/java/net/minecraft/world/entity/EntityType.java:416
      */
-    public static boolean preCreatureSpawn(final ServerLevel level, final BlockPos pos, final EntityType<?> type) {
+    public static boolean preCreatureSpawn(final net.minecraft.world.level.Level level, final BlockPos pos, final EntityType<?> type) {
         spawnAbort = false;
 
         if (!listening(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList())) {
@@ -657,16 +590,7 @@ public final class PlayerEvents {
      */
     public static void clientOptions(final ServerPlayer player, final String oldLanguage,
                                      final net.minecraft.network.protocol.game.ServerboundClientInformationPacket options) {
-        if (ShifuEvents.listening(
-                com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.getHandlerList())) {
-            new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(player.getBukkitEntity(),
-                    options.getLanguage(), options.viewDistance,
-                    com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(options.getChatVisibility().name()),
-                    options.getChatColors(),
-                    new com.destroystokyo.paper.PaperSkinParts(options.getModelCustomisation()),
-                    options.getMainHand() == net.minecraft.world.entity.HumanoidArm.LEFT
-                            ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT).callEvent();
-        }
+        // PlayerClientOptionsChangeEvent は 1.14.4 の Paper-API に無い
 
         if (player.getMainArm() != options.getMainHand()
                 && ShifuEvents.listening(org.bukkit.event.player.PlayerChangedMainHandEvent.getHandlerList())) {
@@ -849,20 +773,6 @@ public final class PlayerEvents {
     public static boolean prePlayerAttack(final net.minecraft.world.entity.player.Player player,
                                           final net.minecraft.world.entity.Entity target) {
         return true;
-    }
-
-    /** PlayerAttackEntityCooldownResetEvent。殴ったあと攻撃力の溜めを戻す直前。 */
-    public static boolean attackCooldownReset(final net.minecraft.world.entity.player.Player player,
-                                              final net.minecraft.world.entity.Entity target) {
-        if (!(player instanceof ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent(
-                serverPlayer.getBukkitEntity(), target.getBukkitEntity(),
-                serverPlayer.getAttackStrengthScale(0.0F)).callEvent();
     }
 
     /** PlayerArmorChangeEvent。防具の 1 枠が変わった直後。 */
@@ -1313,38 +1223,39 @@ public final class PlayerEvents {
      * 木の中の並びが変わる。
      */
     public static void initialSpawn(final ServerPlayer player) {
-        if (!ShifuEvents.listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
+        // 1.14.4 の Paper は PlayerInitialSpawnEvent と Spigot の PlayerSpawnLocationEvent を別々に出す
+        // (PlayerInitialSpawnEvent は PlayerSpawnLocationEvent を継がない)。同じ順で 2 つ出す
+        // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/players/PlayerList.java:171,196
+        if (ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent.getHandlerList())) {
+            final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+            final com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent event =
+                    new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, bukkit.getLocation());
+            event.callEvent();
+            moveToSpawn(player, event.getSpawnLocation());
+        }
+
+        if (ShifuEvents.listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
+            final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+            final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
+                    new org.spigotmc.event.player.PlayerSpawnLocationEvent(bukkit, bukkit.getLocation());
+            event.callEvent();
+            moveToSpawn(player, event.getSpawnLocation());
+        }
+    }
+
+    /** 参加の位置を差し替える。Paper 1.14.4 と同じく欄に直に入れる。別の世界への差し替えは通さない。 */
+    private static void moveToSpawn(final ServerPlayer player, final org.bukkit.Location to) {
+        if (to == null || to.getWorld() != player.getBukkitEntity().getWorld()) {
             return;
         }
 
-        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
-        final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
-                new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, bukkit.getLocation());
-        event.callEvent();
-
-        final org.bukkit.Location to = event.getSpawnLocation();
-
-        if (to == null || to.getWorld() != bukkit.getWorld()) {
-            return;
-        }
-
-        player.setPosRaw(to.getX(), to.getY(), to.getZ());
-        player.setRot(to.getYaw(), to.getPitch());
+        player.x = to.getX();
+        player.y = to.getY();
+        player.z = to.getZ();
+        player.yRot = to.getYaw();
+        player.xRot = to.getPitch();
     }
 
-
-    /** PlayerRecipeBookClickEvent。レシピ本から並べる直前。 */
-    public static boolean recipeBookClick(final ServerPlayer player,
-                                          final net.minecraft.resources.ResourceLocation recipe,
-                                          final boolean makeAll) {
-        if (!ShifuEvents.listening(
-                com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(player.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe), makeAll).callEvent();
-    }
 
 
     /**
@@ -1516,10 +1427,14 @@ public final class PlayerEvents {
         return event;
     }
 
-    /** 壊す効果を、イベントの値で出す(vanilla の行の代わり)。 */
+    /**
+     * 壊す効果を、イベントの値で出す(vanilla の行の代わり)。
+     *
+     * <p>1.14.4 の vanilla の destroyBlock は火でも効果を出す(火を除くのは 1.16 から)。
+     */
     public static void destroyEffect(final Level level, final BlockPos pos, final BlockState state,
                                      final com.destroystokyo.paper.event.block.BlockDestroyEvent event) {
-        if (!event.playEffect() || state.getBlock() instanceof net.minecraft.world.level.block.FireBlock) {
+        if (!event.playEffect()) {
             return;
         }
 

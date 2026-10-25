@@ -23,7 +23,7 @@ import java.util.List;
  * <p>Paper と Minecraft のバイナリは配布物に含まれず、実行時に公式ソースから取得する。
  */
 public final class Main {
-	private static final String DEFAULT_MINECRAFT_VERSION = "1.15.2";
+	private static final String DEFAULT_MINECRAFT_VERSION = "1.14.4";
 	private static final String DEFAULT_LOADER_VERSION = "0.19.5";
 
 	private Main() {

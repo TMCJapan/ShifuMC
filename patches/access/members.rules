@@ -148,7 +148,6 @@ file: net/minecraft/world/entity/LivingEntity.java
 unfinal:
     public final int invulnerableDuration = 20;
 
-
 # 1.17.1 では protected static enum IllagerSpell { を広げていた。1.16.5 の SpellcasterIllager.IllagerSpell は public
 
 # Entity.tracker(Paper の欄)の型。CraftEntity と SynchedEntityData が外から読む
@@ -173,10 +172,7 @@ file: net/minecraft/world/level/block/ComposterBlock.java
 line:
     static class OutputContainer extends SimpleContainer implements WorldlyContainer {
 
-# CraftEnderDragon と Paper の Explosion / ChunkEntitySlices が読む
-file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
-line:
-    private final EnderDragonPart[] subEntities;
+# 1.14.4 の木に無い行を広げる規則は外した: EnderDragon.java の private final EnderDragonPart[] subEntities;
 
 # CraftBlock / CraftBlockState / CraftMagicNumbers が読む
 file: net/minecraft/world/level/block/Block.java
@@ -229,15 +225,9 @@ file: net/minecraft/world/entity/ambient/Bat.java
 line:
     protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/animal/Bee.java
-line:
-    protected SoundEvent getDeathSound() {
+# 1.14.4 の木に無い行を広げる規則は外した: Bee.java の protected SoundEvent getDeathSound() {
 
-# getSoundVolume(): Paper が親を public にしている
-file: net/minecraft/world/entity/animal/Bee.java
-line:
-    protected float getSoundVolume() {
+# 1.14.4 の木に無い行を広げる規則は外した: Bee.java の protected float getSoundVolume() {
 
 # getDeathSound(): Paper が親を public にしている
 file: net/minecraft/world/entity/animal/Cat.java
@@ -518,10 +508,7 @@ line:
 
 # VoxelShape の 3 つ(calculateFace、構築子、shape)の規則は外した。1.15.2 の Paper に AABBVoxelShape は無い
 
-# CraftItemStack が読む(Paper は public)。LinkCheck(access)で見つけた
-file: net/minecraft/nbt/CompoundTag.java
-line:
-    private final Map<String, Tag> tags;
+# 1.14.4 の木に無い行を広げる規則は外した: CompoundTag.java の private final Map<String, Tag> tags;
 
 # ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
 
@@ -633,10 +620,7 @@ file: net/minecraft/world/entity/monster/ElderGuardian.java
 line:
     protected SoundEvent getDeathSound() {
 
-# PoiManager(patches/hand)の read と write が生の入出力を渡す先
-file: net/minecraft/world/level/chunk/storage/SectionStorage.java
-line:
-    private final IOWorker worker;
+# 1.14.4 の木に無い行を広げる規則は外した: SectionStorage.java の private final IOWorker worker;
 
 # ---- make_access_rules.py が「宣言が 1 つに定まらない」と言うもの(同じ名前の局所変数が
 # 同じファイルに何度も出る)。行を手で選ぶ
@@ -706,10 +690,7 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     protected void setId(String serverId) {
 
-# Paper は BlockableEventLoop.doRunTask を public にしている。上書きは弱くできない
-file: net/minecraft/server/MinecraftServer.java
-line:
-    protected void doRunTask(TickTask task) {
+# 1.14.4 の木に無い行を広げる規則は外した: MinecraftServer.java の protected void doRunTask(TickTask task) {
 
 # PlayerList.respawn は CraftBukkit の作りで同じ ServerPlayer を使い回す。vanilla の restoreFrom は
 # 自分自身へ recipeBook.copyOverData して落ちる(states を clear してから読む)ので、Shifu は
@@ -875,3 +856,8 @@ line:
 file: net/minecraft/world/level/block/state/AbstractStateHolder.java
 line:
     private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {
+
+# CraftItemStack.hasItemMeta が tag の中身の数を読む(1.14.4 の行)
+file: net/minecraft/nbt/CompoundTag.java
+line:
+    private final Map<String, Tag> tags = Maps.newHashMap();

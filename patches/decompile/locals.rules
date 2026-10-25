@@ -84,11 +84,12 @@ with:
     for (LivingEntity livingEntity : list) {
 
 
+# 1.14.4 の逆コンパイラは Level の引数を world と名付けている。公式のバイトコードもリストを局所変数(slot 10)に入れている
 file: net/minecraft/world/item/LeadItem.java
 replace:
-    for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0))) {
+    for (Mob mob : world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0))) {
 with:
-    java.util.List<? extends Mob> list = level.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0));
+    java.util.List<? extends Mob> list = world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0));
     for (Mob mob : list) {
 
 

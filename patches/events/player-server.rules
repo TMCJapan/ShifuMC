@@ -57,30 +57,9 @@ insert-after:
 
 # ============================================================ 世界
 
-# WorldSaveEvent。保存の頭
-# TimeSkipEvent(NIGHT_SKIP)。vanilla が朝へ動かしたあとに発火し、取り消されたら戻して起こさない。
-#
-# 控えは発火層の static に置く。局所変数にすると、すぐ下の long l が公式より
-# 3 つ後ろの slot に入る(boolean 1 + long 2)。
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    if (this.allPlayersSleeping && this.players.stream().noneMatch(serverPlayer -> !serverPlayer.isSpectator() && !serverPlayer.isSleepingLongEnough())) {
-insert-after:
-    dev.shifu.event.PlayerEvents.nightBefore(this);
+# TimeSkipEvent(NIGHT_SKIP)の 3 つの規則は外した。1.14.4 の Paper-API に TimeSkipEvent は無い
 
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    this.setDayTime(l - l % 24000L);
-insert-after:
-    dev.shifu.event.PlayerEvents.nightSkipped(this);
 
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    this.wakeUpAllPlayers();
-insert:
-    if (dev.shifu.event.PlayerEvents.shouldWake()) {
-insert-after:
-    }
 
 # BlockDestroyEvent。壊す効果の前。効果の差し替えは発火層が出す。落とすかは vanilla と
 # イベントの両方が真のときだけ
@@ -91,7 +70,7 @@ anchor:
     this.levelEvent(2001, pos, Block.getId(blockState));
 insert:
     final com.destroystokyo.paper.event.block.BlockDestroyEvent shifuDestroy =
-            dev.shifu.event.PlayerEvents.blockDestroy(this, pos, blockState, fluidState, drop);
+            dev.shifu.event.PlayerEvents.blockDestroy(this, pos, blockState, fluidState, flag);
     if (shifuDestroy != null && shifuDestroy.isCancelled()) {
         return false;
     }
@@ -101,16 +80,7 @@ insert-after:
         dev.shifu.event.PlayerEvents.destroyEffect(this, pos, blockState, shifuDestroy);
     }
 
-file: net/minecraft/world/level/Level.java
-anchor:
-    if (drop) {
-    BlockEntity blockEntity = blockState.getBlock().isEntityBlock() ? this.getBlockEntity(pos) : null;
-    Block.dropResources(blockState, this, pos, blockEntity, breakingEntity, ItemStack.EMPTY);
-    }
-insert:
-    if (shifuDestroy == null || shifuDestroy.willDrop()) {
-insert-after:
-    }
+# 落とすかを BlockDestroyEvent で決める規則は外した。1.14.4 の BlockDestroyEvent は willDrop を変えられず、Paper 1.14.4 も vanilla の旗のまま落とす
 
 # PreCreatureSpawnEvent(自然湧き)。位置の判定の前
 #
@@ -121,7 +91,7 @@ anchor:
     break label115;
     }
 insert-after:
-    if (!dev.shifu.event.PlayerEvents.preCreatureSpawn(serverLevel, mutableBlockPos, entityType)) {
+    if (!dev.shifu.event.PlayerEvents.preCreatureSpawn(world, mutableBlockPos, entityType)) {
         if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
             return;
         }

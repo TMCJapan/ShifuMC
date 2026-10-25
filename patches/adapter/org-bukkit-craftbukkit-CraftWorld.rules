@@ -39,15 +39,30 @@ replace:
 with:
         (this.getHandle().levelData instanceof net.minecraft.world.level.storage.DerivedLevelData ? this.getHandle().getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD).getLevelData() : this.getHandle().levelData).setDifficulty(net.minecraft.world.Difficulty.byId(difficulty.getValue())); // Shifu
 
+# ハードコアの規則は外した。1.14.4 の Bukkit に World.setHardcore は無い
+
+# CraftBukkit 1.14.4 の CraftWorld.dropItem は Level.getServer()(CraftBukkit が足した CraftServer を返す版)を呼ぶ。
+# mojang の名前では vanilla の ServerLevel.getServer()(MinecraftServer)と重なるので、Shifu の木では getCraftServer
 replace:
-        this.world.getLevelData().setHardcore(hardcore);
+        return new CraftItem(this.world.getServer(), entity);
 with:
-        (this.world.getLevelData() instanceof net.minecraft.world.level.storage.DerivedLevelData ? this.world.getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD).getLevelData() : this.world.getLevelData()).setHardcore(hardcore); // Shifu
+        return new CraftItem(this.world.getCraftServer(), entity); // Shifu
 
 # World.getChunkAt(x, z) の返り値。Paper は LevelChunk の構築子が入れる欄 bukkitChunk をそのまま返すが、
 # Shifu の LevelChunk は vanilla の構築子のままで欄は null のまま。
 # 初めて聞かれたときに作る getBukkitChunk(patches/hand の LevelChunk.java.add)を通す。
 replace:
-        return chunk.bukkitChunk;
+        return this.world.getChunkSource().getChunk(x, z, true).bukkitChunk;
 with:
-        return chunk.getBukkitChunk(); // Shifu - 欄は構築子で入らない
+        return this.world.getChunkSource().getChunk(x, z, true).getBukkitChunk(); // Shifu - 欄は構築子で入らない
+
+# getChunkAtAsync も欄を直に読む(1.14.4)
+replace:
+                return CompletableFuture.completedFuture(immediate.bukkitChunk);
+with:
+                return CompletableFuture.completedFuture(immediate.getBukkitChunk()); // Shifu
+
+replace:
+            ret.complete(chunk == null ? null : chunk.bukkitChunk);
+with:
+            ret.complete(chunk == null ? null : chunk.getBukkitChunk()); // Shifu

@@ -58,3 +58,17 @@ net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
 # 1.16.5: CraftBukkit は PortalShape の createPortalInfo に引数を足し、createPortalBlocks を createPortal(UseOnContext) に替えている。
 # vanilla の Entity と BaseFireBlock は vanilla の版を呼ぶので、vanilla のまま組む
 net/minecraft/world/level/portal/PortalShape.java
+
+# 1.14.4 の Paper は Vec3i.getX を final にしている。vanilla の BlockPos.MutableBlockPos が上書きするので vanilla のまま
+net/minecraft/core/Vec3i.java
+
+# 1.14.4 の Paper の AbstractProperty は、vanilla の欄 hashCode(Integer)を残したまま同じ名前の final int の欄を足していて、
+# mojang の名前に写すと 2 つが重なってコンパイルが通らない(spigot の名前では vanilla の欄が難読化名なので重ならない)
+net/minecraft/world/level/block/state/properties/AbstractProperty.java
+
+# 規則が触らないので Paper の版で組まれ、後処理で公式に戻る。そのとき Paper が足した宣言が消え、
+# Shifu の組んだクラスからの参照が残る(LinkCheck の欠け)。vanilla の木から組めば、閉包が要る宣言だけを足す。
+#   SharedConstants.getGameVersion — ChunkSerializer の CURRENT_DATA_VERSION の初期化が呼ぶ
+#   LevelWriter.addEntity(Entity, SpawnReason) — EntityType.spawnCreature が呼ぶ(CraftBukkit は default で足している)
+net/minecraft/SharedConstants.java
+net/minecraft/world/level/LevelWriter.java

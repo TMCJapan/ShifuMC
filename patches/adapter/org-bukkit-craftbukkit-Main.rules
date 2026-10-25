@@ -28,13 +28,14 @@ with:
                 dev.shifu.event.ShifuBootstrap.options = options; // Shifu - 構築子の引数を増やせないので static で渡す
                 net.minecraft.server.MinecraftServer.main(vanillaArgs.toArray(new String[0]));
 
-# 保存の途中で読み込まれるクラスの先読み。1.15.2 の Paper は spigot の名前を文字列で書いていて、mojang の名前に
-# 写しても文字列は写らない(起動で「was not found for preloading」が 2 行出ていた)。1.16.5 の Paper と同じく
-# クラスの literal から名前を取る(読んだ位置: Paper-Server の org/bukkit/craftbukkit/Main.java:346-347)
+# 保存の途中で読むクラスの先読みの規則は外した。1.14.4 の Bukkit の Main はそのクラスを先読みしない
+
+# 1.14.4 の Bukkit の Main は Java 13 より新しいと止まり、Paper.IgnoreJavaVersion を見ない(見るのは 1.15.2 の Paper から)。
+# 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動して、この旗を渡す(shifu-bootstrap の ServerLaunch)
 file: org/bukkit/craftbukkit/Main.java
 replace:
-            Main.tryPreloadClass("net.minecraft.server.LightEngineLayerEventListener$Void");
-            Main.tryPreloadClass("net.minecraft.server.LightEngineLayerEventListener");
+                System.err.println("Unsupported Java detected (" + javaVersion + "). Only up to Java 13 is supported.");
+                return;
 with:
-            Main.tryPreloadClass(net.minecraft.world.level.lighting.LayerLightEventListener.DummyLightLayerEventListener.class.getName()); // Shifu
-            Main.tryPreloadClass(net.minecraft.world.level.lighting.LayerLightEventListener.class.getName()); // Shifu
+                System.err.println("Unsupported Java detected (" + javaVersion + "). Only up to Java 13 is supported.");
+                if (!Boolean.getBoolean("Paper.IgnoreJavaVersion")) return; // Shifu - 1.15.2 の Paper と同じ逃げ道

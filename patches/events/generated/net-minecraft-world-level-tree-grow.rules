@@ -21,12 +21,13 @@ insert-after:
 # 苗木が自分で育つとき
 file: net/minecraft/world/level/block/SaplingBlock.java
 anchor:
-    this.treeGrower.growTree(serverLevel, serverLevel.getChunkSource().getGenerator(), blockPos, blockState, random);
+    this.treeGrower.growTree(world, pos, state, random);
 insert:
-    final boolean shifuGrow = dev.shifu.event.BlockEvents.armTreeGrow(serverLevel, false);
+    final boolean shifuGrow = world instanceof net.minecraft.world.level.Level
+            && dev.shifu.event.BlockEvents.armTreeGrow((net.minecraft.world.level.Level) world, false);
 insert-after:
     if (shifuGrow) {
-        dev.shifu.event.BlockEvents.treeGrow(serverLevel, blockPos);
+        dev.shifu.event.BlockEvents.treeGrow((net.minecraft.world.level.Level) world, pos);
     }
 
 # 育てる木の種類。StructureGrowEvent が要る。
@@ -36,13 +37,13 @@ file: net/minecraft/world/level/block/grower/AbstractMegaTreeGrower.java
 anchor:
     BlockState blockState1 = Blocks.AIR.defaultBlockState();
 insert:
-    dev.shifu.event.BlockEvents.treeType(levelAccessor, configuredMegaFeature);
+    dev.shifu.event.BlockEvents.treeType(levelAccessor, megaFeature);
 
 file: net/minecraft/world/level/block/grower/AbstractTreeGrower.java
 anchor:
-    levelAccessor.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 4);
+    world.setBlock(pos, Blocks.AIR.defaultBlockState(), 4);
 insert:
-    dev.shifu.event.BlockEvents.treeType(levelAccessor, configuredFeature);
+    dev.shifu.event.BlockEvents.treeType(world, feature);
 
 # 骨粉。手で使ったとき
 file: net/minecraft/world/item/ItemStack.java

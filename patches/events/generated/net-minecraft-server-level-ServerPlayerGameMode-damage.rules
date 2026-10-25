@@ -6,7 +6,7 @@ anchor:
     if (!blockState.isAir() && f >= 1.0F) {
 insert:
     org.bukkit.event.block.BlockDamageEvent shifuDamage =
-            dev.shifu.event.PlayerEvents.blockDamage(this.player, pos, direction, f >= 1.0F);
+            dev.shifu.event.PlayerEvents.blockDamage(this.player, blockPos, direction, f >= 1.0F);
     if (shifuDamage != null) {
         if (shifuDamage.isCancelled()) {
             return;
@@ -21,6 +21,7 @@ insert:
 # 1.18.2 に debugLogging は無く、ClientboundBlockBreakAckPacket を直に送る
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-                this.player.connection.send(new ClientboundBlockBreakAckPacket(pos, this.level.getBlockState(pos), action, true, "aborted destroying"));
+    this.level.destroyBlockProgress(this.player.getId(), this.destroyPos, -1);
+    this.player.connection.send(new ClientboundBlockBreakAckPacket(blockPos, this.level.getBlockState(blockPos), action, true));
 insert-after:
-    dev.shifu.event.PlayerEvents.blockDamageAbort(this.player, pos);
+    dev.shifu.event.PlayerEvents.blockDamageAbort(this.player, blockPos);

@@ -1,9 +1,9 @@
 # VehicleBlockCollisionEvent。乗り物がブロックにぶつかった直後。
+# 1.14.4 は足音の判定の前(読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/Entity.java:693)
 
 file: net/minecraft/world/entity/Entity.java
 anchor:
-                if (this.onGround && !this.isSteppingCarefully()) {
-                    block.stepOn(this.level, onPos, this);
+    if (this.makeStepSound() && (!this.onGround || !this.isSneaking() || !(this instanceof Player)) && !this.isPassenger()) {
 insert:
     if (this.horizontalCollision) {
         dev.shifu.event.EntityEvents.vehicleBlockCollision(this, movement, vec3);

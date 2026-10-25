@@ -4,19 +4,19 @@
 # PlayerToggleSneakEvent, PlayerToggleSprintEvent
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-        this.player.resetLastActionTime();
-        switch (packet.getAction()) {
-            case PRESS_SHIFT_KEY:
-                this.player.setShiftKeyDown(true);
+    this.player.resetLastActionTime();
+    switch (packet.getAction()) {
+    case START_SNEAKING:
+    this.player.setSneaking(true);
 insert:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerToggleSneakEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerToggleSprintEvent.class)) {
         if (this.player.removed) return;
         switch (packet.getAction()) {
-            case PRESS_SHIFT_KEY:
-            case RELEASE_SHIFT_KEY:
-                org.bukkit.event.player.PlayerToggleSneakEvent shifuSneak = new org.bukkit.event.player.PlayerToggleSneakEvent(this.getCraftPlayer(), packet.getAction() == net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY);
+            case START_SNEAKING:
+            case STOP_SNEAKING:
+                org.bukkit.event.player.PlayerToggleSneakEvent shifuSneak = new org.bukkit.event.player.PlayerToggleSneakEvent(this.getCraftPlayer(), packet.getAction() == net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_SNEAKING);
                 this.cserver.getPluginManager().callEvent(shifuSneak);
 
                 if (shifuSneak.isCancelled()) {

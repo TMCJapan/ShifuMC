@@ -34,7 +34,7 @@ insert-after:
 # 参加のときの位置合わせは PlayerTeleportEvent を出さない
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.teleport(x, y, z, yRot, xRot);
+    this.teleport(d, d1, d2, yRot, xRot);
 insert:
     dev.shifu.event.ShifuEvents.silentTeleport(this);
 
@@ -44,11 +44,12 @@ insert:
 # 登録が無ければ真偽値 1 つで抜ける。取り消しか行き先の変更があれば、
 # 以降(位置の確定・落下判定・統計)を飛ばす。
 # 1.19.4 の局所変数は 動く前が x/y/z、行き先が d/d1/d2/f/f1。1.16.5 は行き先が x1/y2/z1/yRot/xRot。
+# 1.14.4 は動く前が d/d1/d2、行き先が x/y/z/yRot/xRot。
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.player.absMoveTo(x1, y2, z1, yRot, xRot);
+    this.player.absMoveTo(x, y, z, yRot, xRot);
 insert:
-    if (!dev.shifu.event.ShifuEvents.playerMove(this, x, y, z, x1, y2, z1, yRot, xRot)) {
+    if (!dev.shifu.event.ShifuEvents.playerMove(this, d, d1, d2, x, y, z, yRot, xRot)) {
         return;
     }
 
@@ -59,15 +60,16 @@ insert:
 #
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 # handleMoveVehicle の "CraftBukkit start - fire PlayerMoveEvent"
+# 1.14.4 の局所変数は 動く前が d/d1/d2、行き先が x/y/z/yRot/xRot(1.17 からは d/d1/d2 が行き先)
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     if (flag && (flag1 || !flag2)) {
-    rootVehicle.absMoveTo(x, y, z, yRot, xRot);
+    rootVehicle.absMoveTo(d, d1, d2, yRot, xRot);
     this.connection.send(new ClientboundMoveVehiclePacket(rootVehicle));
     return;
     }
 insert-after:
-    if (!dev.shifu.event.ShifuEvents.vehicleMove(this, rootVehicle, x, y, z, d, d1, d2, yRot, xRot)) {
+    if (!dev.shifu.event.ShifuEvents.vehicleMove(this, rootVehicle, d, d1, d2, x, y, z, yRot, xRot)) {
         return;
     }
 
@@ -114,7 +116,7 @@ insert-after:
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/players/PlayerList.java(respawn の internalTeleport)
 file: net/minecraft/server/players/PlayerList.java
 anchor:
-    serverPlayer.connection.teleport(serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), serverPlayer.yRot, serverPlayer.xRot);
+    serverPlayer.connection.teleport(serverPlayer.x, serverPlayer.y, serverPlayer.z, serverPlayer.yRot, serverPlayer.xRot);
 insert:
     dev.shifu.event.ShifuEvents.silentTeleport(serverPlayer.connection);
 
@@ -137,13 +139,13 @@ insert:
 # 1.20.6 のコーラスフルーツは ChorusFruitItem が直接飛ばす
 file: net/minecraft/world/item/ChorusFruitItem.java
 anchor:
-    if (user.randomTeleport(d, d1, d2, true)) {
+    if (user.randomTeleport(d3, d4, d5, true)) {
 insert:
     dev.shifu.event.ShifuEvents.teleportCause(user, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT);
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.player.teleportTo(serverLevel, entity.getX(), entity.getY(), entity.getZ(), entity.yRot, entity.xRot);
+    this.player.teleportTo(serverLevel, entity.x, entity.y, entity.z, entity.yRot, entity.xRot);
 insert:
     dev.shifu.event.ShifuEvents.teleportCause(this.player, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE);
 
@@ -224,8 +226,9 @@ insert:
 
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    if (!stack.isEmpty() && !player.getCooldowns().isOnCooldown(stack.getItem())) {
+    UseOnContext useOnContext = new UseOnContext(player, hand, hitResult);
 insert:
+    // 1.14.4 は「手に持った物を使う」が else if の枝なので、枝の頭で抜ける(使えないときは vanilla も PASS を返す)
     if (!dev.shifu.event.ShifuEvents.interactItemAllowed(shifuInteract, (net.minecraft.server.level.ServerPlayer) player)) {
         return InteractionResult.PASS;
     }

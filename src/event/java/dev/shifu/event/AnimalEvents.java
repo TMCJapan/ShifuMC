@@ -206,8 +206,10 @@ public final class AnimalEvents {
      * PlayerShearEntityEvent。{@code mobInteract} で {@code shear} を呼ぶ直前
      * (Sheep / MushroomCow / SnowGolem)。
      *
-     * <p>読んだ位置(Paper 1.19.4):
-     *   Paper-Server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1622
+     * <p>1.14.4 の PlayerShearEntityEvent は刈る人と刈られるものだけを取る(道具と手は 1.16 から)。
+     * Paper 1.14.4 の Sheep.mobInteract と同じく、取り消されたら刈らない。
+     *
+     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/animal/Sheep.java(mobInteract)
      *
      * @return 刈ってよいか
      */
@@ -216,7 +218,8 @@ public final class AnimalEvents {
             return true;
         }
 
-        return CraftEventFactory.handlePlayerShearEntityEvent(player, sheared, shears, hand);
+        return new org.bukkit.event.player.PlayerShearEntityEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), sheared.getBukkitEntity()).callEvent();
     }
 
     /** EntityPickupItemEvent に登録が無いか。{@code Fox.pickUpItem} が拾う物を読み直すかどうかに使う。 */
@@ -406,23 +409,6 @@ public final class AnimalEvents {
                         (org.bukkit.entity.Creeper) creeper.getBukkitEntity(), true);
 
         return event.callEvent() && event.isIgnited();
-    }
-
-    /**
-     * EntityEnterBlockEvent。ハチが巣に入る直前。
-     *
-     * @return 入ってよいか
-     */
-    public static boolean enterHive(final net.minecraft.world.level.block.entity.BlockEntity hive,
-                                    final net.minecraft.world.entity.Entity bee) {
-        if (hive.getLevel() == null
-                || !listening(org.bukkit.event.entity.EntityEnterBlockEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new org.bukkit.event.entity.EntityEnterBlockEvent(
-                bee.getBukkitEntity(),
-                org.bukkit.craftbukkit.block.CraftBlock.at(hive.getLevel(), hive.getBlockPos())).callEvent();
     }
 
 

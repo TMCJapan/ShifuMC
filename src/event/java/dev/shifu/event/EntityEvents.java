@@ -811,7 +811,7 @@ public final class EntityEvents {
     public static void vehicleMoveBefore(final net.minecraft.world.entity.vehicle.AbstractMinecart cart) {
         cart.shifuLastLocation = vehicleMoveListening()
                 ? new org.bukkit.Location(cart.level.getWorld(),
-                        cart.getX(), cart.getY(), cart.getZ(), cart.yRot, cart.xRot)
+                        cart.x, cart.y, cart.z, cart.yRot, cart.xRot)
                 : null;
     }
 
@@ -831,7 +831,7 @@ public final class EntityEvents {
         cart.shifuLastLocation = null;
 
         final org.bukkit.Location to = new org.bukkit.Location(cart.level.getWorld(),
-                cart.getX(), cart.getY(), cart.getZ(), cart.yRot, cart.xRot);
+                cart.x, cart.y, cart.z, cart.yRot, cart.xRot);
         final org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) cart.getBukkitEntity();
 
         new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle).callEvent();
@@ -939,7 +939,7 @@ public final class EntityEvents {
     }
 
     /**
-     * PlayerEggThrowEvent と ThrownEggHatchEvent。卵が割れて雛が出ると決まった直後。
+     * PlayerEggThrowEvent。卵が割れて雛が出ると決まった直後。1.14.4 の Paper-API に ThrownEggHatchEvent は無い。
      *
      * <p>vanilla は 8 分の 1 の判定を通ったときだけこの中に来る。Paper は
      * 通らなかったときも出して、プラグインが孵化させられる。<b>その向きは通していない。</b>
@@ -951,8 +951,7 @@ public final class EntityEvents {
         final Entity shooter = egg.getOwner();
         final boolean player = shooter instanceof net.minecraft.server.level.ServerPlayer;
 
-        if (!listening(com.destroystokyo.paper.event.entity.ThrownEggHatchEvent.getHandlerList())
-                && !(player && listening(org.bukkit.event.player.PlayerEggThrowEvent.getHandlerList()))) {
+        if (!player || !listening(org.bukkit.event.player.PlayerEggThrowEvent.getHandlerList())) {
             return hatches;
         }
 
@@ -960,21 +959,12 @@ public final class EntityEvents {
         boolean hatching = true;
         byte count = (byte) hatches;
 
-        if (player) {
-            final org.bukkit.event.player.PlayerEggThrowEvent event = new org.bukkit.event.player.PlayerEggThrowEvent(
-                    (org.bukkit.entity.Player) shooter.getBukkitEntity(), bukkitEgg, hatching, count,
-                    org.bukkit.entity.EntityType.CHICKEN);
-            event.callEvent();
-            hatching = event.isHatching();
-            count = hatching ? event.getNumHatches() : 0;
-        }
+        final org.bukkit.event.player.PlayerEggThrowEvent event = new org.bukkit.event.player.PlayerEggThrowEvent(
+                (org.bukkit.entity.Player) shooter.getBukkitEntity(), bukkitEgg, hatching, count,
+                org.bukkit.entity.EntityType.CHICKEN);
+        event.callEvent();
 
-        final com.destroystokyo.paper.event.entity.ThrownEggHatchEvent hatch =
-                new com.destroystokyo.paper.event.entity.ThrownEggHatchEvent(bukkitEgg, hatching, count,
-                        org.bukkit.entity.EntityType.CHICKEN);
-        hatch.callEvent();
-
-        return hatch.isHatching() ? hatch.getNumHatches() : 0;
+        return event.isHatching() ? event.getNumHatches() : 0;
     }
 
     /**
@@ -1240,9 +1230,9 @@ public final class EntityEvents {
         }
 
         org.bukkit.block.Block block = entity.level.getWorld().getBlockAt(
-                net.minecraft.util.Mth.floor(entity.getX()),
-                net.minecraft.util.Mth.floor(entity.getY()),
-                net.minecraft.util.Mth.floor(entity.getZ()));
+                net.minecraft.util.Mth.floor(entity.x),
+                net.minecraft.util.Mth.floor(entity.y),
+                net.minecraft.util.Mth.floor(entity.z));
 
         if (wanted.x > moved.x) {
             block = block.getRelative(org.bukkit.block.BlockFace.EAST);

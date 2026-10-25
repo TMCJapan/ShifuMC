@@ -7,6 +7,7 @@
 // Paper は region file のキャッシュの上限を設定(regionFileCacheSize)にし、RegionFile を
 // isChunkData 付きで作る。ここは vanilla の getRegionFile(ChunkPos) を通すので、上限は vanilla の 256 のまま。
 // 1.17.1 の Paper はこの入口を getFile と呼び(1.18.2 は getRegionFile)、領域のフォルダは File。
+// 1.14.4 の Paper は getRegionFile(ChunkPos, boolean)(OBFHELPER)。
 // RegionFileSizeException は 1.17.1 の Paper に無い。
 
 // RegionFileStorage.getRegionFileCoordinates
@@ -42,17 +43,17 @@
 // RegionFileStorage.chunkExists
     // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/chunk/storage/RegionFileStorage.java:68
     public synchronized boolean chunkExists(ChunkPos pos) throws IOException {
-        RegionFile regionfile = getFile(pos, true);
+        RegionFile regionfile = getRegionFile(pos, true);
 
         return regionfile != null ? regionfile.hasChunk(pos) : false;
     }
 
-// RegionFileStorage.getFile
+// RegionFileStorage.getRegionFile
     // existingOnly が真で、キャッシュにも無くファイルも無ければ null(Paper と同じ)。
     // それ以外は vanilla の getRegionFile(ChunkPos) に渡す。Paper の 3 引数版(ファイルの鎖を取る)は
     // 呼ぶ先が無いので足さない(patches/shim-skip.txt)。
     // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/chunk/storage/RegionFileStorage.java:74
-    public synchronized RegionFile getFile(ChunkPos chunkcoordintpair, boolean existingOnly) throws IOException {
+    public synchronized RegionFile getRegionFile(ChunkPos chunkcoordintpair, boolean existingOnly) throws IOException {
         if (existingOnly
                 && this.regionCache.get(ChunkPos.asLong(chunkcoordintpair.getRegionX(), chunkcoordintpair.getRegionZ())) == null
                 && !new File(this.folder, "r." + chunkcoordintpair.getRegionX() + "." + chunkcoordintpair.getRegionZ() + ".mca").exists()) {

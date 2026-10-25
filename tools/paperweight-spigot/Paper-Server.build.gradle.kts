@@ -1,6 +1,6 @@
 // Shifu: Paper 1.17.1 の Paper-Server/build.gradle.kts(パッチを全部当てたあと)を元に、
-// 依存と CraftBukkit の版付きパッケージを 1.15.2 の Paper-Server/pom.xml(Paper の POM-Changes を当てたもの)に合わせたもの。
-// pom の shade は net.minecraft を net.minecraft.server.v1_15_R1 へ平らに寄せるが、Shifu は
+// 依存と CraftBukkit の版付きパッケージを 1.14.4 の Paper-Server/pom.xml(Paper の POM-Changes を当てたもの)に合わせたもの。
+// pom の shade は net.minecraft を net.minecraft.server.v1_14_R1 へ平らに寄せるが、Shifu は
 // 実行時も mojang の名前なので寄せない(プラグインの側を dev.shifu.remap.PluginRemapper が写す)。
 import com.github.jengelman.gradle.plugins.shadow.transformers.Log4j2PluginsCacheFileTransformer
 import com.github.jengelman.gradle.plugins.shadow.transformers.Transformer
@@ -29,18 +29,16 @@ dependencies {
     implementation("org.apache.logging.log4j:log4j-iostreams:2.17.0")
     runtimeOnly("org.apache.logging.log4j:log4j-slf4j-impl:2.17.0")
     runtimeOnly("com.lmax:disruptor:3.4.4")
-    implementation("org.ow2.asm:asm:8.0.1")
-    implementation("org.ow2.asm:asm-commons:8.0.1")
-    implementation("org.ow2.asm:asm-tree:8.0.1")
-    implementation("org.ow2.asm:asm-analysis:8.0.1")
-    implementation("co.aikar:cleaner:1.0-SNAPSHOT")
-    implementation("io.netty:netty-all:4.1.50.Final")
+    implementation("org.ow2.asm:asm:7.1")
+    implementation("org.ow2.asm:asm-commons:7.1")
+    implementation("org.ow2.asm:asm-tree:7.1")
+    implementation("org.ow2.asm:asm-analysis:7.1")
     implementation("com.googlecode.json-simple:json-simple:1.1.1") {
         // This includes junit transitively for whatever reason
         isTransitive = false
     }
-    runtimeOnly("org.xerial:sqlite-jdbc:3.30.1")
-    runtimeOnly("mysql:mysql-connector-java:5.1.48")
+    runtimeOnly("org.xerial:sqlite-jdbc:3.28.0")
+    runtimeOnly("mysql:mysql-connector-java:5.1.47")
 
 }
 

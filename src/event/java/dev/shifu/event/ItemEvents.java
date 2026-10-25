@@ -249,9 +249,9 @@ public final class ItemEvents {
      * MOD の画面では MOD のメニュー自身の種類を使う(大きさが 9 の倍数でなければ引けず null になる)。
      */
     public static net.minecraft.world.inventory.MenuType<?> menuType(final AbstractContainerMenu menu,
-                                                                     final org.bukkit.inventory.Inventory top) {
+                                                                     final org.bukkit.event.inventory.InventoryType type) {
         if (OWN_VIEW.get(menu.getClass())) {
-            return org.bukkit.craftbukkit.inventory.CraftContainer.getNotchInventoryType(top);
+            return org.bukkit.craftbukkit.inventory.CraftContainer.getNotchInventoryType(type);
         }
 
         return menu.getType();
@@ -561,8 +561,13 @@ public final class ItemEvents {
             return true;
         }
 
-        // 1.18.2 の callEntityPlaceEvent は手を取らない
-        return !CraftEventFactory.callEntityPlaceEvent(level, pos, face, player, entity).isCancelled();
+        // 1.14.4 の CraftEventFactory.callEntityPlaceEvent は UseOnContext を取る。同じ形で組む
+        // (読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:335)
+        final org.bukkit.entity.Player who = player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity();
+
+        return new org.bukkit.event.entity.EntityPlaceEvent(entity.getBukkitEntity(), who,
+                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face)).callEvent();
     }
 
     /**
@@ -641,7 +646,7 @@ public final class ItemEvents {
         }
 
         if (sound != null) {
-            level.playSound(null, user.getX(), user.getY(), user.getZ(), sound, source,
+            level.playSound(null, user.x, user.y, user.z, sound, source,
                     0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
         }
 
@@ -650,6 +655,24 @@ public final class ItemEvents {
         }
 
         return true;
+    }
+
+    /**
+     * 投げポーションの PlayerLaunchProjectileEvent(1.14.4)。vanilla の SplashPotionItem / LingeringPotionItem は
+     * 投げる前に手の物を 1 つ割る(split)。割った 1 つを手に戻してから {@link #launch} と同じ形で出す。
+     * 消費するかは launch が決める(Paper 1.14.4 も手の物はイベントのあとで 1 つ減らす)。
+     *
+     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/SplashPotionItem.java(use)
+     */
+    public static boolean launchSplit(final net.minecraft.world.level.Level level, final Player user,
+                                      final ItemStack stack, final net.minecraft.world.entity.Entity projectile,
+                                      final net.minecraft.sounds.SoundEvent sound,
+                                      final net.minecraft.sounds.SoundSource source) {
+        if (!user.abilities.instabuild) {
+            stack.grow(1);
+        }
+
+        return launch(level, user, stack, projectile, sound, source, 0);
     }
 
     /**
@@ -678,7 +701,7 @@ public final class ItemEvents {
             return false;
         }
 
-        level.playSound(null, user.getX(), user.getY(), user.getZ(),
+        level.playSound(null, user.x, user.y, user.z,
                 net.minecraft.sounds.SoundEvents.FISHING_BOBBER_THROW, net.minecraft.sounds.SoundSource.NEUTRAL,
                 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
         level.addFreshEntity(hook);

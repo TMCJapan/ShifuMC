@@ -63,30 +63,6 @@
         return this.addEntity(entity);
     }
 
-// ServerLevel.addAllEntitiesSafely
-    // 1.16.5 / 1.17.1 の Paper の名前(1.18.2 は理由付きの tryAddFreshEntityWithPassengers)。SummonCommand と
-    // BaseSpawner の Paper の版が呼ぶ。判定は Paper 1.16.5 と同じく vanilla の isUUIDUsed で見る。
-    // Paper はそのあと ServerLevelAccessor.addAllEntities(CraftBukkit の default)を呼ぶが、
-    // ServerLevelAccessor は公式のバイトコードに戻るので、同じ中身(乗っている実体ごとに理由付きで足す)をここに書く。
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerLevel.java:1376
-    public boolean addAllEntitiesSafely(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        if (entity.getSelfAndPassengers().anyMatch(this::isUUIDUsed)) {
-            return false;
-        }
-
-        entity.getSelfAndPassengers().forEach(e -> this.addEntity(e, reason));
-
-        return true;
-    }
-
-// ServerLevel.addAllEntities
-    // CraftBukkit が ServerLevelAccessor に足した default と同じ中身。ServerLevelAccessor は公式のバイトコードに戻るので、
-    // ここに置く。呼ぶのは make_classic_shim が写した EntityType.spawnCreature(Paper の WanderingTraderSpawner を組むために要る)
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/ServerLevelAccessor.java:15
-    public void addAllEntities(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        entity.getSelfAndPassengers().forEach(e -> this.addEntity(e, reason));
-    }
-
 // ServerLevel.ServerLevel
     // CraftServer.createWorld が呼ぶ 9 引数の版(1.15.2 の Paper)。Bukkit 側の生成器を欄に置いてから
     // vanilla の 7 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の MinecraftServer.createLevels が

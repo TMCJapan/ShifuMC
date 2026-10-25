@@ -23,9 +23,9 @@ with:
             dev.shifu.event.ItemEvents.transferTo(container, player.containerMenu, craftPlayer); // Shifu - MOD のメニュー
 
 replace:
-        InventoryCloseEvent event = new InventoryCloseEvent(human.containerMenu.getBukkitView(), reason); // Paper
+        InventoryCloseEvent event = new InventoryCloseEvent(human.containerMenu.getBukkitView(), reason);
 with:
-        InventoryCloseEvent event = new InventoryCloseEvent(dev.shifu.event.ItemEvents.view(human.containerMenu, human), reason); // Paper // Shifu - MOD のメニュー
+        InventoryCloseEvent event = new InventoryCloseEvent(dev.shifu.event.ItemEvents.view(human.containerMenu, human), reason); // Shifu - MOD のメニュー
 
 replace:
         human.containerMenu.transferTo(human.inventoryMenu, human.getBukkitEntity());
@@ -51,9 +51,10 @@ with:
         if (dev.shifu.event.ItemEvents.view(container, this.getHandle()).getType() != prop.getType()) { // Shifu - MOD のメニュー
 
 # openInventory(InventoryView) が画面を開く packet に入れる種類。汎用の view の上の段は CHEST なので、
-# Paper と同じく上の段から引くと MOD の画面の種類にならない(9 の倍数でない大きさでは null)
+# Paper と同じく上の段から引くと MOD の画面の種類にならない(9 の倍数でない大きさでは null)。
+# 1.14.4 の CraftBukkit は view の InventoryType から引く
 file: org/bukkit/craftbukkit/entity/CraftHumanEntity.java
 replace:
-        MenuType<?> windowType = CraftContainer.getNotchInventoryType(inventory.getTopInventory());
+        MenuType<?> windowType = CraftContainer.getNotchInventoryType(type);
 with:
-        MenuType<?> windowType = dev.shifu.event.ItemEvents.menuType(container, inventory.getTopInventory()); // Shifu - MOD のメニュー
+        MenuType<?> windowType = dev.shifu.event.ItemEvents.menuType(container, type); // Shifu - MOD のメニュー

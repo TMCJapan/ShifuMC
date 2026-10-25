@@ -1,17 +1,2 @@
 # アダプタ層の書き換え。vanilla の行ではない。
-#
-# /paper fixlight は ThreadedLevelLightEngine.relight(Starlight)を呼ぶ。vanilla の ThreadedLevelLightEngine に
-# relight は無く、実行すると NoSuchMethodError になっていた。/paper は ShifuBootstrap.initializeConfigurations が
-# PaperConfig.registerCommands で起動時に登録する。
-# 光を計算し直さずに、使えないことを返す。
-# 読んだ位置: Paper-Server(HEAD)src/main/java/com/destroystokyo/paper/PaperCommand.java:207,719,758
-
-file: com/destroystokyo/paper/PaperCommand.java
-
-replace:
-                this.doFixLight(sender, args);
-with:
-                sender.sendMessage(org.bukkit.ChatColor.RED + "/paper fixlight is not available: the vanilla light engine has no relight"); // Shifu
-
-# 1.17.1 では /paper chunkinfo の数え上げを Paper の ChunkMap.updatingChunks から vanilla の visibleChunkMap に
-# 向けていた。1.16.5 の Paper は vanilla の updatingChunkMap をそのまま読むので、直すところが無い
+# 1.15.2 では /paper fixlight を使えないことを返す形にしていた。1.14.4 の PaperCommand に fixlight は無い

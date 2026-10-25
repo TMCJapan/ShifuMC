@@ -79,14 +79,7 @@ insert:
         continue;
     }
 
-# BlockDispenseEvent(防具立て)
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-anchor:
-    ArmorStand armorStand = new ArmorStand(level, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5);
-insert:
-    if (!dev.shifu.event.BlockEvents.dispense(pointer, stack)) {
-        return stack;
-    }
+# ディスペンサーが防具立てを置く規則は外した。1.14.4 のディスペンサーは防具立てを置かない
 
 # BlockDispenseArmorEvent(荷馬にチェスト)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
@@ -117,14 +110,7 @@ insert:
         return stack;
     }
 
-# BlockDispenseEvent(ガラス瓶で蜂の巣)
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-anchor:
-    if (block.is(BlockTags.BEEHIVES) && blockState.getValue(BeehiveBlock.HONEY_LEVEL) >= 5) {
-insert:
-    if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, blockPos)) {
-        return stack;
-    }
+# ディスペンサーがハチの巣からハチミツを取る規則は外した。1.14.4 にハチの巣は無い
 
 # BlockDispenseEvent(グロウストーンでリスポーンアンカー)は外した。リスポーンアンカーは 1.16 から
 
@@ -164,7 +150,7 @@ insert:
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
     interact(state, world, pos);
-    return InteractionResult.PASS;
+    return super.use(state, world, pos, player, hand, hit);
 insert:
     dev.shifu.event.BlockEvents.oreToucher(player);
 
@@ -236,9 +222,9 @@ insert-after:
 # BlockFormEvent(コンクリートパウダーが固まる)
 file: net/minecraft/world/level/block/ConcretePowderBlock.java
 anchor:
-    return shouldSolidify(level, clickedPos, blockState) ? this.concrete : super.getStateForPlacement(ctx);
+    return !canSolidify(level.getBlockState(clickedPos)) && !touchesLiquid(level, clickedPos) ? super.getStateForPlacement(ctx) : this.concrete;
 insert:
-    if (dev.shifu.event.BlockEvents.listeningForm() && shouldSolidify(level, clickedPos, blockState)
+    if (dev.shifu.event.BlockEvents.listeningForm() && (canSolidify(level.getBlockState(clickedPos)) || touchesLiquid(level, clickedPos))
             && !dev.shifu.event.BlockEvents.formReturn(ctx.getLevel(), clickedPos, this.concrete)) {
         return super.getStateForPlacement(ctx);
     }
@@ -529,26 +515,7 @@ insert-after:
     }
 
 # ------------------------------------------------------------ 戦利品表を器に詰める
-#
-# LootGenerateEvent。Paper は vanilla の fill(Container, LootContext) を
-# plugin を取る fillInventory へ回して、そちらで発火する。回すのは vanilla の行の
-# 書き換えなので、Shifu は fill の同じ位置に置く。vanilla から来る方は plugin = false。
-#
-# 読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/storage/loot/LootTable.java(fillInventory)
-file: net/minecraft/world/level/storage/loot/LootTable.java
-anchor:
-    List<Integer> list = this.getAvailableSlots(inventory, random);
-    this.shuffleAndSplitItems(randomItems, list.size(), random);
-insert:
-    final org.bukkit.event.world.LootGenerateEvent shifuLoot =
-            dev.shifu.event.BlockEvents.lootGenerate(inventory, this, context, randomItems, false);
-    if (shifuLoot != null) {
-        if (shifuLoot.isCancelled()) {
-            return;
-        }
-
-        randomItems = shifuLoot.getLoot().stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asNMSCopy).collect(java.util.stream.Collectors.toList());
-    }
+# LootGenerateEvent の規則は外した。1.14.4 の Paper-API に無い
 
 # ------------------------------------------------------------ 木の育ちの控えの読み戻し
 #

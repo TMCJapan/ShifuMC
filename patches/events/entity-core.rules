@@ -51,9 +51,7 @@ file: net/minecraft/world/entity/ExperienceOrb.java
 anchor:
     if (this.followingPlayer != null) {
     Vec3 vec3 = new Vec3(
-    this.followingPlayer.getX() - this.getX(),
-    this.followingPlayer.getY() + this.followingPlayer.getEyeHeight() / 2.0 - this.getY(),
-    this.followingPlayer.getZ() - this.getZ()
+    this.followingPlayer.x - this.x, this.followingPlayer.y + this.followingPlayer.getEyeHeight() / 2.0 - this.y, this.followingPlayer.z - this.z
     );
     double d1 = vec3.lengthSqr();
     if (d1 < 64.0) {
@@ -202,12 +200,12 @@ insert:
 
 file: net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
 anchor:
-    this.level.explode(null, this.getX(), this.getY(), this.getZ(), 6.0F, Explosion.BlockInteraction.DESTROY);
+    this.level.explode(null, this.x, this.y, this.z, 6.0F, Explosion.BlockInteraction.DESTROY);
 insert:
     if (shifuPrime == null) {
 insert-after:
     } else {
-        this.level.explode(null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Explosion.BlockInteraction.DESTROY);
+        this.level.explode(null, this.x, this.y, this.z, shifuPrime.getRadius(), shifuPrime.getFire(), Explosion.BlockInteraction.DESTROY);
     }
 
 # ============================================================ EnderDragon
@@ -224,13 +222,13 @@ insert:
 # ExplosionPrimeEvent(出現時の爆発)
 file: net/minecraft/world/entity/boss/wither/WitherBoss.java
 anchor:
-    this.level.explode(this, this.getX(), this.getEyeY(), this.getZ(), 7.0F, false, blockInteraction);
+    this.level.explode(this, this.x, this.y + this.getEyeHeight(), this.z, 7.0F, false, blockInteraction);
 insert:
     final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, 7.0F, false);
     if (shifuPrime == null) {
 insert-after:
     } else if (!shifuPrime.isCancelled()) {
-        this.level.explode(this, this.getX(), this.getEyeY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), blockInteraction);
+        this.level.explode(this, this.x, this.y + this.getEyeHeight(), this.z, shifuPrime.getRadius(), shifuPrime.getFire(), blockInteraction);
     }
 
 # ============================================================ ArmorStand
@@ -304,7 +302,7 @@ insert-after:
 # 続く FISH_CAUGHT の統計まで囲んでいたので、登録があると統計が 1 度も増えなかった。
 file: net/minecraft/world/entity/fishing/FishingHook.java
 anchor:
-    ItemEntity itemEntity = new ItemEntity(this.level, this.getX(), this.getY(), this.getZ(), itemStack);
+    ItemEntity itemEntity = new ItemEntity(this.level, this.x, this.y, this.z, itemStack1);
 insert-after:
     final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, this.owner, itemEntity);
     if (shifuFish != null && shifuFish.isCancelled()) {
@@ -315,14 +313,12 @@ file: net/minecraft/world/entity/fishing/FishingHook.java
 anchor:
     this.owner
     .level
-    .addFreshEntity(
-    new ExperienceOrb(this.owner.level, this.owner.getX(), this.owner.getY() + 0.5, this.owner.getZ() + 0.5, this.random.nextInt(6) + 1)
-    );
+    .addFreshEntity(new ExperienceOrb(this.owner.level, this.owner.x, this.owner.y + 0.5, this.owner.z + 0.5, this.random.nextInt(6) + 1));
 insert:
     if (shifuFish == null) {
 insert-after:
     } else if (shifuFish.getExpToDrop() > 0) {
-        this.owner.level.addFreshEntity(new ExperienceOrb(this.owner.level, this.owner.getX(), this.owner.getY() + 0.5, this.owner.getZ() + 0.5, shifuFish.getExpToDrop()));
+        this.owner.level.addFreshEntity(new ExperienceOrb(this.owner.level, this.owner.x, this.owner.y + 0.5, this.owner.z + 0.5, shifuFish.getExpToDrop()));
     }
 
 # PlayerFishEvent(IN_GROUND / REEL_IN)
@@ -338,9 +334,9 @@ anchor:
     this.level
     .explode(
     null,
-    this.getX(),
-    this.getY(),
-    this.getZ(),
+    this.x,
+    this.y,
+    this.z,
     this.explosionPower,
     _boolean,
     _boolean ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.NONE
@@ -350,20 +346,20 @@ insert:
     if (shifuPrime == null) {
 insert-after:
     } else if (!shifuPrime.isCancelled()) {
-        this.level.explode(null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(),
+        this.level.explode(null, this.x, this.y, this.z, shifuPrime.getRadius(), shifuPrime.getFire(),
                 _boolean ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.NONE);
     }
 
 # ExplosionPrimeEvent(ウィザーの頭)
 file: net/minecraft/world/entity/projectile/WitherSkull.java
 anchor:
-    this.level.explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, blockInteraction);
+    this.level.explode(this, this.x, this.y, this.z, 1.0F, false, blockInteraction);
 insert:
     final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, 1.0F, false);
     if (shifuPrime == null) {
 insert-after:
     } else if (!shifuPrime.isCancelled()) {
-        this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), blockInteraction);
+        this.level.explode(this, this.x, this.y, this.z, shifuPrime.getRadius(), shifuPrime.getFire(), blockInteraction);
     }
 
 # EntityCombustByEntityEvent(小さな火の玉)

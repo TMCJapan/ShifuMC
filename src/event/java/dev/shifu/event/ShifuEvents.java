@@ -977,7 +977,7 @@ public final class ShifuEvents {
 
         final ServerPlayer player = connection.player;
 
-        if (playerMove(connection, player.getX(), player.getY(), player.getZ(),
+        if (playerMove(connection, player.x, player.y, player.z,
                 targetX, targetY, targetZ, targetYRot, targetXRot)) {
             return true;
         }
@@ -1555,7 +1555,7 @@ public final class ShifuEvents {
             final net.minecraft.world.level.block.state.BlockState state) {
         if (state.getBlock() instanceof net.minecraft.world.level.block.CakeBlock) {
             player.getBukkitEntity().sendHealthUpdate(); // SPIGOT-1341 - ケーキの分の体力を戻す
-        } else if (state.getBlock() == net.minecraft.world.level.block.Blocks.JIGSAW
+        } else if (state.getBlock() == net.minecraft.world.level.block.Blocks.JIGSAW_BLOCK
                 || state.getBlock() == net.minecraft.world.level.block.Blocks.STRUCTURE_BLOCK
                 || state.getBlock() instanceof net.minecraft.world.level.block.CommandBlock) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerClosePacket(player.containerMenu.containerId));

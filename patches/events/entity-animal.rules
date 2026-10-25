@@ -11,19 +11,19 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/TamableAnimal.java.patch(EntityToggleSitEvent)
 file: net/minecraft/world/entity/ai/behavior/MakeLove.java
 anchor:
-    first.setAge(6000);
+    villager.setAge(6000);
 insert:
     final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
-    final int shifuSourceAge = shifuBreedListening ? first.getAge() : 0;
-    final int shifuTargetAge = shifuBreedListening ? second.getAge() : 0;
+    final int shifuSourceAge = shifuBreedListening ? villager.getAge() : 0;
+    final int shifuTargetAge = shifuBreedListening ? villager1.getAge() : 0;
 
 file: net/minecraft/world/entity/ai/behavior/MakeLove.java
 anchor:
-    first.level.addFreshEntity(breedOffspring);
+    villager.level.addFreshEntity(breedOffspring);
 insert:
-    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, first, second)) {
-        first.setAge(shifuSourceAge);
-        second.setAge(shifuTargetAge);
+    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, villager, villager1)) {
+        villager.setAge(shifuSourceAge);
+        villager1.setAge(shifuTargetAge);
         return Optional.empty();
     }
 
@@ -46,10 +46,12 @@ insert-after:
 file: net/minecraft/world/entity/animal/Cat.java
 anchor:
     this.tame(player);
+    this.spawnTamingParticles(true);
     this.sitGoal.wantToSit(true);
     this.level.broadcastEntityEvent(this, (byte)7);
 insert:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTamingParticles(false);
         this.level.broadcastEntityEvent(this, (byte) 6);
     } else {
 insert-after:
@@ -62,9 +64,12 @@ anchor:
     this.navigation.stop();
     this.setTarget(null);
     this.sitGoal.wantToSit(true);
+    this.setHealth(20.0F);
+    this.spawnTamingParticles(true);
     this.level.broadcastEntityEvent(this, (byte)7);
 insert:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTamingParticles(false);
         this.level.broadcastEntityEvent(this, (byte) 6);
     } else {
 insert-after:
@@ -162,7 +167,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/cow/MushroomCow.java.patch(handlePlayerShearEntityEvent)
 file: net/minecraft/world/entity/animal/MushroomCow.java
 anchor:
-    this.level.addParticle(ParticleTypes.EXPLOSION, this.getX(), this.getY(0.5), this.getZ(), 0.0, 0.0, 0.0);
+    this.level.addParticle(ParticleTypes.EXPLOSION, this.x, this.y + this.getBbHeight() / 2.0F, this.z, 0.0, 0.0, 0.0);
 insert:
     if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
         return false;
@@ -219,7 +224,7 @@ insert:
 
 file: net/minecraft/world/entity/monster/Slime.java
 anchor:
-    slime.moveTo(this.getX() + f, this.getY() + 0.5, this.getZ() + f1, this.random.nextFloat() * 360.0F, 0.0F);
+    slime.moveTo(this.x + f, this.y + 0.5, this.z + f1, this.random.nextFloat() * 360.0F, 0.0F);
 insert-after:
     dev.shifu.event.AnimalEvents.splitCube(this, slime);
 
@@ -347,11 +352,7 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET);
 
-file: net/minecraft/world/entity/animal/Bee.java
-anchor:
-    mob.setTarget(target);
-insert:
-    dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY);
+# ハチの怒りの理由の規則は外した。1.14.4 にハチは無い
 
 file: net/minecraft/world/entity/animal/horse/TraderLlama.java
 anchor:
@@ -601,12 +602,7 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.FOOD);
 
-# ハチの毒針
-file: net/minecraft/world/entity/animal/Bee.java
-anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0));
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+# ハチの毒の理由の規則は外した。1.14.4 にハチは無い
 
 # EntityPushedByEntityAttackEvent の主(ラヴェジャーの薙ぎ払い)
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/monster/Ravager.java.patch

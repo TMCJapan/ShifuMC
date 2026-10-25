@@ -64,9 +64,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/CrossbowItem.java.patch
 file: net/minecraft/world/item/SnowballItem.java
 anchor:
-    world.playSound(
-    null, user.getX(), user.getY(), user.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F)
-    );
+    world.playSound(null, user.x, user.y, user.z, SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -74,7 +72,6 @@ insert-after:
 
 file: net/minecraft/world/item/SnowballItem.java
 anchor:
-    user.awardStat(Stats.ITEM_USED.get(this));
     if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
@@ -83,11 +80,10 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/world/item/EggItem.java
+# 1.14.4 の統計は投げたあとの別の行。登録があるときは ItemEvents.launch が数える
+file: net/minecraft/world/item/SnowballItem.java
 anchor:
-    world.playSound(
-    null, user.getX(), user.getY(), user.getZ(), SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F)
-    );
+    user.awardStat(Stats.ITEM_USED.get(this));
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -95,10 +91,26 @@ insert-after:
 
 file: net/minecraft/world/item/EggItem.java
 anchor:
-    user.awardStat(Stats.ITEM_USED.get(this));
+    world.playSound(null, user.x, user.y, user.z, SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
+
+file: net/minecraft/world/item/EggItem.java
+anchor:
     if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
+
+# 1.14.4 の統計は投げたあとの別の行。登録があるときは ItemEvents.launch が数える
+file: net/minecraft/world/item/EggItem.java
+anchor:
+    user.awardStat(Stats.ITEM_USED.get(this));
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -106,9 +118,7 @@ insert-after:
 
 file: net/minecraft/world/item/EnderpearlItem.java
 anchor:
-    world.playSound(
-    null, user.getX(), user.getY(), user.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F)
-    );
+    world.playSound(null, user.x, user.y, user.z, SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
     user.getCooldowns().addCooldown(this, 20);
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
@@ -117,10 +127,18 @@ insert-after:
 
 file: net/minecraft/world/item/EnderpearlItem.java
 anchor:
-    user.awardStat(Stats.ITEM_USED.get(this));
     if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
+
+# 1.14.4 の統計は投げたあとの別の行。登録があるときは ItemEvents.launch が数える
+file: net/minecraft/world/item/EnderpearlItem.java
+anchor:
+    user.awardStat(Stats.ITEM_USED.get(this));
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -128,16 +146,7 @@ insert-after:
 
 file: net/minecraft/world/item/ExperienceBottleItem.java
 anchor:
-    world.playSound(
-    null,
-    user.getX(),
-    user.getY(),
-    user.getZ(),
-    SoundEvents.EXPERIENCE_BOTTLE_THROW,
-    SoundSource.NEUTRAL,
-    0.5F,
-    0.4F / (random.nextFloat() * 0.4F + 0.8F)
-    );
+    world.playSound(null, user.x, user.y, user.z, SoundEvents.EXPERIENCE_BOTTLE_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -145,7 +154,6 @@ insert-after:
 
 file: net/minecraft/world/item/ExperienceBottleItem.java
 anchor:
-    user.awardStat(Stats.ITEM_USED.get(this));
     if (!user.abilities.instabuild) {
     itemInHand.shrink(1);
     }
@@ -154,17 +162,49 @@ insert:
 insert-after:
     }
 
-# 投げポーションに音は無い
-file: net/minecraft/world/item/ThrowablePotionItem.java
+# 1.14.4 の統計は投げたあとの別の行。登録があるときは ItemEvents.launch が数える
+file: net/minecraft/world/item/ExperienceBottleItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    if (!user.abilities.instabuild) {
-    itemInHand.shrink(1);
-    }
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
     }
+
+# 1.14.4 の投げポーションは手の物を割ってから鳴らす。割った 1 つは ItemEvents.launchSplit が手に戻してから発火する
+file: net/minecraft/world/item/SplashPotionItem.java
+anchor:
+    world.playSound(null, user.x, user.y, user.z, SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
+
+file: net/minecraft/world/item/SplashPotionItem.java
+anchor:
+    user.awardStat(Stats.ITEM_USED.get(this));
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
+
+# 1.14.4 の投げポーションは手の物を割ってから鳴らす。割った 1 つは ItemEvents.launchSplit が手に戻してから発火する
+file: net/minecraft/world/item/LingeringPotionItem.java
+anchor:
+    world.playSound(null, user.x, user.y, user.z, SoundEvents.LINGERING_POTION_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
+
+file: net/minecraft/world/item/LingeringPotionItem.java
+anchor:
+    user.awardStat(Stats.ITEM_USED.get(this));
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
+
 
 # ---------------------------------------------------------------- 花火
 # 花火を打つときの PlayerLaunchProjectileEvent は外した。1.15.2 の花火は Projectile ではない
@@ -173,14 +213,7 @@ insert-after:
 file: net/minecraft/world/item/FishingRodItem.java
 anchor:
     world.playSound(
-    null,
-    user.getX(),
-    user.getY(),
-    user.getZ(),
-    SoundEvents.FISHING_BOBBER_THROW,
-    SoundSource.NEUTRAL,
-    0.5F,
-    0.4F / (random.nextFloat() * 0.4F + 0.8F)
+    null, user.x, user.y, user.z, SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F)
     );
 insert:
     if (!dev.shifu.event.ItemEvents.fishListening()) {
@@ -221,7 +254,7 @@ insert:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(world, user, itemInHand, snowball,
                 SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0)) {
-            return InteractionResultHolder.fail(itemInHand);
+            return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
         }
     } else {
 insert-after:
@@ -234,7 +267,7 @@ insert:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(world, user, itemInHand, thrownEgg,
                 SoundEvents.EGG_THROW, SoundSource.PLAYERS, 0)) {
-            return InteractionResultHolder.fail(itemInHand);
+            return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
         }
     } else {
 insert-after:
@@ -247,7 +280,7 @@ insert:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(world, user, itemInHand, thrownEnderpearl,
                 SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL, 20)) {
-            return InteractionResultHolder.fail(itemInHand);
+            return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
         }
     } else {
 insert-after:
@@ -260,20 +293,33 @@ insert:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(world, user, itemInHand, thrownExperienceBottle,
                 SoundEvents.EXPERIENCE_BOTTLE_THROW, SoundSource.NEUTRAL, 0)) {
-            return InteractionResultHolder.fail(itemInHand);
+            return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
         }
     } else {
 insert-after:
     }
 
-file: net/minecraft/world/item/ThrowablePotionItem.java
+file: net/minecraft/world/item/SplashPotionItem.java
 anchor:
     world.addFreshEntity(thrownPotion);
 insert:
     if (dev.shifu.event.ItemEvents.launchListening()) {
-        if (!dev.shifu.event.ItemEvents.launch(world, user, itemInHand, thrownPotion,
-                null, null, 0)) {
-            return InteractionResultHolder.fail(itemInHand);
+        if (!dev.shifu.event.ItemEvents.launchSplit(world, user, itemInHand, thrownPotion,
+                SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS)) {
+            return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
+        }
+    } else {
+insert-after:
+    }
+
+file: net/minecraft/world/item/LingeringPotionItem.java
+anchor:
+    world.addFreshEntity(thrownPotion);
+insert:
+    if (dev.shifu.event.ItemEvents.launchListening()) {
+        if (!dev.shifu.event.ItemEvents.launchSplit(world, user, itemInHand, thrownPotion,
+                SoundEvents.LINGERING_POTION_THROW, SoundSource.NEUTRAL)) {
+            return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
         }
     } else {
 insert-after:
@@ -286,7 +332,7 @@ anchor:
 insert:
     if (dev.shifu.event.ItemEvents.fishListening()) {
         if (!dev.shifu.event.ItemEvents.castFishingHook(world, user, hand, new FishingHook(user, world, fishingLuckBonus, i))) {
-            return InteractionResultHolder.pass(itemInHand);
+            return new InteractionResultHolder<>(InteractionResult.PASS, itemInHand);
         }
     } else {
 insert-after:
