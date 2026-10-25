@@ -57,9 +57,13 @@ DATE = re.compile(r"^Date: (.+)$")
 DIFF = re.compile(r"^diff --git a/(\S+) b/(\S+)\s*$")
 
 ENV = dict(os.environ)
-ENV.update({"GIT_CONFIG_COUNT": "1",
+# `* text=auto` の .gitattributes があると、autocrlf を外しても core.eol の既定(Windows では crlf)で
+# 展開される(1.17.1 の Paper)。eol も lf に決める。
+ENV.update({"GIT_CONFIG_COUNT": "2",
             "GIT_CONFIG_KEY_0": "core.autocrlf",
-            "GIT_CONFIG_VALUE_0": "false"})
+            "GIT_CONFIG_VALUE_0": "false",
+            "GIT_CONFIG_KEY_1": "core.eol",
+            "GIT_CONFIG_VALUE_1": "lf"})
 
 
 def pre_image(repo, rel):

@@ -28,7 +28,11 @@ say() {
 
 # パッチは LF、作業ツリーは autocrlf で CRLF になると 1 件目から当たらない。
 # git の設定は触らず、この中だけ環境変数で渡す。
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false
+# 1.17.1 の Paper は .gitattributes が `* text=auto` なので、autocrlf を外しても core.eol の既定
+# (Windows では crlf)で展開される。build-data の .patch.patch が CRLF になり、
+# patchCraftBukkitPatches が BehaviorWorkComposter で落ちた。eol も lf に決める。
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false \
+    GIT_CONFIG_KEY_1=core.eol GIT_CONFIG_VALUE_1=lf
 
 if [ ! -e "$PW/.git" ]; then
     if [ -z "$COMMIT" ]; then
@@ -64,6 +68,17 @@ patch_repo() {
         return
     fi
 
+    # 1.17.1 のパッチは番号付きで、paperweight の git am が最後まで通る。そのときは当て直さない
+    # (ファイルごとに割ると、git am が 3-way で通したものを取りこぼすことがある)。
+    _count=$(ls "$_patches"/*.patch 2>/dev/null | wc -l)
+    _done=$(git -C "$_repo" rev-list --count "$_init..HEAD")
+
+    if [ "$_count" -gt 0 ] && [ "$_done" -eq "$_count" ]; then
+        git -C "$_repo" -c user.name=shifu -c user.email=shifu@local commit -q --allow-empty -m "paper Patched"
+        say "$_repo: git am で $_done 件が当たっている"
+        return
+    fi
+
     git -C "$_repo" am --abort 2>/dev/null || true
     git -C "$_repo" reset --hard -q "$_init"
     git -C "$_repo" clean -fdq
@@ -75,21 +90,42 @@ patch_repo() {
 
 cd "$PW"
 
+# 0. work/ の submodule(BuildData、Bukkit、CraftBukkit、Spigot)。
+#    .pw の設定が update=none なので、paperweight の initSubmodules は「Skipping submodule」で
+#    空のまま進む(1.17.1)。指定のコミットを自分で取る。shallow で取ると paperweight の
+#    fetch が「shallow roots are not allowed to be updated」で upstream を作れず、
+#    patchSpigotApi が reset --hard upstream/upstream で落ちるので、履歴ごと取る。
+git -C "$PW" ls-tree HEAD work/ | while read -r _mode _type _sha _path; do
+    [ "$_type" = commit ] || continue
+    [ -e "$PW/$_path/.git" ] && continue
+    _url=$(git -C "$PW" config -f .gitmodules --get "submodule.$_path.url")
+    say "submodule: $_path ($_sha)"
+    mkdir -p "$PW/$_path"
+    git -C "$PW/$_path" init -q
+    git -C "$PW/$_path" remote add origin "$_url"
+    git -C "$PW/$_path" fetch -q origin
+    git -C "$PW/$_path" checkout -q "$_sha"
+done
+
 # 1. API。paperweight は Initial を作ったあと git am で落ちる。落ちてよい。
 if [ ! -d "$PW/Paper-API/.git" ]; then
-    "$GRADLEW" --no-daemon applyApiPatches "-Dorg.gradle.jvmargs=-Xmx6G" || true
+    "$GRADLEW" --no-daemon applyApiPatches -x initSubmodules "-Dorg.gradle.jvmargs=-Xmx6G" || true
 fi
 
 patch_repo "$PW/Paper-API" "$PW/patches/api"
 
 # 2. NMS の逆コンパイルと Paper-Server の Initial。ここも git am で落ちてよい。
 #    git の起動が WinError 5 で落ちて「git が PATH に無い」と言われることがある。掛け直す。
+#    patchCraftBukkit は git apply を 1 件ずつ(1.17.1 で 486 回)起動し、1 回でも起動で落ちると
+#    タスクごと失敗する。tools/apply_cb_patches.py で掛け直しながら同じものを作ってから飛ばす。
 if [ ! -d "$PW/Paper-Server/.git" ]; then
-    "$GRADLEW" --no-daemon applyServerPatches -x applyApiPatches "-Dorg.gradle.jvmargs=-Xmx6G" || true
+    "$GRADLEW" --no-daemon patchCraftBukkitPatches spigotDecompileJar -x initSubmodules "-Dorg.gradle.jvmargs=-Xmx6G"
+    python -u "$SHIFU/tools/apply_cb_patches.py" "$PW"
 
-    if [ ! -d "$PW/Paper-Server/.git" ]; then
-        "$GRADLEW" --no-daemon applyServerPatches -x applyApiPatches "-Dorg.gradle.jvmargs=-Xmx6G" || true
-    fi
+    for _try in 1 2 3; do
+        "$GRADLEW" --no-daemon applyServerPatches -x applyApiPatches -x initSubmodules -x patchCraftBukkit \
+            "-Dorg.gradle.jvmargs=-Xmx6G" && break
+    done
 fi
 
 patch_repo "$PW/Paper-Server" "$PW/patches/server"

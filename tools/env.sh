@@ -39,6 +39,12 @@ if [ -f "$SHIFU/tools/env.local.sh" ]; then
     . "$SHIFU/tools/env.local.sh"
 fi
 
+# Paper のクローンの Minecraft の版。1.17.1 の gradle.properties は `mcVersion = 1.17.1` と
+# 等号の前後に空白を置き、worktree では行末が CRLF になる。
+shifu_mc_version() {
+    sed -n 's/^mcVersion *= *//p' "$PW/gradle.properties" 2>/dev/null | tr -d '\r' | head -1
+}
+
 # ブランチと $PW の版が合っているか。tools/env.local.sh(git 管理外)が無い worktree では
 # $PW がリポジトリの親の .pw になるので、ver/1.18.2 の木から main の 26.2 のクローンを
 # 見にいく。mache と見なされて JDK 25 が要ることになり、tools/build/lvtmatch の class が
@@ -49,7 +55,7 @@ case "$_branch" in
     ver/*)
         _want=${_branch#ver/}
         # クローンを作る前(setup.sh を回す前)は gradle.properties がまだ無い。そのときは見ない。
-        _have=$(sed -n 's/^mcVersion=//p' "$PW/gradle.properties" 2>/dev/null | head -1)
+        _have=$(shifu_mc_version)
 
         if [ -n "$_have" ] && [ "$_have" != "$_want" ]; then
             echo "$PW は Minecraft $_have の木だが、$_branch は $_want で組む。" >&2
@@ -78,7 +84,7 @@ fi
 # 22 でも「Unsupported class file major version 66」で落ちる。
 # 1.20.5 より前の Paper は Java 17 で組む(gradle 8.0 は 17 まで、NMS も 17 向け)。
 if [ "$LAYOUT" = classic ]; then
-    _mc=$(sed -n 's/^mcVersion=//p' "$PW/gradle.properties" 2>/dev/null | head -1)
+    _mc=$(shifu_mc_version)
 
     case "$_mc" in
         1.1[0-9].*|1.20|1.20.[1-4])
@@ -288,7 +294,7 @@ export FABRIC_LOADER
 # Minecraft のバージョン。jar の名前と run-shifu/versions/<版>/ に入る。
 # Paper のクローンの gradle.properties が持っている。
 if [ -z "${MC_VERSION:-}" ] && [ -f "$PW/gradle.properties" ]; then
-    MC_VERSION=$(sed -n 's/^mcVersion=//p' "$PW/gradle.properties" | head -1)
+    MC_VERSION=$(shifu_mc_version)
 fi
 
 # 組んだ bundler の jar。名前に版が入り、1.21.x は mojmap と reobf に分かれる。
