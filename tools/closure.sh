@@ -72,7 +72,7 @@ for round in 1 2 3 4 5 6 7 8 9 10; do
     shifu_stage_tree
 
     cd "$PW"
-    "$GRADLEW" --no-daemon -I "$INIT" ":paper-server:compileJava" \
+    "$GRADLEW" --no-daemon $GRADLE_SKIP -I "$INIT" ":paper-server:compileJava" \
         "-Dorg.gradle.jvmargs=-Xmx6G -Duser.language=en -Duser.country=US" 2>&1 \
         | sed "s|$SRC_PREFIX||" > "$GAP" || true
 

@@ -22,3 +22,17 @@ with:
         if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
 
         // Refresh commands
+
+# 1.17.1 の CraftServer.removeRecipe は RecipeManager.recipes の中の表(CraftBukkit の
+# Object2ObjectLinkedOpenHashMap)から直に消す。vanilla の表は ImmutableMap で消せないので、
+# 写しを作って置き換える RecipeManager.removeRecipe(patches/hand)へ向ける
+replace:
+        for (Object2ObjectLinkedOpenHashMap<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {
+            if (recipes.remove(mcKey) != null) {
+                return true;
+            }
+        }
+
+        return false;
+with:
+        return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - vanilla の表は書き換えられない

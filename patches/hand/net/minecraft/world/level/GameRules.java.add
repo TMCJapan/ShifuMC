@@ -1,4 +1,6 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 1.17.1 の Paper の gamerule は世界ごとでなく、Value.onChanged は vanilla と同じ MinecraftServer を取る
+// (1.18.2 から消した塊: Value.onChanged(ServerLevel))。CraftWorld が呼ぶので public にする(patches/access)。
 
 // GameRules.shifuKeyOf
     // WorldGameRuleChangeEvent は規則の名前を要る。Value は自分の鍵を持たないので、
@@ -12,10 +14,4 @@
         }
 
         return null;
-    }
-
-// Value.onChanged
-    // CraftBukkit は世界ごとに gamerule を持つ。vanilla は server を受けるので、そこへ渡す
-    public void onChanged(@Nullable net.minecraft.server.level.ServerLevel level) {
-        this.onChanged(level == null ? null : level.getServer());
     }

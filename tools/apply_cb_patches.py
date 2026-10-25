@@ -111,6 +111,13 @@ def main():
     git(out, "add", "src")
     git(out, "commit", "-m", f"CraftBukkit $ {stamp}", "--author=CraftBukkit <auto@mated.null>")
     shutil.rmtree(work, ignore_errors=True)
+
+    # gradle はこの出力を自分で作っていないので古いとみなし、compileJava の依存(applyMergedAt の
+    # 元の remapSpigotSources)をたどって patchCraftBukkit を回し直す。印を置き、
+    # tools/closure.ps1 と tools/dist.sh はこれがあれば -x patchCraftBukkit を付ける。
+    with open(os.path.join(cache, "patchCraftBukkit.shifu"), "w", encoding="utf-8") as f:
+        f.write("tools/apply_cb_patches.py が作った。gradle では -x patchCraftBukkit で回す\n")
+
     print(f"patchCraftBukkit: {len(patches)} 件 -> {out}")
 
     return 0

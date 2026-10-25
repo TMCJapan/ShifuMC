@@ -5,6 +5,18 @@
 //                          getEncodeId() を public にしているだけで、旗を取る版を持たない
 //                          (CraftEntity.save も ChunkMap も引数無しの版を呼ぶ)。
 
+// Entity.getMinecraftKey
+    // Paper 1.17.1 の Entity は KeyedObject を実装していて、この版は @Override 付き。
+    // Shifu は vanilla のクラス宣言に interface を足さないので、同じ本体を @Override 無しで置く。
+    // 呼ぶのは Paper の数え上げ(MCUtil、PaperCommand)と CraftEntity
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/Entity.java
+    public ResourceLocation getMinecraftKey() {
+        if (entityKey == null) {
+            this.entityKey = EntityType.getKey(this.getType());
+            this.entityKeyString = this.entityKey != null ? this.entityKey.toString() : null;
+        }
+        return entityKey;
+    }
 // Entity.shifuLastLavaContact
     // 最後に触れた溶岩の位置。EntityCombustByBlockEvent に載せるためだけのもので、
     // 入れるのは EntityCombustEvent に登録があるときだけ(EntityEvents.lavaContact が見る)。

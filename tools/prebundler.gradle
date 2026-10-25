@@ -1,0 +1,180 @@
+// 1.17.1 以前の Shifu のサーバー(shifu-server.jar)を組む。dist.sh が -I で渡す。
+//
+//     ./gradlew -I tools/prebundler.gradle :Paper-Server:shifuPrebundlerJar -x :Paper-Server:compileJava
+//
+// 1.18 からは paperweight の createMojmapPaperclipJar が paperclip 3 の jar を組む。paperclip 3 は
+// vanilla の bundler の中の server-<版>.jar に差分を当てる作りで、1.17.1 以前の server.jar
+// (ライブラリを抱えた 1 つの jar)には当てる先が無い。paperweight 1.2.0 にも組む段が無い。
+// ここでは paperclip 3 と同じ並べ方の jar を組み、差分の元だけを「落とした server.jar の全体」
+// (patches.list の元のパスが *)にする。当てるのは起動側の dev.shifu.launcher.PreBundler。
+//
+// 中身:
+//   META-INF/versions/<版>/paper-<版>.jar.patch  vanilla の server.jar から paper-<版>.jar への bsdiff
+//   META-INF/libraries/...                       Paper-Server の runtimeClasspath(Paper-API を含む)
+//   META-INF/{download-context,versions.list,libraries.list,patches.list,main-class}
+//   paperclip 3.0.3 のクラス(差分を当てる jbsdiff を起動側が借りる)
+//
+// paper-<版>.jar は、後処理(tools/postcompile.sh)を済ませた classes と resources、
+// paperweight が mojang の名前に写した公式の jar(minecraft.jar)のうち組んでいないクラス、
+// vanilla の資源(copyResources.jar)を重ね、CraftBukkit を版付きのパッケージに写したもの。
+
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    def server = root.findProject(':Paper-Server')
+
+    if (server == null) {
+        return
+    }
+
+    def cache = root.file('.gradle/caches/paperweight/taskCache')
+    def mcVersion = root.property('mcVersion').toString().trim()
+
+    // init script のクラスローダからは Paper-Server が適用した shadow のクラスが見えない
+    def shadowJar = server.tasks.getByName('shadowJar').getClass().classLoader
+            .loadClass('com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar')
+
+    server.tasks.register('shifuServerJar', shadowJar) {
+        group = 'shifu'
+        archiveFileName.set("paper-${mcVersion}.jar")
+        destinationDirectory.set(server.layout.buildDirectory.dir('shifu'))
+        // 組んだクラスが先。公式のクラスは組んでいないものだけが入る
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(server.sourceSets.main.output)
+        from(server.zipTree(new File(cache, 'minecraft.jar')))
+        from(server.zipTree(new File(cache, 'copyResources.jar')))
+        configurations = []
+        exclude('META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
+
+        manifest {
+            attributes('Main-Class': 'org.bukkit.craftbukkit.Main',
+                    'Implementation-Title': 'CraftBukkit',
+                    'Implementation-Version': 'git-Paper-shifu',
+                    'Specification-Title': 'Bukkit',
+                    'Specification-Version': server.version,
+                    'Specification-Vendor': 'Bukkit Team',
+                    'Multi-Release': 'true')
+        }
+
+        // CraftBukkit の版付きパッケージ。プラグインが org.bukkit.craftbukkit.v1_17_R1 の名前で呼ぶ
+        def relocations = server.extensions.findByName('relocation')
+        if (relocations != null) {
+            for (def r : relocations.relocations.get()) {
+                if (r.fromPackage == 'org.bukkit.craftbukkit') {
+                    relocate(r.fromPackage, r.toPackage) {
+                        for (def e : r.excludes) {
+                            exclude(e)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    server.tasks.register('shifuPrebundlerJar') {
+        group = 'shifu'
+        dependsOn(server.tasks.named('shifuServerJar'))
+        dependsOn(root.project(':Paper-API').tasks.named('jar'))
+        dependsOn(root.project(':Paper-MojangAPI').tasks.named('jar'))
+        def out = server.layout.buildDirectory.file("shifu/shifu-server-${mcVersion}.jar")
+        outputs.file(out)
+
+        doLast {
+            def paperJar = server.tasks.named('shifuServerJar').get().archiveFile.get().asFile
+            def vanillaJar = new File(cache, 'downloadServerJar.jar')
+            def manifest = new groovy.json.JsonSlurper().parse(root.file('.gradle/caches/paperweight/data/McVersion.json'))
+            def vanillaUrl = manifest.downloads.server.url
+
+            def paperclip = root.configurations.detachedConfiguration(
+                    root.dependencies.create('io.papermc:paperclip:3.0.3')).singleFile
+            def loader = new URLClassLoader([paperclip.toURI().toURL()] as URL[], ClassLoader.platformClassLoader)
+            def diff = loader.loadClass('paperclip.libs.io.sigpipe.jbsdiff.Diff')
+
+            def sha256 = { byte[] data -> MessageDigest.getInstance('SHA-256').digest(data).encodeHex().toString() }
+
+            // ライブラリ。座標は Maven の並べ方のパスにする(paperclip 3 と同じ)
+            def libraries = []
+            server.configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.each { a ->
+                def id = a.id.componentIdentifier
+                def coords
+
+                if (id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                    coords = [id.group, id.module, id.version]
+                } else if (id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier) {
+                    def p = root.project(id.projectPath)
+                    coords = [p.group.toString(), p.name.toLowerCase(Locale.ENGLISH), p.version.toString()]
+                } else {
+                    return
+                }
+
+                def classifier = a.classifier ? "-${a.classifier}" : ''
+                def path = "${coords[0].replace('.', '/')}/${coords[1]}/${coords[2]}/${coords[1]}-${coords[2]}${classifier}.${a.extension}"
+                libraries << [coords.join(':') + (a.classifier ? ":${a.classifier}" : ''), path, a.file]
+            }
+
+            byte[] vanillaBytes = vanillaJar.bytes
+            byte[] paperBytes = paperJar.bytes
+            def patchOut = new ByteArrayOutputStream()
+            diff.getMethod('diff', byte[].class, byte[].class, OutputStream.class).invoke(null, vanillaBytes, paperBytes, patchOut)
+            byte[] patch = patchOut.toByteArray()
+
+            def entries = new LinkedHashMap<String, byte[]>()
+            entries['META-INF/main-class'] = 'org.bukkit.craftbukkit.Main'.getBytes('UTF-8')
+            entries['META-INF/download-context'] =
+                    "${sha256(vanillaBytes)}\t${vanillaUrl}\tmojang_${mcVersion}.jar\n".getBytes('UTF-8')
+            entries['META-INF/versions.list'] =
+                    "${sha256(paperBytes)}\t${mcVersion}\t${mcVersion}/paper-${mcVersion}.jar\n".getBytes('UTF-8')
+            entries['META-INF/patches.list'] =
+                    "versions\t${sha256(vanillaBytes)}\t${sha256(patch)}\t${sha256(paperBytes)}\t*\t${mcVersion}/paper-${mcVersion}.jar.patch\t${mcVersion}/paper-${mcVersion}.jar\n".getBytes('UTF-8')
+            entries["META-INF/versions/${mcVersion}/paper-${mcVersion}.jar.patch".toString()] = patch
+
+            def list = new StringBuilder()
+            libraries.each { l ->
+                byte[] data = l[2].bytes
+                list.append("${sha256(data)}\t${l[0]}\t${l[1]}\n")
+                entries["META-INF/libraries/${l[1]}".toString()] = data
+            }
+            entries['META-INF/libraries.list'] = list.toString().getBytes('UTF-8')
+
+            def target = out.get().asFile
+            target.parentFile.mkdirs()
+
+            new ZipOutputStream(new FileOutputStream(target)).withCloseable { zip ->
+                def mf = new java.util.jar.Manifest()
+                mf.mainAttributes.putValue('Manifest-Version', '1.0')
+                mf.mainAttributes.putValue('Main-Class', 'io.papermc.paperclip.Main')
+                zip.putNextEntry(new ZipEntry('META-INF/MANIFEST.MF'))
+                mf.write(zip)
+                zip.closeEntry()
+
+                new ZipFile(paperclip).withCloseable { pc ->
+                    pc.entries().each { e ->
+                        if (e.name == 'META-INF/MANIFEST.MF' || e.name.startsWith('META-INF/versions')
+                                || e.name.endsWith('.list') || e.name == 'META-INF/download-context'
+                                || e.name == 'META-INF/main-class') {
+                            return
+                        }
+
+                        zip.putNextEntry(new ZipEntry(e.name))
+                        if (!e.directory) {
+                            pc.getInputStream(e).withCloseable { zip << it }
+                        }
+                        zip.closeEntry()
+                    }
+                }
+
+                entries.each { name, data ->
+                    zip.putNextEntry(new ZipEntry(name))
+                    zip.write(data)
+                    zip.closeEntry()
+                }
+            }
+
+            logger.lifecycle("[shifu] ${target.name}: patch ${patch.length} bytes, libraries ${libraries.size()}")
+        }
+    }
+}

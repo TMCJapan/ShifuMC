@@ -9,7 +9,6 @@ import java.util.List;
 import io.papermc.paper.adventure.PaperAdventure;
 import net.kyori.adventure.text.Component;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -399,19 +398,28 @@ public final class AnimalEvents {
         return event.callEvent() && event.getCount() > 0 ? event.getCount() : 0;
     }
 
-    /**
-     * VillagerReplenishTradeEvent。取引の使用回数を戻す直前(取引ごと)。
-     *
-     * @return 戻してよいか
-     */
-    public static boolean replenishTrade(final net.minecraft.world.entity.npc.Villager villager,
-                                         final net.minecraft.world.item.trading.MerchantOffer offer) {
-        if (!listening(org.bukkit.event.entity.VillagerReplenishTradeEvent.getHandlerList())) {
-            return true;
-        }
+    /** VillagerReplenishTradeEvent に登録があるか。 */
+    public static boolean replenishTradeListening() {
+        return listening(org.bukkit.event.entity.VillagerReplenishTradeEvent.getHandlerList());
+    }
 
-        return new org.bukkit.event.entity.VillagerReplenishTradeEvent(
-                (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit()).callEvent();
+    /**
+     * VillagerReplenishTradeEvent。評判で取引の値段を変えるところ(取引ごと)。
+     *
+     * <p>1.17.1 の CraftBukkit はこの名前のイベントを {@code updateSpecialPrices} の評判の分で出し、
+     * bonus に vanilla が足す値段の差を載せる(1.18 からは使用回数を戻すところで出す)。
+     * 取り消されなければイベントの bonus を足す。登録が無ければ呼ばれず、呼ぶ側が vanilla の行を通す。
+     *
+     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/npc/Villager.java:480
+     */
+    public static void replenishTrade(final net.minecraft.world.entity.npc.Villager villager,
+                                      final net.minecraft.world.item.trading.MerchantOffer offer, final int bonus) {
+        final org.bukkit.event.entity.VillagerReplenishTradeEvent event = new org.bukkit.event.entity.VillagerReplenishTradeEvent(
+                (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit(), bonus);
+
+        if (event.callEvent()) {
+            offer.addToSpecialPriceDiff(event.getBonus());
+        }
     }
 
     /**
@@ -479,18 +487,15 @@ public final class AnimalEvents {
     }
 
 
-    /** EntityDyeEvent。首輪の色を変える直前。 */
+    /**
+     * EntityDyeEvent。首輪の色を変える直前。
+     *
+     * <p>Paper-API 1.17.1 に EntityDyeEvent が無いので何もしない。
+     */
     public static boolean dye(final net.minecraft.world.entity.Entity entity,
                               final net.minecraft.world.item.DyeColor color,
                               final net.minecraft.world.entity.player.Player player) {
-        if (!listening(io.papermc.paper.event.entity.EntityDyeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.EntityDyeEvent(entity.getBukkitEntity(),
-                org.bukkit.DyeColor.getByWoolData((byte) color.getId()),
-                player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                        ? serverPlayer.getBukkitEntity() : null).callEvent();
+        return true;
     }
 
     /** SheepRegrowWoolEvent。草を食べて羊毛が戻る直前。 */
@@ -723,26 +728,26 @@ public final class AnimalEvents {
         return org.bukkit.craftbukkit.event.CraftEventFactory.handleEntitySpellCastEvent(caster, spell);
     }
 
-    /** TameableDeathMessageEvent に登録があるか。 */
+    /**
+     * TameableDeathMessageEvent に登録があるか。
+     *
+     * <p>Paper-API 1.17.1 に TameableDeathMessageEvent が無いので常に false(呼ぶ側は vanilla の行を通す)。
+     */
     public static boolean tameableDeathListening() {
-        return listening(io.papermc.paper.event.entity.TameableDeathMessageEvent.getHandlerList());
+        return false;
     }
 
     /**
      * TameableDeathMessageEvent。飼い主に死んだことを伝える直前。
      *
-     * @return 伝える文。取り消されたら null
+     * <p>Paper-API 1.17.1 に無い。{@link #tameableDeathListening()} が false なので呼ばれない。
+     *
+     * @return 伝える文
      */
     public static net.minecraft.network.chat.Component tameableDeathMessage(
             final net.minecraft.world.entity.TamableAnimal animal,
             final net.minecraft.network.chat.Component message) {
-        final io.papermc.paper.event.entity.TameableDeathMessageEvent event =
-                new io.papermc.paper.event.entity.TameableDeathMessageEvent(
-                        (org.bukkit.entity.Tameable) animal.getBukkitEntity(),
-                        io.papermc.paper.adventure.PaperAdventure.asAdventure(message));
-
-        return event.callEvent()
-                ? io.papermc.paper.adventure.PaperAdventure.asVanilla(event.deathMessage()) : null;
+        return message;
     }
 
     /** VillagerCareerChangeEvent。職に就く・失う直前。 */

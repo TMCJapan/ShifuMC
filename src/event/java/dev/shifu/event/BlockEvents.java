@@ -1210,7 +1210,7 @@ public final class BlockEvents {
                                     final net.minecraft.core.BlockPos pos,
                                     final java.util.List<net.minecraft.world.entity.LivingEntity> heard) {
         for (final net.minecraft.world.entity.LivingEntity entity : heard) {
-            if (!entity.isAlive() || entity.isRemoved() || !pos.closerToCenterThan(entity.position(), 48.0)
+            if (!entity.isAlive() || entity.isRemoved() || !pos.closerThan(entity.position(), 48.0)
                     || !entity.getType().is(net.minecraft.tags.EntityTypeTags.RAIDERS)) {
                 continue;
             }
@@ -1523,42 +1523,6 @@ public final class BlockEvents {
         return true;
     }
 
-    /**
-     * StructuresLocateEvent。構造物を探す直前。
-     *
-     * <p>1.18.2 は構造物が {@code ConfiguredStructureFeature} で、API へは Paper の
-     * {@code PaperRegistry} が写す。{@code org.bukkit.generator.structure} は 1.18.2 に無い。
-     *
-     * <p>効かないもの: {@code setResult} と、原点・半径・対象の差し替え。
-     * vanilla の行が同じ値を使い回すので取り消しだけを渡す。
-     *
-     * <p>読んだ位置: Paper-Server
-     * src/main/java/net/minecraft/world/level/chunk/ChunkGenerator.java:311-319
-     */
-    public static boolean structuresLocate(final ServerLevel level, final net.minecraft.core.BlockPos center,
-                                           final net.minecraft.core.HolderSet<
-                                                   net.minecraft.world.level.levelgen.feature
-                                                           .ConfiguredStructureFeature<?, ?>> structures,
-                                           final int radius, final boolean findUnexplored) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.world.StructuresLocateEvent.getHandlerList())) {
-            return true;
-        }
-
-        final var registry = io.papermc.paper.registry.PaperRegistry.getRegistry(
-                io.papermc.paper.registry.RegistryKey.CONFIGURED_STRUCTURE_REGISTRY);
-        final java.util.List<io.papermc.paper.world.structure.ConfiguredStructure> list = new java.util.ArrayList<>();
-
-        for (final net.minecraft.core.Holder<net.minecraft.world.level.levelgen.feature
-                .ConfiguredStructureFeature<?, ?>> one : structures) {
-            list.add(registry.convertToApi(one));
-        }
-
-        return new io.papermc.paper.event.world.StructuresLocateEvent(level.getWorld(),
-                new org.bukkit.Location(level.getWorld(), center.getX(), center.getY(), center.getZ()), list, radius,
-                findUnexplored).callEvent();
-    }
-
-
     /** WorldBorderBoundsChangeFinishEvent。境界の移動が終わった直後。 */
     public static void borderFinish(final net.minecraft.server.level.ServerLevel level,
                                     final double from, final double to, final double duration) {
@@ -1668,26 +1632,19 @@ public final class BlockEvents {
      * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/level/block/grower/TreeGrower.java:175
+     * <p>1.17.1 は生成物を Holder ではなく ConfiguredFeature のまま返し、Paper は Features の定数と
+     * 同じものかで見分ける(AbstractTreeGrower.setTreeType)。
+     *
+     * <p>読んだ位置(Paper 1.17.1):
+     *   Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/grower/AbstractTreeGrower.java:34,62-102
      */
     public static void treeType(final Level level,
-                                final net.minecraft.core.Holder<? extends
-                                        net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> holder) {
+                                final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> feature) {
         if (!level.captureTreeGeneration) {
             return;
         }
 
-        // 1.18.2 の getConfiguredFeature は Holder<? extends ConfiguredFeature<?, ?>> を返すので、
-        // unwrapKey() の鍵も capture になる。raw を挟んで ConfiguredFeature<?, ?> の鍵に戻す。
-        @SuppressWarnings("unchecked")
-        final net.minecraft.resources.ResourceKey<
-                net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key =
-                        (net.minecraft.resources.ResourceKey<
-                                net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>)
-                                (net.minecraft.resources.ResourceKey<?>) holder.unwrapKey().orElse(null);
-
-        net.minecraft.world.level.block.SaplingBlock.treeType = treeTypeOf(key);
+        net.minecraft.world.level.block.SaplingBlock.treeType = treeTypeOf(feature);
     }
 
 
@@ -1722,50 +1679,50 @@ public final class BlockEvents {
         fireGrow(level, pos, user instanceof ServerPlayer player ? player : null, true, true);
     }
 
-    /** 木の feature の鍵から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /** 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
     private static org.bukkit.TreeType treeTypeOf(
-            final net.minecraft.resources.ResourceKey<
-                    net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key) {
+            final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> key) {
         if (key == null) {
             return null;
         }
 
-        if (key == net.minecraft.data.worldgen.features.TreeFeatures.OAK
-                || key == net.minecraft.data.worldgen.features.TreeFeatures.OAK_BEES_005) {
+        if (key == net.minecraft.data.worldgen.Features.OAK
+                || key == net.minecraft.data.worldgen.Features.OAK_BEES_005) {
             return org.bukkit.TreeType.TREE;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.HUGE_RED_MUSHROOM) {
+        } else if (key == net.minecraft.data.worldgen.Features.HUGE_RED_MUSHROOM) {
             return org.bukkit.TreeType.RED_MUSHROOM;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.HUGE_BROWN_MUSHROOM) {
+        } else if (key == net.minecraft.data.worldgen.Features.HUGE_BROWN_MUSHROOM) {
             return org.bukkit.TreeType.BROWN_MUSHROOM;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.JUNGLE_TREE) {
+        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_TREE) {
             return org.bukkit.TreeType.COCOA_TREE;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.JUNGLE_TREE_NO_VINE) {
+        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_TREE_NO_VINE) {
             return org.bukkit.TreeType.SMALL_JUNGLE;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.PINE) {
+        } else if (key == net.minecraft.data.worldgen.Features.PINE) {
             return org.bukkit.TreeType.TALL_REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.SPRUCE) {
+        } else if (key == net.minecraft.data.worldgen.Features.SPRUCE) {
             return org.bukkit.TreeType.REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.ACACIA) {
+        } else if (key == net.minecraft.data.worldgen.Features.ACACIA) {
             return org.bukkit.TreeType.ACACIA;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.BIRCH
-                || key == net.minecraft.data.worldgen.features.TreeFeatures.BIRCH_BEES_005) {
+        } else if (key == net.minecraft.data.worldgen.Features.BIRCH
+                || key == net.minecraft.data.worldgen.Features.BIRCH_BEES_005) {
             return org.bukkit.TreeType.BIRCH;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.SUPER_BIRCH_BEES_0002) {
+        } else if (key == net.minecraft.data.worldgen.Features.SUPER_BIRCH_BEES_0002) {
             return org.bukkit.TreeType.TALL_BIRCH;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.SWAMP_OAK) {
+        } else if (key == net.minecraft.data.worldgen.Features.SWAMP_OAK) {
             return org.bukkit.TreeType.SWAMP;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.FANCY_OAK
-                || key == net.minecraft.data.worldgen.features.TreeFeatures.FANCY_OAK_BEES_005) {
+        } else if (key == net.minecraft.data.worldgen.Features.FANCY_OAK
+                || key == net.minecraft.data.worldgen.Features.FANCY_OAK_BEES_005) {
             return org.bukkit.TreeType.BIG_TREE;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.JUNGLE_BUSH) {
+        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_BUSH) {
             return org.bukkit.TreeType.JUNGLE_BUSH;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.DARK_OAK) {
+        } else if (key == net.minecraft.data.worldgen.Features.DARK_OAK) {
             return org.bukkit.TreeType.DARK_OAK;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.MEGA_SPRUCE) {
+        } else if (key == net.minecraft.data.worldgen.Features.MEGA_SPRUCE
+                || key == net.minecraft.data.worldgen.Features.MEGA_PINE) {
             return org.bukkit.TreeType.MEGA_REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.MEGA_JUNGLE_TREE) {
+        } else if (key == net.minecraft.data.worldgen.Features.MEGA_JUNGLE_TREE) {
             return org.bukkit.TreeType.JUNGLE;
-        } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.AZALEA_TREE) {
+        } else if (key == net.minecraft.data.worldgen.Features.AZALEA_TREE) {
             return org.bukkit.TreeType.AZALEA;
         }
 

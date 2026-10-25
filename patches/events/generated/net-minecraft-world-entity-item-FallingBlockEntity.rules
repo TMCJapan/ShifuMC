@@ -1,9 +1,19 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 # callEntityChangeBlockEvent
 # 1.19.4 の callEntityChangeBlockEvent は EntityChangeBlockEvent を返す。
+# 1.17.1 は FallingBlockEntity.fall が無く、元のブロックを消すのは最初の tick。Paper はその直前に発火し、
+# 取り消されたらブロックを送り直して実体を消す。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/item/FallingBlockEntity.java:120-132
 file: net/minecraft/world/entity/item/FallingBlockEntity.java
 anchor:
-        world.setBlock(pos, state.getFluidState().createLegacyBlock(), 3);
+                    this.level.removeBlock(blockPos, false);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
-            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlockEntity, pos, state.getFluidState().createLegacyBlock()).isCancelled()) return fallingBlockEntity; // CraftBukkit
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, Blocks.AIR.defaultBlockState()).isCancelled()) {
+        if (this.level.getBlockState(blockPos).is(block)) {
+            ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().blockChanged(blockPos);
+        }
+
+        this.discard();
+        return;
+    }

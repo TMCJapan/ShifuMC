@@ -199,3 +199,76 @@ replace:
         return Util.IdentityStrategy.INSTANCE;
 with:
         return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
+
+# 1.17.1 の木(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
+# Object になって getBlockState(pos) が通らない。EmptyTickList.empty() は比べる相手から型が決まらず
+# EmptyTickList<Object> になる。どちらも型引数を書くだけ
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+            ((ProtoTickList)this.blockTicks).copyOut(
+with:
+            ((ProtoTickList<Block>)this.blockTicks).copyOut(
+
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+            ((ProtoTickList)this.liquidTicks).copyOut(
+with:
+            ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(
+
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+        if (this.blockTicks == EmptyTickList.empty()) {
+with:
+        if (this.blockTicks == EmptyTickList.<Block>empty()) {
+
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+        if (this.liquidTicks == EmptyTickList.empty()) {
+with:
+        if (this.liquidTicks == EmptyTickList.<Fluid>empty()) {
+
+# 同じ木。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
+# LongConsumer)の 2 つがあり、型を書かない lambda ではどちらか決まらない。公式は LongPredicate と
+# LongConsumer の版を呼ぶ(javap -c で LongSet.removeIf:(Ljava/util/function/LongPredicate;)Z)ので、
+# lambda をその型へ cast する。lambda への cast は checkcast を出さないので命令列は変わらない
+# (引数に long を書く形は verify_additive.py の許す形に無い)
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+        this.chunksToUnload.removeIf(pos ->
+with:
+        this.chunksToUnload.removeIf((java.util.function.LongPredicate) pos ->
+
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+        this.getAllChunksToSave().forEach(pos -> {
+with:
+        this.getAllChunksToSave().forEach((java.util.function.LongConsumer) pos -> {
+
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+            allChunksToSave.removeIf(pos -> {
+with:
+            allChunksToSave.removeIf((java.util.function.LongPredicate) pos -> {
+
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+            .forEach(
+                chunkPos -> {
+with:
+            .forEach(
+                (java.util.function.LongConsumer) chunkPos -> {
+
+file: net/minecraft/world/level/entity/EntitySectionStorage.java
+replace:
+        this.sections.keySet().forEach(sectionPos ->
+with:
+        this.sections.keySet().forEach((java.util.function.LongConsumer) sectionPos ->
+
+# 同じ木。supplyAsync の型引数が raw の ImmutableList なので、thenCompose の lambda が raw の
+# 引数で loadResources を呼び、返りが raw の CompletableFuture になる。thenAcceptAsync の引数が
+# Object になって this.resources に入らない。型引数を書くだけ
+file: net/minecraft/server/MinecraftServer.java
+replace:
+        CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList>supplyAsync(
+with:
+        CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(

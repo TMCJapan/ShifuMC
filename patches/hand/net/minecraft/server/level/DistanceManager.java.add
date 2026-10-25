@@ -47,6 +47,33 @@
         return had;
     }
 
+// DistanceManager.addTicketAtLevel
+    // CraftBukkit 1.17.1 の名前(PlayerChunkLoader と ServerChunkCache の Paper の版が呼ぶ)。
+    // addRegionTicketAtDistance と同じく、vanilla の addTicket は void なので、足す前に ticket の表を見て
+    // 実際に増えたかを答える。
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/DistanceManager.java:307
+    public <T> boolean addTicketAtLevel(TicketType<T> ticketType, ChunkPos chunkcoordintpair, int level, T identifier) {
+        final Ticket<T> ticket = new Ticket<>(ticketType, level, identifier);
+        final long key = chunkcoordintpair.toLong();
+        final SortedArraySet<Ticket<?>> at = this.tickets.get(key);
+        final boolean had = at != null && at.contains(ticket);
+
+        this.addTicket(key, ticket);
+        return !had;
+    }
+
+// DistanceManager.removeTicketAtLevel
+    // 同上。外す前に有ったかを答える。
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/DistanceManager.java:317
+    public <T> boolean removeTicketAtLevel(TicketType<T> ticketType, ChunkPos chunkcoordintpair, int level, T identifier) {
+        final Ticket<T> ticket = new Ticket<>(ticketType, level, identifier);
+        final long key = chunkcoordintpair.toLong();
+        final SortedArraySet<Ticket<?>> at = this.tickets.get(key);
+        final boolean had = at != null && at.contains(ticket);
+
+        this.removeTicket(key, ticket);
+        return had;
+    }
 // DistanceManager.addPriorityTicket
     // Paper のチャンク優先度。呼び手は Bukkit の API だけ(CraftWorld.getChunkAtAsync の
     // markHighPriority と CraftPlayer.teleportAsync の markAreaHighPriority)。

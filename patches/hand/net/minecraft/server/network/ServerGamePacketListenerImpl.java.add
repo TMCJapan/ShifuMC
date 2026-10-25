@@ -68,6 +68,57 @@
         return teleported;
     }
 
+// ServerGamePacketListenerImpl.teleport
+    // CraftBukkit の teleport(Location)。CraftPlayer.teleport(同じ世界の中)と Paper の PlayerList が呼ぶ。
+    // vanilla にも teleport があるので shim は拾わない。Paper の版は発火せずに internalTeleport で動かし、
+    // 乗り物から降ろす(最後の旗が true)。
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:1621
+    public void teleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
+                java.util.Collections.emptySet(), true);
+    }
+
+// ServerGamePacketListenerImpl.a
+    // CraftBukkit 1.17.1 の理由付きのテレポート(1.18.2 からは teleport と呼ぶ)。PlayerTeleportEvent を
+    // 出してから internalTeleport で動かす。shim はこの名前を写さないので、Paper と同じ本体をここに書く。
+    // Paper はイベントを cserver(構築子で入れる欄)から出すが、Shifu の構築子は vanilla のままでその欄は
+    // 空なので Bukkit.getPluginManager() から出す。
+    // 呼ぶのは ShifuEvents.playerTeleport だけ(vanilla の teleport の先頭で、登録があるとき)。
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:1587
+    public boolean a(double d0, double d1, double d2, float f, float f1, Set<ClientboundPlayerPositionPacket.RelativeArgument> set,
+                     boolean flag, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) { // CraftBukkit - Return event status
+        org.bukkit.entity.Player player = this.getCraftPlayer();
+        org.bukkit.Location from = player.getLocation();
+
+        double x = d0;
+        double y = d1;
+        double z = d2;
+        float yaw = f;
+        float pitch = f1;
+
+        org.bukkit.Location to = new org.bukkit.Location(this.getCraftPlayer().getWorld(), x, y, z, yaw, pitch);
+        // SPIGOT-5171: Triggered on join
+        if (from.equals(to)) {
+            this.internalTeleport(d0, d1, d2, f, f1, set, flag);
+            return false; // CraftBukkit - Return event status
+        }
+
+        org.bukkit.event.player.PlayerTeleportEvent event = new org.bukkit.event.player.PlayerTeleportEvent(player, from.clone(), to.clone(), cause);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+
+        if (event.isCancelled() || !to.equals(event.getTo())) {
+            set.clear(); // Can't relative teleport
+            to = event.isCancelled() ? event.getFrom() : event.getTo();
+            d0 = to.getX();
+            d1 = to.getY();
+            d2 = to.getZ();
+            f = to.getYaw();
+            f1 = to.getPitch();
+        }
+
+        this.internalTeleport(d0, d1, d2, f, f1, set, flag);
+        return event.isCancelled(); // CraftBukkit - Return event status
+    }
 // ServerGamePacketListenerImpl.internalTeleport
     // Paper は vanilla の teleport を internalTeleport に改名して、teleport の側に
     // PlayerTeleportEvent を入れている。Shifu は vanilla の teleport をそのまま残し、

@@ -1,6 +1,6 @@
 ﻿# closure.sh の PowerShell 版(classic の並べ方だけ)。
 #
-#     powershell -File tools\closure.ps1 -Paper D:\.pw194 -JavaHome "C:\Program Files\Java\jdk-17" [-Rounds 10] [-Report]
+#     powershell -File tools\closure.ps1 -Paper <Paper の作業場> -JavaHome "C:\Program Files\Java\jdk-17" [-Rounds 10] [-Report]
 #
 # -Report は当たらなかった規則を並べて先へ進む。調べるときだけ使う。
 # 付けたままビルドすると、当たらない規則を抱えたまま jar ができる。
@@ -55,10 +55,27 @@ if (-not (Test-Path $Req)) { New-Item -ItemType File $Req | Out-Null }
 # python が SystemExit で止まっても、呼び出し側は次の対象へ進んでしまう。
 # 1.18.2 の patches/decompile は 3 番目の対象で止まり、残り 40 件が当たらないまま
 # コンパイルまで進んでいた。終了コードを見て、その場で止める。
+#
+# 起動の直後に落ちたとき(0xC0000005 / 0xC0000142)だけは掛け直す。i9-14900KF のこのマシンでは
+# 子プロセスが 300 回に 1〜2 回この形で落ち、1.17.1 の閉包が add_new_files.py の起動で止まった。
+# どれも木を基点に戻してから当てる道具なので、途中まで書いた状態から掛け直すことは無い。
 function Py {
     param([string[]] $a)
 
-    & python @a 2>&1 | ForEach-Object { "$_" }
+    for ($try = 1; $try -le 4; $try++) {
+        $out = & python @a 2>&1 | ForEach-Object { "$_" }
+
+        # WindowsApps の python.exe(ストアの起動用の包み)が台本ではなく自分自身を開こうとして
+        # 「can't open file ...\python.exe: [Errno 22]」で exit 2 になることもある(1.17.1 の閉包で 1 回)
+        $selfOpen = $LASTEXITCODE -eq 2 -and (($out -join "`n") -match "can't open file .*python\.exe")
+        if ($LASTEXITCODE -ne -1073741819 -and $LASTEXITCODE -ne -1073741502 -and -not $selfOpen) {
+            break
+        }
+
+        Start-Sleep -Milliseconds (300 * $try)
+    }
+
+    $out
 
     if ($LASTEXITCODE -ne 0) {
         throw "$(Split-Path -Leaf $a[0]) $(Split-Path -Leaf $a[1]) が失敗した(exit $LASTEXITCODE)"
@@ -140,9 +157,26 @@ for ($round = 1; $round -le $Rounds; $round++) {
     $prefix = ($PaperServer + "\src\")
     # PowerShell 5.1 の Out-File -Encoding utf8 は BOM を付ける。python が読む文書は BOM 無しで書く
     $utf8 = New-Object System.Text.UTF8Encoding($false)
-    $lines = & .\gradlew.bat --no-daemon -I $init ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G -Duser.language=en -Duser.country=US" 2>&1 |
-        ForEach-Object { "$_".Replace($prefix, "").Replace($prefix.Replace("\", "/"), "") }
-    [System.IO.File]::WriteAllText($Gap, ($lines -join "`n") + "`n", $utf8)
+    # javac まで届かずに落ちた回は掛け直す。paperweight は設定の段で git を起動して有無を確かめ、
+    # その起動が落ちると「You must have git installed」で止まる(Py の注記と同じ、このマシンの起動の失敗)。
+    # tools/apply_cb_patches.py で patchCraftBukkit の出力を作ったクローンは、Spigot の段と写しの段を飛ばす
+    # (理由は env.sh の GRADLE_SKIP)
+    $skip = @()
+    if (Test-Path (Join-Path $Paper ".gradle\caches\paperweight\taskCache\patchCraftBukkit.shifu")) {
+        foreach ($t in "initSubmodules", "patchCraftBukkitPatches", "patchCraftBukkit", "patchSpigotServerPatches",
+                "patchSpigotServer", "patchSpigotApiPatches", "patchSpigotApi", "spigotDecompileJar", "remapSpigotSources") {
+            $skip += @("-x", $t)
+        }
+    }
+
+    for ($try = 1; $try -le 3; $try++) {
+        $lines = & .\gradlew.bat --no-daemon @skip -I $init ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G -Duser.language=en -Duser.country=US" 2>&1 |
+            ForEach-Object { "$_".Replace($prefix, "").Replace($prefix.Replace("\", "/"), "") }
+        [System.IO.File]::WriteAllText($Gap, ($lines -join "`n") + "`n", $utf8)
+
+        if (Select-String -Path $Gap -Pattern "Task :paper-server:compileJava" -Quiet) { break }
+        "gradle が javac まで届かなかった(try $try)"
+    }
 
     $count = @(Select-String -Path $Gap -Pattern "error:").Count
     "round ${round}: $count errors"

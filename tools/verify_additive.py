@@ -1483,10 +1483,16 @@ HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def run(args, cwd, ok=(0,)):
-    done = subprocess.run(args, cwd=cwd, capture_output=True)
+    # 起動の直後に落ちたとき(0xC0000005 / 0xC0000142)だけは掛け直す(closure.ps1 の Py と同じ。
+    # i9-14900KF のこのマシンでは git の起動が数百回に 1 回この形で落ち、stderr が空のまま止まった)
+    for attempt in range(4):
+        done = subprocess.run(args, cwd=cwd, capture_output=True)
+
+        if done.returncode not in (-1073741819, -1073741502, 3221225477, 3221225794):
+            break
 
     if done.returncode not in ok:
-        raise SystemExit("%s が失敗した: %s" % (" ".join(args[:3]),
+        raise SystemExit("%s が失敗した(exit %s): %s" % (" ".join(args[:3]), done.returncode,
                                              done.stderr.decode("utf-8", "replace").strip()[:300]))
 
     return done.stdout.decode("utf-8", "replace")

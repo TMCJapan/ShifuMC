@@ -24,11 +24,7 @@ replace:
 with:
     ((this.getHandle().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().getServer().getWorldData()).setDifficulty(
 
-# 同上
-replace:
-    this.getHandle().serverLevelData.worldGenSettings()
-with:
-    ((this.getHandle().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().getServer().getWorldData()).worldGenSettings()
+# 1.18.2 では this.getHandle().serverLevelData.worldGenSettings() も直していた。1.17.1 の CraftWorld はその形を使わない
 
 # 同上
 replace:
@@ -50,10 +46,11 @@ replace:
 with:
         BlockPos spawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
 
+# 1.17.1 の getSpawnLocation は向きを levelData から直に読む(1.18.2 は getSharedSpawnAngle を局所変数に置く)
 replace:
-        float yaw = this.world.getSharedSpawnAngle();
+        return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), world.levelData.getSpawnAngle(), 0.0F); // Paper - expose world spawn angle
 with:
-        float yaw = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : this.world.getSharedSpawnAngle(); // Shifu
+        return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : world.levelData.getSpawnAngle(), 0.0F); // Paper - expose world spawn angle // Shifu
 
 replace:
             world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use WorldServer#setSpawn
@@ -67,18 +64,8 @@ replace:
 with:
         BlockPos chunkcoordinates = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
 
-# regenerateChunk は最後に ThreadedLevelLightEngine.relight(Starlight)で周りの 9 チャンクの光を計算し直す。
-# vanilla の ThreadedLevelLightEngine に relight は無く、ブロックを消して生成し直したあとで
-# NoSuchMethodError になっていた(チャンクは作り直され、光は古いまま残る)。
-# この版の World.regenerateChunk の javadoc は「@return Whether the chunk was actually regenerated」なので、
-# 何もせずに false を返す。新しい Paper は UnsupportedOperationException を投げるが、この版の API には書かれていない。
-# 読んだ位置: /d/.pw182/Paper-API/src/main/java/org/bukkit/World.java の regenerateChunk、
-# /d/.pw182/Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/CraftWorld.java の regenerateChunk
-replace:
-        // Paper start - implement regenerateChunk method
-with:
-        if (true) return false; // Shifu - vanilla の光のエンジンに relight が無い
-        // Paper start - implement regenerateChunk method
+# 1.18.2 では regenerateChunk を false を返す形にしていた(relight が vanilla に無いため)。
+# 1.17.1 の CraftWorld.regenerateChunk は UnsupportedOperationException を投げるだけで、直すところが無い
 
 # loadChunk(x, z, generate=false) の「ディスクにあるか」の下見。Paper は ChunkMap.regionFileCache(RegionFileStorage)から
 # RegionFile を取って hasChunk を見るが、Shifu の ChunkStorage.regionFileCache は宣言(shim)だけで誰も入れないので null で、
@@ -86,12 +73,13 @@ with:
 # IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分の版を synchronized にしている)。
 # 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
 # (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
-# 読んだ位置: D:/.pw182/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:542
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:542
+# (1.17.1 は Paper の同じファイルの 481 行。名前が getFile)
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
             net.minecraft.world.level.chunk.storage.RegionFile file;
             try {
-                file = world.getChunkSource().chunkMap.regionFileCache.getRegionFile(chunkPos, false);
+                file = world.getChunkSource().chunkMap.regionFileCache.getFile(chunkPos, false);
             } catch (IOException ex) {
                 throw new RuntimeException(ex);
             }
@@ -116,9 +104,10 @@ with:
 # Shifu の vanilla の ChunkMap では shim の空の表のまま。getLoadedChunks / getChunkCount /
 # getTileEntityCount が 0、refreshChunk が常に false を返していた。
 # vanilla の visibleChunkMap(差し替えるだけの volatile の写し。patches/access で public)を読む。
-# 読んだ位置: D:/.pw182/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:165,186,373,379,489
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:165,186,373,379,489
+# 1.17.1 は 4 か所(Paper の CraftWorld.java:152,173,352,358)
 file: org/bukkit/craftbukkit/CraftWorld.java
-count: 5
+count: 4
 replace:
 chunkMap.updatingChunks.getVisibleMap()
 with:

@@ -122,11 +122,6 @@ file: net/minecraft/server/level/ServerLevel.java
 line:
     private final ServerChunkCache chunkSource;
 
-# CraftServer.syncCommands が resources.managers() を読む
-file: net/minecraft/server/MinecraftServer.java
-line:
-    record ReloadableResources(CloseableResourceManager resourceManager, ReloadableServerResources managers) implements AutoCloseable {
-
 # CraftWorld と Paper のチャンク系が mainThreadProcessor を直に呼ぶ
 file: net/minecraft/server/level/ServerChunkCache.java
 line:
@@ -225,16 +220,6 @@ file: net/minecraft/world/level/block/ComposterBlock.java
 line:
     static class OutputContainer extends SimpleContainer implements WorldlyContainer {
 
-# CraftChunk と CraftWorld が読む
-file: net/minecraft/world/level/chunk/ChunkAccess.java
-line:
-    protected final Map<BlockPos, BlockEntity> blockEntities = Maps.newHashMap();
-
-# CraftChunk が読む
-file: net/minecraft/world/level/chunk/ChunkAccess.java
-line:
-    protected final Map<Heightmap.Types, Heightmap> heightmaps = Maps.newEnumMap(Heightmap.Types.class);
-
 # CraftEnderDragon と Paper の Explosion / ChunkEntitySlices が読む
 file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
 line:
@@ -249,11 +234,6 @@ line:
 file: net/minecraft/world/entity/vehicle/Boat.java
 line:
     private Boat.Status status;
-
-# Paper の PlayerChunkLoader が呼ぶ(呼ばれないが compile は通す)
-file: net/minecraft/server/level/ChunkMap.java
-line:
-    protected void updateChunkTracking(
 
 # ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
 
@@ -692,10 +672,6 @@ file: net/minecraft/world/item/crafting/RecipeManager.java
 line:
     private Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> recipes = ImmutableMap.of();
 
-file: net/minecraft/world/item/crafting/RecipeManager.java
-line:
-    private Map<ResourceLocation, Recipe<?>> byName = ImmutableMap.of();
-
 # GuardianAttackGoal.attackTime: CraftGuardian が読み書きする
 file: net/minecraft/world/entity/monster/Guardian.java
 line:
@@ -842,21 +818,6 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     protected void setId(String serverId) {
 
-# InternalChunkGenerator.applyBiomeDecoration を要求したので ChunkGenerator が
-# vanilla の木の版で組まれる。Paper が public にしている 3 つも広げないと、
-# CraftServer と CustomChunkGenerator が NoiseBasedChunkGenerator を作り直せない
-file: net/minecraft/world/level/chunk/ChunkGenerator.java
-line:
-    protected final Registry<StructureSet> structureSets;
-
-file: net/minecraft/world/level/chunk/ChunkGenerator.java
-line:
-    protected final Optional<HolderSet<StructureSet>> structureOverrides;
-
-file: net/minecraft/world/level/chunk/ChunkGenerator.java
-line:
-    private final long ringPlacementSeed;
-
 # Paper は BlockableEventLoop.doRunTask を public にしている。上書きは弱くできない
 file: net/minecraft/server/MinecraftServer.java
 line:
@@ -896,8 +857,47 @@ line:
 
 file: net/minecraft/world/item/crafting/Ingredient.java
 line:
-        ItemValue(ItemStack stack) {
+    private void dissolve() {
 
+# CraftLectern / CraftTileInventoryConverter が書見台の中身(匿名の Container)を読む。
+# 1.17.1 の vanilla は private。1.18.2 では generated.rules で広げていた。
+# patches/anon の LecternBlockEntity の規則は広げたあとの行をアンカーにしている。
+file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
+line:
+    private final Container bookAccess = new Container() {
+
+# Mob.getDefaultLootTable を public にする(generated.rules、CraftMob が呼ぶ)と、vanilla のまま組む
+# Slime の上書き(protected)が狭めになって通らない。Paper の版の子は Paper が public にしてある
+file: net/minecraft/world/entity/monster/Slime.java
+line:
+    protected ResourceLocation getDefaultLootTable() {
+
+# PaperTickList(Paper の tick の表)が保存に呼ぶ。Paper は public にしている。
+# make_access_rules.py は同名の宣言が ChunkTickList にもあるので書かなかった
+file: net/minecraft/world/level/ServerTickList.java
+line:
+    private static <T> ListTag saveTickList(Function<T, ResourceLocation> identifierProvider, Iterable<TickNextTickData<T>> scheduledTicks, long time) {
+
+# CraftWorld.setGameRule が呼ぶ。1.17.1 の Paper は public にしている(1.18.2 は世界ごとの版)
+file: net/minecraft/world/level/GameRules.java
+line:
+        protected void onChanged(@Nullable MinecraftServer server) {
+
+# CraftWorld と CraftChunk が読む。ProtoChunk にも同じ行があるので make_access_rules.py は書かなかった
+file: net/minecraft/world/level/chunk/LevelChunk.java
+line:
+    private final Map<BlockPos, BlockEntity> blockEntities = Maps.newHashMap();
+
+file: net/minecraft/world/level/chunk/LevelChunk.java
+line:
+    private final Map<Heightmap.Types, Heightmap> heightmaps = Maps.newEnumMap(Heightmap.Types.class);
+
+# CraftRecipe が Ingredient の材料を作る。入れ子のクラスの構築子は make_access_rules.py が見つけない
 file: net/minecraft/world/item/crafting/Ingredient.java
 line:
-    private void dissolve() {
+        ItemValue(ItemStack itemStack) {
+
+# ThreadedWorldUpgrader(Paper の --forceUpgrade)が領域ファイルの名前を見分けるのに使う
+file: net/minecraft/util/worldupdate/WorldUpgrader.java
+line:
+    private static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");

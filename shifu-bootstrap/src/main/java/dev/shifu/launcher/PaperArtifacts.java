@@ -61,13 +61,25 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 			}
 
 			Log.info("assembling Shifu from %s", paperclip.getFileName());
-			runPaperclip(serverDir, paperclip);
+
+			if (PreBundler.applies(paperclip)) {
+				PreBundler.assemble(downloader, serverDir, paperclip);
+			} else {
+				runPaperclip(serverDir, paperclip);
+			}
 
 			requireAssembled(paperclip, serverJar, librariesDir, vanillaJar, list);
 
 			Files.writeString(stamp, hash);
 
 			return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list);
+		}
+
+		// 1.17.1 以前の Paper 公式ビルドは paperclip 2(ライブラリを抱えた 1 つの jar を cache/ に出す形)で、
+		// 組み立てた結果が versions/ と libraries/ に揃わない
+		if (beforeBundler(minecraftVersion)) {
+			throw new IOException("Paper " + minecraftVersion + " official builds are not supported as a fallback;"
+					+ " put shifu-server-" + minecraftVersion + ".jar next to shifu.jar or set server-paperclip");
 		}
 
 		String url = FILL_API + "/versions/" + minecraftVersion + "/builds/" + build;
@@ -100,6 +112,17 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 		Files.writeString(stamp, sha256);
 
 		return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list);
+	}
+
+	/** vanilla の server.jar が bundler になったのは 1.18。それより前か。 */
+	private static boolean beforeBundler(String version) {
+		String[] parts = version.split("\\.");
+
+		try {
+			return Integer.parseInt(parts[0]) == 1 && parts.length > 1 && Integer.parseInt(parts[1]) < 18;
+		} catch (NumberFormatException e) {
+			return false;
+		}
 	}
 
 	/**

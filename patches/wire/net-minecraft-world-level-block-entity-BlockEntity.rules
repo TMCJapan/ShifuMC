@@ -22,12 +22,13 @@ insert-after:
     }
 
 
+# 1.17.1 には saveWithoutMetadata が無く、save(nbt) が saveMetadata(nbt) を呼んで id と座標を書く。
+# Paper 1.17.1 は saveMetadata の座標のあとに書く。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/entity/BlockEntity.java:107-110
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    public final CompoundTag saveWithoutMetadata() {
-    CompoundTag compoundTag = new CompoundTag();
-    this.saveAdditional(compoundTag);
+    nbt.putInt("z", this.worldPosition.getZ());
 insert-after:
     if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
-        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+        nbt.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
     }

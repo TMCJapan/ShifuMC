@@ -37,13 +37,25 @@ cp "$SHIFU"/shifu-bootstrap/build/libs/shifu-*.jar "$DIST/shifu.jar"
 echo "==== サーバー(paperclip)===="
 # コンパイル -> class の後処理 -> jar の順(後処理の中身は tools/postcompile.sh)。
 # gradle は出力の変化を見て再コンパイルするので、jar を作るときは compileJava を飛ばす。
-(cd "$PW" && "$GRADLEW" --no-daemon ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G")
+# shellcheck disable=SC2086
+(cd "$PW" && "$GRADLEW" --no-daemon $GRADLE_SKIP ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G")
 sh "$SHIFU/tools/postcompile.sh"
 # 26.x は :paper-server:createPaperclipJar の 1 つだけ。難読化があるバージョンは
 # mojmap と reobf に分かれ、タスクは根のプロジェクトにある(Shifu は実行時も mojmap)。
+INIT_EXTRA=
 if [ "$LAYOUT" = classic ]; then
     PAPERCLIP=:createMojmapPaperclipJar
     LIBS=$PW/build/libs
+
+    # 1.17.1 以前は vanilla の server.jar が bundler ではなく、paperweight 1.2.0 にも
+    # paperclip 3 の jar を組む段が無い。tools/prebundler.gradle で組む(当てるのは起動側の PreBundler)。
+    case "$MC_VERSION" in
+        1.1[0-7]|1.1[0-7].*)
+            PAPERCLIP=:Paper-Server:shifuPrebundlerJar
+            LIBS=$PW/Paper-Server/build/shifu
+            INIT_EXTRA="-I $(cygpath -w "$SHIFU/tools/prebundler.gradle")"
+            ;;
+    esac
 else
     PAPERCLIP=:paper-server:createPaperclipJar
     LIBS=$PW/paper-server/build/libs
@@ -53,10 +65,12 @@ else
     fi
 fi
 
-(cd "$PW" && "$GRADLEW" --no-daemon -I "$(cygpath -w "$SHIFU/tools/keepfields.gradle")" \
+# $INIT_EXTRA は空か「-I <パス>」の 2 語なので、わざと引用符で囲まない
+# shellcheck disable=SC2086
+(cd "$PW" && "$GRADLEW" --no-daemon $GRADLE_SKIP -I "$(cygpath -w "$SHIFU/tools/keepfields.gradle")" $INIT_EXTRA \
     "$PAPERCLIP" -x ":paper-server:compileJava" \
     "-Dorg.gradle.jvmargs=-Xmx6G -Duser.language=en -Duser.country=US")
-cp "$(ls "$LIBS"/*paperclip*.jar | grep -v reobf | head -1)" "$DIST/shifu-server.jar"
+cp "$(ls "$LIBS"/*paperclip*.jar "$LIBS"/shifu-server-*.jar 2>/dev/null | grep -v reobf | head -1)" "$DIST/shifu-server.jar"
 
 ls -la "$DIST"
 

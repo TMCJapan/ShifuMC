@@ -1,0 +1,94 @@
+﻿# 1.17.1 以前の vanilla の木を作る。paperweight 1.2.0 が取った vanilla(filterVanillaJar.jar、
+# net/minecraft と com/mojang/math だけ)に codebook で mojang の名前と yarn の引数名、局所変数名を付け、
+# Vineflower で戻して <Paper>/vanilla-src/minecraft/java に 1 コミット(paper Imports)で置く。
+#
+#     powershell -File tools\vanilla-tree.ps1 -Paper <Paper の作業場>
+#
+# 1.18.2 の木と同じ名前の付け方になる(局所変数が _boolean、d1、blockPos1 の形)。paperweight の
+# decompileJar(ForgeFlower)の木は局所変数が var1 の形で、1.18.2 から写した規則のアンカーが当たらない。
+#
+# * codebook は引数名を parchment の JSON でしか読まず、引数名が無いと局所変数の名前付け(LvtNamer)も飛ばす。
+#   parchment の無い版もあるので、paperweight が作った official-mojang+yarn.tiny から
+#   tools/yarn_to_parchment.py で作る(1.18.2 の木も引数名は yarn)
+# * codebook-cli 1.0.18 は Java 21 向けに組まれている(17 では LinkageError)
+# * Vineflower の -e= のパスが見つからないと黙って捨てられ、ライブラリ無しの出力(raw 型だらけ)になる。
+#   区切りは / に揃える
+# * 出力は @Override を 2 行重ねて出すことがあるので 1 つにする
+# このファイルは BOM 付き UTF-8 で保存する(PowerShell 5.1 は BOM 無しを ANSI として読む)。
+param(
+    [Parameter(Mandatory = $true)][string] $Paper,
+    [string] $JavaHome = "C:\Program Files\Java\jdk-17",
+    [string] $CodebookJava = "C:\Program Files\Java\jdk-22"
+)
+$ErrorActionPreference = "Stop"
+$Shifu = Split-Path -Parent $PSScriptRoot
+$tools = Join-Path $Shifu "tools\build\vanilla-tree"
+New-Item -ItemType Directory -Force $tools | Out-Null
+
+$jars = @{
+    "codebook-cli-1.0.18-all.jar" = "https://repo.papermc.io/repository/maven-public/io/papermc/codebook/codebook-cli/1.0.18/codebook-cli-1.0.18-all.jar"
+    "AutoRenamingTool-2.0.5-all.jar" = "https://maven.neoforged.net/releases/net/neoforged/AutoRenamingTool/2.0.5/AutoRenamingTool-2.0.5-all.jar"
+    "vineflower-1.11.1.jar" = "https://repo1.maven.org/maven2/org/vineflower/vineflower/1.11.1/vineflower-1.11.1.jar"
+}
+foreach ($name in $jars.Keys) {
+    $path = Join-Path $tools $name
+    if (-not (Test-Path $path)) {
+        Invoke-WebRequest -UseBasicParsing $jars[$name] -OutFile $path
+    }
+}
+
+$cache = Join-Path $Paper ".gradle\caches\paperweight"
+$inJar = Join-Path $cache "taskCache\filterVanillaJar.jar"
+$mappings = Join-Path $cache "mappings\server_mappings.txt"
+$libs = (Get-ChildItem (Join-Path $cache "jars\minecraft") -Filter *.jar | ForEach-Object { $_.FullName }) -join ":"
+$params = Join-Path $tools ("yarn-params-" + (Split-Path -Leaf $Paper) + ".zip")
+$env:PYTHONIOENCODING = "utf-8"
+& python (Join-Path $Shifu "tools\yarn_to_parchment.py") (Join-Path $cache "mappings\official-mojang+yarn.tiny") $params
+if ($LASTEXITCODE -ne 0) { throw "yarn_to_parchment.py が失敗した" }
+
+$out = Join-Path $cache "taskCache\codebook-minecraft.jar"
+$tmp = Join-Path $Paper "build\tmp\codebook"
+New-Item -ItemType Directory -Force $tmp | Out-Null
+$argv = @("-Xmx4G", "-classpath", (Join-Path $tools "codebook-cli-1.0.18-all.jar"), "io.papermc.codebook.cli.Main",
+    "--temp-dir=$tmp", "--remapper-file=$(Join-Path $tools 'AutoRenamingTool-2.0.5-all.jar')",
+    "--mappings-file=$mappings", "--params-file=$params",
+    "--output=$out", "--input=$inJar", "--input-classpath=$libs", "--hypo-parallelism=1")
+# このマシンでは子プロセスが起動の直後に 0xC0000005 で落ちることがある(1.14.4 の codebook で 1 回)
+for ($try = 1; $try -le 3; $try++) {
+    if (Test-Path $out) { Remove-Item -Force $out }
+    & (Join-Path $CodebookJava "bin\java.exe") @argv *> (Join-Path $Paper "codebook.log")
+    "codebook exit $LASTEXITCODE"
+    if (Test-Path $out) { break }
+}
+if (-not (Test-Path $out)) { throw "codebook の出力が無い(codebook.log)" }
+
+$vf = Join-Path $tools "vineflower-1.11.1.jar"
+$vlibs = Get-ChildItem (Join-Path $cache "jars\minecraft") -Filter *.jar | ForEach-Object { "-e=" + $_.FullName.Replace("\", "/") }
+$dec = Join-Path $Paper "vanilla-decompiled"
+if (Test-Path $dec) { Remove-Item -Recurse -Force $dec }
+New-Item -ItemType Directory -Force $dec | Out-Null
+$log = Join-Path $Paper "vanilla-decompiled.log"
+& (Join-Path $JavaHome "bin\java.exe") -Xmx6G -jar $vf -dgs=1 -hdc=0 -asc=1 -udv=1 -rsy=1 -aoa=1 -jvn=0 -bsm=1 -iec=1 -iib=1 -jpr=1 "-ind=    " @vlibs $out.Replace("\", "/") $dec.Replace("\", "/") *> $log
+"vineflower exit $LASTEXITCODE, missing libraries: " + @(Select-String -Path $log -Pattern "missing '").Count
+
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$n = 0
+foreach ($f in Get-ChildItem $dec -Recurse -Filter *.java) {
+    $t = [IO.File]::ReadAllText($f.FullName)
+    $u = [regex]::Replace($t, "(?m)^(\s*)@Override\r?\n(?=\s*@Override\r?\n)", "")
+    if ($u -ne $t) { [IO.File]::WriteAllText($f.FullName, $u, $utf8); $n++ }
+}
+"folded @Override: $n files"
+
+$tree = Join-Path $Paper "vanilla-src\minecraft\java"
+if (Test-Path $tree) { Remove-Item -Recurse -Force $tree }
+New-Item -ItemType Directory -Force $tree | Out-Null
+foreach ($top in "com", "net") { if (Test-Path (Join-Path $dec $top)) { Copy-Item -Recurse (Join-Path $dec $top) $tree } }
+$env:GIT_CONFIG_COUNT = "2"
+$env:GIT_CONFIG_KEY_0 = "core.autocrlf"; $env:GIT_CONFIG_VALUE_0 = "false"
+$env:GIT_CONFIG_KEY_1 = "core.eol"; $env:GIT_CONFIG_VALUE_1 = "lf"
+git -C $tree init -q
+git -C $tree config core.autocrlf false
+git -C $tree add -A
+git -C $tree -c user.name=shifu -c user.email=shifu@local commit -qm "paper Imports"
+"tree: $(git -C $tree log --oneline -1) files=$(@(git -C $tree ls-files).Count)"

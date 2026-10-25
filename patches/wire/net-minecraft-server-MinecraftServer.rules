@@ -98,33 +98,34 @@ insert:
 # tick ごとに全部の世界を回して入れていたので、登録が無くても毎 tick ループが 1 つ増えていた。
 
 
-# CraftServer.setVanillaCommands が読む Paper の欄。Paper は構築子で dataPackResources().commands を入れる。
+# CraftServer.setVanillaCommands が読む Paper の欄。Paper は構築子で ServerResources の commands を入れる。
 # 再読み込みでは resources を差し替えるので、そこでも入れ直す
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:429, 449
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-    this.resources = new MinecraftServer.ReloadableResources(saveLoader.resourceManager(), saveLoader.dataPackResources());
+    this.packRepository = dataPackManager;
+    this.resources = serverResourceManager;
 insert-after:
-    this.vanillaCommandDispatcher = saveLoader.dataPackResources().commands; // CraftBukkit
-
-file: net/minecraft/server/MinecraftServer.java
-anchor:
-                this.resources = resourceManagerHolder;
-insert-after:
-    this.vanillaCommandDispatcher = resourceManagerHolder.managers().commands; // CraftBukkit
+    this.vanillaCommandDispatcher = serverResourceManager.getCommands(); // CraftBukkit
 
 # データパックを読み直すと Commands が作り直される。Paper はその直前にプラグインの
 # コマンドのノードを新しい dispatcher へ移し、読み直しのあとで COMMANDS(RELOAD) を出して
 # syncCommands している。
-# 読んだ位置: D:/.pw206/Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
 #
 # どれも入っていなかったときは、/datapack enable と /reload のあと、plugin.yml のコマンドも
 # Brigadier API のコマンドも dispatcher と CommandMap の両方から消えて、再起動まで戻らなかった。
 
-# 1.19.4 / 1.18.2 の CraftServer.syncCommands は dispatcher を組み直す側なので、
+# 1.19.4 / 1.18.2 / 1.17.1 の CraftServer.syncCommands は dispatcher を組み直す側なので、
 # 読み直しのあとに 1 回呼ぶ(CraftBukkit の SPIGOT-5884 と同じ位置)。
-# 読んだ位置: D:/.pw194/Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2062
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2122-2123
+# 1.17.1 の構築子と読み直しは、どちらも this.resources = serverResourceManager; の次に同じ代入を足す。
+# verify_additive.py は足した行を字面で規則に当てるので、構築子の規則の 1 行が読み直しの側にも当たり、
+# 残りの syncCommands が説明の付かない文になる。読み直しの側は注記を変えて字面を分ける
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-    this.resources = resourceManagerHolder;
-insert-after:
+    this.packRepository.setSelected(datapacks);
+    this.worldData.setDataPackConfig(getSelectedPacks(this.packRepository));
+insert:
+    this.vanillaCommandDispatcher = serverResourceManager.getCommands(); // CraftBukkit - 読み直し
     this.server.syncCommands();

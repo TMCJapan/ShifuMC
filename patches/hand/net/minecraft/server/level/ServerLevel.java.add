@@ -15,6 +15,11 @@
 //                         EntityStorage のままで、この入口を持たない。
 //   addWorldGenChunkEntities(Stream, ChunkPos)
 //                       — Paper 1.18.2 の版は vanilla と同じ 1 引数。
+//
+// 1.18.2 から消した塊:
+//   addFreshEntity(Entity, SpawnReason) — 1.17.1 の Paper の理由付きの入口は addEntity(Entity, SpawnReason)。
+//   noCollision(Entity, AABB, boolean)  — 1.17.1 の Paper の版は Predicate も取る 4 引数で、呼ぶのは
+//                         Paper の PlayerList.respawn だけ(Shifu の PlayerList は vanilla)。
 
 // ServerLevel.findLightningTargetAround
     // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返す旗だが、
@@ -24,18 +29,16 @@
     }
 
 // ServerLevel.getTypeKey
-    // Paper は世界ごとの LevelStorageAccess に次元を持たせ(createAccess(名前, 次元))、
-    // getTypeKey はそれを返す。入れるのは CraftServer.createWorld だけで、
-    // vanilla の Main は次元を渡さない版を呼ぶ。主世界と地獄と果ての 3 つはそちらから
-    // 作られるので null になる。vanilla の MinecraftServer.createLevels は LevelStem の
-    // 鍵と同じ location から ResourceKey<Level> を作るので、そこから戻せる。
-    // 1.18.2 の鍵は net.minecraft.core.Registry.LEVEL_STEM_REGISTRY
-    // (net.minecraft.core.registries.Registries は 1.19.3 から)。
-    // ServerPlayer(果てへ移るか)と Entity と ChunkMap と CraftDimensionUtil が読む。
-    public ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey() {
-        return this.convertable.dimensionType != null
-                ? this.convertable.dimensionType
-                : ResourceKey.create(Registry.LEVEL_STEM_REGISTRY, this.dimension().location());
+    // 1.17.1 の Paper の getTypeKey は次元の型(DimensionType)の鍵を返す(1.18.2 は LevelStem の鍵)。
+    // Paper は Level の構築子で登録簿から引いて欄に置く。vanilla の構築子はそれをしないので、
+    // 同じ引き方をここで行う。Level の版(shim)は欄を返すだけで、その欄は誰も入れない。
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/Level.java:325
+    // Entity(果てへ移るか)と ChunkLoadTask と ThreadedWorldUpgrader が読む。
+    @Override
+    public ResourceKey<DimensionType> getTypeKey() {
+        return this.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY).getResourceKey(this.dimensionType()).orElseThrow(() -> {
+            return new IllegalStateException("Unregistered dimension type: " + this.dimensionType());
+        });
     }
 
 // ServerLevel.uuid
@@ -51,10 +54,13 @@
     public String bukkitName;
 
 // ServerLevel.addEntity
-    // Paper 1.18.2 の版は最後に entityManager.addNewEntity(entity) を呼ぶ。そこは vanilla の
+    // 1.17.1 の Paper は本体を addEntity0 に置き、この public の版(LevelWriter の上書き)から呼ぶ。
+    // 本体は最後に entityManager.addNewEntity(entity) を呼ぶ。そこは vanilla の
     // addEntity(Entity) と同じなので、前半の見張りだけを写して最後の 1 行を vanilla へ渡す。
     // CraftEventFactory.doEntityAddEventCalling の発火は入れない。
-    private boolean addEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerLevel.java:1310
+    @Override
+    public boolean addEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
         org.spigotmc.AsyncCatcher.catchOp("entity add");
         entity.generation = false;
 
@@ -77,15 +83,19 @@
         return this.addEntity(entity);
     }
 
-// ServerLevel.tryAddFreshEntityWithPassengers
-    // Paper の版と同じ判定。載っているかは vanilla の entityManager で見る。
-    public boolean tryAddFreshEntityWithPassengers(final Entity entity,
-                                                   final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+// ServerLevel.addAllEntitiesSafely
+    // 1.17.1 の Paper の名前(1.18.2 は理由付きの tryAddFreshEntityWithPassengers)。SummonCommand と
+    // BaseSpawner の Paper の版が呼ぶ。判定は Paper の版と同じで、載っているかは vanilla の entityManager で見る。
+    // Paper はそのあと ServerLevelAccessor.addAllEntities(CraftBukkit の default)を呼ぶが、
+    // ServerLevelAccessor は公式のバイトコードに戻るので、同じ中身(乗っている実体ごとに理由付きで足す)をここに書く。
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerLevel.java:1413、
+    // src/main/java/net/minecraft/world/level/ServerLevelAccessor.java:15
+    public boolean addAllEntitiesSafely(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         if (entity.getSelfAndPassengers().map(Entity::getUUID).anyMatch(this.entityManager::isLoaded)) {
             return false;
         }
 
-        this.addFreshEntityWithPassengers(entity, reason);
+        entity.getSelfAndPassengers().forEach(e -> this.addEntity(e, reason));
 
         return true;
     }
@@ -98,7 +108,7 @@
     // それは this(...) より前に this を要るので書けない。generator を欄に置くだけにする。
     public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
                        final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
-                       final ResourceKey<Level> worldKey, final Holder<DimensionType> dimensionType,
+                       final ResourceKey<Level> worldKey, final DimensionType dimensionType,
                        final ChunkProgressListener listener, final ChunkGenerator chunkGenerator,
                        final boolean debugWorld, final long seed,
                        final List<CustomSpawner> spawners, final boolean shouldTickTime,
@@ -108,45 +118,6 @@
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
         this.convertable = session;
         this.generator = generator;
-    }
-
-// ServerLevel.findNearestMapFeature
-    // Paper は CraftWorld.locateNearestStructure のために、tag ではなく HolderSet を取る版を
-    // 使う(StructureType から作った並びは tag ではないので TagKey に詰められない)。
-    // vanilla の tag を取る版が tag を解いたあとに呼んでいるのと同じ ChunkGenerator の口へ渡す。
-    @Nullable
-    public BlockPos findNearestMapFeature(final HolderSet<ConfiguredStructureFeature<?, ?>> structures,
-                                          final BlockPos pos, final int radius, final boolean skipExistingChunks) {
-        if (!this.server.getWorldData().worldGenSettings().generateFeatures()) {
-            return null;
-        }
-
-        final Pair<BlockPos, Holder<ConfiguredStructureFeature<?, ?>>> pair = this.getChunkSource()
-                .getGenerator()
-                .findNearestMapFeature(this, structures, pos, radius, skipExistingChunks);
-        return pair != null ? pair.getFirst() : null;
-    }
-
-// ServerLevel.addFreshEntity
-    // CraftBukkit は理由付きの版で湧かせる(CraftWorld.spawn、EntityType の spawn)。Paper 1.18.2 と同じく
-    // 理由付きの addEntity へ渡す。vanilla の addFreshEntity(Entity) は変えない(1 引数の版は DEFAULT で来る)。
-    // 同名の vanilla のメソッドがあるので shim は写さない。LevelWriter の default と対で置く
-    public boolean addFreshEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        return this.addEntity(entity, reason);
-    }
-
-// ServerLevel.noCollision
-    // Paper が CollisionGetter に足した 3 引数の版(loadChunks)。CollisionGetter は公式のバイトコードに戻るので
-    // ServerLevel に置く。呼び手は PlayerList.respawn(cross-world のテレポート)。Shifu は vanilla の 2 引数へ渡す。
-    //
-    // loadChunks は渡さない。vanilla の当たり判定はチャンクを読み込まない
-    // (Level.getChunkForCollisions は getChunk(x, z, ChunkStatus.FULL, false)。
-    // 読んだ位置: vanilla-src net/minecraft/world/level/Level.java:618)。
-    // Paper はここだけ読み込ませているが、vanilla の respawn は noCollision(entityplayer) で
-    // 同じく読み込まないので、渡すとプラグイン 0 個で vanilla と違う動きになる。
-    // 1.19.4 / 1.20.6 の CollisionGetter 側の版も同じ形にしてある。
-    public boolean noCollision(final net.minecraft.world.entity.Entity entity, final net.minecraft.world.phys.AABB box, final boolean loadChunks) {
-        return this.noCollision(entity, box);
     }
 
 // ServerLevel.shifuSpawn
@@ -309,5 +280,6 @@
 
 // ServerLevel.shifuSpawnFile
     private java.nio.file.Path shifuSpawnFile() {
-        return this.convertable.getDimensionPath(this.dimension()).resolve("shifu-spawn.properties");
+        // 1.17.1 の getDimensionPath は File を返す
+        return this.convertable.getDimensionPath(this.dimension()).toPath().resolve("shifu-spawn.properties");
     }

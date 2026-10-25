@@ -16,12 +16,21 @@ if [ "$1" != "--skip-build" ]; then
     cd "$PW"
     # createPaperclipJar はワーカーが落ちることがある。動作確認は bundler で足りる。
     # class の後処理(局所変数の番号合わせと、公式バイトコードへの戻し)
-    "$GRADLEW" --no-daemon ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G"
+    # shellcheck disable=SC2086
+    "$GRADLEW" --no-daemon $GRADLE_SKIP ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G"
     sh "$SHIFU/tools/postcompile.sh"
     # 26.x は createBundlerJar の 1 つだけ。1.21.x は mojmap と reobf に分かれる。
     # Shifu は実行時も mojmap なので mojmap の方を組む。
     # classic はタスクが根のプロジェクトにあり、出力も根の build/libs。
     if [ "$LAYOUT" = classic ]; then
+        # 1.17.1 以前の paperweight には bundler を組む段が無い。tools/dist.sh で組んで起動側から動かす
+        case "$MC_VERSION" in
+            1.1[0-7]|1.1[0-7].*)
+                echo "Minecraft $MC_VERSION は bundler を組めない。sh tools/dist.sh を使う" >&2
+                exit 1
+                ;;
+        esac
+
         BUNDLE=:createMojmapBundlerJar
         LIBS=$PW/build/libs
     else

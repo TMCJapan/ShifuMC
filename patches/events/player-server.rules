@@ -44,7 +44,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/MinecraftServer.java.patch(WorldDifficultyChangeEvent)
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-    this.settings.update(serverPropertiesHandler -> serverPropertiesHandler.whiteList.update(this.registryAccess(), useWhitelist));
+    this.settings.update(dedicatedServerProperties -> dedicatedServerProperties.whiteList.update(this.registryAccess(), useWhitelist));
 insert:
     dev.shifu.event.PlayerEvents.whitelistToggle(useWhitelist);
 
@@ -68,7 +68,7 @@ insert-after:
 # 3 つ後ろの slot に入る(boolean 1 + long 2)。
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    if (this.sleepStatus.areEnoughSleeping(_int) && this.sleepStatus.areEnoughDeepSleeping(_int, this.players)) {
+    if (this.sleepStatus.areEnoughSleeping(clearWeatherTime) && this.sleepStatus.areEnoughDeepSleeping(clearWeatherTime, this.players)) {
 insert-after:
     dev.shifu.event.PlayerEvents.nightBefore(this);
 
@@ -169,9 +169,9 @@ insert-after:
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayer.java(setRespawnPosition)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos pos, float angle, boolean forced, boolean sendMessage) {
+    public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos pos, float angle, boolean spawnPointSet, boolean sendMessage) {
 insert-after:
-    if (!dev.shifu.event.PlayerEvents.setSpawn(this, dimension, pos, angle, forced, sendMessage)) {
+    if (!dev.shifu.event.PlayerEvents.setSpawn(this, dimension, pos, angle, spawnPointSet, sendMessage)) {
         return;
     }
 

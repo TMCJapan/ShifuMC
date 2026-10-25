@@ -4,13 +4,14 @@
     // anyPlayerCloseEnoughForSpawning と同じだが、PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
     // 呼ぶのは ServerChunkCache.tickChunks から(発火に登録があるときだけ)。
     // 1.19.4 の vanilla は playerMap.getPlayers(chunk) で候補を絞ってから距離を見る。
+    // 1.17.1 の playerMap.getPlayers は Stream を返す。
     public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
         final long packed = pos.toLong();
         if (!this.distanceManager.hasPlayersNearby(packed)) {
             return false;
         }
 
-        for (final ServerPlayer player : this.playerMap.getPlayers(packed)) {
+        for (final ServerPlayer player : (Iterable<ServerPlayer>) this.playerMap.getPlayers(packed)::iterator) {
             final double range = dev.shifu.event.EntityEvents.spawnRangeSquared(player);
 
             if (range <= 0.0 || player.isSpectator()) {
@@ -32,7 +33,7 @@
     // main から regionCache を触る形にもしない。vanilla の isExistingChunkFull と同じく readChunk(IOWorker 経由、
     // 書き出し待ちの分も見る)で読み、保存されている段階を返す。無ければ null(Paper と同じ)。
     // isExistingChunkFull 自体は chunkTypeCache に書くので呼ばない。
-    // 読んだ位置: D:/.pw182/vanilla-src/minecraft/java/net/minecraft/server/level/ChunkMap.java:788,929
+    // 読んだ位置: vanilla-src/minecraft/java/net/minecraft/server/level/ChunkMap.java:788,929
     public ChunkStatus getChunkStatusOnDisk(ChunkPos chunkPos) throws IOException {
         final CompoundTag tag = this.readChunk(chunkPos);
         return tag == null ? null : ChunkStatus.byName(tag.getString("Status"));

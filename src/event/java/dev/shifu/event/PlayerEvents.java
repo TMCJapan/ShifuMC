@@ -8,7 +8,6 @@ import io.papermc.paper.adventure.PaperAdventure;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
@@ -701,18 +700,17 @@ public final class PlayerEvents {
             return null;
         }
 
+        // 1.17.1 の callBlockDamageEvent は位置を x, y, z で取る
         return org.bukkit.craftbukkit.event.CraftEventFactory.callBlockDamageEvent(
-                player, pos, player.getInventory().getSelected(), insta);
+                player, pos.getX(), pos.getY(), pos.getZ(), player.getInventory().getSelected(), insta);
     }
 
-    /** BlockDamageAbortEvent。壊すのをやめたとき。 */
+    /**
+     * BlockDamageAbortEvent。壊すのをやめたとき。
+     *
+     * <p>Bukkit 1.17.1 に BlockDamageAbortEvent が無いので何もしない。
+     */
     public static void blockDamageAbort(final ServerPlayer player, final net.minecraft.core.BlockPos pos) {
-        if (!listening(org.bukkit.event.block.BlockDamageAbortEvent.getHandlerList())) {
-            return;
-        }
-
-        org.bukkit.craftbukkit.event.CraftEventFactory.callBlockDamageAbortEvent(
-                player, pos, player.getInventory().getSelected());
     }
 
 
@@ -744,33 +742,33 @@ public final class PlayerEvents {
         if (ShifuEvents.listening(
                 com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.getHandlerList())) {
             new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(player.getBukkitEntity(),
-                    options.language(), options.viewDistance(),
-                    com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(options.chatVisibility().name()),
-                    options.chatColors(),
-                    new com.destroystokyo.paper.PaperSkinParts(options.modelCustomisation()),
-                    options.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT
+                    options.getLanguage(), options.getViewDistance(),
+                    com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(options.getChatVisibility().name()),
+                    options.getChatColors(),
+                    new com.destroystokyo.paper.PaperSkinParts(options.getModelCustomisation()),
+                    options.getMainHand() == net.minecraft.world.entity.HumanoidArm.LEFT
                             ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT).callEvent();
         }
 
-        if (player.getMainArm() != options.mainHand()
+        if (player.getMainArm() != options.getMainHand()
                 && ShifuEvents.listening(org.bukkit.event.player.PlayerChangedMainHandEvent.getHandlerList())) {
             new org.bukkit.event.player.PlayerChangedMainHandEvent(player.getBukkitEntity(),
                     player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT
                             ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT).callEvent();
         }
 
-        if (oldLanguage != null && oldLanguage.equals(options.language())) {
+        if (oldLanguage != null && oldLanguage.equals(options.getLanguage())) {
             return;
         }
 
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerLocaleChangeEvent.getHandlerList())) {
             new org.bukkit.event.player.PlayerLocaleChangeEvent(
-                    player.getBukkitEntity(), options.language()).callEvent();
+                    player.getBukkitEntity(), options.getLanguage()).callEvent();
         }
 
         if (ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerLocaleChangeEvent.getHandlerList())) {
             new com.destroystokyo.paper.event.player.PlayerLocaleChangeEvent(
-                    player.getBukkitEntity(), oldLanguage, options.language()).callEvent();
+                    player.getBukkitEntity(), oldLanguage, options.getLanguage()).callEvent();
         }
     }
 
@@ -975,16 +973,12 @@ public final class PlayerEvents {
                 (org.bukkit.entity.Firework) firework.getBukkitEntity()).callEvent();
     }
 
-    /** PlayerStopUsingItemEvent。使うのをやめた直後。 */
+    /**
+     * PlayerStopUsingItemEvent。使うのをやめた直後。
+     *
+     * <p>Paper-API 1.17.1 に PlayerStopUsingItemEvent が無いので何もしない。
+     */
     public static void stopUsingItem(final net.minecraft.world.entity.LivingEntity entity) {
-        if (!(entity instanceof ServerPlayer player)
-                || !ShifuEvents.listening(io.papermc.paper.event.player.PlayerStopUsingItemEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.player.PlayerStopUsingItemEvent(player.getBukkitEntity(),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(player.getUseItem()),
-                player.getTicksUsingItem()).callEvent();
     }
 
 
@@ -1477,7 +1471,7 @@ public final class PlayerEvents {
             }
         }, "User Authenticator (Shifu) #" + UNIQUE_THREAD_ID.incrementAndGet());
         thread.setUncaughtExceptionHandler(new net.minecraft.DefaultUncaughtExceptionHandler(
-                com.mojang.logging.LogUtils.getLogger()));
+                org.apache.logging.log4j.LogManager.getLogger()));
         thread.start();
 
         return false;

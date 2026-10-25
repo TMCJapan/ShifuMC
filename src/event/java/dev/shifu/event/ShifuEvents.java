@@ -1071,7 +1071,7 @@ public final class ShifuEvents {
      * 2 回目はここを素通りして vanilla の本体が動かす。
      * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
      *
-     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(..., flag, cause))
+     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:1587(a(..., flag, cause))
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
      */
@@ -1091,7 +1091,8 @@ public final class ShifuEvents {
             return true;
         }
 
-        connection.teleport(x, y, z, yaw, pitch, flags, shouldDismount, takeCause(player));
+        // 1.17.1 の CraftBukkit はこの版を a と呼ぶ(1.18.2 からは teleport)
+        connection.a(x, y, z, yaw, pitch, flags, shouldDismount, takeCause(player));
 
         return false;
     }

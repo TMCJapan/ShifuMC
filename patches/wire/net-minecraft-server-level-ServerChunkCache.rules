@@ -14,21 +14,22 @@ insert:
 # PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う
 #
 # vanilla の判定はそのまま残し、発火に登録があるときだけ別の道を通る。
-# Paper は anyPlayerCloseEnoughForSpawning に reducedRange を足して分けているが、
+# 1.17.1 の Paper は絞った範囲を湧き(spawnForChunk)の判定にだけ使い、居住時間と
+# tickChunk は vanilla と同じ 128 ブロックで見る(isOutsideOfRange の reducedRange)。
 # ここでは呼び出し側を囲んで分ける(vanilla の行を変えないため)。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerChunkCache.java:1038-1045
 file: net/minecraft/server/level/ServerChunkCache.java
 anchor:
-    if (this.level.isNaturalSpawningAllowed(pos) && this.chunkMap.anyPlayerCloseEnoughForSpawning(pos)) {
+    if (this.level.isPositionEntityTicking(pos) && !this.chunkMap.noPlayersCloseForSpawning(pos)) {
 insert:
     if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
-        if (this.level.isNaturalSpawningAllowed(pos) && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(pos)) {
-            levelChunk.incrementInhabitedTime(l);
-            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(pos)) {
+        if (this.level.isPositionEntityTicking(pos) && !this.chunkMap.noPlayersCloseForSpawning(pos)) {
+            levelChunk.setInhabitedTime(levelChunk.getInhabitedTime() + l);
+            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(pos)
+                && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(pos)) {
                 NaturalSpawner.spawnForChunk(this.level, levelChunk, spawnState, this.spawnFriendlies, this.spawnEnemies, flag);
             }
 
-            if (this.level.shouldTickBlocksAt(pos.toLong())) {
-                this.level.tickChunk(levelChunk, _int);
-            }
+            this.level.tickChunk(levelChunk, _int);
         }
     } else
