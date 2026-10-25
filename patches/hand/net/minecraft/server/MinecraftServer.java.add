@@ -7,33 +7,12 @@
         this.halt(wait);
     }
 
-// MinecraftServer.reloadResources
-    // cause は ServerResourcesReloadedEvent 用。読み直しが終わったところで出す。
-    public CompletableFuture<Void> reloadResources(final Collection<String> packsToEnable,
-                                                   final io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause cause) {
-        return dev.shifu.event.ShifuEvents.reloaded(this.reloadResources(packsToEnable), cause, this);
-    }
-
 // MinecraftServer.setDifficulty
     // Paper は世界ごとに難易度を持つが、vanilla は 1 つしか持たない。
     // level と source は使わず、vanilla と同じくサーバー全体を変える。
     public void setDifficulty(final ServerLevel level, final Difficulty difficulty, final CommandSourceStack source,
                               final boolean ignoreLock) {
         this.setDifficulty(difficulty, ignoreLock);
-    }
-
-// MinecraftServer.motd
-    // vanilla の motd は String で、フィールドの型は変えられない。値は vanilla の motd だけに置いて、
-    // Paper が使う Component 版は出入り口で変換する。追加のフィールドは持たない。
-    // DedicatedServer は getMotd/setMotd を server.properties へ向けて上書きしているので、
-    // この 2 つを経由すれば vanilla と同じ場所を読み書きする。
-    public net.kyori.adventure.text.Component motd() {
-        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
-            .deserializeOr(this.getMotd(), net.kyori.adventure.text.Component.empty());
-    }
-
-    public void motd(final net.kyori.adventure.text.Component motd) {
-        this.setMotd(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(motd));
     }
 
 // MinecraftServer.setDifficulty
@@ -132,12 +111,12 @@
 // MinecraftServer.addLevel
     // CraftServer.createWorld が呼ぶ。vanilla の levels は LinkedHashMap なので、そのまま入れる
     public void addLevel(final ServerLevel level) {
-        this.levels.put(level.dimension(), level);
+        this.levels.put(level.dimension.getType(), level);
     }
 
 // MinecraftServer.removeLevel
     public void removeLevel(final ServerLevel level) {
-        this.levels.remove(level.dimension());
+        this.levels.remove(level.dimension.getType());
     }
 
 // MinecraftServer.scheduleOnMain

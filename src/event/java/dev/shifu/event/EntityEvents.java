@@ -21,14 +21,14 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.global.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.fishing.FishingHook;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +39,6 @@ import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.event.HandlerList;
-import org.bukkit.event.entity.ArrowBodyCountChangeEvent;
 import org.bukkit.event.entity.BatToggleSleepEvent;
 import org.bukkit.event.entity.EntityAirChangeEvent;
 import org.bukkit.event.entity.EntityCombustByBlockEvent;
@@ -48,7 +47,6 @@ import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
-import org.bukkit.event.entity.EntityExhaustionEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
@@ -186,21 +184,9 @@ public final class EntityEvents {
 
 
     /**
-     * 最後に触れた溶岩の位置を控える。{@link #lavaIgnite} が EntityCombustByBlockEvent に載せる。
-     * Paper は同じものを {@code lastLavaContact} という欄に持つ。
-     */
-    public static void lavaContact(final Entity entity, final net.minecraft.world.level.material.FluidState fluidState,
-                                   final net.minecraft.core.BlockPos pos) {
-        if (!listening(EntityCombustEvent.getHandlerList()) || !fluidState.is(net.minecraft.tags.FluidTags.LAVA)) {
-            return;
-        }
-
-        entity.shifuLastLavaContact = pos.immutable();
-    }
-
-    /**
      * EntityCombustByBlockEvent(溶岩)。{@code Entity.lavaHurt} の {@code setSecondsOnFire(15)} を囲む。
      * Paper と同じく、生き物で、まだ燃えていないときだけ出す。それ以外は EntityCombustEvent も出さない。
+     * 1.15.2 の Paper は溶岩のブロックを渡さない(null)。
      *
      * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Entity.java(lavaHurt)
      *
@@ -215,11 +201,7 @@ public final class EntityEvents {
             return true;
         }
 
-        final net.minecraft.core.BlockPos lava = entity.shifuLastLavaContact;
-        final org.bukkit.block.Block block = lava == null
-                ? null
-                : org.bukkit.craftbukkit.block.CraftBlock.at(entity.level, lava);
-        final EntityCombustByBlockEvent event = new EntityCombustByBlockEvent(block, entity.getBukkitEntity(), 15);
+        final EntityCombustByBlockEvent event = new EntityCombustByBlockEvent(null, entity.getBukkitEntity(), 15);
 
         if (!event.callEvent()) {
             return false;
@@ -278,8 +260,8 @@ public final class EntityEvents {
             return null;
         }
 
-        // 1.18.2 の callPlayerUnleashEntityEvent は手を取らない
-        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, !player.abilities.instabuild);
+        // 1.15.2 の callPlayerUnleashEntityEvent は手も、縄を落とすかも取らない
+        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player);
     }
 
 
@@ -491,33 +473,6 @@ public final class EntityEvents {
 
     private static boolean settingArrows;
 
-    /**
-     * ArrowBodyCountChangeEvent。{@code setArrowCount} の代入を囲む。
-     *
-     * <p>効かないもの: {@code isReset}(Paper の overload。常に false)。
-     */
-    public static boolean arrowCount(final LivingEntity entity, final int count) {
-        if (settingArrows || !listening(ArrowBodyCountChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final ArrowBodyCountChangeEvent event = CraftEventFactory.callArrowBodyCountChangeEvent(entity, entity.getArrowCount(), count, false);
-
-        if (event.isCancelled()) {
-            return false;
-        }
-
-        if (event.getNewAmount() == count) {
-            return true;
-        }
-
-        settingArrows = true;
-        entity.setArrowCount(event.getNewAmount());
-        settingArrows = false;
-
-        return false;
-    }
-
     // ------------------------------------------------------------ Mob
 
     private static EntityTargetEvent.TargetReason targetReason;
@@ -563,7 +518,7 @@ public final class EntityEvents {
         }
 
         if (previous != null && !mob.canAttack(previous)) {
-            return EntityTargetEvent.TargetReason.TARGET_INVALID;
+            return EntityTargetEvent.TargetReason.FORGOT_TARGET;
         }
 
         return EntityTargetEvent.TargetReason.FORGOT_TARGET;
@@ -639,33 +594,19 @@ public final class EntityEvents {
         return !CraftEventFactory.callEntityPickupItemEvent(mob, item, 0, !canPickup).isCancelled();
     }
 
-    private static EntityTransformEvent.TransformReason transformReason;
-
-    /** 次の {@code convertTo} の理由を置く。登録が無ければ何もしない。 */
-    public static void transformReason(final EntityTransformEvent.TransformReason reason) {
-        if (!listening(EntityTransformEvent.getHandlerList())) {
-            return;
-        }
-
-        transformReason = reason;
-    }
-
     /**
-     * EntityTransformEvent。{@code Mob.convertTo} で {@code finalizeConversion} のあと、世界に入れる前。
-     * 理由が置かれていなければ UNKNOWN(Paper は vanilla の呼び出し側ごとに DROWNED などを渡す)。
+     * EntityTransformEvent。新しい実体を世界に入れる前。1.15.2 には {@code Mob.convertTo} が無いので、
+     * 変身させる各所(溺死ゾンビ・感染・治療・雷のウィッチ・キノコ牛の毛刈り)の規則が理由を付けて呼ぶ。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Mob.java.patch(convertTo)
      */
-    public static boolean transform(final Mob original, final Mob converted) {
-        final EntityTransformEvent.TransformReason stashed = transformReason;
-        transformReason = null;
-
+    public static boolean transform(final Mob original, final Mob converted,
+                                    final EntityTransformEvent.TransformReason reason) {
         if (!listening(EntityTransformEvent.getHandlerList())) {
             return true;
         }
 
-        return !CraftEventFactory.callEntityTransformEvent(original, converted,
-                stashed == null ? EntityTransformEvent.TransformReason.UNKNOWN : stashed).isCancelled();
+        return !CraftEventFactory.callEntityTransformEvent(original, converted, reason).isCancelled();
     }
 
     /** BatToggleSleepEvent。{@code Bat} の {@code setResting} を囲む。 */
@@ -771,47 +712,6 @@ public final class EntityEvents {
         return !CraftEventFactory.handleNonLivingEntityDamageEvent(projectile, source, damage, false);
     }
 
-    private static EntityExhaustionEvent.ExhaustionReason exhaustionReason;
-
-    /** 次の {@code causeFoodExhaustion} の理由を置く。登録が無ければ何もしない。 */
-    public static void exhaustionReason(final EntityExhaustionEvent.ExhaustionReason reason) {
-        if (!listening(EntityExhaustionEvent.getHandlerList())) {
-            return;
-        }
-
-        exhaustionReason = reason;
-    }
-
-    /**
-     * EntityExhaustionEvent。{@code causeFoodExhaustion} の {@code addExhaustion} を囲む。
-     *
-     * <p>効かないもの: 理由(Paper は呼び出し側ごとに渡す。常に UNKNOWN)。
-     *
-     * @return vanilla へ進んでよいか。量が変えられていたら自分で足して false
-     */
-    public static boolean exhaustion(final Player player, final float amount) {
-        final EntityExhaustionEvent.ExhaustionReason stashed = exhaustionReason;
-        exhaustionReason = null;
-
-        if (!listening(EntityExhaustionEvent.getHandlerList())) {
-            return true;
-        }
-
-        final EntityExhaustionEvent event = CraftEventFactory.callPlayerExhaustionEvent(player,
-                stashed == null ? EntityExhaustionEvent.ExhaustionReason.UNKNOWN : stashed, amount);
-
-        if (event.isCancelled()) {
-            return false;
-        }
-
-        if (event.getExhaustion() == amount) {
-            return true;
-        }
-
-        player.getFoodData().addExhaustion(event.getExhaustion());
-
-        return false;
-    }
 
 
     // ------------------------------------------------------------ 花火・釣り・矢
@@ -1216,7 +1116,7 @@ public final class EntityEvents {
         }
 
         final org.bukkit.event.hanging.HangingBreakEvent.RemoveCause cause =
-                hanging.level.getBlockState(hanging.blockPosition()).isAir()
+                hanging.level.getBlockState(hanging.getPos()).isAir()
                         ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS
                         : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.OBSTRUCTION;
 
@@ -1411,7 +1311,7 @@ public final class EntityEvents {
 
     /** HangingBreakByEntityEvent。雷が額縁や絵に当たったとき。 */
     public static boolean hangingBreakByLightning(final Entity entity,
-                                                  final net.minecraft.world.entity.LightningBolt lightning) {
+                                                  final net.minecraft.world.entity.global.LightningBolt lightning) {
         if (!(entity.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging)
                 || !listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.getHandlerList())) {
             return true;
@@ -1419,23 +1319,6 @@ public final class EntityEvents {
 
         return new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging,
                 lightning.getBukkitEntity()).callEvent();
-    }
-
-    /** ElderGuardianAppearanceEvent に登録があるか。並びを絞る前に見る。 */
-    public static boolean elderGuardianListening() {
-        return listening(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.getHandlerList());
-    }
-
-    /** ElderGuardianAppearanceEvent。エルダーガーディアンの幻を見せる直前。 */
-    public static boolean elderGuardianAppearance(final Entity source,
-                                                  final net.minecraft.server.level.ServerPlayer player) {
-        if (!(source != null && source.getBukkitEntity() instanceof org.bukkit.entity.ElderGuardian guardian)
-                || !listening(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.ElderGuardianAppearanceEvent(
-                guardian, player.getBukkitEntity()).callEvent();
     }
 
 
@@ -1477,25 +1360,6 @@ public final class EntityEvents {
         return new com.destroystokyo.paper.event.entity.EntityPathfindEvent(mob.getBukkitEntity(),
                 new org.bukkit.Location(mob.level.getWorld(), target.getX(), target.getY(), target.getZ()),
                 targetEntity == null ? null : targetEntity.getBukkitEntity()).callEvent();
-    }
-
-    /**
-     * PlayerTradeEvent。取引が成立した直後。
-     *
-     * <p>Paper は {@code processTrade} に引数を足して、取り消しと
-     * 「使用回数を増やすか」を通している。vanilla の署名は変えられないので、
-     * <b>渡しているのは出すことだけ。</b>
-     */
-    public static void playerTrade(final net.minecraft.world.entity.npc.AbstractVillager villager,
-                                   final net.minecraft.world.item.trading.MerchantOffer offer) {
-        if (!(villager.getTradingPlayer() instanceof net.minecraft.server.level.ServerPlayer player)
-                || !listening(io.papermc.paper.event.player.PlayerTradeEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.player.PlayerTradeEvent(player.getBukkitEntity(),
-                (org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(),
-                offer.asBukkit(), true, true).callEvent();
     }
 
     /**

@@ -32,15 +32,12 @@ replace:
 with:
         dev.shifu.event.ItemEvents.transferTo(human.containerMenu, human.inventoryMenu, human.getBukkitEntity()); // Shifu - MOD のメニュー
 
-replace:
-        InventoryView view = container.getBukkitView();
-with:
-        InventoryView view = dev.shifu.event.ItemEvents.view(container); // Shifu - MOD のメニュー
+# PrepareResultEvent の view の規則は外した。1.15.2 の CraftEventFactory にその処理は無い
 
 # 今開いている画面を返すところ(getOpenInventory、openInventory などの戻り値)
 file: org/bukkit/craftbukkit/entity/CraftHumanEntity.java
-# 1.16.5 は 6 か所とも this.getHandle() の形(1.17.1 は 5 か所と getHandle() の 1 か所)
-count: 6
+# 1.15.2 は 5 か所とも this.getHandle() の形(1.16.5 は 6 か所)
+count: 5
 replace:
         return this.getHandle().containerMenu.getBukkitView();
 with:

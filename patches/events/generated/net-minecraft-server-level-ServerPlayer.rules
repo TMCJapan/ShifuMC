@@ -33,15 +33,15 @@ insert:
     // CraftBukkit start - Inventory open hook
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryOpenEvent.class)
             && abstractContainerMenu != null) {
-        abstractContainerMenu.setTitle(factory.getDisplayName());
+        abstractContainerMenu.setTitle(menuProvider.getDisplayName());
 
         boolean cancelled = false;
         abstractContainerMenu = org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(this, abstractContainerMenu, cancelled);
         if (abstractContainerMenu == null && !cancelled) { // Let pre-cancelled events fall through
             // SPIGOT-5263 - close chest if cancelled
-            if (factory instanceof net.minecraft.world.Container shifuContainer) {
+            if (menuProvider instanceof net.minecraft.world.Container shifuContainer) {
                 shifuContainer.stopOpen(this);
-            } else if (factory instanceof net.minecraft.world.level.block.ChestBlock.DoubleInventory shifuDouble) {
+            } else if (menuProvider instanceof net.minecraft.world.level.block.ChestBlock.DoubleInventory shifuDouble) {
                 // SPIGOT-5355 - double chests too :(
                 shifuDouble.inventorylargechest.stopOpen(this);
             }

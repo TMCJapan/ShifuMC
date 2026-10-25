@@ -1,7 +1,8 @@
 # vanilla の中の無名クラスへの追加。型の名前が無いので hand では届かない。
 
 # LecternMenu に渡す入れ物。getContainerSize の後ろに、Paper が Container に足した
-# 抽象メソッドの実装(Paper 1.19.4 の LecternInventory と同じ)と shifuLectern を置く
+# 抽象メソッドの実装(Paper 1.15.2 の LecternInventory と同じ)と shifuLectern を置く
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/block/entity/LecternBlockEntity.java:42-79
 file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
 anchor:
     public final Container bookAccess = new Container() {
@@ -10,7 +11,7 @@ anchor:
     return 1;
     }
 insert-after:
-    // CraftBukkit start - Paper 1.19.4 の LecternInventory と同じ
+    // CraftBukkit start - Paper 1.15.2 の LecternInventory と同じ
     public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
     private int maxStack = 1;
 
@@ -40,17 +41,16 @@ insert-after:
     }
 
     @Override
-    public org.bukkit.inventory.InventoryHolder getOwner() {
-        return null;
-    }
-
-    @Override
     public org.bukkit.Location getLocation() {
-        if (LecternBlockEntity.this.level == null) return null;
         return new org.bukkit.Location(LecternBlockEntity.this.level.getWorld(),
                 LecternBlockEntity.this.worldPosition.getX(),
                 LecternBlockEntity.this.worldPosition.getY(),
                 LecternBlockEntity.this.worldPosition.getZ());
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryHolder getOwner() {
+        return (org.bukkit.block.Lectern) LecternBlockEntity.this.getOwner();
     }
     // CraftBukkit end
 

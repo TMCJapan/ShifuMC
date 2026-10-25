@@ -4,13 +4,11 @@ package dev.shifu.event;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
-import io.papermc.paper.adventure.PaperAdventure;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
@@ -323,11 +321,6 @@ public final class PlayerEvents {
 
 
 
-    /** DragonEggFormEvent に登録が無いか(無ければ vanilla がそのまま置く)。 */
-    public static boolean silentDragonEgg() {
-        return !listening(io.papermc.paper.event.block.DragonEggFormEvent.getHandlerList());
-    }
-
 
     // ------------------------------------------------------------ 世界の境界
 
@@ -596,30 +589,6 @@ public final class PlayerEvents {
         new org.bukkit.event.world.WorldSaveEvent(level.getWorld()).callEvent();
     }
 
-    /** SpawnChangeEvent の前。登録が無ければ控えない。 */
-    public static org.bukkit.Location spawnBefore(final ServerLevel level) {
-        return listening(org.bukkit.event.world.SpawnChangeEvent.getHandlerList())
-                ? level.getWorld().getSpawnLocation()
-                : null;
-    }
-
-    /** SpawnChangeEvent。vanilla が書いたあと。位置が同じなら出さない(Paper と同じ)。 */
-    public static void spawnChanged(final ServerLevel level, final org.bukkit.Location previous) {
-        if (previous == null) {
-            return;
-        }
-
-        final org.bukkit.Location now = level.getWorld().getSpawnLocation();
-
-        if (now.getBlockX() == previous.getBlockX() && now.getBlockY() == previous.getBlockY()
-                && now.getBlockZ() == previous.getBlockZ()
-                && now.getYaw() == previous.getYaw() && now.getPitch() == previous.getPitch()) {
-            return;
-        }
-
-        new org.bukkit.event.world.SpawnChangeEvent(level.getWorld(), previous).callEvent();
-    }
-
     /**
      * MapInitializeEvent。{@code setMapData} で置く前。
      * 1.19.4 の {@code MapItemSavedData.mapView} は欄の初期化子で作られるので、ここでは作らない。
@@ -691,7 +660,7 @@ public final class PlayerEvents {
         if (ShifuEvents.listening(
                 com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.getHandlerList())) {
             new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(player.getBukkitEntity(),
-                    options.language, options.viewDistance,
+                    options.getLanguage(), options.viewDistance,
                     com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(options.getChatVisibility().name()),
                     options.getChatColors(),
                     new com.destroystokyo.paper.PaperSkinParts(options.getModelCustomisation()),
@@ -706,18 +675,18 @@ public final class PlayerEvents {
                             ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT).callEvent();
         }
 
-        if (oldLanguage != null && oldLanguage.equals(options.language)) {
+        if (oldLanguage != null && oldLanguage.equals(options.getLanguage())) {
             return;
         }
 
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerLocaleChangeEvent.getHandlerList())) {
             new org.bukkit.event.player.PlayerLocaleChangeEvent(
-                    player.getBukkitEntity(), options.language).callEvent();
+                    player.getBukkitEntity(), options.getLanguage()).callEvent();
         }
 
         if (ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerLocaleChangeEvent.getHandlerList())) {
             new com.destroystokyo.paper.event.player.PlayerLocaleChangeEvent(
-                    player.getBukkitEntity(), oldLanguage, options.language).callEvent();
+                    player.getBukkitEntity(), oldLanguage, options.getLanguage()).callEvent();
         }
     }
 
@@ -761,8 +730,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        return new io.papermc.paper.event.player.PlayerArmSwingEvent(player.getBukkitEntity(),
-                ShifuEvents.hand(hand)).callEvent();
+        return new org.bukkit.event.player.PlayerAnimationEvent(player.getBukkitEntity()).callEvent();
     }
 
     /**
@@ -800,108 +768,6 @@ public final class PlayerEvents {
     }
 
 
-    /**
-     * PlayerHarvestBlockEvent。実を摘む直前。
-     *
-     * <p>落とす物は vanilla の行が決めるので、<b>{@code getItemsHarvested} の
-     * 書き換えは使っていない。</b>
-     */
-    public static boolean harvestBlock(final net.minecraft.world.level.Level level,
-                                       final BlockPos pos,
-                                       final net.minecraft.world.entity.player.Player player,
-                                       final net.minecraft.world.InteractionHand hand,
-                                       final java.util.List<net.minecraft.world.item.ItemStack> drops) {
-        if (!ShifuEvents.listening(org.bukkit.event.player.PlayerHarvestBlockEvent.getHandlerList())) {
-            return true;
-        }
-
-        // 1.18.2 の callPlayerHarvestBlockEvent は手を取らない
-        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerHarvestBlockEvent(
-                level, pos, player, drops).isCancelled();
-    }
-
-    /**
-     * PlayerShearBlockEvent。ハサミで蜂の巣を切る直前。
-     *
-     * <p>落とす物は vanilla の行が決めるので、<b>{@code getDrops} の
-     * 書き換えは使っていない。</b>
-     */
-    public static boolean shearBlock(final net.minecraft.world.level.Level level, final BlockPos pos,
-                                     final net.minecraft.world.entity.player.Player player,
-                                     final net.minecraft.world.InteractionHand hand,
-                                     final net.minecraft.world.item.ItemStack tool,
-                                     final net.minecraft.world.item.ItemStack drop) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.block.PlayerShearBlockEvent.getHandlerList())) {
-            return true;
-        }
-
-        final java.util.List<org.bukkit.inventory.ItemStack> drops = new java.util.ArrayList<>();
-        drops.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(drop));
-
-        return new io.papermc.paper.event.block.PlayerShearBlockEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(),
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(tool),
-                ShifuEvents.hand(hand), drops).callEvent();
-    }
-
-    /**
-     * PlayerBucketEntityEvent(魚なら PlayerBucketFishEvent)。バケツに入れる直前。
-     *
-     * <p>差し替えたバケツ({@code setEntityBucket})は vanilla の行が持つので使っていない。
-     */
-    public static boolean bucketEntity(final net.minecraft.world.entity.LivingEntity entity,
-                                       final net.minecraft.world.entity.player.Player player,
-                                       final net.minecraft.world.item.ItemStack bucket,
-                                       final net.minecraft.world.item.ItemStack filled,
-                                       final net.minecraft.world.InteractionHand hand) {
-        if (!ShifuEvents.listening(org.bukkit.event.player.PlayerBucketEntityEvent.getHandlerList())) {
-            return true;
-        }
-
-        // 1.18.2 の callPlayerFishBucketEvent は手を取らない
-        return !(entity instanceof net.minecraft.world.entity.animal.AbstractFish fish)
-                || !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(
-                        fish, player, bucket, filled).isCancelled();
-    }
-
-
-    /**
-     * PlayerItemCooldownEvent。クールダウンを入れる直前。
-     *
-     * @return 入れる長さ。取り消されたら null
-     */
-    public static Integer itemCooldown(final net.minecraft.world.item.ItemCooldowns cooldowns,
-                                       final net.minecraft.world.item.Item item, final int duration) {
-        if (!(cooldowns instanceof net.minecraft.world.item.ServerItemCooldowns server)
-                || !ShifuEvents.listening(io.papermc.paper.event.player.PlayerItemCooldownEvent.getHandlerList())) {
-            return duration;
-        }
-
-        final io.papermc.paper.event.player.PlayerItemCooldownEvent event =
-                new io.papermc.paper.event.player.PlayerItemCooldownEvent(server.player.getBukkitEntity(),
-                        org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(item), duration);
-
-        return event.callEvent() ? event.getCooldown() : null;
-    }
-
-    /**
-     * PlayerNameEntityEvent。名札で名前を付ける直前。
-     *
-     * <p>差し替えた相手({@code setEntity})と名前({@code setName})は
-     * vanilla の行が持つので使っていない。
-     */
-    public static boolean nameEntity(final net.minecraft.world.entity.player.Player user,
-                                     final net.minecraft.world.entity.LivingEntity entity,
-                                     final Component name) {
-        if (!(user instanceof ServerPlayer player)
-                || !ShifuEvents.listening(io.papermc.paper.event.player.PlayerNameEntityEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.player.PlayerNameEntityEvent(player.getBukkitEntity(),
-                entity.getBukkitLivingEntity(), PaperAdventure.asAdventure(name), true).callEvent();
-    }
 
     /**
      * PlayerElytraBoostEvent。エリトラ中に花火を使う直前。
@@ -931,57 +797,6 @@ public final class PlayerEvents {
     public static void stopUsingItem(final net.minecraft.world.entity.LivingEntity entity) {
     }
 
-
-    /** {@link #bedFailEnter(net.minecraft.world.entity.player.Player, net.minecraft.world.entity.player.Player.BedSleepingProblem)} が読む控え。 */
-    private static net.minecraft.world.level.Level armedBedLevel;
-    private static BlockPos armedBedPos;
-
-    /**
-     * 寝る位置を控える。{@code BedBlock.use} の {@code startSleepInBed(pos).ifLeft(reason -> ...)} の
-     * ラムダは vanilla では player と reason しか捕まえない。ラムダの中で world や pos を使うと
-     * 合成メソッドの引数が増え、Fabric API(fabric-entity-events-v1 の BedBlockMixin)がそのラムダに
-     * @Inject する記述子と合わなくなる。局所変数を足しても LVT が変わるので、文 1 つで控える。
-     */
-    public static void armBedPos(final net.minecraft.world.level.Level level, final BlockPos pos) {
-        armedBedLevel = level;
-        armedBedPos = pos;
-    }
-
-    /** ラムダの中から。捕まえるのは vanilla と同じ player と reason だけ。 */
-    public static boolean bedFailEnter(final net.minecraft.world.entity.player.Player player,
-                                       final net.minecraft.world.entity.player.Player.BedSleepingProblem reason) {
-        final net.minecraft.world.level.Level level = armedBedLevel;
-        final BlockPos pos = armedBedPos;
-        armedBedLevel = null;
-        armedBedPos = null;
-
-        if (level == null || pos == null) {
-            return true;
-        }
-
-        return bedFailEnter(player, reason, level, pos);
-    }
-
-    /**
-     * PlayerBedFailEnterEvent。寝られなかったとき。
-     *
-     * <p>爆発するかどうか({@code getWillExplode})は CraftBukkit が足した分岐で、
-     * vanilla のこの経路には無い。渡しているのは取り消しだけ。
-     */
-    public static boolean bedFailEnter(final net.minecraft.world.entity.player.Player player,
-                                       final net.minecraft.world.entity.player.Player.BedSleepingProblem reason,
-                                       final net.minecraft.world.level.Level level, final BlockPos pos) {
-        if (!(player instanceof ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(io.papermc.paper.event.player.PlayerBedFailEnterEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.player.PlayerBedFailEnterEvent(serverPlayer.getBukkitEntity(),
-                io.papermc.paper.event.player.PlayerBedFailEnterEvent.FailReason.values()[reason.ordinal()],
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
-                !level.dimensionType().bedWorks(),
-                reason.getMessage() == null ? null : PaperAdventure.asAdventure(reason.getMessage())).callEvent();
-    }
 
 
     /**
@@ -1169,14 +984,6 @@ public final class PlayerEvents {
     }
 
 
-    /** PlayerRecipeBookSettingsChangeEvent。レシピ本の設定を変える直前。 */
-    public static boolean recipeBookSettings(final ServerPlayer player,
-                                             final net.minecraft.world.inventory.RecipeBookType type,
-                                             final boolean open, final boolean filtering) {
-        // PlayerRecipeBookSettingsChangeEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
-
     /** PlayerPickItemEvent。持ち替え(ピック)の直前。 */
     public static boolean pickItem(final ServerPlayer player, final int sourceSlot) {
         // PlayerPickItemEvent は Paper-API 1.18.2 に無い。
@@ -1282,7 +1089,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        connection.disconnect(new net.minecraft.network.chat.TextComponent(event.getKickMessage()));
 
         return false;
     }
@@ -1326,8 +1133,8 @@ public final class PlayerEvents {
         }
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent(
-                (net.minecraft.server.level.ServerLevel) player.level, player, target.blockPosition(),
-                target.blockPosition(), null, bucket, filled, hand).isCancelled();
+                (net.minecraft.server.level.ServerLevel) player.level, player, new BlockPos(target),
+                new BlockPos(target), null, bucket, filled, hand).isCancelled();
     }
 
     /**
@@ -1353,31 +1160,6 @@ public final class PlayerEvents {
                 (net.minecraft.server.level.ServerLevel) level, player, pos, pos, face, bucket, hand).isCancelled();
     }
 
-
-    /**
-     * PlayerSignCommandPreprocessEvent。看板のコマンドを走らせる直前。
-     *
-     * <p>差し替えた文({@code setMessage})と差し替えた本人({@code setPlayer})は
-     * vanilla の行が持つので使っていない。
-     *
-     * <p>1.19.4 の看板に裏表は無く、構築子も面を取らないので {@code front} は渡していない。
-     */
-    public static boolean signCommand(final net.minecraft.world.entity.player.Player player,
-                                      final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                      final String command, final boolean front) {
-        if (!(player instanceof ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent.getHandlerList())) {
-            return true;
-        }
-
-        final String text = command.startsWith("/") ? command : "/" + command;
-
-        return new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(serverPlayer.getBukkitEntity(),
-                text, new org.bukkit.craftbukkit.util.LazyPlayerSet(serverPlayer.getServer()),
-                (org.bukkit.block.Sign) org.bukkit.craftbukkit.block.CraftBlock.at(
-                        sign.getLevel(), sign.getBlockPos()).getState()).callEvent();
-    }
 
 
     /**
@@ -1480,7 +1262,7 @@ public final class PlayerEvents {
 
             try {
                 if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
-                    connection.disconnect(PaperAdventure.asVanilla(sync.kickMessage()));
+                    connection.disconnect(new net.minecraft.network.chat.TextComponent(sync.getKickMessage()));
 
                     return false;
                 }
@@ -1497,7 +1279,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        connection.disconnect(new net.minecraft.network.chat.TextComponent(event.getKickMessage()));
 
         return false;
     }
@@ -1584,11 +1366,8 @@ public final class PlayerEvents {
             return true;
         }
 
-        final java.net.SocketAddress socket = connection.getRemoteAddress();
-        final String remote = socket instanceof java.net.InetSocketAddress inet
-                ? inet.getHostString() : java.net.InetAddress.getLoopbackAddress().getHostAddress();
         final com.destroystokyo.paper.event.player.PlayerHandshakeEvent event =
-                new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(hostName, remote, true);
+                new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(hostName, true);
 
         if (!event.callEvent()) {
             return true;
@@ -1596,8 +1375,8 @@ public final class PlayerEvents {
 
         if (event.isFailed()) {
             connection.send(new net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket(
-                    PaperAdventure.asVanilla(event.failMessage())));
-            connection.disconnect(PaperAdventure.asVanilla(event.failMessage()));
+                    new net.minecraft.network.chat.TextComponent(event.getFailMessage())));
+            connection.disconnect(new net.minecraft.network.chat.TextComponent(event.getFailMessage()));
 
             return false;
         }
@@ -1677,15 +1456,15 @@ public final class PlayerEvents {
         }
 
         final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent event =
-                new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(
-                        player.getBukkitEntity(), packet.getCommand(), true, null);
+                new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(player.getBukkitEntity(),
+                        com.google.common.collect.ImmutableList.of(), packet.getCommand(), true, null);
         event.callEvent();
 
         if (!event.isHandled()) {
             return !event.isCancelled();
         }
 
-        if (event.isCancelled() || event.completions().isEmpty()) {
+        if (event.isCancelled() || event.getCompletions().isEmpty()) {
             return false;
         }
 
@@ -1702,16 +1481,13 @@ public final class PlayerEvents {
         final com.mojang.brigadier.suggestion.SuggestionsBuilder builder =
                 head.createOffset(head.getInput().lastIndexOf(' ') + 1);
 
-        for (final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion one
-                : event.completions()) {
-            final net.minecraft.network.chat.Component tooltip = one.tooltip() == null
-                    ? null : io.papermc.paper.adventure.PaperAdventure.asVanilla(one.tooltip());
-            final Integer number = com.google.common.primitives.Ints.tryParse(one.suggestion());
+        for (final String one : event.getCompletions()) {
+            final Integer number = com.google.common.primitives.Ints.tryParse(one);
 
             if (number != null) {
-                builder.suggest(number, tooltip);
+                builder.suggest(number);
             } else {
-                builder.suggest(one.suggestion(), tooltip);
+                builder.suggest(one);
             }
         }
 
@@ -1721,44 +1497,6 @@ public final class PlayerEvents {
         return false;
     }
 
-
-    /**
-     * PlayerPurchaseEvent。Bukkit の API で作った商人から買うとき、取引の直前。
-     *
-     * <p>村人は {@code AbstractVillager.notifyTrade} で PlayerTradeEvent を出している。
-     * ここで出すのは、村人でない商人(CraftMerchantCustom)の分だけ。
-     *
-     * <p>取り消されたら null を返す。呼び出し側の {@code if (merchantOffer != null)} が
-     * まるごと飛ぶので、取引も経験値も起きない。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/inventory/MerchantResultSlot.java:52
-     */
-    public static net.minecraft.world.item.trading.MerchantOffer merchantPurchase(
-            final net.minecraft.world.item.trading.MerchantOffer offer,
-            final net.minecraft.world.item.trading.Merchant merchant,
-            final net.minecraft.world.entity.player.Player player,
-            final net.minecraft.world.item.ItemStack taken) {
-        if (offer == null
-                || !(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !(merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant)
-                || !listening(io.papermc.paper.event.player.PlayerPurchaseEvent.getHandlerList())) {
-            return offer;
-        }
-
-        final io.papermc.paper.event.player.PlayerPurchaseEvent event =
-                new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(),
-                        offer.asBukkit(), false, true);
-
-        if (!event.callEvent()) {
-            taken.setCount(0);
-            event.getPlayer().updateInventory();
-
-            return null;
-        }
-
-        return org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
-    }
 
 
     /**
@@ -1781,7 +1519,7 @@ public final class PlayerEvents {
     /** 壊す効果を、イベントの値で出す(vanilla の行の代わり)。 */
     public static void destroyEffect(final Level level, final BlockPos pos, final BlockState state,
                                      final com.destroystokyo.paper.event.block.BlockDestroyEvent event) {
-        if (!event.playEffect() || state.getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock) {
+        if (!event.playEffect() || state.getBlock() instanceof net.minecraft.world.level.block.FireBlock) {
             return;
         }
 

@@ -27,9 +27,9 @@ insert-after:
 # 1.18.2 は handleCommand(String) の 1 経路。input は先頭に "/" が付いているので落として渡す
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.server.getCommands().performCommand(this.player.createCommandSourceStack(), input);
+    this.server.getCommands().performCommand(this.player.createCommandSourceStack(), string);
 insert:
-    if (!dev.shifu.event.PlayerEvents.commandPreprocess(this, input.substring(1))) {
+    if (!dev.shifu.event.PlayerEvents.commandPreprocess(this, string.substring(1))) {
         return;
     }
 
@@ -40,18 +40,18 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/MinecraftServer.java.patch(WorldDifficultyChangeEvent)
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-    this.settings.update(dedicatedServerProperties -> dedicatedServerProperties.whiteList.update(this.registryAccess(), useWhitelist));
+    this.settings.update(dedicatedServerProperties -> dedicatedServerProperties.whiteList.update(flag));
 insert:
-    dev.shifu.event.PlayerEvents.whitelistToggle(useWhitelist);
+    dev.shifu.event.PlayerEvents.whitelistToggle(flag);
 
 # RemoteServerCommandEvent(RCON)。実行のタスクを囲む
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/dedicated/DedicatedServer.java.patch(RemoteServerCommandEvent)
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-    this.executeBlocking(() -> this.getCommands().performCommand(this.rconConsoleSource.createCommandSourceStack(), command));
+    this.executeBlocking(() -> this.getCommands().performCommand(this.rconConsoleSource.createCommandSourceStack(), string));
 insert:
-    if (dev.shifu.event.PlayerEvents.remoteCommand(this, this.rconConsoleSource, command)) {
+    if (dev.shifu.event.PlayerEvents.remoteCommand(this, this.rconConsoleSource, string)) {
 insert-after:
     }
 
@@ -64,7 +64,7 @@ insert-after:
 # 3 つ後ろの slot に入る(boolean 1 + long 2)。
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    if (this.allPlayersSleeping && this.players.stream().noneMatch(player -> !player.isSpectator() && !player.isSleepingLongEnough())) {
+    if (this.allPlayersSleeping && this.players.stream().noneMatch(serverPlayer -> !serverPlayer.isSpectator() && !serverPlayer.isSleepingLongEnough())) {
 insert-after:
     dev.shifu.event.PlayerEvents.nightBefore(this);
 
@@ -88,9 +88,7 @@ insert-after:
 # 読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/Level.java(BlockDestroyEvent)
 file: net/minecraft/world/level/Level.java
 anchor:
-    if (!(blockState.getBlock() instanceof BaseFireBlock)) {
     this.levelEvent(2001, pos, Block.getId(blockState));
-    }
 insert:
     final com.destroystokyo.paper.event.block.BlockDestroyEvent shifuDestroy =
             dev.shifu.event.PlayerEvents.blockDestroy(this, pos, blockState, fluidState, drop);
@@ -119,10 +117,15 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/world/NaturalSpawner.java.patch
 file: net/minecraft/world/level/NaturalSpawner.java
 anchor:
-    if (entityType.getCategory() == MobCategory.MISC) {
-insert:
-    if (!dev.shifu.event.PlayerEvents.preCreatureSpawn(world, pos, entityType)) {
-        return false;
+    if (!entityType.canSummon() || !canSpawnMobAt(generator, category, spawnerData, mutableBlockPos)) {
+    break label115;
+    }
+insert-after:
+    if (!dev.shifu.event.PlayerEvents.preCreatureSpawn(serverLevel, mutableBlockPos, entityType)) {
+        if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
+            return;
+        }
+        break label115;
     }
 
 # PreSpawnerSpawnEvent。エンティティを作る前
@@ -144,18 +147,7 @@ anchor:
 insert-after:
     playerNames = dev.shifu.event.PlayerEvents.queryPlayers(playerNames);
 
-# MapInitializeEvent。読み込んだとき(Paper は getMapData でも出す)
-file: net/minecraft/world/level/NaturalSpawner.java
-anchor:
-    if (mobForSpawn.isMaxGroupSizeReached(i3)) {
-    break;
-    }
-    }
-    }
-insert-after:
-    if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
-        return;
-    }
+# shouldAbortSpawn は 1.15.2 では PreCreatureSpawnEvent の規則の中で見る(位置の判定と湧かせる処理が 1 つのメソッドにある)
 
 # ============================================================ プレイヤー
 

@@ -1,0 +1,13 @@
+# vanilla の中の型への追加。
+
+# MenuType.MenuSupplier。1.15.2 の公式のサーバーの jar では create(クライアントの画面を作るときにも使う)が落とされて
+# 空の interface になっている。公式のバイトコードの register("generic_9x1", ChestMenu::oneRow) などは
+# create:(ILnet/minecraft/world/entity/player/Inventory;)Lnet/minecraft/world/inventory/AbstractContainerMenu; を
+# 関数の型にして invokedynamic で作る。逆コンパイルした木では関数の型が無く、javac が
+# 「MenuSupplier is not a functional interface」で止めるので、公式と同じ形の create を足す。
+# 読んだ位置: <Paper の作業場>/.gradle/caches/paperweight/taskCache/minecraft.jar の MenuType(javap)
+file: net/minecraft/world/inventory/MenuType.java
+anchor:
+    interface MenuSupplier<T extends AbstractContainerMenu> {
+insert-after:
+        T create(int i, net.minecraft.world.entity.player.Inventory inventory);

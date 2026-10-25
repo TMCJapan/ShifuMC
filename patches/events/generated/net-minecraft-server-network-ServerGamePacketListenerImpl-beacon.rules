@@ -2,12 +2,4 @@
 # 1.18.2 は局所変数を取らず containerMenu を直に cast する。
 # packet の効果は id(int)なので、MobEffect.byId で引いて渡す。
 
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-            ((BeaconMenu)this.player.containerMenu).updateEffects(packet.getPrimary(), packet.getSecondary());
-insert:
-    if (!dev.shifu.event.ItemEvents.changeBeaconEffect((BeaconMenu)this.player.containerMenu, this.player,
-            java.util.Optional.ofNullable(net.minecraft.world.effect.MobEffect.byId(packet.getPrimary())),
-            java.util.Optional.ofNullable(net.minecraft.world.effect.MobEffect.byId(packet.getSecondary())))) {
-        return;
-    }
+# PlayerChangeBeaconEffectEvent の規則は外した。1.15.2 の Paper-API に無い

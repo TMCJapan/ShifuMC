@@ -1,15 +1,26 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
 // ChunkStorage.getChunkData
-    // 1.17.1 の Paper は CraftBukkit の名前(getChunkData)で、次元の型の鍵と位置と世界も取る
-    // (com.destroystokyo.paper.io.chunk.ChunkLoadTask と io.papermc.paper.world.ThreadedWorldUpgrader が呼ぶ)。
-    // vanilla の版(upgradeChunkTag)は ResourceKey<Level> の 3 引数なので、鍵を作り直して渡す。
-    // 位置と世界は vanilla の版が使わないので落とす。
-    // 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/world/level/chunk/storage/ChunkStorage.java:72
-    public CompoundTag getChunkData(final ResourceKey<net.minecraft.world.level.dimension.DimensionType> typeKey,
+    // 1.15.2 の Paper は CraftBukkit の名前(getChunkData)で、位置と世界も取る
+    // (com.destroystokyo.paper.io.chunk.ChunkLoadTask が呼ぶ)。vanilla の版(upgradeChunkTag)は 3 引数なので、
+    // 位置と世界を落として渡す。
+    // 読んだ位置: sources/net/minecraft/world/level/chunk/storage/ChunkStorage.java.patch.cb:95
+    public CompoundTag getChunkData(final net.minecraft.world.level.dimension.DimensionType dimensionType,
                                     final Supplier<DimensionDataStorage> persistentStateManagerFactory,
                                     final CompoundTag nbt, final ChunkPos pos,
                                     final @Nullable net.minecraft.world.level.LevelAccessor level) throws java.io.IOException {
-        return this.upgradeChunkTag(ResourceKey.create(net.minecraft.core.Registry.DIMENSION_REGISTRY, typeKey.location()),
-                persistentStateManagerFactory, nbt);
+        return this.upgradeChunkTag(dimensionType, persistentStateManagerFactory, nbt);
+    }
+
+// ChunkStorage.getFile
+    // 1.15.2 の Paper は ChunkStorage を RegionFileStorage の下に付け替えていて、ChunkMap からこの入口で
+    // 領域ファイルを取る(Paper の非同期の入出力が使う)。Shifu の ChunkStorage は vanilla の IOWorker 越しで、
+    // 領域ファイルを直に出せない
+    public net.minecraft.world.level.chunk.storage.RegionFile getFile(final ChunkPos pos, final boolean existingOnly) throws java.io.IOException {
+        throw new UnsupportedOperationException("Shifu のチャンクは vanilla の IOWorker 越しで、領域ファイルを直に出せない");
+    }
+
+// ChunkStorage.getRegionFileIfLoaded
+    public net.minecraft.world.level.chunk.storage.RegionFile getRegionFileIfLoaded(final ChunkPos pos) {
+        return null;
     }

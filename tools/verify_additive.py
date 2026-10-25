@@ -1809,9 +1809,16 @@ def widened_flags(old, new):
 # 全クラスの Fieldref、Shifu の木の net/minecraft/world/item/ItemStack.java)。
 # Mixin は @Shadow と相手の final の食い違いを verbose のときに警告するだけ
 # (読んだ位置: sponge-mixin 0.17.4+mixin.0.8.7 の MixinPreProcessorStandard.java:694-701)。
+# StrongholdFeature.getNearestGeneratedFeature(1.15.2): Spigot の BuildData の AT は public+synchronized
+# (work/BuildData/mappings/bukkit-1.15.2.at:321)で、paperweight 1.2.0 が mergeAdditionalAts.at に public+f と写した。
+# AtFlags は final を足さないので組んだクラスは public のまま。公式に戻すと AT を当てた jar の public final になるが、
+# 1.15.2 の vanilla の木にこのクラスを継ぐものは無い(extends StrongholdFeature が 0 件)。
 NARROWING_ATS = {
     ("net/minecraft/world/item/ItemStack", "components", "Lnet/minecraft/core/component/PatchedDataComponentMap;",
      ACC_FINAL, ACC_PRIVATE),
+    ("net/minecraft/world/level/levelgen/feature/StrongholdFeature", "getNearestGeneratedFeature",
+     "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;IZ)"
+     "Lnet/minecraft/core/BlockPos;", ACC_PUBLIC, ACC_PUBLIC | ACC_FINAL),
 }
 
 

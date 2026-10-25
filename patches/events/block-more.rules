@@ -9,25 +9,9 @@
 
 # ------------------------------------------------------------ ディスペンサー
 
-# BlockFailedDispenseEvent(空のディスペンサー)
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/world/block/DispenserBlock.java.patch
-file: net/minecraft/world/level/block/DispenserBlock.java
-anchor:
-    world.levelEvent(1001, pos, 0);
-insert:
-    if (dev.shifu.event.BlockEvents.failedDispense(world, pos)) {
-insert-after:
-    }
+# BlockFailedDispenseEvent の規則は外した。1.15.2 の Paper-API に無い
 
-# BlockPreDispenseEvent
-file: net/minecraft/world/level/block/DispenserBlock.java
-anchor:
-    dispenserBlockEntity.setItem(randomSlot, dispenseMethod.dispense(blockSourceImpl, item));
-insert:
-    if (!dev.shifu.event.BlockEvents.preDispense(world, pos, item, randomSlot)) {
-        return;
-    }
+# BlockPreDispenseEvent の規則は外した。1.15.2 の Paper-API に無い
 
 # BlockDispenseEvent(既定の挙動)。呼ぶ直前に呼び出し元を置き、
 # spawnItem の中で ItemEntity を作ったあとに発火する。
@@ -76,21 +60,22 @@ insert-after:
     }
 
 # BlockDispenseArmorEvent(装備を着せる)
-file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
+    Level level = pointer.getLevel();
     if (!level.isClientSide()) {
+    this.success = false;
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack)) {
-        this.setSuccess(false);
+        this.success = false;
         return stack;
     }
-    dev.shifu.event.BlockEvents.shearing(pointer, stack);
 
-file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    shearable.shear(SoundSource.BLOCKS);
+    sheep.shear();
 insert:
-    if (!dev.shifu.event.BlockEvents.shearByBlock(world, dev.shifu.event.BlockEvents.shearingDispenser(pos), livingEntity, dev.shifu.event.BlockEvents.shearingTool(net.minecraft.world.item.ItemStack.EMPTY))) {
+    if (!dev.shifu.event.BlockEvents.shearByBlock((net.minecraft.server.level.ServerLevel) level, pointer.getPos(), sheep, stack)) {
         continue;
     }
 
@@ -118,7 +103,7 @@ anchor:
     if (level.isEmptyBlock(blockPos) && WitherSkullBlock.canSpawnMob(level, blockPos, stack)) {
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, blockPos)) {
-        this.setSuccess(false);
+        this.success = false;
         return stack;
     }
 
@@ -128,64 +113,43 @@ anchor:
     if (level.isEmptyBlock(blockPos) && carvedPumpkinBlock.canSpawnGolem(level, blockPos)) {
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, blockPos)) {
-        this.setSuccess(false);
+        this.success = false;
         return stack;
     }
 
 # BlockDispenseEvent(ガラス瓶で蜂の巣)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    if (blockState.is(BlockTags.BEEHIVES, blockStateBase -> blockStateBase.hasProperty(BeehiveBlock.HONEY_LEVEL))
-    && blockState.getValue(BeehiveBlock.HONEY_LEVEL) >= 5) {
+    if (block.is(BlockTags.BEEHIVES) && blockState.getValue(BeehiveBlock.HONEY_LEVEL) >= 5) {
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, blockPos)) {
         return stack;
     }
 
-# BlockDispenseEvent(グロウストーンでリスポーンアンカー)
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-anchor:
-    RespawnAnchorBlock.charge(level, blockPos, blockState);
-insert:
-    if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, blockPos)) {
-        this.setSuccess(false);
-        return stack;
-    }
+# BlockDispenseEvent(グロウストーンでリスポーンアンカー)は外した。リスポーンアンカーは 1.16 から
 
 
 # BlockDispenseEvent(水入り瓶で泥)は 1.18.2 に泥が無いので落とした
 
 # ------------------------------------------------------------ ドロッパー・ホッパー
 
-# BlockFailedDispenseEvent / BlockPreDispenseEvent / InventoryMoveItemEvent(ドロッパー)
-file: net/minecraft/world/level/block/DropperBlock.java
-anchor:
-    world.levelEvent(1001, pos, 0);
-insert:
-    if (dev.shifu.event.BlockEvents.failedDispense(world, pos)) {
-insert-after:
-    }
+# BlockFailedDispenseEvent の規則は外した。1.15.2 の Paper-API に無い
 
-file: net/minecraft/world/level/block/DropperBlock.java
-anchor:
-    itemStack = DISPENSE_BEHAVIOUR.dispense(blockSourceImpl, item);
-insert:
-    if (!dev.shifu.event.BlockEvents.preDispense(world, pos, item, randomSlot)) {
-        return;
-    }
-
+# BlockPreDispenseEvent の規則は外した。1.15.2 の Paper-API に無い
 
 # HopperInventorySearchEvent の規則は外した。1.16.5 の API に無い
 
 # ------------------------------------------------------------ 中に入った・踏んだ
 
 # EntityInsideBlockEvent(火)
-file: net/minecraft/world/level/block/BaseFireBlock.java
+file: net/minecraft/world/level/block/FireBlock.java
 anchor:
     world.removeBlock(pos, false);
+    } else {
+    world.getBlockTicks().scheduleTick(pos, this, this.getTickDelay(world) + world.random.nextInt(10));
 insert:
-    if (dev.shifu.event.BlockEvents.fade(world, pos, Blocks.AIR.defaultBlockState())) {
-insert-after:
+    if (!dev.shifu.event.BlockEvents.fade(world, pos, Blocks.AIR.defaultBlockState())) {
+        return;
     }
 
 # EntityInsideBlockEvent(サボテン)
@@ -200,9 +164,7 @@ insert:
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
     interact(state, world, pos);
-    }
-    
-    ItemStack itemInHand = player.getItemInHand(hand);
+    return InteractionResult.PASS;
 insert:
     dev.shifu.event.BlockEvents.oreToucher(player);
 
@@ -239,20 +201,20 @@ insert:
 # BlockFadeEvent(支えを失った火が消える。updateShape)
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
-    return this.canSurvive(state, world, pos) ? this.getStateWithAge(world, pos, state.getValue(AGE)) : Blocks.AIR.defaultBlockState();
+    return this.canSurvive(state, world, pos) ? this.getStateForPlacement(world, pos).setValue(AGE, state.getValue(AGE)) : Blocks.AIR.defaultBlockState();
 insert:
     if (dev.shifu.event.BlockEvents.listeningFade() && !this.canSurvive(state, world, pos)
             && !dev.shifu.event.BlockEvents.fade(world, pos, Blocks.AIR.defaultBlockState())) {
-        return this.getStateWithAge(world, pos, state.getValue(AGE));
+        return this.getStateForPlacement(world, pos).setValue(AGE, state.getValue(AGE));
     }
 
 # BlockIgniteEvent(SPREAD)と BlockSpreadEvent(火が広がる)
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
-    world.setBlock(mutableBlockPos, this.getStateWithAge(world, mutableBlockPos, min1), 3);
+    world.setBlock(mutableBlockPos, this.getStateForPlacement(world, mutableBlockPos).setValue(AGE, min1), 3);
 insert:
     if (dev.shifu.event.BlockEvents.listeningFireSpread()
-            && !dev.shifu.event.BlockEvents.fireSpread(world, pos, mutableBlockPos, this.getStateWithAge(world, mutableBlockPos, min1))) {
+            && !dev.shifu.event.BlockEvents.fireSpread(world, pos, mutableBlockPos, this.getStateForPlacement(world, mutableBlockPos).setValue(AGE, min1))) {
         continue;
     }
 
@@ -283,20 +245,20 @@ insert:
 
 file: net/minecraft/world/level/block/ConcretePowderBlock.java
 anchor:
-    return touchesLiquid(world, pos) ? this.concrete : super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+    return touchesLiquid(world, pos) ? this.concrete : super.updateShape(state, facing, neighborState, world, pos, neighborPos);
 insert:
     if (dev.shifu.event.BlockEvents.listeningForm() && touchesLiquid(world, pos)
             && !dev.shifu.event.BlockEvents.formReturn(world, pos, this.concrete)) {
-        return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+        return super.updateShape(state, facing, neighborState, world, pos, neighborPos);
     }
 
 # BlockPhysicsEvent(草花が支えを失う)。1.20.6 は BushBlock
 file: net/minecraft/world/level/block/BushBlock.java
 anchor:
-    return !state.canSurvive(world, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+    return !state.canSurvive(world, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, facing, neighborState, world, pos, neighborPos);
 insert:
     if (!dev.shifu.event.BlockEvents.vegetationPhysics(state, world, pos)) {
-        return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+        return super.updateShape(state, facing, neighborState, world, pos, neighborPos);
     }
 
 # SpongeAbsorbEvent
@@ -317,7 +279,7 @@ insert:
 # EntityChangeBlockEvent(ケーキを食べる)
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
-    stack.shrink(1);
+    itemInHand.shrink(1);
 insert:
     if (dev.shifu.event.BlockEvents.compostConsumes()) {
 insert-after:
@@ -338,9 +300,9 @@ insert:
 # BlockFromToEvent(横へ)
 file: net/minecraft/world/level/material/FlowingFluid.java
 anchor:
-    this.spreadTo(world, blockPos, blockState1, direction, fluidState1);
+    this.spreadTo(levelAccessor, blockPos1, blockState1, direction, fluidState1);
 insert:
-    if (!dev.shifu.event.BlockEvents.fromTo(world, pos, direction)) {
+    if (!dev.shifu.event.BlockEvents.fromTo(levelAccessor, blockPos, direction)) {
         continue;
     }
 
@@ -383,16 +345,16 @@ insert-after:
 # 結果を入れる所。burn は static で world も pos も受け取らないので、控えた位置で発火する
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    createExperience(level, vec3, entry.getIntValue(), ((AbstractCookingRecipe)recipe).getExperience());
+    createExperience(player, entry.getValue(), ((AbstractCookingRecipe)recipe).getExperience());
 insert:
     dev.shifu.event.BlockEvents.furnaceExpAt(this.worldPosition);
 
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    while (floor > 0) {
-    int experienceValue = ExperienceOrb.getExperienceValue(floor);
+    while (totalExperience > 0) {
+    int floor = ExperienceOrb.getExperienceValue(totalExperience);
 insert:
-    floor = dev.shifu.event.BlockEvents.furnaceExp((net.minecraft.server.level.ServerLevel) level, floor);
+    totalExperience = dev.shifu.event.BlockEvents.furnaceExp((net.minecraft.server.level.ServerLevel) player.level, totalExperience);
 
 # BrewingStandFuelEvent
 file: net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
@@ -431,29 +393,20 @@ insert:
 # 1 行ずつ setMessage する。その for の手前で発火し、取り消されたら書かずに戻る。
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    for (int i = 0; i < list.size(); i++) {
-    signBlockEntity.setMessage(i, new TextComponent(list.get(i)));
+    for (int i = 0; i < lines.length; i++) {
+    signBlockEntity.setMessage(i, new TextComponent(ChatFormatting.stripFormatting(lines[i])));
 insert:
-    if (!dev.shifu.event.BlockEvents.signChange(signBlockEntity, this.player, list)) {
+    if (!dev.shifu.event.BlockEvents.signChange(signBlockEntity, this.player, java.util.Arrays.asList(lines))) {
         if (dev.shifu.event.BlockEvents.changedSignLines() == null) {
             return;
         }
-        list = dev.shifu.event.BlockEvents.changedSignLines();
+        lines = dev.shifu.event.BlockEvents.changedSignLines().toArray(new String[0]);
     }
 
 
-file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-anchor:
-    if (this.lastCheckY >= height) {
-insert:
-    dev.shifu.event.BlockEvents.beaconLevels(this.level, this.worldPosition, i, this.levels);
+# BeaconActivatedEvent の規則は外した。1.15.2 の Paper-API に無い
 
-file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-anchor:
-    this.playSound(SoundEvents.BEACON_DEACTIVATE);
-    super.setRemoved();
-insert:
-    dev.shifu.event.BlockEvents.beaconDeactivated(this.level, this.worldPosition);
+# BeaconDeactivatedEvent の規則は外した。1.15.2 の Paper-API に無い
 
 # BeaconEffectEvent(1 つめと 2 つめの効果)
 # ------------------------------------------------------------ 怪しい砂・トライアルスポナー・宝物庫
@@ -558,9 +511,9 @@ insert:
 # ------------------------------------------------------------ 水入り瓶が火を消す
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
-    this.level.removeBlock(pos, false);
+    this.level.extinguishFire(null, blockPos.relative(direction), direction.getOpposite());
 insert:
-    if (dev.shifu.event.BlockEvents.entityChangeBlock(this, pos, blockState.getFluidState().createLegacyBlock())) {
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this, blockPos.relative(direction), Blocks.AIR.defaultBlockState())) {
 insert-after:
     }
 
@@ -568,11 +521,10 @@ insert-after:
 
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
-    this.level.levelEvent(null, 1009, pos, 0);
-    CampfireBlock.dowse(this.level, pos, blockState);
-    this.level.setBlockAndUpdate(pos, blockState.setValue(CampfireBlock.LIT, false));
+    this.level.levelEvent(null, 1009, blockPos, 0);
+    this.level.setBlockAndUpdate(blockPos, blockState.setValue(CampfireBlock.LIT, false));
 insert:
-    if (dev.shifu.event.BlockEvents.entityChangeBlock(this, pos, blockState.setValue(CampfireBlock.LIT, false))) {
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this, blockPos, blockState.setValue(CampfireBlock.LIT, false))) {
 insert-after:
     }
 

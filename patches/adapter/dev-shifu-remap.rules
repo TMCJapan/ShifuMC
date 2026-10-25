@@ -18,8 +18,9 @@ with:
 # loadPlugins の中の SimplePluginManager.checkUpdate なので、走査の時点ではまだ古い jar が
 # plugins に置いてある。update フォルダも渡して、同じ名前の控えを新しい jar で上書きする。
 file: org/bukkit/craftbukkit/CraftServer.java
+# 1.15.2 の CraftServer に -add-plugin(extraPluginJars)は無い
 replace:
-            Plugin[] plugins = this.pluginManager.loadPlugins(pluginFolder, this.extraPluginJars());
+            Plugin[] plugins = this.pluginManager.loadPlugins(pluginFolder);
 with:
-            dev.shifu.remap.PluginRemapper.index(pluginFolder, this.getUpdateFolderFile(), this.extraPluginJars()); // Shifu
-            Plugin[] plugins = this.pluginManager.loadPlugins(pluginFolder, this.extraPluginJars());
+            dev.shifu.remap.PluginRemapper.index(pluginFolder, this.getUpdateFolderFile(), java.util.Collections.emptyList()); // Shifu
+            Plugin[] plugins = this.pluginManager.loadPlugins(pluginFolder);

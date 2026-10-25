@@ -8,17 +8,17 @@
 # vanilla の行は 1 文字も変えていない。間に 2 行入れているだけ。
 file: net/minecraft/server/players/PlayerList.java
 anchor:
-    this.server = server;
-    this.registryHolder = registryManager;
+    this.server = minecraftServer;
+    this.maxPlayers = i;
 insert:
-    this.cserver = server.server = new org.bukkit.craftbukkit.CraftServer((net.minecraft.server.dedicated.DedicatedServer) server, this);
-    server.console = new com.destroystokyo.paper.console.TerminalConsoleCommandSender();
+    this.cserver = minecraftServer.server = new org.bukkit.craftbukkit.CraftServer((net.minecraft.server.dedicated.DedicatedServer) minecraftServer, this);
+    minecraftServer.console = new com.destroystokyo.paper.console.TerminalConsoleCommandSender();
 
 # OptionSet を構築子の欄へ移す。Paper は構築子の引数で受けるが、vanilla の宣言は
 # 変えられないので、アダプタ層が置いた static から取る。
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-    this.serverThread = thread;
     this.executor = Util.backgroundExecutor();
+    this.levelIdName = string;
 insert:
     this.options = dev.shifu.event.ShifuBootstrap.options;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.shifu.event;
 
-import io.papermc.paper.adventure.PaperAdventure;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -309,7 +308,7 @@ public final class ShifuEvents {
      * 組み立てていたときは、登録が無くても判定の呼び出しと分岐が vanilla の行の間に入っていた。
      */
     public static org.bukkit.block.BlockState armPlace(
-            final net.minecraft.world.item.context.BlockPlaceContext context) {
+            final net.minecraft.world.item.BlockPlaceContext context) {
         if (!blockPlaceListening()) {
             return null;
         }
@@ -762,11 +761,11 @@ public final class ShifuEvents {
             return true;
         }
 
-        net.kyori.adventure.text.Component original = PaperAdventure.asAdventure(message);
+        final String original = org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(message);
         PlayerJoinEvent event = new PlayerJoinEvent(player.getBukkitEntity(), original);
         event.callEvent();
 
-        return announce(player, original, event.joinMessage());
+        return announce(player, original, event.getJoinMessage());
     }
 
     /**
@@ -779,11 +778,11 @@ public final class ShifuEvents {
             return true;
         }
 
-        net.kyori.adventure.text.Component original = PaperAdventure.asAdventure(message);
+        final String original = org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(message);
         PlayerQuitEvent event = new PlayerQuitEvent(player.getBukkitEntity(), original);
         event.callEvent();
 
-        return announce(player, original, event.quitMessage());
+        return announce(player, original, event.getQuitMessage());
     }
 
     /**
@@ -796,17 +795,16 @@ public final class ShifuEvents {
      *
      * <p>消されていれば何も送らずに false。
      */
-    private static boolean announce(final ServerPlayer player,
-                                    final net.kyori.adventure.text.Component original,
-                                    final net.kyori.adventure.text.Component replaced) {
+    private static boolean announce(final ServerPlayer player, final String original, final String replaced) {
         if (replaced == original) {
             return true;
         }
 
-        if (replaced != null) {
-            player.level.getServer().getPlayerList()
-                    .broadcastMessage(PaperAdventure.asVanilla(replaced),
-                            net.minecraft.network.chat.ChatType.SYSTEM, net.minecraft.Util.NIL_UUID);
+        // 1.15.2 の CraftBukkit と同じく、空の文は送らない。改行で分けた行ごとに送る
+        if (replaced != null && !replaced.isEmpty()) {
+            for (final Component line : org.bukkit.craftbukkit.util.CraftChatMessage.fromString(replaced)) {
+                player.level.getServer().getPlayerList().broadcastMessage(line);
+            }
         }
 
         return false;
@@ -847,7 +845,7 @@ public final class ShifuEvents {
     public static boolean playerDropItem(final ServerPlayer player,
                                          final net.minecraft.world.entity.item.ItemEntity entity,
                                          final boolean thrownFromHand) {
-        if (player.isDeadOrDying()
+        if (player.getHealth() <= 0.0F
                 || !listening(org.bukkit.event.player.PlayerDropItemEvent.getHandlerList())) {
             return true;
         }
@@ -1163,39 +1161,72 @@ public final class ShifuEvents {
     /**
      * チャットを聞いている登録が無いか。
      *
-     * <p>Paper の {@code ChatProcessor} が扱う 4 つ(新旧 × 同期/非同期)を全部見る。
+     * <p>1.15.2 の CraftBukkit が出す 2 つ(AsyncPlayerChatEvent と PlayerChatEvent)を見る。
      */
     public static boolean silentChat() {
-        return !listening(io.papermc.paper.event.player.AsyncChatEvent.getHandlerList())
-                && !listening(io.papermc.paper.event.player.ChatEvent.getHandlerList())
-                && !listening(org.bukkit.event.player.AsyncPlayerChatEvent.getHandlerList())
+        return !listening(org.bukkit.event.player.AsyncPlayerChatEvent.getHandlerList())
                 && !listening(org.bukkit.event.player.PlayerChatEvent.getHandlerList());
     }
 
     /**
-     * チャット。vanilla が全員へ送る行の代わりに Paper の {@code ChatProcessor} へ渡す。
-     * 発火と送信は {@code ChatProcessor} が全部行うので、常に false を返して
+     * チャット。vanilla が全員へ送る行の代わりに、1.15.2 の CraftBukkit の
+     * {@code ServerGamePacketListenerImpl.chat} と同じ手順で発火して送る。常に false を返して
      * vanilla の送信は飛ばす。
      *
      * <p><b>同期で発火する。</b> vanilla はチャットの送信をサーバースレッドで
      * 行う({@code FutureChain} がサーバーで実行する)ので、その順序を保つ。
-     * {@code AsyncChatEvent} は {@code isAsynchronous()} が false になる。
+     * {@code AsyncPlayerChatEvent} は {@code isAsynchronous()} が false になる。
      * Paper は受信スレッドで処理するように書き換えているが、それは
      * vanilla の順序を変える。
      *
      * <p>未対応: Bukkit の Conversation API({@code Player.isConversing()})。
      *
-     * <p>1.18.2 に署名付きチャット({@code PlayerChatMessage})は無い。
-     * {@code ChatProcessor} は生の文字列を受け取る。
-     *
-     * <p>読んだ位置: Paper-Server
-     * src/main/java/io/papermc/paper/adventure/ChatProcessor.java:52
+     * <p>読んだ位置(Paper 1.15.2):
+     *   sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch.cb(chat)
      */
     public static boolean playerChat(final net.minecraft.server.MinecraftServer server, final ServerPlayer player,
                                      final String message) {
-        new io.papermc.paper.adventure.ChatProcessor(server, player, message, false).process();
+        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+        final org.bukkit.event.player.AsyncPlayerChatEvent event = new org.bukkit.event.player.AsyncPlayerChatEvent(
+                false, bukkit, message, new org.bukkit.craftbukkit.util.LazyPlayerSet(server));
+        event.callEvent();
+
+        if (listening(org.bukkit.event.player.PlayerChatEvent.getHandlerList())) {
+            final org.bukkit.event.player.PlayerChatEvent queued = new org.bukkit.event.player.PlayerChatEvent(
+                    bukkit, event.getMessage(), event.getFormat(), event.getRecipients());
+            queued.setCancelled(event.isCancelled());
+            queued.callEvent();
+
+            if (!queued.isCancelled()) {
+                sendChat(server, queued.getFormat(), queued.getPlayer(), queued.getMessage(), queued.getRecipients());
+            }
+
+            return false;
+        }
+
+        if (!event.isCancelled()) {
+            sendChat(server, event.getFormat(), event.getPlayer(), event.getMessage(), event.getRecipients());
+        }
 
         return false;
+    }
+
+    /** 書式を当てた行を卓と受け手に送る。受け手を誰も触っていなければ全員(CraftBukkit と同じ)。 */
+    private static void sendChat(final net.minecraft.server.MinecraftServer server, final String format,
+                                 final org.bukkit.entity.Player sender, final String message,
+                                 final java.util.Set<org.bukkit.entity.Player> recipients) {
+        final String line = String.format(format, sender.getDisplayName(), message);
+        server.console.sendMessage(line);
+
+        if (((org.bukkit.craftbukkit.util.LazyPlayerSet) recipients).isLazy()) {
+            for (final ServerPlayer one : server.getPlayerList().getPlayers()) {
+                one.getBukkitEntity().sendMessage(line);
+            }
+        } else {
+            for (final org.bukkit.entity.Player one : recipients) {
+                one.sendMessage(line);
+            }
+        }
     }
 
     // ------------------------------------------------------------ インベントリ
@@ -1210,11 +1241,10 @@ public final class ShifuEvents {
         return event == null || player.containerMenu == clickedMenu;
     }
 
-    /** クリックの処理が済んだあと。作業台と鍛冶台は中身を送り直す(Paper と同じ)。 */
+    /** クリックの処理が済んだあと。作業台は中身を送り直す(Paper と同じ。鍛冶台は 1.16 から)。 */
     public static void afterInventoryClick(final ServerPlayer player,
                                            final org.bukkit.event.inventory.InventoryClickEvent event) {
-        if (event instanceof org.bukkit.event.inventory.CraftItemEvent
-                || event instanceof org.bukkit.event.inventory.SmithItemEvent) {
+        if (event instanceof org.bukkit.event.inventory.CraftItemEvent) {
             ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
         }
     }
@@ -1295,7 +1325,6 @@ public final class ShifuEvents {
                 new ArrayList<>(mirrors),
                 experience,
                 0,
-                PaperAdventure.asAdventure(defaultMessage),
                 defaultMessage.getString());
         event.setKeepInventory(keepInventory);
         event.setKeepLevel(player.keepLevel);
@@ -1352,20 +1381,21 @@ public final class ShifuEvents {
     private static void announceDeath(final ServerPlayer player,
                                       final org.bukkit.event.entity.PlayerDeathEvent event,
                                       final boolean showDeathMessage) {
-        final net.kyori.adventure.text.Component apiMessage = event.deathMessage() != null
-                ? event.deathMessage()
-                : net.kyori.adventure.text.Component.empty();
-        final Component message = PaperAdventure.asVanilla(apiMessage);
+        // 1.15.2 の CraftBukkit と同じく、文が変わっていなければ vanilla の文(翻訳の鍵のまま)を送る
+        final String apiMessage = event.getDeathMessage();
+        final Component vanillaMessage = player.getCombatTracker().getDeathMessage();
+        final Component message = apiMessage == null || apiMessage.isEmpty() ? null
+                : apiMessage.equals(vanillaMessage.getString()) ? vanillaMessage
+                : org.bukkit.craftbukkit.util.CraftChatMessage.fromStringOrNull(apiMessage);
 
-        if (apiMessage != net.kyori.adventure.text.Component.empty() && showDeathMessage) {
+        if (message != null && showDeathMessage) {
             sendCombatKill(player, true, message);
 
             final net.minecraft.world.scores.Team team = player.getTeam();
             final net.minecraft.server.players.PlayerList list = player.server.getPlayerList();
 
             if (team == null || team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.ALWAYS) {
-                list.broadcastMessage(message, net.minecraft.network.chat.ChatType.SYSTEM,
-                        net.minecraft.Util.NIL_UUID);
+                list.broadcastMessage(message);
             } else if (team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.HIDE_FOR_OTHER_TEAMS) {
                 list.broadcastToTeam(player, message);
             } else if (team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.HIDE_FOR_OWN_TEAM) {
@@ -1514,7 +1544,7 @@ public final class ShifuEvents {
 
         return CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK, pos, hitResult.getDirection(), itemStack,
-                cancelledBlock, hand, hitResult.getLocation());
+                cancelledBlock, hand);
     }
 
     /**
@@ -1525,8 +1555,8 @@ public final class ShifuEvents {
             final net.minecraft.world.level.block.state.BlockState state) {
         if (state.getBlock() instanceof net.minecraft.world.level.block.CakeBlock) {
             player.getBukkitEntity().sendHealthUpdate(); // SPIGOT-1341 - ケーキの分の体力を戻す
-        } else if (state.is(net.minecraft.world.level.block.Blocks.JIGSAW)
-                || state.is(net.minecraft.world.level.block.Blocks.STRUCTURE_BLOCK)
+        } else if (state.getBlock() == net.minecraft.world.level.block.Blocks.JIGSAW
+                || state.getBlock() == net.minecraft.world.level.block.Blocks.STRUCTURE_BLOCK
                 || state.getBlock() instanceof net.minecraft.world.level.block.CommandBlock) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerClosePacket(player.containerMenu.containerId));
         }
@@ -1633,19 +1663,6 @@ public final class ShifuEvents {
 
     // ------------------------------------------------------------ ゲームモード・飛行・ベッド・食事
 
-    private static ServerPlayer gameModePlayer;
-    private static org.bukkit.event.player.PlayerGameModeChangeEvent.Cause gameModeCause;
-
-    /** 次のゲームモード変更の理由を置く。CraftPlayer(PLUGIN)と /gamemode(COMMAND)から。 */
-    public static void gameModeCause(final ServerPlayer player, final org.bukkit.event.player.PlayerGameModeChangeEvent.Cause cause) {
-        if (!listening(org.bukkit.event.player.PlayerGameModeChangeEvent.getHandlerList())) {
-            return;
-        }
-
-        gameModePlayer = player;
-        gameModeCause = cause;
-    }
-
     /**
      * PlayerGameModeChangeEvent。{@code changeGameModeForPlayer} の先頭、「同じモードなら何もしない」の
      * 判定の手前。同じモードなら発火せずに true(Paper は判定のあとで出すので、同じモードでは出ない)。
@@ -1663,18 +1680,12 @@ public final class ShifuEvents {
             return true;
         }
 
-        final org.bukkit.event.player.PlayerGameModeChangeEvent.Cause cause = gameModePlayer == player && gameModeCause != null
-                ? gameModeCause
-                : org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.UNKNOWN;
-        gameModePlayer = null;
-        gameModeCause = null;
-
         if (mode == player.gameMode.getGameModeForPlayer()) {
             return true;
         }
 
         return new org.bukkit.event.player.PlayerGameModeChangeEvent(
-                player.getBukkitEntity(), org.bukkit.GameMode.getByValue(mode.getId()), cause, null).callEvent();
+                player.getBukkitEntity(), org.bukkit.GameMode.getByValue(mode.getId())).callEvent();
     }
 
 
@@ -1780,7 +1791,7 @@ public final class ShifuEvents {
     /**
      * WeatherChangeEvent。雨の切り替え直前。
      *
-     * <p>1.20.6 の vanilla に理由を運ぶ引数は無いので、理由は常に {@code UNKNOWN}。
+     * <p>1.15.2 のイベントは理由を持たない。
      */
     public static boolean weatherChange(final String levelName, final boolean raining) {
         if (!listening(org.bukkit.event.weather.WeatherChangeEvent.getHandlerList())) {
@@ -1793,11 +1804,10 @@ public final class ShifuEvents {
             return true;
         }
 
-        return new org.bukkit.event.weather.WeatherChangeEvent(world, raining,
-                org.bukkit.event.weather.WeatherChangeEvent.Cause.UNKNOWN).callEvent();
+        return new org.bukkit.event.weather.WeatherChangeEvent(world, raining).callEvent();
     }
 
-    /** ThunderChangeEvent。雷雨の切り替え直前。理由は常に {@code UNKNOWN}。 */
+    /** ThunderChangeEvent。雷雨の切り替え直前。 */
     public static boolean thunderChange(final String levelName, final boolean thundering) {
         if (!listening(org.bukkit.event.weather.ThunderChangeEvent.getHandlerList())) {
             return true;
@@ -1809,8 +1819,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        return new org.bukkit.event.weather.ThunderChangeEvent(world, thundering,
-                org.bukkit.event.weather.ThunderChangeEvent.Cause.UNKNOWN).callEvent();
+        return new org.bukkit.event.weather.ThunderChangeEvent(world, thundering).callEvent();
     }
 
     /** EntityAddToWorldEvent。世界に入り切った直後。1.19.4 の構築子は世界を取らない。 */
@@ -1941,7 +1950,7 @@ public final class ShifuEvents {
         final int max = players == null ? 0 : players.getMaxPlayers();
         final int online = players == null ? 0 : players.getNumPlayers();
         final org.bukkit.event.server.ServerListPingEvent event = new org.bukkit.event.server.ServerListPingEvent(
-                address, PaperAdventure.asAdventure(status.getDescription()), online, max);
+                address, org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(status.getDescription()), online, max);
 
         if (!event.callEvent()) {
             return status;
@@ -1951,7 +1960,7 @@ public final class ShifuEvents {
         // 触らないように、送る分だけ写しを作る
         final net.minecraft.network.protocol.status.ServerStatus sent =
                 new net.minecraft.network.protocol.status.ServerStatus();
-        sent.setDescription(PaperAdventure.asVanilla(event.motd()));
+        sent.setDescription(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getMotd(), true)[0]);
         sent.setVersion(status.getVersion());
         sent.setFavicon(status.getFavicon());
 
@@ -1966,49 +1975,6 @@ public final class ShifuEvents {
         return sent;
     }
 
-
-    /**
-     * WorldGameRuleChangeEvent。{@code /gamerule} で値を変える直前。
-     *
-     * <p>新しい値は Brigadier の引数から文字にして渡す。Paper は
-     * {@code setFromArgument} に鍵を足して中で出しているが、vanilla の署名は
-     * 変えられないので呼ぶ側で出す。
-     *
-     * @return 変えてよいか
-     */
-    public static boolean gameRuleChange(final net.minecraft.world.level.GameRules.Value<?> value,
-                                         final com.mojang.brigadier.context.CommandContext<
-                                                 net.minecraft.commands.CommandSourceStack> context) {
-        if (!listening(io.papermc.paper.event.world.WorldGameRuleChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final net.minecraft.commands.CommandSourceStack source = context.getSource();
-        // Value は自分の鍵を知らないので、持ち主の表から引く。聞き手がいるときだけ通る
-        final net.minecraft.world.level.GameRules.Key<?> key =
-                source.getServer().getGameRules().shifuKeyOf(value);
-
-        if (key == null) {
-            return true;
-        }
-
-        final org.bukkit.GameRule<?> rule = org.bukkit.GameRule.getByName(key.getId());
-
-        if (rule == null) {
-            return true;
-        }
-
-        final String text;
-
-        try {
-            text = String.valueOf(context.getArgument("value", Object.class));
-        } catch (final IllegalArgumentException unknown) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.world.WorldGameRuleChangeEvent(source.getLevel().getWorld(),
-                source.getBukkitSender(), rule, text).callEvent();
-    }
 
 
     // ------------------------------------------------------------ 壊したブロックの落とし物
@@ -2085,40 +2051,16 @@ public final class ShifuEvents {
 
     // 1.17.1 の EntitiesLoadEvent / EntitiesUnloadEvent(entity を chunk と別に読み書きする仕組み)は 1.16.5 に無い
 
-    /**
-     * ServerResourcesReloadedEvent。データパックの読み直しが終わったところ。
-     *
-     * <p>読み直しは別の担い手で走るので、終わってから main へ積み直して出す。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/server/MinecraftServer.java:2281
-     */
-    public static java.util.concurrent.CompletableFuture<Void> reloaded(
-            final java.util.concurrent.CompletableFuture<Void> future,
-            final io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause cause,
-            final net.minecraft.server.MinecraftServer server) {
-        if (!listening(io.papermc.paper.event.server.ServerResourcesReloadedEvent.getHandlerList())) {
-            return future;
-        }
-
-        future.thenRunAsync(
-                () -> new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(),
-                server);
-
-        return future;
-    }
-
     /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {
-        if (!display || message == net.minecraft.network.chat.TextComponent.EMPTY) {
+        if (!display || message == null) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(
-                    player.getCombatTracker(), net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket.Event.ENTITY_DIED,
-                    net.minecraft.network.chat.TextComponent.EMPTY));
+                    player.getCombatTracker(), net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket.Event.ENTITY_DIED));
 
             return;
         }
 
-        // 1.18.2 に PacketSendListener は無い。vanilla の die と同じく netty の listener を渡す
+        // vanilla の die と同じく netty の listener を渡す
         player.connection.send(
                 new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(player.getCombatTracker(),
                         net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket.Event.ENTITY_DIED, message),
@@ -2134,7 +2076,7 @@ public final class ShifuEvents {
                                     .withStyle(net.minecraft.ChatFormatting.YELLOW));
                     final Component fallback = new net.minecraft.network.chat.TranslatableComponent(
                             "death.attack.even_more_magic", player.getDisplayName())
-                            .withStyle(style -> style.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                            .withStyle(style -> style.setHoverEvent(new net.minecraft.network.chat.HoverEvent(
                                     net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, tooLong)));
 
                     player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(

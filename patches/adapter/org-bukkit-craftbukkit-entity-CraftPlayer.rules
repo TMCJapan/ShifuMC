@@ -2,84 +2,12 @@
 
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 
-# 以下は、Paper が「vanilla の Component を null にした packet を作り、
-# Paper が足した欄に adventure / BaseComponent[] の文を入れて write に読ませる」形。
-# Shifu の write は vanilla なので欄は読まれず、文が null のまま飛ぶ。
-# ClientboundChatPacket は patches/hand で構築子を足し、呼ぶ側をそちらへ向ける。
-# 1.16.5 の表題と行動の文は ClientboundSetTitlesPacket(種類つき)で、呼ぶ側で vanilla の Component に直して渡す
-# (2 引数の構築子を足すと、null を渡す RESET / CLEAR の行が曖昧になる)。
-# 1.16.5 の ClientboundTabListPacket は欄 header / footer に vanilla の Component を入れる(Paper の別の行と同じ)。
-# ChatType と送り主の UUID、title の位置は元のまま。
-
-# sendMessage(Identity, Component, MessageType)
-replace:
-        final ClientboundChatPacket packet = new ClientboundChatPacket(null, type == net.kyori.adventure.audience.MessageType.CHAT ? net.minecraft.network.chat.ChatType.CHAT : net.minecraft.network.chat.ChatType.SYSTEM, identity.uuid());
-        packet.adventure$message = message;
-with:
-        final ClientboundChatPacket packet = new ClientboundChatPacket(message, type == net.kyori.adventure.audience.MessageType.CHAT ? net.minecraft.network.chat.ChatType.CHAT : net.minecraft.network.chat.ChatType.SYSTEM, identity.uuid());
-
-# sendActionBar(Component)
-replace:
-        final ClientboundSetTitlesPacket packet = new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.ACTIONBAR, null);
-        packet.adventure$text = message;
-with:
-        final ClientboundSetTitlesPacket packet = new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.ACTIONBAR, io.papermc.paper.adventure.PaperAdventure.asVanilla(message));
-
-# adventure$sendPlayerListHeaderAndFooter()
-replace:
-        final ClientboundTabListPacket packet = new ClientboundTabListPacket();
-        packet.adventure$header = (this.playerListHeader == null) ? net.kyori.adventure.text.Component.empty() : this.playerListHeader;
-        packet.adventure$footer = (this.playerListFooter == null) ? net.kyori.adventure.text.Component.empty() : this.playerListFooter;
-with:
-        final ClientboundTabListPacket packet = new ClientboundTabListPacket();
-        packet.header = io.papermc.paper.adventure.PaperAdventure.asVanilla((this.playerListHeader == null) ? net.kyori.adventure.text.Component.empty() : this.playerListHeader);
-        packet.footer = io.papermc.paper.adventure.PaperAdventure.asVanilla((this.playerListFooter == null) ? net.kyori.adventure.text.Component.empty() : this.playerListFooter);
-
-# showTitle(Title) の副題
-replace:
-        final ClientboundSetTitlesPacket sp = new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.SUBTITLE, null);
-        sp.adventure$text = title.subtitle();
-with:
-        final ClientboundSetTitlesPacket sp = new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.SUBTITLE, io.papermc.paper.adventure.PaperAdventure.asVanilla(title.subtitle()));
-
-# showTitle(Title) の表題
-replace:
-        final ClientboundSetTitlesPacket tp = new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.TITLE, null);
-        tp.adventure$text = title.title();
-with:
-        final ClientboundSetTitlesPacket tp = new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.TITLE, io.papermc.paper.adventure.PaperAdventure.asVanilla(title.title()));
-
-# spigot().sendMessage(BaseComponent...)
-replace:
-            ClientboundChatPacket packet = new ClientboundChatPacket(null, net.minecraft.network.chat.ChatType.SYSTEM, Util.NIL_UUID);
-            packet.components = components;
-with:
-            ClientboundChatPacket packet = new ClientboundChatPacket(components, net.minecraft.network.chat.ChatType.SYSTEM, Util.NIL_UUID);
-
-# spigot().sendMessage(ChatMessageType, BaseComponent...)
-replace:
-            ClientboundChatPacket packet = new ClientboundChatPacket(null, net.minecraft.network.chat.ChatType.getForIndex((byte) position.ordinal()), Util.NIL_UUID);
-            packet.components = components;
-with:
-            ClientboundChatPacket packet = new ClientboundChatPacket(components, net.minecraft.network.chat.ChatType.getForIndex((byte) position.ordinal()), Util.NIL_UUID);
-
-# spigot().sendMessage(ChatMessageType, UUID, BaseComponent...)
-replace:
-            ClientboundChatPacket packet = new ClientboundChatPacket(null, net.minecraft.network.chat.ChatType.getForIndex((byte) position.ordinal()), sender == null ? Util.NIL_UUID : sender);
-            packet.components = components;
-with:
-            ClientboundChatPacket packet = new ClientboundChatPacket(components, net.minecraft.network.chat.ChatType.getForIndex((byte) position.ordinal()), sender == null ? Util.NIL_UUID : sender);
-
-# 1.18.2 ではここで仮想の境界(Player.setWorldBorder)の入れ外しを ServerPlayer の欄に写していた。
-# 1.17.1 の Paper にその API は無い
-
-# 1.16.5 の BaseComponent[] の表題と行動の文。Paper は ClientboundSetTitlesPacket に BaseComponent[] の構築子を足すが、
+# 1.16.5 から消した規則:
+#   adventure の sendMessage / sendActionBar / タブ一覧の頭と足 / showTitle — 1.15.2 の Paper に adventure は無い。
+#   BaseComponent[] の行動の文(ACTIONBAR)— 1.15.2 の CraftPlayer の sendActionBar は String だけを取る。
+#
+# Paper 1.15.2 は ClientboundSetTitlesPacket に BaseComponent[] の構築子を足すが、
 # Shifu はそれを static の shifuOf として足している(patches/hand。構築子にすると vanilla の構築子の行が曖昧になる)
-replace:
-new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.ACTIONBAR, message, -1, -1, -1)
-with:
-ClientboundSetTitlesPacket.shifuOf(ClientboundSetTitlesPacket.Type.ACTIONBAR, message, -1, -1, -1)
-
 replace:
 new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.TIMES, (BaseComponent[]) null, fadeInTicks, stayTicks, fadeOutTicks)
 with:
@@ -99,3 +27,35 @@ replace:
 new ClientboundSetTitlesPacket(ClientboundSetTitlesPacket.Type.CLEAR, (BaseComponent[]) null, 0, 0, 0)
 with:
 ClientboundSetTitlesPacket.shifuOf(ClientboundSetTitlesPacket.Type.CLEAR, (BaseComponent[]) null, 0, 0, 0)
+
+# 1.15.2 の Paper は IChatBaseComponent.ChatSerializer の別名 jsonToComponent を呼ぶ。写すと
+# BaseComponent.ChatSerializer の形で残り、どちらも mojang の名前では見つからない。vanilla の Component.Serializer.fromJson へ向ける
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+count: 2
+replace:
+net.minecraft.network.chat.BaseComponent.ChatSerializer.jsonToComponent(
+with:
+net.minecraft.network.chat.Component.Serializer.fromJson(
+
+# BaseComponent[] を送る 2 つ。Paper 1.15.2 は欄(components)に入れて write を書き換えるが、Shifu の write は vanilla なので、
+# patches/hand の構築子で vanilla の Component へ直してから送る
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+            ClientboundChatPacket packet = new ClientboundChatPacket(null, net.minecraft.network.chat.ChatType.SYSTEM);
+            packet.components = components;
+with:
+            ClientboundChatPacket packet = new ClientboundChatPacket(components, net.minecraft.network.chat.ChatType.SYSTEM);
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+            ClientboundChatPacket packet = new ClientboundChatPacket(null, net.minecraft.network.chat.ChatType.getForIndex((byte) position.ordinal()));
+with:
+            final net.minecraft.network.chat.ChatType shifuType = net.minecraft.network.chat.ChatType.getForIndex((byte) position.ordinal());
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+            packet.components = components;
+            CraftPlayer.this.getHandle().connection.send(packet);
+with:
+            ClientboundChatPacket packet = new ClientboundChatPacket(components, shifuType);
+            CraftPlayer.this.getHandle().connection.send(packet);

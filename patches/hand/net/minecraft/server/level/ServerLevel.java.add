@@ -23,19 +23,6 @@
 
 // 1.17.1 では findLightningTargetAround(BlockPos, boolean) も足していた。1.16.5 の Paper に無い
 
-// ServerLevel.getTypeKey
-    // 1.17.1 の Paper の getTypeKey は次元の型(DimensionType)の鍵を返す(1.18.2 は LevelStem の鍵)。
-    // Paper は Level の構築子で登録簿から引いて欄に置く。vanilla の構築子はそれをしないので、
-    // 同じ引き方をここで行う。Level の版(shim)は欄を返すだけで、その欄は誰も入れない。
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/Level.java:325
-    // Entity(果てへ移るか)と ChunkLoadTask と ThreadedWorldUpgrader が読む。
-    @Override
-    public ResourceKey<DimensionType> getTypeKey() {
-        return this.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY).getResourceKey(this.dimensionType()).orElseThrow(() -> {
-            return new IllegalStateException("Unregistered dimension type: " + this.dimensionType());
-        });
-    }
-
 // ServerLevel.uuid
     // Paper は世界ごとに別のフォルダを持つので uid.dat から作る。vanilla は 3 つの次元で
     // 1 つのフォルダを使うので、次元ごとのフォルダから導く(配線で入れる)。
@@ -54,7 +41,6 @@
     // addEntity(Entity) と同じなので、前半の見張りだけを写して最後の 1 行を vanilla へ渡す。
     // CraftEventFactory.doEntityAddEventCalling の発火は入れない。
     // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerLevel.java:1310
-    @Override
     public boolean addEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
         org.spigotmc.AsyncCatcher.catchOp("entity add");
 
@@ -102,21 +88,15 @@
     }
 
 // ServerLevel.ServerLevel
-    // CraftServer.createWorld が呼ぶ 14 引数の版(1.16.5 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
-    // vanilla の 12 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の
-    // MinecraftServer.createLevels が 12 引数の版で作る。
-    // Paper は gen があるときに chunkGenerator を CustomChunkGenerator で包むが、
-    // それは this(...) より前に this を要るので書けない。generator を欄に置くだけにする。
-    public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
-                       final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
-                       final ResourceKey<Level> worldKey, final DimensionType dimensionType,
-                       final ChunkProgressListener listener, final ChunkGenerator chunkGenerator,
-                       final boolean debugWorld, final long seed,
-                       final List<CustomSpawner> spawners, final boolean shouldTickTime,
-                       final org.bukkit.World.Environment environment,
+    // CraftServer.createWorld が呼ぶ 9 引数の版(1.15.2 の Paper)。Bukkit 側の生成器を欄に置いてから
+    // vanilla の 7 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の MinecraftServer.createLevels が
+    // 7 引数の版で作る。CraftWorld は Level の構築子で、次元の型から環境を決めて作る(patches/wire)。
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/CraftServer.java(createWorld)
+    public ServerLevel(final MinecraftServer server, final Executor executor, final LevelStorage levelStorage,
+                       final LevelData levelData, final DimensionType dimensionType, final ProfilerFiller profilerFiller,
+                       final ChunkProgressListener listener, final org.bukkit.World.Environment environment,
                        final org.bukkit.generator.ChunkGenerator generator) {
-        this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
-        this.convertable = session;
+        this(server, executor, levelStorage, levelData, dimensionType, profilerFiller, listener);
         this.generator = generator;
     }
 
@@ -125,7 +105,7 @@
     // getMinecraftWorld で、ServerLevel の 1 つの宣言が両方を実装していた。mojang の名前に写すと vanilla の方は
     // getLevel() になり、CraftBukkit の方だけが残る。vanilla の getLevel() へ渡す
     public ServerLevel getMinecraftWorld() {
-        return this.getLevel();
+        return this;
     }
 
 // ServerLevel.shifuSpawn
@@ -254,7 +234,7 @@
                         this.shifuSpawn.getX(), this.shifuSpawn.getY(), this.shifuSpawn.getZ(), this.shifuSpawnAngle, 0.0F));
                 this.shifuSpawnDirty = false;
             } catch (java.io.IOException exception) {
-                MinecraftServer.LOGGER.error("Could not save Shifu spawn for {}", this.dimension().location(), exception);
+                MinecraftServer.LOGGER.error("Could not save Shifu spawn for {}", DimensionType.getName(this.dimension.getType()), exception);
             }
         }
     }
@@ -282,12 +262,12 @@
 
             this.shifuSpawnLoaded = true;
         } catch (java.io.IOException exception) {
-            MinecraftServer.LOGGER.error("Could not load Shifu spawn for {}", this.dimension().location(), exception);
+            MinecraftServer.LOGGER.error("Could not load Shifu spawn for {}", DimensionType.getName(this.dimension.getType()), exception);
         }
     }
 
 // ServerLevel.shifuSpawnFile
     private java.nio.file.Path shifuSpawnFile() {
         // 1.16.5 / 1.17.1 の getDimensionPath は File を返す
-        return this.convertable.getDimensionPath(this.dimension()).toPath().resolve("shifu-spawn.properties");
+        return this.dimension.getType().getStorageFolder(this.getLevelStorage().getFolder()).toPath().resolve("shifu-spawn.properties");
     }

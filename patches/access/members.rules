@@ -41,12 +41,7 @@ file: net/minecraft/world/level/dimension/end/EndDragonFight.java
 line:
     private boolean dragonKilled;
 
-# BlockPlaceEvent の差し込みが、クリックされたブロックの位置を要る。
-# BlockPlaceContext.getClickedPos() は「置く場所」を返すので、
-# クリックされた側は getHitResult() から取るしかない。
-file: net/minecraft/world/item/context/UseOnContext.java
-line:
-    protected final BlockHitResult getHitResult() {
+# UseOnContext.getHitResult の規則は外した。1.15.2 の差し込みは同じ package(net.minecraft.world.item)の BlockItem から欄 hitResult を読む
 
 # CraftWorld が gamerule の値を直に入れる。
 # 上書きしている 2 つは行が同じで 1 つに定まらないので patches/narrow で広げる。
@@ -80,11 +75,7 @@ file: net/minecraft/server/level/ChunkMap.java
 line:
         private final ServerEntity serverEntity;
 
-# PaperConfigurations と CraftWorldInfo が読む(LevelStorageSource.LevelStorageAccess)。
-# 1.19.4 は LevelDirectory をまとめた欄だったが、1.18.2 はパスを直に持つ
-file: net/minecraft/world/level/storage/LevelStorageSource.java
-line:
-        private final Path levelPath;
+# LevelStorageSource.LevelStorageAccess.levelPath の規則は外した。1.15.2 に LevelStorageAccess は無い
 
 # ActivationRange と CraftLivingEntity が読む
 file: net/minecraft/world/entity/LivingEntity.java
@@ -108,35 +99,24 @@ file: net/minecraft/world/entity/decoration/HangingEntity.java
 line:
     protected BlockPos pos;
 
-# ChunkSystem(patches/adapter)と CraftWorld が読む
-file: net/minecraft/server/level/ServerLevel.java
-line:
-    private final ServerChunkCache chunkSource;
+# ServerLevel.chunkSource の規則は外した。1.15.2 の ServerLevel は欄を持たず、Level.chunkSource を使う
 
 # CraftWorld と Paper のチャンク系が mainThreadProcessor を直に呼ぶ
 file: net/minecraft/server/level/ServerChunkCache.java
 line:
     final class MainThreadExecutor extends BlockableEventLoop<Runnable> {
 
-# CraftFishHook が currentState.ordinal() を読む
-file: net/minecraft/world/entity/projectile/FishingHook.java
-line:
-    static enum FishHookState {
+# FishingHook.FishHookState の規則は外した。1.15.2 の CraftFishHook は状態を読まない
 
 # Paper は player を LivingEntity に替えている。Cat の内部クラスが Player として読むので vanilla のまま使う
 file: net/minecraft/world/entity/ai/goal/TemptGoal.java
 line:
     protected Player player;
 
-# CraftWorld.setHardcore が settings.hardcore を書く
-file: net/minecraft/world/level/storage/PrimaryLevelData.java
+# CraftWorld.setHardcore が書く(1.15.2 は LevelData が直に持つ)
+file: net/minecraft/world/level/storage/LevelData.java
 line:
-    private LevelSettings settings;
-
-# CraftWorld.setHardcore が書く
-file: net/minecraft/world/level/LevelSettings.java
-unfinal:
-    private final boolean hardcore;
+    private boolean hardcore;
 
 # CraftItemStack.setType が Paper の setItem(Item) で書く
 file: net/minecraft/world/item/ItemStack.java
@@ -199,7 +179,7 @@ line:
     private final EnderDragonPart[] subEntities;
 
 # CraftBlock / CraftBlockState / CraftMagicNumbers が読む
-file: net/minecraft/world/level/block/state/BlockBehaviour.java
+file: net/minecraft/world/level/block/Block.java
 line:
     protected final boolean hasCollision;
 
@@ -230,10 +210,7 @@ file: net/minecraft/world/entity/decoration/ArmorStand.java
 line:
     protected SoundEvent getDeathSound() {
 
-# canHitEntity(): Paper が親を public にしている
-file: net/minecraft/world/entity/projectile/AbstractArrow.java
-line:
-    protected boolean canHitEntity(Entity entity) {
+# canHitEntity の規則は外した。1.15.2 の飛び道具に canHitEntity は無い
 
 # getPickupItem(): Paper が親を public にしている
 file: net/minecraft/world/entity/projectile/Arrow.java
@@ -314,10 +291,7 @@ line:
 
 # 1.17.1 では protected SoundEvent getDeathSound() { を広げていた。1.16.5 に Goat は無い
 
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
-line:
-    protected SoundEvent getDeathSound() {
+# Hoglin.getDeathSound の規則は外した。1.15.2 に Hoglin は無い
 
 # isSunSensitive(): Paper が親を public にしている
 file: net/minecraft/world/entity/monster/Husk.java
@@ -384,10 +358,7 @@ file: net/minecraft/world/entity/animal/Sheep.java
 line:
     protected SoundEvent getDeathSound() {
 
-# canHitEntity(): Paper が親を public にしている
-file: net/minecraft/world/entity/projectile/ShulkerBullet.java
-line:
-    protected boolean canHitEntity(Entity entity) {
+# canHitEntity の規則は外した。1.15.2 の飛び道具に canHitEntity は無い
 
 # getDeathSound(): Paper が親を public にしている
 file: net/minecraft/world/entity/monster/Skeleton.java
@@ -409,10 +380,7 @@ file: net/minecraft/world/entity/projectile/SpectralArrow.java
 line:
     protected ItemStack getPickupItem() {
 
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/monster/Strider.java
-line:
-    protected SoundEvent getDeathSound() {
+# Strider.getDeathSound の規則は外した。1.15.2 に Strider は無い
 
 # getDeathSound(): Paper が親を public にしている
 file: net/minecraft/world/entity/monster/Vex.java
@@ -450,14 +418,11 @@ line:
     protected float getSoundVolume() {
 
 # getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/monster/ZombifiedPiglin.java
+file: net/minecraft/world/entity/monster/PigZombie.java
 line:
     protected SoundEvent getDeathSound() {
 
-# canHitEntity(): Paper が親を public にしている
-file: net/minecraft/world/entity/projectile/FishingHook.java
-line:
-    protected boolean canHitEntity(Entity entity) {
+# canHitEntity の規則は外した。1.15.2 の飛び道具に canHitEntity は無い
 
 # ---- unfinal(generated.rules は作り直しで消えるのでここに置く)
 
@@ -504,10 +469,7 @@ file: net/minecraft/world/entity/LivingEntity.java
 unfinal:
     private final CombatTracker combatTracker = new CombatTracker(this);
 
-# Paper が代入し直す欄
-file: net/minecraft/world/level/LevelSettings.java
-unfinal:
-    private final String levelName;
+# LevelSettings.levelName の規則は外した。1.15.2 の LevelSettings は名前を持たない
 
 # Paper が代入し直す欄
 file: net/minecraft/world/item/trading/MerchantOffer.java
@@ -554,19 +516,7 @@ file: net/minecraft/world/level/pathfinder/Path.java
 line:
     private final List<Node> nodes;
 
-# Paper の AABBVoxelShape が上書きする
-file: net/minecraft/world/phys/shapes/VoxelShape.java
-line:
-    private VoxelShape calculateFace(Direction direction) {
-
-# Paper の AABBVoxelShape(別パッケージ)が親の構築子と shape を使う
-file: net/minecraft/world/phys/shapes/VoxelShape.java
-line:
-    VoxelShape(DiscreteVoxelShape voxels) {
-
-file: net/minecraft/world/phys/shapes/VoxelShape.java
-line:
-    protected final DiscreteVoxelShape shape;
+# VoxelShape の 3 つ(calculateFace、構築子、shape)の規則は外した。1.15.2 の Paper に AABBVoxelShape は無い
 
 # CraftItemStack が読む(Paper は public)。LinkCheck(access)で見つけた
 file: net/minecraft/nbt/CompoundTag.java
@@ -590,10 +540,7 @@ file: net/minecraft/world/entity/monster/Ghast.java
 line:
     protected float getSoundVolume() {
 
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/monster/piglin/Piglin.java
-line:
-    protected SoundEvent getDeathSound() {
+# Piglin.getDeathSound の規則は外した。1.15.2 に Piglin は無い
 
 # getDeathSound(): Paper が親を public にしている
 file: net/minecraft/world/entity/animal/Rabbit.java
@@ -632,10 +579,7 @@ file: net/minecraft/world/entity/monster/Guardian.java
 line:
         private int attackTime;
 
-# canHitEntity(): Paper が親(Projectile)を public にしている
-file: net/minecraft/world/entity/projectile/AbstractHurtingProjectile.java
-line:
-    protected boolean canHitEntity(Entity entity) {
+# canHitEntity の規則は外した。1.15.2 の飛び道具に canHitEntity は無い
 
 # ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
 
@@ -710,7 +654,7 @@ line:
 # CraftServer が worlds を組み立てるときに console.levels を直に触る
 file: net/minecraft/server/MinecraftServer.java
 line:
-    private final Map<ResourceKey<Level>, ServerLevel> levels = Maps.newLinkedHashMap();
+    private final Map<DimensionType, ServerLevel> levels = Maps.newIdentityHashMap();
 
 # 1.16.5 では DistanceManager.tickets と ServerLoginPacketListenerImpl.server は Paper の AT が先に public にする
 
@@ -756,10 +700,7 @@ file: net/minecraft/world/entity/monster/Vindicator.java
 line:
     private static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = difficulty -> difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD;
 
-# LinkCheck の access(公式に戻したクラスの欄を CraftBukkit が読む)。1.18.2 の木の行
-file: net/minecraft/world/level/block/state/BlockBehaviour.java
-line:
-    protected final BlockBehaviour.Properties properties;
+# BlockBehaviour.properties の規則は外した。1.15.2 に BlockBehaviour は無い(1.16 から)
 
 file: net/minecraft/server/MinecraftServer.java
 line:
@@ -792,7 +733,7 @@ line:
 # Ingredient を触ると同じく vanilla の木から組まれる。CraftRecipe が直に作る・読む
 file: net/minecraft/world/item/crafting/Ingredient.java
 line:
-    private Ingredient(Stream<? extends Ingredient.Value> entries) {
+    private Ingredient(Stream<? extends Ingredient.Value> stream) {
 
 file: net/minecraft/world/item/crafting/Ingredient.java
 line:
@@ -819,11 +760,7 @@ file: net/minecraft/world/entity/monster/Slime.java
 line:
     protected ResourceLocation getDefaultLootTable() {
 
-# PaperTickList(Paper の tick の表)が保存に呼ぶ。Paper は public にしている。
-# make_access_rules.py は同名の宣言が ChunkTickList にもあるので書かなかった
-file: net/minecraft/world/level/ServerTickList.java
-line:
-    private static <T> ListTag saveTickList(Function<T, ResourceLocation> identifierProvider, Iterable<TickNextTickData<T>> scheduledTicks, long time) {
+# ServerTickList.saveTickList の規則は外した。1.15.2 の vanilla で public
 
 # CraftWorld.setGameRule が呼ぶ。1.17.1 の Paper は public にしている(1.18.2 は世界ごとの版)
 file: net/minecraft/world/level/GameRules.java
@@ -842,7 +779,7 @@ line:
 # CraftRecipe が Ingredient の材料を作る。入れ子のクラスの構築子は make_access_rules.py が見つけない
 file: net/minecraft/world/item/crafting/Ingredient.java
 line:
-        private ItemValue(ItemStack stack) {
+        private ItemValue(ItemStack itemStack) {
 
 # ThreadedWorldUpgrader(Paper の --forceUpgrade)が領域ファイルの名前を見分けるのに使う
 file: net/minecraft/util/worldupdate/WorldUpgrader.java
@@ -888,9 +825,7 @@ file: net/minecraft/world/entity/monster/Silverfish.java
 line:
     protected SoundEvent getDeathSound() {
 
-file: net/minecraft/world/entity/monster/Slime.java
-line:
-    private float getSoundPitch() {
+# Slime.getSoundPitch の規則は外した。1.15.2 の Slime に無い
 
 file: net/minecraft/world/entity/animal/Squid.java
 line:
@@ -899,3 +834,44 @@ line:
 file: net/minecraft/world/entity/animal/Squid.java
 line:
     protected float getSoundVolume() {
+
+# CraftServer.reload が Paper の形で console.commands を作り直す
+file: net/minecraft/server/MinecraftServer.java
+unfinal:
+    private final Commands commands;
+
+# CraftThrowableProjectile が getDefaultItem を呼ぶので ThrowableItemProjectile の宣言を広げた(generated.rules)。
+# 上書きする側も広げないと「weaker access」で止まる
+file: net/minecraft/world/entity/projectile/ThrownEgg.java
+line:
+    protected Item getDefaultItem() {
+
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+line:
+    protected Item getDefaultItem() {
+
+file: net/minecraft/world/entity/projectile/ThrownExperienceBottle.java
+line:
+    protected Item getDefaultItem() {
+
+# CraftFishHook.setShooter が owner に入れ直す(1.15.2 の欄は private final)
+file: net/minecraft/world/entity/fishing/FishingHook.java
+unfinal:
+    private final Player owner;
+
+# 1.15.2 の生成器が「宣言が 1 つに定まらない」で書かなかったもの(同じ名前の局所変数や内部クラスの欄がある)
+
+# Entity.getChunkAtIfLoadedImmediately と PlayerList(Paper の行)が level.chunkSource を読む
+file: net/minecraft/world/level/Level.java
+line:
+    protected final ChunkSource chunkSource;
+
+# CraftServer.createWorld が DimensionType の factory を読む
+file: net/minecraft/world/level/dimension/DimensionType.java
+line:
+    private final BiFunction<Level, DimensionType, ? extends Dimension> factory;
+
+# CraftBlockData が状態を文字列にするのに使う
+file: net/minecraft/world/level/block/state/AbstractStateHolder.java
+line:
+    private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {

@@ -4,12 +4,7 @@
 # 逆コンパイラが 1 行にまとめると変数が消え、@Local で捕まえる MOD が当たらない。
 # 式は同じ回数だけ、同じ順で評価されるので、挙動は変わらない。
 
-file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
-replace:
-    for (LivingEntity livingEntity : world.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
-with:
-    java.util.List<? extends LivingEntity> list = world.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS);
-    for (LivingEntity livingEntity : list) {
+# ShearsDispenseItemBehavior の規則は外した。1.15.2 にこのクラスは無い
 
 file: net/minecraft/server/MinecraftServer.java
 replace:
@@ -72,13 +67,7 @@ with:
     java.util.List<? extends Panda> list = this.level.getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0));
     for (Panda panda : list) {
 
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-    for (ItemStack itemStack : entity.getArmorSlots()) {
-with:
-    java.lang.Iterable<? extends ItemStack> iterable = entity.getArmorSlots();
-    for (ItemStack itemStack : iterable) {
+# PiglinAi の規則は外した。1.15.2 に Piglin は無い
 
 file: net/minecraft/world/entity/player/Player.java
 replace:
@@ -97,9 +86,9 @@ with:
 
 file: net/minecraft/world/item/LeadItem.java
 replace:
-    for (Mob mob : world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0))) {
+    for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0))) {
 with:
-    java.util.List<? extends Mob> list = world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0));
+    java.util.List<? extends Mob> list = level.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0));
     for (Mob mob : list) {
 
 

@@ -4,70 +4,7 @@
 # 1.20.6 の decompileJar は paperweight 自身がコンパイルしないので、
 # 出力がそのままでは通らないファイルがある。
 
-# PiglinAi の行動の並び。逆コンパイラが構築子の型引数を落としているので、
-# 要素が raw になって ImmutableList が ImmutableList<Behavior> に推論される。
-# 並びの側に witness を書き、raw な構築子には型引数を戻す。
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-            ImmutableList.of(
-                new LookAtTargetSink(45, 90),
-with:
-            ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
-                new LookAtTargetSink(45, 90),
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-            ImmutableList.of(
-                avoidRepellent(),
-with:
-            ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
-                avoidRepellent(),
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-            ImmutableList.of(
-                new StopAttackingIfTargetInvalid<>(livingEntity -> !isNearestValidAttackTarget(piglin, livingEntity)),
-with:
-            ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
-                new StopAttackingIfTargetInvalid<>(livingEntity -> !isNearestValidAttackTarget(piglin, livingEntity)),
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-            ImmutableList.of(
-                new GoToWantedItem<>(PiglinAi::isNotHoldingLovedItemInOffHand, 1.0F, true, 9),
-with:
-            ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
-                new GoToWantedItem<>(PiglinAi::isNotHoldingLovedItemInOffHand, 1.0F, true, 9),
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-                new RunIf(Piglin::canHunt, new StartHuntingHoglin<>()),
-with:
-                new RunIf<Piglin>(Piglin::canHunt, new StartHuntingHoglin<>()),
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-                new RunIf(PiglinAi::hasCrossbow, new BackUpIfTooClose<>(5, 0.75F)),
-with:
-                new RunIf<Piglin>(PiglinAi::hasCrossbow, new BackUpIfTooClose<>(5, 0.75F)),
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-                new EraseMemoryIf(PiglinAi::isNearZombified, MemoryModuleType.ATTACK_TARGET)
-with:
-                new EraseMemoryIf<Piglin>(PiglinAi::isNearZombified, MemoryModuleType.ATTACK_TARGET)
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-                new RunIf(Entity::isPassenger, createIdleLookBehaviors()),
-with:
-                new RunIf<Piglin>(Entity::isPassenger, createIdleLookBehaviors()),
-
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-replace:
-                new DismountOrSkipMounting(8, PiglinAi::wantsToStopRiding)
-with:
-                new DismountOrSkipMounting<Piglin, Entity>(8, PiglinAi::wantsToStopRiding)
+# PiglinAi の規則は外した。1.15.2 に Piglin は無い
 
 # 逆コンパイラが基本型を型変数に直接 cast している。javac は箱に入れないと通さない。
 # 箱に入れるのは元から起きていること(List<T> に入れている)なので、結果は変わらない
@@ -99,18 +36,11 @@ with:
 # MutableValue は Settings<T> の内部クラス。外側の実体を付けないと raw type になる
 file: net/minecraft/server/dedicated/Settings.java
 replace:
-        return new Settings.MutableValue<>(key, object, stringifier);
+        return new Settings.MutableValue<>(string, object1, function1);
 with:
-        return this.new MutableValue<V>(key, object, stringifier);
+        return this.new MutableValue<V>(string, object1, function1);
 
-# ? を 2 つ書くと別々に capture される。T に揃える cast が要る
-file: net/minecraft/world/level/GameRules.java
-replace:
-        consumer.visit(key, type);
-        type.callVisitor(consumer, key);
-with:
-        consumer.visit((GameRules.Key<T>)key, (GameRules.Type<T>)type);
-        ((GameRules.Type<T>)type).callVisitor(consumer, (GameRules.Key<T>)key);
+# GameRules の visit と callVisitor の 2 行の規則は外した。1.15.2 の cap は visit の 1 行だけで、下の 1.15.2 の規則が直す
 
 # DataComponentPatch は 1.18.2 に無い
 
@@ -130,13 +60,11 @@ replace:
 with:
         return (Map<ResourceLocation, Recipe<C>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
 
-
 # ItemInput の部品を並べる Stream.empty() は 1.18.2 に無い(serialize は NBT をそのまま書く)
 
 # 猫と蛙の種類を直す EntityVariantFix(raw な Int2ObjectOpenHashMap)は 1.18.2 の DataFixers に無い
 
 # RegistrySetBuilder と BuiltInRegistries は 1.18.2 に無い(登録は Registry / BuiltinRegistries)
-
 
 # CommandNode<CommandSourceStack>.createBuilder() から見ると 1 段では届かない
 file: net/minecraft/commands/Commands.java
@@ -147,13 +75,11 @@ with:
 
 # 本の頁を Filterable<Component> に直す行(filterableFromOutgoing)は 1.18.2 に無い
 
-
 # BlockPos の無名クラスの局所変数は、1.18.2 の逆コンパイラが i4〜i7 と別の名前にしているので直すものが無い
 
 # ItemInput.getItemName の unwrapKey().map(...) は 1.18.2 に無い(Registry.ITEM.getKey で名前を引く)
 
 # OldUsersConverter は、1.18.2 の逆コンパイラが file3 = new File(worldPlayersDirectory, …) と名前を残しているので直すものが無い
-
 
 # ChunkMap.scheduleChunkLoad は 1.18.2 では supplyAsync の返り値に Either.left を返すだけで、exceptionallyAsync が無いので型が決まる
 
@@ -191,19 +117,11 @@ replace:
 with:
         if (this.liquidTicks == EmptyTickList.<Fluid>empty()) {
 
-
 # 1.17.1 の PersistentEntitySectionManager の 3 件は外した。1.16.5 に無い(実体の表は 1.17 から)
 
 # 1.17.1 の木から写した直しのうち、1.16.5 の木に無い形のもの(instanceof のパターン、1.17 の実体の表)は外した
 
-# 同じ木。supplyAsync の型引数が raw の ImmutableList なので、thenCompose の lambda が raw の
-# 引数で loadResources を呼び、返りが raw の CompletableFuture になる。thenAcceptAsync の引数が
-# Object になって this.resources に入らない。型引数を書くだけ
-file: net/minecraft/server/MinecraftServer.java
-replace:
-        CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList>supplyAsync(
-with:
-        CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(
+# MinecraftServer の supplyAsync の型の規則は外した。1.15.2 の資源の読み直しは supplyAsync を使わない
 
 # 1.16.5 の chunk の実体の区画(ClassInstanceMultiMap<Entity>[])。逆コンパイラが配列の要素の型引数を落としていて、
 # 拡張 for の要素が Object になる
@@ -219,38 +137,33 @@ replace:
 with:
                     ClassInstanceMultiMap<Entity>[] var6 = wrapped.getEntitySections();
 
-# 1.16.5 の getTypeCount。逆コンパイラがメソッド参照の比べ方の型引数を落としていて、javac が要素の型を推論できない。
-# 型引数を書くだけで、メソッド参照はそのまま(invokedynamic の先は変わらない)
-file: net/minecraft/server/level/ServerLevel.java
-replace:
-                .sorted(Comparator.comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
-with:
-                .sorted(Comparator.<it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<ResourceLocation>, Integer>comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
+# ServerLevel.getTypeCount の比べ方の型の規則は外した。1.15.2 の木はそのまま通る
 
-# 1.16.5 の getAllRecipesFor。逆コンパイラが cast を raw の Recipe で書いている。T の消去は Recipe なので checkcast は同じ
-file: net/minecraft/world/item/crafting/RecipeManager.java
-replace:
-        return this.byType(recipeType).values().stream().map(recipe -> (Recipe)recipe).collect(Collectors.toList());
-with:
-        return this.byType(recipeType).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());
+# RecipeManager.getAllRecipesFor の cast の規則は外した。1.15.2 の木はそのまま通る
 
-# Registry は 1.16.5 では Paper の別名(getWorldRegistry)を写すので触ったファイルになり、vanilla の木から組む。
-# 逆コンパイラは根の表の型を WritableRegistry<WritableRegistry<?>> のまま代入し、raw の register の戻り値を
-# T に戻していない。どちらも消去すると同じ型(WritableRegistry と Object)なので、命令は増えない
-file: net/minecraft/core/Registry.java
-replace:
-        WritableRegistry<R> writableRegistry = WRITABLE_REGISTRY;
-with:
-        WritableRegistry<R> writableRegistry = (WritableRegistry<R>) (WritableRegistry) WRITABLE_REGISTRY;
+# Registry の 3 つ(根の表の型、register と registerMapping の戻り値)の規則は外した。1.15.2 の Registry は ResourceKey を使わず、木はそのまま通る
 
-file: net/minecraft/core/Registry.java
+# 1.15.2 の木。逆コンパイラはラムダの型を書かないので、IntConsumer と Consumer<Integer> のどちらの
+# tryAdvance か決まらない。公式は IntConsumer の版を呼ぶ。ラムダの型を書いても命令は変わらない
+file: net/minecraft/core/BlockPos.java
 replace:
-        return ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry, Lifecycle.stable());
+        if (ofInt.tryAdvance(i -> ints[0] = i) && ofInt.tryAdvance(i -> ints[1] = i)) {
+            ofInt.tryAdvance(i -> ints[2] = i);
 with:
-        return (T) ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry, Lifecycle.stable());
+        if (ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[0] = i) && ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[1] = i)) {
+            ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[2] = i);
 
-file: net/minecraft/core/Registry.java
+# 1.15.2 の木。visit は <T extends Value<T>> で、? の鍵と型からは T が決まらない
+file: net/minecraft/world/level/GameRules.java
 replace:
-        return ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry, Lifecycle.stable());
+        consumer.visit(key, type);
 with:
-        return (T) ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry, Lifecycle.stable());
+        consumer.visit((GameRules.Key<T>) key, (GameRules.Type<T>) type);
+
+# 1.15.2 の木。列の型が推論できない
+file: net/minecraft/util/thread/StrictQueue.java
+replace:
+            this.queueList = IntStream.range(0, i).mapToObj(i1 -> Queues.newConcurrentLinkedQueue()).collect(Collectors.toList());
+with:
+            this.queueList = IntStream.range(0, i).mapToObj(i1 -> Queues.<Runnable>newConcurrentLinkedQueue()).collect(Collectors.toList());
+

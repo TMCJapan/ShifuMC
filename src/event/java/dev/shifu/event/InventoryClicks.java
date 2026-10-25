@@ -13,7 +13,6 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType.SlotType;
-import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.inventory.InventoryView;
 
 /**
@@ -145,7 +144,7 @@ final class InventoryClicks {
                         break;
                     }
 
-                    click = button == SLOT_OFFHAND ? ClickType.SWAP_OFFHAND : ClickType.NUMBER_KEY;
+                    click = ClickType.NUMBER_KEY;
                     final Slot clickedSlot = menu.getSlot(slotIndex);
 
                     if (clickedSlot.mayPickup(player)) {
@@ -224,13 +223,6 @@ final class InventoryClicks {
                         ? new CraftItemEvent(recipe, view, type, slotIndex, click, action, button)
                         : new CraftItemEvent(recipe, view, type, slotIndex, click, action);
             }
-        }
-
-        if (slotIndex == 3 && top instanceof org.bukkit.inventory.SmithingInventory smithingInventory
-                && smithingInventory.getResult() != null) {
-            event = click == ClickType.NUMBER_KEY
-                    ? new SmithItemEvent(view, type, slotIndex, click, action, button)
-                    : new SmithItemEvent(view, type, slotIndex, click, action);
         }
 
         // Paper-API 1.18.2 に CartographyItemEvent は無い

@@ -11,9 +11,9 @@
 # 取り消されなければ、以降は vanilla のまま。
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    block.playerWillDestroy(this.level, pos, blockState, this.player);
+    block.playerWillDestroy(this.level, blockPos, blockState, this.player);
 insert:
-    if (!dev.shifu.event.ShifuEvents.blockBreak(this.player, pos)) {
+    if (!dev.shifu.event.ShifuEvents.blockBreak(this.player, blockPos)) {
         return false;
     }
 
@@ -26,11 +26,11 @@ insert:
 # 読んだ位置: Paper-Server src/main/java/net/minecraft/server/level/ServerPlayerGameMode.java(destroyBlock、isDropItems)
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    if (flag && hasCorrectToolForDrops) {
-    block.playerDestroy(this.level, this.player, pos, blockState, blockEntity, itemStack);
+    if (flag && canDestroy) {
+    block.playerDestroy(this.level, this.player, blockPos, blockState, blockEntity, itemStack);
     }
 insert:
-    dev.shifu.event.ShifuEvents.blockDropsBegin(this.player, pos);
+    dev.shifu.event.ShifuEvents.blockDropsBegin(this.player, blockPos);
 insert-after:
     dev.shifu.event.ShifuEvents.blockDropsEnd();
 
@@ -78,7 +78,7 @@ anchor:
     world.removeBlock(blockPos, false);
 insert:
     if (!dev.shifu.event.ShifuEvents.tntPrime(world, blockPos,
-            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.PROJECTILE, projectile)) {
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.PROJECTILE, abstractArrow)) {
         return;
     }
 

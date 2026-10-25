@@ -6,8 +6,6 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
-import io.papermc.paper.adventure.PaperAdventure;
-import net.kyori.adventure.text.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +16,7 @@ import net.minecraft.world.entity.AgableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.global.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -30,10 +28,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.Shulker;
-import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.monster.Slime;
-import net.minecraft.world.entity.monster.piglin.Piglin;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
@@ -148,21 +143,6 @@ public final class AnimalEvents {
     }
 
     /**
-     * EntityEnterLoveModeEvent。{@code Animal.setInLove} の先頭。
-     *
-     * @return love の tick 数。取り消されたら -1
-     */
-    public static int enterLove(final Animal animal, final Player player) {
-        if (!listening(org.bukkit.event.entity.EntityEnterLoveModeEvent.getHandlerList())) {
-            return 600;
-        }
-
-        final org.bukkit.event.entity.EntityEnterLoveModeEvent event = CraftEventFactory.callEntityEnterLoveModeEvent(player, animal, 600);
-
-        return event.isCancelled() ? -1 : event.getTicksInLove();
-    }
-
-    /**
      * EntityTameEvent。手懐けの乱数が当たった直後(Cat / Wolf / Parrot / Ocelot / AbstractNautilus /
      * RunAroundLikeCrazyGoal)。取り消されたら呼ぶ側が「外れたとき」と同じ処理をする。
      *
@@ -268,55 +248,12 @@ public final class AnimalEvents {
 
 
 
-    /**
-     * StriderTemperatureChangeEvent。{@code Strider.tick} で震えの状態が変わるときだけ発火する
-     * (変わらないときは呼ぶ側が短絡させる)。
-     *
-     * <p>1.16.5 の StriderTemperatureChangeEvent は取り消せない(CraftEventFactory の版も void)。
-     *
-     * @return 書き換えてよいか。1.16.5 では常に true
-     */
-    public static boolean striderTemperature(final Strider strider, final boolean shivering) {
-        if (listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.getHandlerList())) {
-            CraftEventFactory.callStriderTemperatureChangeEvent(strider, shivering);
-        }
-
-        return true;
-    }
-
 
     /** PigZombieAngerEvent に登録が無いか。 */
     public static boolean silentPigZombieAnger() {
         return !listening(org.bukkit.event.entity.PigZombieAngerEvent.getHandlerList());
     }
 
-
-    /** PiglinBarterEvent に登録が無いか。 */
-    public static boolean silentBarter() {
-        return !listening(org.bukkit.event.entity.PiglinBarterEvent.getHandlerList());
-    }
-
-    /**
-     * PiglinBarterEvent。{@code PiglinAi.stopHoldingOffHandItem} で見返りを投げる直前。
-     * 見返りは呼ぶ側が vanilla と同じ式で 1 回だけ引いて渡す。
-     *
-     * @return 投げる物。取り消されたら null
-     */
-    public static List<ItemStack> piglinBarter(final Piglin piglin, final List<ItemStack> outcome, final ItemStack input) {
-        final org.bukkit.event.entity.PiglinBarterEvent event = CraftEventFactory.callPiglinBarterEvent(piglin, outcome, input);
-
-        if (event.isCancelled()) {
-            return null;
-        }
-
-        final List<ItemStack> result = new ArrayList<>(event.getOutcome().size());
-
-        for (final org.bukkit.inventory.ItemStack item : event.getOutcome()) {
-            result.add(CraftItemStack.asNMSCopy(item));
-        }
-
-        return result;
-    }
 
     // ------------------------------------------------------------ スライム
 
@@ -443,8 +380,8 @@ public final class AnimalEvents {
      * @return 変換してよいか
      */
     public static boolean pigZap(final net.minecraft.world.entity.animal.Pig pig,
-                                 final net.minecraft.world.entity.LightningBolt bolt,
-                                 final net.minecraft.world.entity.monster.ZombifiedPiglin piglin) {
+                                 final net.minecraft.world.entity.global.LightningBolt bolt,
+                                 final net.minecraft.world.entity.monster.PigZombie piglin) {
         if (!listening(org.bukkit.event.entity.PigZapEvent.getHandlerList())) {
             return true;
         }
@@ -558,22 +495,6 @@ public final class AnimalEvents {
     }
 
     /**
-     * PufferFishStateChangeEvent。膨らむ・しぼむ直前。
-     *
-     * <p>Paper は取り消されたときに数え上げ({@code inflateCounter} /
-     * {@code deflateTimer})も止める。vanilla の行を変えずには入らないので、
-     * <b>止めているのは状態の変化だけ。</b>
-     */
-    public static boolean pufferState(final net.minecraft.world.entity.animal.Pufferfish fish, final int state) {
-        if (!listening(io.papermc.paper.event.entity.PufferFishStateChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.PufferFishStateChangeEvent(
-                (org.bukkit.entity.PufferFish) fish.getBukkitEntity(), state).callEvent();
-    }
-
-    /**
      * SlimeChangeDirectionEvent。向きを決め直した直後。
      *
      * @return 使う向き。取り消されたら null
@@ -645,10 +566,8 @@ public final class AnimalEvents {
      *
      * @return 怒りの長さ。取り消されたら null
      */
-    public static Integer pigZombieAnger(final net.minecraft.world.entity.monster.ZombifiedPiglin piglin,
-                                         final int anger) {
-        final net.minecraft.world.entity.Entity target =
-                ((net.minecraft.server.level.ServerLevel) piglin.level).getEntity(piglin.getPersistentAngerTarget());
+    public static Integer pigZombieAnger(final net.minecraft.world.entity.monster.PigZombie piglin,
+                                         final net.minecraft.world.entity.Entity target, final int anger) {
         final org.bukkit.event.entity.PigZombieAngerEvent event = new org.bukkit.event.entity.PigZombieAngerEvent(
                 (org.bukkit.entity.PigZombie) piglin.getBukkitEntity(),
                 target == null ? null : target.getBukkitEntity(), anger);
@@ -719,16 +638,6 @@ public final class AnimalEvents {
         return event.callEvent();
     }
 
-
-    /** EntitySpellCastEvent。呪文を唱える直前。 */
-    public static boolean spellCast(final net.minecraft.world.entity.monster.SpellcasterIllager caster,
-                                    final net.minecraft.world.entity.monster.SpellcasterIllager.IllagerSpell spell) {
-        if (!listening(org.bukkit.event.entity.EntitySpellCastEvent.getHandlerList())) {
-            return true;
-        }
-
-        return org.bukkit.craftbukkit.event.CraftEventFactory.handleEntitySpellCastEvent(caster, spell);
-    }
 
     /**
      * TameableDeathMessageEvent に登録があるか。

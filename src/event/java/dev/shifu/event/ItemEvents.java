@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.shifu.event;
 
-import io.papermc.paper.adventure.PaperAdventure;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -30,7 +29,7 @@ import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.fishing.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,7 +37,6 @@ import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -479,7 +477,7 @@ public final class ItemEvents {
     public static boolean grindstoneExp(final ServerLevel level, final BlockPos pos, final int amount) {
         final org.bukkit.event.block.BlockExpEvent event = new org.bukkit.event.block.BlockExpEvent(CraftBlock.at(level, pos), amount);
         event.callEvent();
-        ShifuEvents.awardExperience(level, Vec3.atCenterOf(pos), event.getExpToDrop());
+        ShifuEvents.awardExperience(level, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), event.getExpToDrop());
 
         return false;
     }
@@ -553,7 +551,7 @@ public final class ItemEvents {
         }
 
         return !CraftEventFactory.callPlayerInteractEvent(player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK,
-                hit.getBlockPos(), hit.getDirection(), stack, false, hand, hit.getLocation()).isCancelled();
+                hit.getBlockPos(), hit.getDirection(), stack, false, hand).isCancelled();
     }
 
     /** EntityPlaceEvent。世界に足す前。 */
@@ -586,48 +584,6 @@ public final class ItemEvents {
 
     public static boolean launchListening() {
         return ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.getHandlerList());
-    }
-
-    /**
-     * PlayerLaunchProjectileEvent(花火をブロックに向けて使う)。
-     *
-     * <p>1.20.6 に {@code Projectile.spawnProjectile} は無いので、vanilla と同じく
-     * {@code addFreshEntity} で出す。
-     *
-     * @return 手元を消費するか。取り消されたら null
-     */
-    public static Boolean launchFirework(final net.minecraft.world.level.Level level,
-                                         final net.minecraft.world.entity.player.Player player,
-                                         final net.minecraft.world.InteractionHand hand,
-                                         final ItemStack stack, final net.minecraft.world.phys.Vec3 clickLocation,
-                                         final Direction direction) {
-        final net.minecraft.world.entity.projectile.FireworkRocketEntity rocket =
-                new net.minecraft.world.entity.projectile.FireworkRocketEntity(
-                        level, player,
-                        clickLocation.x + direction.getStepX() * 0.15,
-                        clickLocation.y + direction.getStepY() * 0.15,
-                        clickLocation.z + direction.getStepZ() * 0.15,
-                        stack);
-
-        if (player == null) {
-            level.addFreshEntity(rocket);
-
-            return Boolean.TRUE;
-        }
-
-        final com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent event =
-                new com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent(
-                        (org.bukkit.entity.Player) player.getBukkitEntity(),
-                        org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack),
-                        (org.bukkit.entity.Firework) rocket.getBukkitEntity());
-
-        if (!event.callEvent()) {
-            return null;
-        }
-
-        level.addFreshEntity(rocket);
-
-        return event.shouldConsume();
     }
 
 
@@ -710,7 +666,7 @@ public final class ItemEvents {
      */
     public static boolean castFishingHook(final net.minecraft.world.level.Level level, final Player user,
                                           final net.minecraft.world.InteractionHand hand,
-                                          final net.minecraft.world.entity.projectile.FishingHook hook) {
+                                          final net.minecraft.world.entity.fishing.FishingHook hook) {
         final org.bukkit.event.player.PlayerFishEvent event = new org.bukkit.event.player.PlayerFishEvent(
                 (org.bukkit.entity.Player) user.getBukkitEntity(), null,
                 (org.bukkit.entity.FishHook) hook.getBukkitEntity(),
@@ -776,16 +732,6 @@ public final class ItemEvents {
 
     // ------------------------------------------------------------ 名札
 
-
-    /** 通った PlayerNameEntityEvent の中身を書き込む(vanilla の 2 文の代わり)。 */
-    public static void applyName(final io.papermc.paper.event.player.PlayerNameEntityEvent event) {
-        final LivingEntity entity = ((org.bukkit.craftbukkit.entity.CraftLivingEntity) event.getEntity()).getHandle();
-        entity.setCustomName(event.getName() != null ? PaperAdventure.asVanilla(event.getName()) : null);
-
-        if (event.isPersistent() && entity instanceof Mob mob) {
-            mob.setPersistenceRequired();
-        }
-    }
 
     // ------------------------------------------------------------ 道具の耐久
 
@@ -926,26 +872,9 @@ public final class ItemEvents {
         }
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityShootBowEvent(
-                shooter, bow, arrow, projectile, hand, speed, true).isCancelled();
+                shooter, bow, arrow, projectile, speed).isCancelled();
     }
 
-
-    /** EntityLoadCrossbowEvent に登録があるか。 */
-    public static boolean loadCrossbowListening() {
-        return ShifuEvents.listening(io.papermc.paper.event.entity.EntityLoadCrossbowEvent.getHandlerList());
-    }
-
-    /**
-     * EntityLoadCrossbowEvent。クロスボウに矢を込める直前。
-     *
-     * <p>{@code shouldConsumeItem} は vanilla の {@code tryLoadProjectiles} が
-     * 常に矢を消すので使っていない。
-     */
-    public static boolean loadCrossbow(final net.minecraft.world.entity.LivingEntity user, final ItemStack crossbow) {
-        return new io.papermc.paper.event.entity.EntityLoadCrossbowEvent(user.getBukkitLivingEntity(),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(crossbow),
-                ShifuEvents.hand(user.getUsedItemHand())).callEvent();
-    }
 
 
     /** TradeSelectEvent。取引を選んだ直前。 */
@@ -957,53 +886,6 @@ public final class ItemEvents {
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callTradeSelectEvent(player, index, menu)
                 .isCancelled();
-    }
-
-    /** PlayerStonecutterRecipeSelectEvent。石切台のレシピを選んだ直前。 */
-    public static boolean stonecutterSelect(final net.minecraft.world.entity.player.Player player,
-                                            final net.minecraft.world.inventory.StonecutterMenu menu,
-                                            final net.minecraft.world.item.crafting.StonecutterRecipe recipe) {
-        if (!ShifuEvents.listening(
-                io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent.getHandlerList())) {
-            return true;
-        }
-
-        final boolean allowed = new io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(),
-                (org.bukkit.inventory.StonecutterInventory) menu.getBukkitView().getTopInventory(),
-                (org.bukkit.inventory.StonecuttingRecipe) recipe.toBukkitRecipe()).callEvent();
-
-        if (!allowed) {
-            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
-        }
-
-        return allowed;
-    }
-
-    /**
-     * PlayerLoomPatternSelectEvent。機織り機の模様を選んだ直前。
-     *
-     * <p>読んだ位置: Paper-Server@HEAD src/main/java/net/minecraft/world/inventory/LoomMenu.java:178
-     */
-    public static boolean loomSelect(final net.minecraft.world.entity.player.Player player,
-                                     final net.minecraft.world.inventory.LoomMenu menu,
-                                     final net.minecraft.world.level.block.entity.BannerPattern pattern) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerLoomPatternSelectEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.block.banner.PatternType type =
-                org.bukkit.block.banner.PatternType.getByIdentifier(pattern.getHashname());
-        final boolean allowed = new io.papermc.paper.event.player.PlayerLoomPatternSelectEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(),
-                (org.bukkit.craftbukkit.inventory.CraftInventoryLoom) menu.getBukkitView().getTopInventory(),
-                type).callEvent();
-
-        if (!allowed) {
-            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
-        }
-
-        return allowed;
     }
 
 
@@ -1153,41 +1035,7 @@ public final class ItemEvents {
     }
 
 
-    /**
-     * PlayerChangeBeaconEffectEvent。ビーコンの効果を決める直前。
-     *
-     * <p>差し替えた効果({@code setPrimary} / {@code setSecondary})は
-     * vanilla の行が引数を持つので使っていない。渡しているのは取り消しだけ。
-     */
-    public static boolean changeBeaconEffect(final net.minecraft.world.inventory.BeaconMenu menu,
-                                             final net.minecraft.world.entity.player.Player player,
-                                             final java.util.Optional<net.minecraft.world.effect.MobEffect> primary,
-                                             final java.util.Optional<net.minecraft.world.effect.MobEffect> secondary) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.getHandlerList())) {
-            return true;
-        }
 
-        return new io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent(serverPlayer.getBukkitEntity(),
-                convert(primary), convert(secondary),
-                menu.getBukkitView().getTopInventory().getLocation() == null
-                        ? null : menu.getBukkitView().getTopInventory().getLocation().getBlock()).callEvent();
-    }
-
-
-
-    /**
-     * PrepareResultEvent 系(金床は PrepareAnvilEvent、砥石は PrepareGrindstoneEvent、
-     * 鍛冶台は PrepareSmithingEvent)。結果の枠が決まった直後。
-     */
-    public static void prepareResult(final AbstractContainerMenu menu, final int resultSlot) {
-        if (!ShifuEvents.listening(com.destroystokyo.paper.event.inventory.PrepareResultEvent.getHandlerList())) {
-            return;
-        }
-
-        org.bukkit.craftbukkit.event.CraftEventFactory.callPrepareResultEvent(menu, resultSlot);
-    }
 
 
     /**
@@ -1222,34 +1070,6 @@ public final class ItemEvents {
                 org.bukkit.craftbukkit.block.CraftBlock.at(entity.getLevel(), entity.getBlockPos()).getState();
 
         return state instanceof org.bukkit.block.Lectern found ? found : null;
-    }
-
-    /**
-     * PlayerLecternPageChangeEvent。書見台のページを送る直前。
-     *
-     * @return 送ってよいか
-     */
-    public static boolean lecternPage(final net.minecraft.world.entity.player.Player player,
-                                      final net.minecraft.world.Container lectern,
-                                      final int from, final int to) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.player.PlayerLecternPageChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.block.Lectern holder = lecternOf(lectern);
-
-        if (holder == null) {
-            return true;
-        }
-
-        final io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection direction = to > from
-                ? io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.RIGHT
-                : io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.LEFT;
-
-        return new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(serverPlayer.getBukkitEntity(),
-                holder, holder.getInventory().getItem(0), direction, from, to).callEvent();
     }
 
     /**

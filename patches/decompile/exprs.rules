@@ -6,32 +6,12 @@
 # 見つけ方は 2026-09-23 の調べ(素の逆コンパイルに patches/decompile だけを当ててコンパイルし、
 # 公式と命令列・局所変数の出どころを比べた)。
 
-# getDismountLocationInDirection の do-while。公式は getY() < 上限 のあいだ 1 段ずつ上を探す
-# (dcmpg; iflt で先頭へ戻る)。逆コンパイラが while (!(… < …)) と書いたので、コンパイルし直すと
-# ifge になり、1 段目を見たところで探すのをやめていた。馬・ロバ・ラマなどから降りるときに、
-# vanilla なら見つかる一段上の降りる位置を見ない
-file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
-method: net/minecraft/world/entity/animal/horse/AbstractHorse getDismountLocationInDirection(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/Vec3;
-replace:
-            } while (!(mutableBlockPos.getY() < d3));
-with:
-            } while (mutableBlockPos.getY() < d3);
+# AbstractHorse.getDismountLocationInDirection の規則は外した。1.15.2 の AbstractHorse にこのメソッドは無い
 
 
 # ComposterBlock.handleFill の 2 件は外した。1.16.5 のサーバーの ComposterBlock に handleFill は無い
 
-# extractProduce も同じ。公式は (double)(nextFloat() * 0.7F) + 0.15F と double で足す。cast が無いと
-# float で足してから広げるので、堆肥箱から出る骨粉の ItemEntity の位置が vanilla と少しずれる
-file: net/minecraft/world/level/block/ComposterBlock.java
-method: net/minecraft/world/level/block/ComposterBlock extractProduce(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
-replace:
-            double d = world.random.nextFloat() * 0.7F + 0.15F;
-            double d1 = world.random.nextFloat() * 0.7F + 0.060000002F + 0.6;
-            double d2 = world.random.nextFloat() * 0.7F + 0.15F;
-with:
-            double d = (double)(world.random.nextFloat() * 0.7F) + 0.15F;
-            double d1 = (double)(world.random.nextFloat() * 0.7F) + 0.060000002F + 0.6;
-            double d2 = (double)(world.random.nextFloat() * 0.7F) + 0.15F;
+# extractProduce も外した。1.15.2 には extractProduce が無く、use の中の同じ 3 行は逆コンパイルの時点で double の cast が付いている
 
 # 1.17.1 の木(codebook + Vineflower)。2 つめの for で公式は 1 つめの i を使い直すが、逆コンパイラが
 # 別の int(var5)を宣言した。int の局所変数が公式より 1 つ増え、@Local int の候補が変わる
@@ -45,14 +25,4 @@ with:
 
 # 1.17.1 の NoiseBasedChunkGenerator.fillFromNoise の 3 件(try の外の var16)は外した。1.16.5 の fillFromNoise は try を持たない
 
-# 1.16.5 の discoverAvailable。公式のラムダは式の本体(map.put の値を checkcast して pop)。逆コンパイラが
-# 本体をブロックにして Pack の局所変数(var10000)に受けたので、Pack の局所変数が 1 つ増える。
-# method: はラムダを書いている外のメソッド(verify_additive はソースの位置で見る)。ラムダの命令列は CodeDiff が公式と比べる
-file: net/minecraft/server/packs/repository/PackRepository.java
-method: net/minecraft/server/packs/repository/PackRepository discoverAvailable()Ljava/util/Map;
-replace:
-            repositorySource.loadPacks(pack -> {
-                Pack var10000 = map.put(pack.getId(), pack);
-            }, this.constructor);
-with:
-            repositorySource.loadPacks(pack -> map.put(pack.getId(), pack), this.constructor);
+# PackRepository.discoverAvailable の規則は外した。1.15.2 の reload は loadPacks(this.available, this.constructor) でラムダを持たない

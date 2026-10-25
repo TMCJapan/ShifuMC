@@ -2,8 +2,9 @@
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-        this.player.setShiftKeyDown(packet.isUsingSecondaryAction());
+    Entity target = rpacket.getTarget(level);
+    this.player.resetLastActionTime();
 insert-after:
     if (target == null) {
-        dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet, net.minecraft.world.InteractionHand.MAIN_HAND);
+        dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, rpacket, net.minecraft.world.InteractionHand.MAIN_HAND);
     }

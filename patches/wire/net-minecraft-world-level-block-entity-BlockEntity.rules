@@ -8,17 +8,17 @@
 
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    public void load(BlockState state, CompoundTag tag) {
+    public void load(CompoundTag tag) {
 insert-after:
     final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
 
     // CompoundTag の変数に受けない。公式の load にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
     if (shifuValues instanceof CompoundTag) {
         final CraftPersistentDataContainer shifuData = this.shifuPersistentData();
-        shifuData.clear();
+        shifuData.getRaw().clear();
         shifuData.putAll((CompoundTag) shifuValues);
     } else if (this.persistentDataContainer != null) {
-        this.persistentDataContainer.clear();
+        this.persistentDataContainer.getRaw().clear();
     }
 
 
@@ -27,8 +27,8 @@ insert-after:
 # 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/entity/BlockEntity.java:107-110
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    nbt.putInt("z", this.worldPosition.getZ());
+    compoundTag.putInt("z", this.worldPosition.getZ());
 insert-after:
     if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
-        nbt.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
     }

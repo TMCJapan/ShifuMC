@@ -9,7 +9,7 @@
 # 読んだ位置: Paper-Server src/main/java/net/minecraft/server/dedicated/DedicatedServer.java(initServer)
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-            this.setPlayerList(new DedicatedPlayerList(this, this.registryHolder, this.playerDataStorage));
+    this.setPlayerList(new DedicatedPlayerList(this));
 insert-after:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
@@ -19,7 +19,7 @@ insert-after:
 
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-            LOGGER.info("Done ({})! For help, type \"help\"", string);
+    LOGGER.info("Done ({})! For help, type \"help\"", string2);
 insert:
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
     this.server.getCommandMap().registerServerAliases();
@@ -30,14 +30,14 @@ insert:
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
     super.stopServer();
-        Util.shutdownExecutors();
+    Util.shutdownBackgroundExecutor();
 insert-after:
     dev.shifu.event.ShifuBootstrap.exitAfterServerThread();
 
 # 起動が終わったことを watchdog に伝える。ここまでは長くかかっても落とさない
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-            LOGGER.info("Done ({})! For help, type \"help\"", string);
+    LOGGER.info("Done ({})! For help, type \"help\"", string2);
 insert-after:
     if (dev.shifu.event.ShifuBootstrap.watchdog) {
         org.spigotmc.WatchdogThread.tick();

@@ -3,7 +3,7 @@
 # PlayerBedLeaveEvent
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    public void stopSleepInBed(boolean flag, boolean updateSleepingPlayers) {
+    public void stopSleepInBed(boolean flag, boolean flag1) {
 insert-after:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBedLeaveEvent.class)
             && this.isSleeping() && !dev.shifu.event.PlayerEvents.bedLeave(this)) {
@@ -12,13 +12,13 @@ insert-after:
 
 # PlayerChangedMainHandEvent と PlayerLocaleChangeEvent
 # 1.19.4 に ClientInformation は無いので、受け取った packet をそのまま渡す。
-# 前の言語は Paper と同じ this.locale。wire が入れるのは 1 文あとなので、
-# メソッドの先頭ではまだ前の値が残っている。
+# 前の言語は this.language。1.15.2 の Paper も vanilla の language を Bukkit の locale に使う。
+# vanilla が書き換えるのは 1 文あとなので、メソッドの先頭ではまだ前の値が残っている。
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    public void updateOptions(ServerboundClientInformationPacket packet) {
+    public void updateOptions(ServerboundClientInformationPacket serverboundClientInformationPacket) {
 insert-after:
-    dev.shifu.event.PlayerEvents.clientOptions(this, this.locale, packet);
+    dev.shifu.event.PlayerEvents.clientOptions(this, this.language, serverboundClientInformationPacket);
 
 # PlayerStartSpectatingEntityEvent と PlayerStopSpectatingEntityEvent
 file: net/minecraft/server/level/ServerPlayer.java

@@ -1,46 +1,26 @@
 # アダプタ層の書き換え。vanilla の行ではない。
+#
+# 1.16.5 から消した規則:
+#   worldDataServer を serverLevelData へ戻す 3 つ(難易度、既定のゲームモードの読み書き)—
+#   1.15.2 の CraftServer は vanilla の levelData を直に読み書きしていて、その形が無い。
 
 file: org/bukkit/craftbukkit/CraftServer.java
 
 replace:
-    new DedicatedServerSettings(this.console.registryAccess(), console.options)
+    new DedicatedServerSettings(console.options)
 with:
-    new DedicatedServerSettings(this.console.registryAccess(), java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
-
-# 1.16.5 の CraftBukkit が ServerLevel に足した欄 worldDataServer は vanilla に無い(CraftWorld の規則と同じ)。
-# 難易度は PrimaryLevelData の側にしか無いので、主世界以外はサーバーの WorldData(3 次元で 1 つ)に入れる
-replace:
-            world.worldDataServer.setDifficulty(config.difficulty);
-with:
-            ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).setDifficulty(config.difficulty); // Shifu
-
-replace:
-        return GameMode.getByValue(this.console.getLevel(net.minecraft.world.level.Level.OVERWORLD).worldDataServer.getGameType().getId());
-with:
-        return GameMode.getByValue(this.console.getLevel(net.minecraft.world.level.Level.OVERWORLD).serverLevelData.getGameType().getId()); // Shifu
-
-replace:
-            ((CraftWorld) world).getHandle().worldDataServer.setGameType(GameType.byId(mode.getValue()));
-with:
-            ((CraftWorld) world).getHandle().serverLevelData.setGameType(GameType.byId(mode.getValue())); // Shifu
+    new DedicatedServerSettings(java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の main と同じ場所を読む */
 
 # 1.19.4 では GlobalConfiguration.get().misc.loadPermissionsYmlBeforePlugins を true に
 # 置き換えていた(Paper 1.19 の設定を読まないため)。1.18.2 の CraftServer は
 # com.destroystokyo.paper.PaperConfig.loadPermsBeforePlugins を読み、その PaperConfig は
 # CraftServer 自身が init するので置き換えは要らない。
 
-# データパックの読み直しのあとに MinecraftServer が syncCommands を呼ぶ(patches/wire)。
-# dispatcher の組み直しはプラグインが無くても要る(Bukkit の bukkit: のコマンドが消える)が、
-# vanilla は読み直しでコマンドの木を送り直さない(sendCommands の呼び手は参加時と op の変更だけ)ので、
-# 送るところはプラグインが 1 つも無いときは飛ばす。
-replace:
-        // Refresh commands
-with:
-        if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
+# 1.16.5 にあった「プラグインが無ければコマンドの木を送り直さない」規則は外した。1.16.5 はデータパックの
+# 読み直しのあとに syncCommands を呼んでいた(patches/wire)が、1.15.2 の読み直しは呼ばない。
+# 1.15.2 の syncCommands はプラグインを有効にしたとき(起動と /reload)だけ走る
 
-        // Refresh commands
-
-# 1.17.1 の CraftServer.removeRecipe は RecipeManager.recipes の中の表(CraftBukkit の
+# CraftServer.removeRecipe は RecipeManager.recipes の中の表(CraftBukkit の
 # Object2ObjectLinkedOpenHashMap)から直に消す。vanilla の表は ImmutableMap で消せないので、
 # 写しを作って置き換える RecipeManager.removeRecipe(patches/hand)へ向ける
 replace:

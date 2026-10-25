@@ -1,9 +1,3 @@
 # アダプタ層の書き換え。vanilla の行ではない。
-# Paper は MOTD を AdventureComponent(遅延の包み)のまま ServerStatus に入れ、Paper が書き換えた
-# Component.Serializer がそれを JSON にする。Shifu の Serializer は vanilla なので、vanilla の Component に変換して入れる
-
-file: com/destroystokyo/paper/network/StandardPaperServerListPingEventImpl.java
-replace:
-        ping.setDescription(new AdventureComponent(event.motd()));
-with:
-        ping.setDescription(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.motd()));
+# 1.16.5 では MOTD を vanilla の Component に直していた(Paper が AdventureComponent の包みを入れるため)。
+# 1.15.2 の Paper は new TextComponent(event.getMotd()) を入れるので直すところが無い

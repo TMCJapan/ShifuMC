@@ -1,37 +1,6 @@
 # アダプタ層の書き換え。vanilla の行ではない(Paper が持つ vanilla のファイル)。
 #
-# **この 2 つは jar には届かない。**どちらも net/minecraft の側なので、
-# closure.ps1 は当てたあとに vanilla の木から同じ道の中身を上書きし(ChunkStatus)、
-# 上書きされない方も keep_vanilla_classes.py が公式のバイトコードへ戻す
-# (tools/build/kept-classes.txt に net/minecraft/server/commands/ScheduleCommand.class がある)。
-# つまり /schedule も構造物の生成の可否も vanilla の「サーバーで 1 つ」のままで、
-# CraftBukkit の世界ごとの扱いにはならない。規則を置いてあるのは、
-# `closure.ps1 -TouchedOnly` が Paper の側のファイルをそのままコンパイルするときに
-# serverLevelData の型が合わずに止まるのを防ぐため。
-
-# vanilla の ServerLevel.serverLevelData は ServerLevelData 型。1.18.2 の ServerLevelData は
-# getLevelName() しか持たないので、worldGenSettings は PrimaryLevelData へ戻して読む。
-# (1.19.4 では worldGenOptions().generateStructures() という名前だった)
-# nether / end の serverLevelData は DerivedLevelData なので、cast の前に見てサーバーの WorldData に落とす。
-file: net/minecraft/world/level/chunk/ChunkStatus.java
-# 1.16.5 の CraftBukkit は ServerLevel に足した欄 worldDataServer(PrimaryLevelData)を読む
-replace:
-            if (worldserver.worldDataServer.worldGenSettings().generateFeatures()) { // CraftBukkit
-with:
-            if (((worldserver.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.getServer().getWorldData()).worldGenSettings().generateFeatures()) { // CraftBukkit
-
-# 1.16.5 の Paper は 3 か所で worldDataServer.overworldData() を読む。jar には届かないので、vanilla と同じく
-# サーバーの WorldData を読む形にする
-file: net/minecraft/server/commands/ScheduleCommand.java
-count: 3
-replace:
-.worldDataServer.overworldData()
-with:
-.getServer().getWorldData().overworldData()
-
-# 同上。jar には届かない
-file: net/minecraft/server/commands/DifficultyCommand.java
-replace:
-        if (world.worldDataServer.getDifficulty() == difficulty) { // Paper
-with:
-        if (world.getDifficulty() == difficulty) { // Paper
+# 1.16.5 では ChunkStatus の worldDataServer(CraftBukkit が ServerLevel に足した欄)を
+# vanilla の serverLevelData へ戻していた。1.15.2 の Paper の ChunkStatus は
+# worldserver.getLevelData().isGenerateMapFeatures() を読み、直すところが無い。
+# ScheduleCommand / DifficultyCommand の書き換えも外した。1.15.2 の Paper はこの 2 つを書き換えていない

@@ -1,0 +1,14 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// ChunkStatus.getStatus
+    // Paper の追加(ChunkSerializer.getStatus が読む)。vanilla の byName と違い、知らない名前には EMPTY でなく null を返す
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/chunk/ChunkStatus.java:215
+    public static ChunkStatus getStatus(String name) {
+        try {
+            // We need this otherwise we return EMPTY for invalid names
+            net.minecraft.resources.ResourceLocation key = new net.minecraft.resources.ResourceLocation(name);
+            return net.minecraft.core.Registry.CHUNK_STATUS.getOptional(key).orElse(null);
+        } catch (Exception ex) {
+            return null; // invalid name
+        }
+    }

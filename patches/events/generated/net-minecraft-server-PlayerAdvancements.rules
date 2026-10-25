@@ -15,16 +15,8 @@ anchor:
     advancement.getRewards().grant(this.player);
     if (advancement.getDisplay() != null
 insert:
-    // Paper start - Add Adventure message to PlayerAdvancementDoneEvent
+    // 1.15.2 の PlayerAdvancementDoneEvent は告知の文を持たない(Paper 1.15.2 と同じく出すだけ)
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerAdvancementDoneEvent.class)) {
-        net.kyori.adventure.text.Component message = null;
-        if (advancement.getDisplay() != null && advancement.getDisplay().shouldAnnounceChat()) {
-            message = io.papermc.paper.adventure.PaperAdventure.asAdventure(new net.minecraft.network.chat.TranslatableComponent(
-                    "chat.type.advancement." + advancement.getDisplay().getFrame().getName(),
-                    this.player.getDisplayName(),
-                    advancement.getChatComponent()));
-        }
-        final org.bukkit.event.player.PlayerAdvancementDoneEvent event = new org.bukkit.event.player.PlayerAdvancementDoneEvent(this.player.getBukkitEntity(), advancement.bukkit, message);
-        this.player.level.getCraftServer().getPluginManager().callEvent(event); // CraftBukkit
+        this.player.level.getCraftServer().getPluginManager().callEvent(
+                new org.bukkit.event.player.PlayerAdvancementDoneEvent(this.player.getBukkitEntity(), advancement.bukkit));
     }
-    // Paper end

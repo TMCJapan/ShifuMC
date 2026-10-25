@@ -1,11 +1,6 @@
 # tools/make_access_rules.py が作ったもの。
 # 可視性が足りないというエラーから、宣言の行をそのまま写している。
 
-# onThreadException(Thread,Throwable)
-file: net/minecraft/Util.java
-line:
-    private static void onThreadException(Thread thread, Throwable cause) {
-
 # source
 file: net/minecraft/commands/CommandSourceStack.java
 line:
@@ -31,6 +26,11 @@ file: net/minecraft/network/protocol/game/ClientboundTabListPacket.java
 line:
     private Component header;
 
+# viewDistance
+file: net/minecraft/network/protocol/game/ServerboundClientInformationPacket.java
+line:
+    private int viewDistance;
+
 # data
 file: net/minecraft/network/protocol/game/ServerboundCustomPayloadPacket.java
 line:
@@ -41,10 +41,25 @@ file: net/minecraft/network/protocol/game/ServerboundCustomPayloadPacket.java
 line:
     private ResourceLocation identifier;
 
+# hostName
+file: net/minecraft/network/protocol/handshake/ClientIntentionPacket.java
+line:
+    private String hostName;
+
+# port
+file: net/minecraft/network/protocol/handshake/ClientIntentionPacket.java
+line:
+    private int port;
+
 # LOGGER
 file: net/minecraft/server/MinecraftServer.java
 line:
     private static final Logger LOGGER = LogManager.getLogger();
+
+# ensureLevelConversion(String)
+file: net/minecraft/server/MinecraftServer.java
+line:
+    protected void ensureLevelConversion(String string) {
 
 # executor
 file: net/minecraft/server/MinecraftServer.java
@@ -56,35 +71,40 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     private final DataFixer fixerUpper;
 
-# playerDataStorage
-file: net/minecraft/server/MinecraftServer.java
-line:
-    protected final PlayerDataStorage playerDataStorage;
-
 # progressListenerFactory
 file: net/minecraft/server/MinecraftServer.java
 line:
-    private final ChunkProgressListenerFactory progressListenerFactory;
-
-# registryHolder
-file: net/minecraft/server/MinecraftServer.java
-line:
-    protected final RegistryAccess.RegistryHolder registryHolder;
+    protected final ChunkProgressListenerFactory progressListenerFactory;
 
 # resources
 file: net/minecraft/server/MinecraftServer.java
 line:
-    private ServerResources resources;
+    private final ReloadableResourceManager resources = new SimpleReloadableResourceManager(PackType.SERVER_DATA, this.serverThread);
 
 # serverThread
 file: net/minecraft/server/MinecraftServer.java
 line:
-    private final Thread serverThread;
+    protected final Thread serverThread = Util.make(
 
 # storageSource
 file: net/minecraft/server/MinecraftServer.java
 line:
-    protected final LevelStorageSource.LevelStorageAccess storageSource;
+    private final LevelStorageSource storageSource;
+
+# universe
+file: net/minecraft/server/MinecraftServer.java
+line:
+    private final File universe;
+
+# GSON
+file: net/minecraft/server/ServerAdvancementManager.java
+line:
+    private static final Gson GSON = new GsonBuilder()
+
+# advancements
+file: net/minecraft/server/ServerAdvancementManager.java
+line:
+    private AdvancementList advancements = new AdvancementList();
 
 # rconConsoleSource
 file: net/minecraft/server/dedicated/DedicatedServer.java
@@ -204,7 +224,7 @@ line:
 # generator
 file: net/minecraft/server/level/ServerChunkCache.java
 line:
-    private final ChunkGenerator generator;
+    private final ChunkGenerator<?> generator;
 
 # mainThreadProcessor
 file: net/minecraft/server/level/ServerChunkCache.java
@@ -231,10 +251,10 @@ file: net/minecraft/server/level/ServerLevel.java
 line:
     private final Int2ObjectMap<Entity> entitiesById = new Int2ObjectLinkedOpenHashMap<>();
 
-# serverLevelData
-file: net/minecraft/server/level/ServerLevel.java
+# language
+file: net/minecraft/server/level/ServerPlayer.java
 line:
-    private final ServerLevelData serverLevelData;
+    private String language = "en_US";
 
 # lastSentExp
 file: net/minecraft/server/level/ServerPlayer.java
@@ -249,7 +269,7 @@ line:
 # triggerDimensionChangeTriggers(ServerLevel)
 file: net/minecraft/server/level/ServerPlayer.java
 line:
-    private void triggerDimensionChangeTriggers(ServerLevel origin) {
+    private void triggerDimensionChangeTriggers(ServerLevel targetWorld) {
 
 # createdTick
 file: net/minecraft/server/level/Ticket.java
@@ -274,7 +294,7 @@ line:
 # playerIo
 file: net/minecraft/server/players/PlayerList.java
 line:
-    private final PlayerDataStorage playerIo;
+    private PlayerIO playerIo;
 
 # players
 file: net/minecraft/server/players/PlayerList.java
@@ -371,11 +391,6 @@ file: net/minecraft/world/entity/Entity.java
 line:
     private final List<Entity> passengers = Lists.newArrayList();
 
-# portalCooldown
-file: net/minecraft/world/entity/Entity.java
-line:
-    private int portalCooldown;
-
 # random
 file: net/minecraft/world/entity/Entity.java
 line:
@@ -396,10 +411,10 @@ file: net/minecraft/world/entity/Entity.java
 line:
     protected void setSharedFlag(int index, boolean value) {
 
-# wasTouchingWater
+# wasInWater
 file: net/minecraft/world/entity/Entity.java
 line:
-    protected boolean wasTouchingWater;
+    protected boolean wasInWater;
 
 # durabilityToXp(int)
 file: net/minecraft/world/entity/ExperienceOrb.java
@@ -415,21 +430,6 @@ line:
 file: net/minecraft/world/entity/ExperienceOrb.java
 line:
     private int xpToDurability(int experienceAmount) {
-
-# flashes
-file: net/minecraft/world/entity/LightningBolt.java
-line:
-    private int flashes;
-
-# life
-file: net/minecraft/world/entity/LightningBolt.java
-line:
-    private int life;
-
-# visualOnly
-file: net/minecraft/world/entity/LightningBolt.java
-line:
-    private boolean visualOnly;
 
 # DATA_ARROW_COUNT_ID
 file: net/minecraft/world/entity/LivingEntity.java
@@ -556,10 +556,20 @@ file: net/minecraft/world/entity/animal/Animal.java
 line:
     private int inLove;
 
+# getAngerTime()
+file: net/minecraft/world/entity/animal/Bee.java
+line:
+    private int getAngerTime() {
+
 # hivePos
 file: net/minecraft/world/entity/animal/Bee.java
 line:
     private BlockPos hivePos = null;
+
+# setAngerTime(int)
+file: net/minecraft/world/entity/animal/Bee.java
+line:
+    private void setAngerTime(int ticks) {
 
 # setHasNectar(boolean)
 file: net/minecraft/world/entity/animal/Bee.java
@@ -626,11 +636,6 @@ file: net/minecraft/world/entity/animal/Ocelot.java
 line:
     private void setTrusting(boolean trusting) {
 
-# steering
-file: net/minecraft/world/entity/animal/Pig.java
-line:
-    private final ItemBasedSteering steering = new ItemBasedSteering(this.entityData, DATA_BOOST_TIME, DATA_SADDLE_ID);
-
 # registerGoals()
 file: net/minecraft/world/entity/animal/Rabbit.java
 line:
@@ -650,6 +655,11 @@ line:
 file: net/minecraft/world/entity/animal/Turtle.java
 line:
     private void setHasEgg(boolean hasEgg) {
+
+# JUMP_STRENGTH
+file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
+line:
+    protected static final Attribute JUMP_STRENGTH = new RangedAttribute(null, "horse.jumpStrength", 0.7, 0.0, 2.0)
 
 # createInventory()
 file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
@@ -684,7 +694,7 @@ line:
 # isDisabled(EquipmentSlot)
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 line:
-    private boolean isDisabled(EquipmentSlot slot) {
+    private boolean isDisabled(EquipmentSlot equipmentSlot) {
 
 # leftArmPose
 file: net/minecraft/world/entity/decoration/ArmorStand.java
@@ -709,22 +719,22 @@ line:
 # setMarker(boolean)
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 line:
-    private void setMarker(boolean marker) {
+    private void setMarker(boolean flag) {
 
 # setNoBasePlate(boolean)
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 line:
-    private void setNoBasePlate(boolean hideBasePlate) {
+    private void setNoBasePlate(boolean flag) {
 
 # setShowArms(boolean)
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 line:
-    private void setShowArms(boolean showArms) {
+    private void setShowArms(boolean flag) {
 
 # setSmall(boolean)
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 line:
-    private void setSmall(boolean small) {
+    private void setSmall(boolean flag) {
 
 # setDirection(Direction)
 file: net/minecraft/world/entity/decoration/HangingEntity.java
@@ -736,15 +746,40 @@ file: net/minecraft/world/entity/decoration/ItemFrame.java
 line:
     private float dropChance = 1.0F;
 
-# fixed
-file: net/minecraft/world/entity/decoration/ItemFrame.java
-line:
-    private boolean fixed;
-
 # setDirection(Direction)
 file: net/minecraft/world/entity/decoration/ItemFrame.java
 line:
     protected void setDirection(Direction facing) {
+
+# DATA_HOOKED_ENTITY
+file: net/minecraft/world/entity/fishing/FishingHook.java
+line:
+    private static final EntityDataAccessor<Integer> DATA_HOOKED_ENTITY = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.INT);
+
+# bringInHookedEntity()
+file: net/minecraft/world/entity/fishing/FishingHook.java
+line:
+    protected void bringInHookedEntity() {
+
+# currentState
+file: net/minecraft/world/entity/fishing/FishingHook.java
+line:
+    private FishingHook.FishHookState currentState = FishingHook.FishHookState.FLYING;
+
+# flashes
+file: net/minecraft/world/entity/global/LightningBolt.java
+line:
+    private int flashes;
+
+# life
+file: net/minecraft/world/entity/global/LightningBolt.java
+line:
+    private int life;
+
+# visualOnly
+file: net/minecraft/world/entity/global/LightningBolt.java
+line:
+    private final boolean visualOnly;
 
 # hurtEntities
 file: net/minecraft/world/entity/item/FallingBlockEntity.java
@@ -804,7 +839,12 @@ line:
 # setActiveAttackTarget(int)
 file: net/minecraft/world/entity/monster/Guardian.java
 line:
-    private void setActiveAttackTarget(int entityId) {
+    private void setActiveAttackTarget(int progress) {
+
+# angerTime
+file: net/minecraft/world/entity/monster/PigZombie.java
+line:
+    private int angerTime;
 
 # inventory
 file: net/minecraft/world/entity/monster/Pillager.java
@@ -830,11 +870,6 @@ line:
 file: net/minecraft/world/entity/monster/SpellcasterIllager.java
 line:
     protected SpellcasterIllager.IllagerSpell getCurrentSpell() {
-
-# steering
-file: net/minecraft/world/entity/monster/Strider.java
-line:
-    private final ItemBasedSteering steering = new ItemBasedSteering(this.entityData, DATA_BOOST_TIME, DATA_SADDLE_ID);
 
 # usingTime
 file: net/minecraft/world/entity/monster/Witch.java
@@ -891,41 +926,6 @@ file: net/minecraft/world/entity/monster/ZombieVillager.java
 line:
     private int villagerConversionTime;
 
-# cannotBeHunted
-file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
-line:
-    private boolean cannotBeHunted = false;
-
-# isImmuneToZombification()
-file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
-line:
-    private boolean isImmuneToZombification() {
-
-# timeInOverworld
-file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
-line:
-    private int timeInOverworld = 0;
-
-# isImmuneToZombification()
-file: net/minecraft/world/entity/monster/piglin/AbstractPiglin.java
-line:
-    protected boolean isImmuneToZombification() {
-
-# timeInOverworld
-file: net/minecraft/world/entity/monster/piglin/AbstractPiglin.java
-line:
-    protected int timeInOverworld = 0;
-
-# cannotHunt
-file: net/minecraft/world/entity/monster/piglin/Piglin.java
-line:
-    private boolean cannotHunt = false;
-
-# inventory
-file: net/minecraft/world/entity/monster/piglin/Piglin.java
-line:
-    private final SimpleContainer inventory = new SimpleContainer(8);
-
 # numberOfRestocksToday
 file: net/minecraft/world/entity/npc/Villager.java
 line:
@@ -944,12 +944,12 @@ line:
 # setShoulderEntityLeft(CompoundTag)
 file: net/minecraft/world/entity/player/Player.java
 line:
-    protected void setShoulderEntityLeft(CompoundTag entityNbt) {
+    protected void setShoulderEntityLeft(CompoundTag entityTag) {
 
 # setShoulderEntityRight(CompoundTag)
 file: net/minecraft/world/entity/player/Player.java
 line:
-    protected void setShoulderEntityRight(CompoundTag entityNbt) {
+    protected void setShoulderEntityRight(CompoundTag entityTag) {
 
 # sleepCounter
 file: net/minecraft/world/entity/player/Player.java
@@ -1011,6 +1011,11 @@ file: net/minecraft/world/entity/projectile/EyeOfEnder.java
 line:
     private double tz;
 
+# getItemRaw()
+file: net/minecraft/world/entity/projectile/Fireball.java
+line:
+    protected ItemStack getItemRaw() {
+
 # DATA_ID_FIREWORKS_ITEM
 file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 line:
@@ -1031,35 +1036,30 @@ file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 line:
     private int lifetime;
 
-# DATA_HOOKED_ENTITY
-file: net/minecraft/world/entity/projectile/FishingHook.java
-line:
-    private static final EntityDataAccessor<Integer> DATA_HOOKED_ENTITY = SynchedEntityData.defineId(FishingHook.class, EntityDataSerializers.INT);
-
-# bringInHookedEntity()
-file: net/minecraft/world/entity/projectile/FishingHook.java
-line:
-    protected void bringInHookedEntity() {
-
-# currentState
-file: net/minecraft/world/entity/projectile/FishingHook.java
-line:
-    private FishingHook.FishHookState currentState = FishingHook.FishHookState.FLYING;
-
-# hookedIn
-file: net/minecraft/world/entity/projectile/FishingHook.java
-line:
-    private Entity hookedIn;
-
 # duration
 file: net/minecraft/world/entity/projectile/SpectralArrow.java
 line:
     private int duration = 200;
 
+# getDefaultItem()
+file: net/minecraft/world/entity/projectile/ThrowableItemProjectile.java
+line:
+    protected abstract Item getDefaultItem();
+
 # getItemRaw()
 file: net/minecraft/world/entity/projectile/ThrowableItemProjectile.java
 line:
     protected ItemStack getItemRaw() {
+
+# owner
+file: net/minecraft/world/entity/projectile/ThrowableProjectile.java
+line:
+    protected LivingEntity owner;
+
+# ownerId
+file: net/minecraft/world/entity/projectile/ThrowableProjectile.java
+line:
+    private UUID ownerId;
 
 # tridentItem
 file: net/minecraft/world/entity/projectile/ThrownTrident.java
@@ -1152,9 +1152,9 @@ line:
     private int tickCount;
 
 # UseOnContext(Level,Player,InteractionHand,ItemStack,BlockHitResult)
-file: net/minecraft/world/item/context/UseOnContext.java
+file: net/minecraft/world/item/UseOnContext.java
 line:
-    protected UseOnContext(Level world, @Nullable Player player, InteractionHand hand, ItemStack stack, BlockHitResult hit) {
+    protected UseOnContext(Level level, @Nullable Player player, InteractionHand interactionHand, ItemStack itemStack, BlockHitResult blockHitResult) {
 
 # priceMultiplier
 file: net/minecraft/world/item/trading/MerchantOffer.java
@@ -1234,27 +1234,32 @@ line:
 # levelData
 file: net/minecraft/world/level/Level.java
 line:
-    protected final WritableLevelData levelData;
+    protected final LevelData levelData;
 
 # thread
 file: net/minecraft/world/level/Level.java
 line:
     private final Thread thread;
 
-# SPAWNING_CATEGORIES
-file: net/minecraft/world/level/NaturalSpawner.java
-line:
-    private static final MobCategory[] SPAWNING_CATEGORIES = Stream.of(MobCategory.values())
-
-# dispenseFrom(ServerLevel,BlockPos)
+# dispenseFrom(Level,BlockPos)
 file: net/minecraft/world/level/block/DispenserBlock.java
 line:
-    protected void dispenseFrom(ServerLevel world, BlockPos pos) {
+    protected void dispenseFrom(Level world, BlockPos pos) {
 
-# dispenseFrom(ServerLevel,BlockPos)
+# dispenseFrom(Level,BlockPos)
 file: net/minecraft/world/level/block/DropperBlock.java
 line:
-    protected void dispenseFrom(ServerLevel world, BlockPos pos) {
+    protected void dispenseFrom(Level world, BlockPos pos) {
+
+# dropRecording(Level,BlockPos)
+file: net/minecraft/world/level/block/JukeboxBlock.java
+line:
+    private void dropRecording(Level world, BlockPos pos) {
+
+# checkTarget(int,BlockState)
+file: net/minecraft/world/level/block/RedStoneWireBlock.java
+line:
+    private int checkTarget(int power, BlockState state) {
 
 # shouldSignal
 file: net/minecraft/world/level/block/RedStoneWireBlock.java
@@ -1291,10 +1296,20 @@ file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 line:
     private int litTime;
 
+# baseColor
+file: net/minecraft/world/level/block/entity/BannerBlockEntity.java
+line:
+    private DyeColor baseColor = DyeColor.WHITE;
+
+# itemPatterns
+file: net/minecraft/world/level/block/entity/BannerBlockEntity.java
+line:
+    private ListTag itemPatterns;
+
 # playSound(BlockState,SoundEvent)
 file: net/minecraft/world/level/block/entity/BarrelBlockEntity.java
 line:
-    private void playSound(BlockState state, SoundEvent soundEvent) {
+    private void playSound(BlockState blockState, SoundEvent soundEvent) {
 
 # updateBlockState(BlockState,boolean)
 file: net/minecraft/world/level/block/entity/BarrelBlockEntity.java
@@ -1386,11 +1401,6 @@ file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 line:
     private boolean isEditable = true;
 
-# messages
-file: net/minecraft/world/level/block/entity/SignBlockEntity.java
-line:
-    private final Component[] messages = new Component[]{TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY};
-
 # owner
 file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
 line:
@@ -1410,16 +1420,6 @@ line:
 file: net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
 line:
     private BlockPos exitPortal;
-
-# biomeRegistry
-file: net/minecraft/world/level/chunk/ChunkBiomeContainer.java
-line:
-    private final IdMap<Biome> biomeRegistry;
-
-# strongholdSeed
-file: net/minecraft/world/level/chunk/ChunkGenerator.java
-line:
-    private final long strongholdSeed;
 
 # level
 file: net/minecraft/world/level/chunk/LevelChunk.java
@@ -1456,6 +1456,16 @@ file: net/minecraft/world/level/chunk/storage/SectionStorage.java
 line:
     protected Optional<R> getOrLoad(long pos) {
 
+# folder
+file: net/minecraft/world/level/dimension/DimensionType.java
+line:
+    private final String folder;
+
+# register(String,DimensionType)
+file: net/minecraft/world/level/dimension/DimensionType.java
+line:
+    private static DimensionType register(String id, DimensionType dimension) {
+
 # dragonEvent
 file: net/minecraft/world/level/dimension/end/EndDragonFight.java
 line:
@@ -1489,17 +1499,12 @@ line:
 # setRespawnStage(DragonRespawnAnimation)
 file: net/minecraft/world/level/dimension/end/EndDragonFight.java
 line:
-    protected void setRespawnStage(DragonRespawnAnimation spawnState) {
+    protected void setRespawnStage(DragonRespawnAnimation dragonRespawnAnimation) {
 
 # spawnExitPortal(boolean)
 file: net/minecraft/world/level/dimension/end/EndDragonFight.java
 line:
     private void spawnExitPortal(boolean previouslyKilled) {
-
-# settings
-file: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
-line:
-    protected final Supplier<NoiseGeneratorSettings> settings;
 
 # createAndValidatePathToStructure(ResourceLocation,String)
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager.java
@@ -1524,7 +1529,7 @@ line:
 # palettes
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
 line:
-    private final List<StructureTemplate.Palette> palettes = Lists.newArrayList();
+    private final List<List<StructureTemplate.StructureBlockInfo>> palettes = Lists.newArrayList();
 
 # id
 file: net/minecraft/world/level/saveddata/SavedData.java

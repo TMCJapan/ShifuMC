@@ -99,32 +99,6 @@ public final class BlockEvents {
 
     // ------------------------------------------------------------ ディスペンサー
 
-    /**
-     * BlockFailedDispenseEvent。空のディスペンサー(ドロッパー)が音を出す直前。
-     *
-     * @return 音と GameEvent を出してよいか
-     */
-    public static boolean failedDispense(final ServerLevel level, final BlockPos pos) {
-        if (!listening(io.papermc.paper.event.block.BlockFailedDispenseEvent.getHandlerList())) {
-            return true;
-        }
-
-        return CraftEventFactory.handleBlockFailedDispenseEvent(level, pos);
-    }
-
-    /**
-     * BlockPreDispenseEvent。ディスペンサー(ドロッパー)が挙動を呼ぶ直前。
-     *
-     * @return 呼んでよいか
-     */
-    public static boolean preDispense(final ServerLevel level, final BlockPos pos, final ItemStack itemStack, final int slot) {
-        if (!listening(io.papermc.paper.event.block.BlockPreDispenseEvent.getHandlerList())) {
-            return true;
-        }
-
-        return CraftEventFactory.handleBlockPreDispenseEvent(level, pos, itemStack, slot);
-    }
-
     private static BlockSource dispenseSource;
     private static ItemStack dispenseRemaining;
 
@@ -177,7 +151,7 @@ public final class BlockEvents {
 
     /** 位置を渡す版。 */
     public static boolean dispense(final BlockSource source, final ItemStack dispensed, final BlockPos to) {
-        return dispense(source, dispensed, Vec3.atLowerCornerOf(to));
+        return dispense(source, dispensed, new Vec3(to.getX(), to.getY(), to.getZ()));
     }
 
     /** 速度も位置も無い版。 */
@@ -195,7 +169,8 @@ public final class BlockEvents {
      *
      * @return 刈ってよいか
      */
-    public static boolean shearByBlock(final ServerLevel level, final BlockPos dispenser, final Entity entity, final ItemStack tool) {
+    public static boolean shearByBlock(final ServerLevel level, final BlockPos dispenser,
+                                       final net.minecraft.world.entity.animal.Sheep entity, final ItemStack tool) {
         if (!listening(org.bukkit.event.block.BlockShearEntityEvent.getHandlerList())) {
             return true;
         }
@@ -209,26 +184,6 @@ public final class BlockEvents {
      * 使った道具が分からないので置く。1.20.6 の {@code tryShearLivingEntity} は
      * 位置しか受け取らない(Paper は引数を 2 つ増やしている)。
      */
-    private static BlockPos shearingDispenser;
-    private static ItemStack shearingTool;
-
-    public static void shearing(final BlockSource source, final ItemStack tool) {
-        if (!listening(org.bukkit.event.block.BlockShearEntityEvent.getHandlerList())) {
-            return;
-        }
-
-        shearingDispenser = source.getPos();
-        shearingTool = tool;
-    }
-
-    public static BlockPos shearingDispenser(final BlockPos fallback) {
-        return shearingDispenser == null ? fallback : shearingDispenser;
-    }
-
-    public static ItemStack shearingTool(final ItemStack fallback) {
-        return shearingTool == null ? fallback : shearingTool;
-    }
-
     // ------------------------------------------------------------ 中に入った・踏んだ・触れた
 
 
@@ -286,16 +241,6 @@ public final class BlockEvents {
 
     public static boolean listeningEntityChangeBlock() {
         return listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList());
-    }
-
-    /**
-     * 光る液果を摘むときに出す 2 つ(EntityChangeBlockEvent と PlayerHarvestBlockEvent)の
-     * どちらかに登録があるか。{@code CaveVinesBlock} / {@code CaveVinesPlantBlock} の {@code use} で、
-     * 実が生っているかを見る前に呼ぶ。
-     */
-    public static boolean glowBerryPickListening() {
-        return listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
-                || listening(org.bukkit.event.player.PlayerHarvestBlockEvent.getHandlerList());
     }
 
 
@@ -367,7 +312,7 @@ public final class BlockEvents {
      * @return 置いてよいか
      */
     public static boolean fireSpread(final ServerLevel level, final BlockPos from, final BlockPos to, final BlockState fire) {
-        if (level.getBlockState(to).is(net.minecraft.world.level.block.Blocks.FIRE)) {
+        if (level.getBlockState(to).getBlock() == net.minecraft.world.level.block.Blocks.FIRE) {
             return true;
         }
 
@@ -535,11 +480,12 @@ public final class BlockEvents {
 
 
     /**
-     * SignChangeEvent。1.16.5 は看板に面が無く、行は ServerGamePacketListenerImpl.updateSignText で
-     * 1 行ずつ setMessage される。その手前で発火する。
+     * SignChangeEvent。1.15.2 の行は ServerGamePacketListenerImpl.handleSignUpdate で 1 行ずつ
+     * setMessage される。その手前で発火する。
      *
-     * <p>1.16.5 の行は濾したあとの文字列({@code List<String>})。濾す前と後を持つ
-     * {@code FilteredText} は 1.17 から。
+     * <p>1.15.2 の行は packet の文字列そのまま(書式は setMessage の中で vanilla が落とす)。
+     *
+     * <p>効かないもの: プラグインが書いた行の色(vanilla が書式を落とす)。
      *
      * <p>書き換えた行は {@link #changedSignLines} で渡す。戻り値で渡して呼ぶ側の局所変数に受けると、
      * 公式の {@code updateSignText} にもある List の局所変数が 2 つになり、
@@ -558,15 +504,8 @@ public final class BlockEvents {
             return true;
         }
 
-        final java.util.List<net.kyori.adventure.text.Component> componentLines = new java.util.ArrayList<>();
-
-        for (final String line : lines) {
-            componentLines.add(net.kyori.adventure.text.Component.text(line));
-        }
-
         final org.bukkit.event.block.SignChangeEvent event = new org.bukkit.event.block.SignChangeEvent(
-                bukkit(sign.getLevel(), sign.getBlockPos()), player.getBukkitEntity(),
-                new java.util.ArrayList<>(componentLines));
+                bukkit(sign.getLevel(), sign.getBlockPos()), player.getBukkitEntity(), lines.toArray(new String[0]));
 
         if (!event.callEvent()) {
             return false;
@@ -575,10 +514,10 @@ public final class BlockEvents {
         final java.util.List<String> result = new java.util.ArrayList<>(lines);
         boolean changed = false;
 
-        for (int i = 0; i < result.size() && i < event.lines().size(); i++) {
-            if (!java.util.Objects.equals(componentLines.get(i), event.line(i))) {
+        for (int i = 0; i < result.size() && i < event.getLines().length; i++) {
+            if (!java.util.Objects.equals(lines.get(i), event.getLine(i))) {
                 changed = true;
-                result.set(i, net.kyori.adventure.text.serializer.plain.PlainComponentSerializer.plain().serialize(event.line(i)));
+                result.set(i, event.getLine(i));
             }
         }
 
@@ -702,7 +641,6 @@ public final class BlockEvents {
             return false;
         }
 
-        furnaceConsumesFuel = event.willConsumeFuel();
         furnace.litTime = event.isBurning() ? event.getBurnTime() : 0;
 
         return true;
@@ -732,8 +670,7 @@ public final class BlockEvents {
         }
 
         final org.bukkit.event.inventory.FurnaceSmeltEvent event = new org.bukkit.event.inventory.FurnaceSmeltEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(ingredient), CraftItemStack.asBukkitCopy(result),
-                (org.bukkit.inventory.CookingRecipe<?>) recipe.toBukkitRecipe());
+                bukkit(level, pos), CraftItemStack.asCraftMirror(ingredient), CraftItemStack.asBukkitCopy(result));
 
         if (!event.callEvent()) {
             return null;
@@ -848,7 +785,7 @@ public final class BlockEvents {
     public static boolean cook(final Level level, final BlockPos pos, final ItemStack source, final ItemStack result,
                                final org.bukkit.inventory.CookingRecipe<?> recipe) {
         final org.bukkit.event.block.BlockCookEvent event = new org.bukkit.event.block.BlockCookEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(source), CraftItemStack.asBukkitCopy(result), recipe);
+                bukkit(level, pos), CraftItemStack.asCraftMirror(source), CraftItemStack.asBukkitCopy(result));
 
         if (!event.callEvent()) {
             return false;
@@ -898,25 +835,6 @@ public final class BlockEvents {
     }
 
     // ------------------------------------------------------------ ビーコン
-
-    /** BeaconActivatedEvent / BeaconDeactivatedEvent。段数が 0 と正の間を跨いだとき。 */
-    public static void beaconLevels(final Level level, final BlockPos pos, final int previousLevels, final int levels) {
-        if (previousLevels <= 0 && levels > 0) {
-            if (listening(io.papermc.paper.event.block.BeaconActivatedEvent.getHandlerList())) {
-                new io.papermc.paper.event.block.BeaconActivatedEvent(bukkit(level, pos)).callEvent();
-            }
-        } else if (previousLevels > 0 && levels <= 0) {
-            beaconDeactivated(level, pos);
-        }
-    }
-
-    public static void beaconDeactivated(final Level level, final BlockPos pos) {
-        if (level == null || !listening(io.papermc.paper.event.block.BeaconDeactivatedEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.block.BeaconDeactivatedEvent(bukkit(level, pos)).callEvent();
-    }
 
 
     // ------------------------------------------------------------ ハチの巣を刈る
@@ -1076,27 +994,6 @@ public final class BlockEvents {
         return !CraftEventFactory.callEntityChangeBlockEvent(lightning, pos, newState).isCancelled();
     }
 
-    /**
-     * TargetHitEvent。的に投射物が当たった。
-     *
-     * @return プラグインが決めた強さ。取り消されたら -1
-     */
-    public static int targetHit(final LevelAccessor level,
-                                final net.minecraft.world.phys.BlockHitResult hitResult,
-                                final net.minecraft.world.entity.Entity entity, final int strength) {
-        if (!(entity instanceof net.minecraft.world.entity.projectile.Projectile)
-                || !ShifuEvents.listening(io.papermc.paper.event.block.TargetHitEvent.getHandlerList())) {
-            return strength;
-        }
-
-        final io.papermc.paper.event.block.TargetHitEvent event = new io.papermc.paper.event.block.TargetHitEvent(
-                (org.bukkit.entity.Projectile) entity.getBukkitEntity(),
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, hitResult.getBlockPos()),
-                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(hitResult.getDirection()), strength);
-
-        return event.callEvent() ? event.getSignalStrength() : -1;
-    }
-
 
     /**
      * MoistureChangeEvent。畑の湿り気を書き換える直前。
@@ -1132,7 +1029,7 @@ public final class BlockEvents {
      * @param allowed vanilla の判定
      * @return 実際に置けるか
      */
-    public static boolean canBuild(final net.minecraft.world.item.context.BlockPlaceContext context,
+    public static boolean canBuild(final net.minecraft.world.item.BlockPlaceContext context,
                                    final net.minecraft.world.level.block.state.BlockState state,
                                    final boolean allowed) {
         final org.bukkit.entity.Player player =
@@ -1146,63 +1043,6 @@ public final class BlockEvents {
         return event.isBuildable();
     }
 
-
-    /**
-     * BellRingEvent。鐘が鳴る直前。
-     *
-     * <p>1.18.2 の CraftEventFactory に {@code handleBellRingEvent} は無い。Paper と同じく
-     * ブロックと鳴らした者だけを載せて直に出す。
-     *
-     * <p>読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/block/BellBlock.java:135
-     */
-    public static boolean bellRing(final net.minecraft.world.level.Level level,
-                                   final net.minecraft.core.BlockPos pos,
-                                   final net.minecraft.core.Direction direction,
-                                   final net.minecraft.world.entity.Entity entity) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.block.BellRingEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.block.BellRingEvent(bukkit(level, pos),
-                entity == null ? null : entity.getBukkitEntity()).callEvent();
-    }
-
-    /**
-     * BellRevealRaiderEvent に登録があるか。
-     *
-     * <p>Bukkit の BellResonateEvent は 1.18.2 の API に無い。
-     */
-    public static boolean bellResonateListening() {
-        return ShifuEvents.listening(io.papermc.paper.event.block.BellRevealRaiderEvent.getHandlerList());
-    }
-
-    /**
-     * BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
-     *
-     * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
-     * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
-     *
-     * <p>読んだ位置: Paper-Server
-     * src/main/java/net/minecraft/world/level/block/entity/BellBlockEntity.java:138-177
-     */
-    public static void bellResonate(final net.minecraft.world.level.Level level,
-                                    final net.minecraft.core.BlockPos pos,
-                                    final java.util.List<net.minecraft.world.entity.LivingEntity> heard) {
-        for (final net.minecraft.world.entity.LivingEntity entity : heard) {
-            if (!entity.isAlive() || entity.removed || !pos.closerThan(entity.position(), 48.0)
-                    || !entity.getType().is(net.minecraft.tags.EntityTypeTags.RAIDERS)) {
-                continue;
-            }
-
-            if (!new io.papermc.paper.event.block.BellRevealRaiderEvent(bukkit(level, pos),
-                    (org.bukkit.entity.Raider) entity.getBukkitEntity()).callEvent()) {
-                continue;
-            }
-
-            entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.GLOWING, 60));
-        }
-    }
 
     /**
      * CompostItemEvent と EntityCompostItemEvent。コンポスターの中身が 1 段上がる直前。
@@ -1350,23 +1190,6 @@ public final class BlockEvents {
     }
 
 
-    /** DragonEggFormEvent。ドラゴンを倒して卵を置く直前。 */
-    public static boolean dragonEggForm(final net.minecraft.server.level.ServerLevel level,
-                                        final net.minecraft.core.BlockPos pos,
-                                        final net.minecraft.world.level.dimension.end.EndDragonFight fight) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.block.DragonEggFormEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.craftbukkit.block.CraftBlockState state =
-                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
-        state.setData(net.minecraft.world.level.block.Blocks.DRAGON_EGG.defaultBlockState());
-
-        return new io.papermc.paper.event.block.DragonEggFormEvent(
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), state,
-                new org.bukkit.craftbukkit.boss.CraftDragonBattle(fight)).callEvent();
-    }
-
 
     /**
      * BlockPistonExtendEvent と BlockPistonRetractEvent。動かす位置が決まった直後。
@@ -1408,43 +1231,6 @@ public final class BlockEvents {
     }
 
 
-    /**
-     * WorldBorderBoundsChangeEvent。世界の境界の大きさを変える直前。
-     *
-     * @return 変えてよいか
-     */
-    public static boolean borderBounds(final net.minecraft.server.level.ServerLevel level,
-                                       final double from, final double to, final long time) {
-        if (level == null
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type type = time > 0
-                ? io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.STARTED_MOVE
-                : io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.INSTANT_MOVE;
-
-        return new io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent(level.getWorld(),
-                level.getWorld().getWorldBorder(), type, from, to, time).callEvent();
-    }
-
-    /** WorldBorderCenterChangeEvent。世界の境界の中心を変える直前。 */
-    public static boolean borderCenter(final net.minecraft.server.level.ServerLevel level,
-                                       final double oldX, final double oldZ,
-                                       final double newX, final double newZ) {
-        if (level == null
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent(level.getWorld(),
-                level.getWorld().getWorldBorder(),
-                new org.bukkit.Location(level.getWorld(), oldX, 0.0, oldZ),
-                new org.bukkit.Location(level.getWorld(), newX, 0.0, newZ)).callEvent();
-    }
-
 
 
 
@@ -1474,53 +1260,7 @@ public final class BlockEvents {
         return true;
     }
 
-    /** WorldBorderBoundsChangeFinishEvent。境界の移動が終わった直後。 */
-    public static void borderFinish(final net.minecraft.server.level.ServerLevel level,
-                                    final double from, final double to, final double duration) {
-        if (level == null
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.getHandlerList())) {
-            return;
-        }
 
-        new io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent(level.getWorld(),
-                level.getWorld().getWorldBorder(), from, to, duration).callEvent();
-    }
-
-
-    /**
-     * AsyncStructureSpawnEvent。構造物の置き場所が決まった直後、
-     * チャンクへ書き込む手前。
-     *
-     * <p>Paper-API 1.18.2 に AsyncStructureSpawnEvent が無いので何もしない。
-     */
-    public static boolean structureSpawn(final net.minecraft.world.level.StructureFeatureManager accessor,
-                                         final net.minecraft.world.level.levelgen.structure.StructureStart start,
-                                         final net.minecraft.world.level.ChunkPos pos) {
-        return true;
-    }
-
-
-    /**
-     * AsyncStructureGenerateEvent。構造物の部品を書き込む直前。
-     *
-     * <p>Paper-API 1.18.2 に AsyncStructureGenerateEvent が無いので何もしない。
-     *
-     * @return 書き込み先の世界
-     */
-    public static net.minecraft.world.level.WorldGenLevel structureAccess(
-            final net.minecraft.world.level.WorldGenLevel world,
-            final net.minecraft.world.level.StructureFeatureManager accessor,
-            final net.minecraft.world.level.levelgen.structure.StructureStart start,
-            final net.minecraft.world.level.levelgen.structure.BoundingBox box,
-            final net.minecraft.world.level.ChunkPos pos) {
-        return world;
-    }
-
-    /** 1 チャンク分の部品を書き終えたところ。 */
-    public static void structureAccessDone() {
-        // AsyncStructureGenerateEvent は Paper-API 1.18.2 に無い。
-    }
 
 
 
@@ -1583,15 +1323,15 @@ public final class BlockEvents {
      * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
-     * <p>1.17.1 は生成物を Holder ではなく ConfiguredFeature のまま返し、Paper は Features の定数と
-     * 同じものかで見分ける(AbstractTreeGrower.setTreeType)。
+     * <p>1.15.2 には Features の定数が無く、Paper は ConfiguredFeature の設定(config)が BiomeDefaultFeatures の
+     * 定数と同じものかで見分ける(AbstractTreeGrower.setTreeType)。
      *
-     * <p>読んだ位置(Paper 1.17.1):
-     *   Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/grower/AbstractTreeGrower.java:34,62-102
+     * <p>読んだ位置(Paper 1.15.2):
+     *   sources/net/minecraft/world/level/block/grower/AbstractTreeGrower.java.patch.cb:76-112
      */
-    public static void treeType(final Level level,
+    public static void treeType(final net.minecraft.world.level.LevelAccessor accessor,
                                 final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> feature) {
-        if (!level.captureTreeGeneration) {
+        if (!(accessor instanceof Level level) || !level.captureTreeGeneration) {
             return;
         }
 
@@ -1637,41 +1377,43 @@ public final class BlockEvents {
             return null;
         }
 
-        if (key == net.minecraft.data.worldgen.Features.OAK
-                || key == net.minecraft.data.worldgen.Features.OAK_BEES_005) {
+        final Object config = key.config;
+
+        if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.NORMAL_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.NORMAL_TREE_WITH_BEES_005_CONFIG) {
             return org.bukkit.TreeType.TREE;
-        } else if (key == net.minecraft.data.worldgen.Features.HUGE_RED_MUSHROOM) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.HUGE_RED_MUSHROOM_CONFIG) {
             return org.bukkit.TreeType.RED_MUSHROOM;
-        } else if (key == net.minecraft.data.worldgen.Features.HUGE_BROWN_MUSHROOM) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.HUGE_BROWN_MUSHROOM_CONFIG) {
             return org.bukkit.TreeType.BROWN_MUSHROOM;
-        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_TREE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.JUNGLE_TREE_CONFIG) {
             return org.bukkit.TreeType.COCOA_TREE;
-        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_TREE_NO_VINE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.JUNGLE_TREE_NOVINE_CONFIG) {
             return org.bukkit.TreeType.SMALL_JUNGLE;
-        } else if (key == net.minecraft.data.worldgen.Features.PINE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.PINE_TREE_CONFIG) {
             return org.bukkit.TreeType.TALL_REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.Features.SPRUCE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SPRUCE_TREE_CONFIG) {
             return org.bukkit.TreeType.REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.Features.ACACIA) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.ACACIA_TREE_CONFIG) {
             return org.bukkit.TreeType.ACACIA;
-        } else if (key == net.minecraft.data.worldgen.Features.BIRCH
-                || key == net.minecraft.data.worldgen.Features.BIRCH_BEES_005) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.BIRCH_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.BIRCH_TREE_WITH_BEES_005_CONFIG) {
             return org.bukkit.TreeType.BIRCH;
-        } else if (key == net.minecraft.data.worldgen.Features.SUPER_BIRCH_BEES_0002) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SUPER_BIRCH_TREE_WITH_BEES_0002_CONFIG) {
             return org.bukkit.TreeType.TALL_BIRCH;
-        } else if (key == net.minecraft.data.worldgen.Features.SWAMP_TREE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SWAMP_TREE_CONFIG) {
             return org.bukkit.TreeType.SWAMP;
-        } else if (key == net.minecraft.data.worldgen.Features.FANCY_OAK
-                || key == net.minecraft.data.worldgen.Features.FANCY_OAK_BEES_005) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.FANCY_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.FANCY_TREE_WITH_BEES_005_CONFIG) {
             return org.bukkit.TreeType.BIG_TREE;
-        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_BUSH) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.JUNGLE_BUSH_CONFIG) {
             return org.bukkit.TreeType.JUNGLE_BUSH;
-        } else if (key == net.minecraft.data.worldgen.Features.DARK_OAK) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.DARK_OAK_TREE_CONFIG) {
             return org.bukkit.TreeType.DARK_OAK;
-        } else if (key == net.minecraft.data.worldgen.Features.MEGA_SPRUCE
-                || key == net.minecraft.data.worldgen.Features.MEGA_PINE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.MEGA_SPRUCE_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.MEGA_PINE_TREE_CONFIG) {
             return org.bukkit.TreeType.MEGA_REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.Features.MEGA_JUNGLE_TREE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.MEGA_JUNGLE_TREE_CONFIG) {
             return org.bukkit.TreeType.JUNGLE;
         }
 

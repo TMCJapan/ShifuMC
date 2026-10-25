@@ -1,0 +1,11 @@
+// 自前で書いた追加。
+//
+// 1.15.2 の公式のサーバーの jar の ItemPropertyFunction は空の interface(クライアントだけが使う call が落とされている)。
+// BowItem などの構築子のラムダは、公式のバイトコードでは call:(ItemStack, Level, LivingEntity)F を
+// 関数の型にして invokedynamic で作る。逆コンパイルした木では関数の型が無く、javac が
+// 「ItemPropertyFunction is not a functional interface」で止めるので、公式の invokedynamic と同じ形の call を足す。
+// 読んだ位置: <Paper の作業場>/.gradle/caches/paperweight/taskCache/minecraft.jar の BowItem(javap)
+
+// ItemPropertyFunction.call
+    float call(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level,
+               @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity entity);

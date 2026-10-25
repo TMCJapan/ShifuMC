@@ -2,7 +2,7 @@
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-                    optional = Optional.of(this.player.interactOn(target, hand));
+    this.player.interactOn(target, hand);
 insert:
     if (!dev.shifu.event.PlayerEvents.interactEntity(this.player, target, hand, null)) {
         return;
@@ -10,8 +10,8 @@ insert:
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-                    optional = Optional.of(target.interactAt(this.player, packet.getLocation(), hand));
+    InteractionResult interactionResult = target.interactAt(this.player, rpacket.getLocation(), hand);
 insert:
-    if (!dev.shifu.event.PlayerEvents.interactEntity(this.player, target, hand, packet.getLocation())) {
+    if (!dev.shifu.event.PlayerEvents.interactEntity(this.player, target, hand, rpacket.getLocation())) {
         return;
     }
