@@ -435,12 +435,37 @@ final class ShifuCompatTransformer extends GameTransformer {
 			}
 
 			if (hits == 0) {
+				// 1.17.1 以前の Bukkit の LibraryLoader は親を渡さない new URLClassLoader(URL[]) で、
+				// 親はシステムのクラスローダ(起動のクラスパス)。Knot に載った MOD のクラスはそこから見えない
+				if (callsWithoutParent(node) > 0) {
+					Log.info(LogCategory.GAME_PROVIDER,
+							"[shifu] %s builds URLClassLoader without a parent (system class loader); nothing to wrap", node.name);
+					return;
+				}
+
 				Log.error(LogCategory.GAME_PROVIDER,
 						"[shifu] no URLClassLoader(..., ClassLoader) call in %s; plugins will see MOD classes", node.name);
 				return;
 			}
 
 			Log.info(LogCategory.GAME_PROVIDER, "[shifu] plugin class loader parent wrapped in %s (%d)", node.name, hits);
+		}
+		private static int callsWithoutParent(ClassNode node) {
+			int count = 0;
+
+			for (MethodNode m : node.methods) {
+				for (AbstractInsnNode insn : m.instructions.toArray()) {
+					if (insn instanceof MethodInsnNode call
+							&& call.getOpcode() == Opcodes.INVOKESPECIAL
+							&& call.owner.equals(URL_CLASS_LOADER)
+							&& call.name.equals("<init>")
+							&& call.desc.equals("([Ljava/net/URL;)V")) {
+						count++;
+					}
+				}
+			}
+
+			return count;
 		}
 	}
 

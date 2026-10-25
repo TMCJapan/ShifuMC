@@ -15,8 +15,8 @@
 //   paperclip 3.0.3 のクラス(差分を当てる jbsdiff を起動側が借りる)
 //
 // paper-<版>.jar は、後処理(tools/postcompile.sh)を済ませた classes と resources、
-// paperweight が mojang の名前に写した公式の jar(minecraft.jar)のうち組んでいないクラス、
-// vanilla の資源(copyResources.jar)を重ね、CraftBukkit を版付きのパッケージに写したもの。
+// paperweight が mojang の名前に写した公式の jar(minecraft.jar。vanilla の資源も入っている)のうち
+// 組んでいないクラスを重ね、CraftBukkit を版付きのパッケージに写したもの。
 
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
@@ -34,6 +34,14 @@ gradle.projectsEvaluated {
     def cache = root.file('.gradle/caches/paperweight/taskCache')
     def mcVersion = root.property('mcVersion').toString().trim()
 
+    // 根の repository の repo.papermc.io は paperweight の設定(paperclip / spigotDecompiler)にしか開いていない
+    root.repositories.maven {
+        url = 'https://repo.papermc.io/repository/maven-public/'
+        content {
+            includeModule('io.papermc', 'paperclip')
+        }
+    }
+
     // init script のクラスローダからは Paper-Server が適用した shadow のクラスが見えない
     def shadowJar = server.tasks.getByName('shadowJar').getClass().classLoader
             .loadClass('com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar')
@@ -45,8 +53,8 @@ gradle.projectsEvaluated {
         // 組んだクラスが先。公式のクラスは組んでいないものだけが入る
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         from(server.sourceSets.main.output)
+        // paperweight 1.2.0 の minecraft.jar は mojang の名前のクラスと vanilla の資源(data/、assets/、version.json)を持つ
         from(server.zipTree(new File(cache, 'minecraft.jar')))
-        from(server.zipTree(new File(cache, 'copyResources.jar')))
         configurations = []
         exclude('META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
 
