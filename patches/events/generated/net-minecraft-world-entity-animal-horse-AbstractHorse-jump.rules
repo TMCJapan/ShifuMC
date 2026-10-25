@@ -1,14 +1,13 @@
-# HorseJumpEvent。乗り手の跳躍を実行する直前
-# 1.18.2 に executeRidersJump は無く、跳躍は travel の中に直に書いてある。
-# 波括弧なしの if で vanilla の if ごと従わせる形なので、跳ぶ条件を差し込む側にも書く。
-# 書かないと、乗っている間は跳ばなくても毎 tick 発火する。
-# 取り消されたら playerJumpPendingScale はそのあとの onGround の枝で 0 に戻る。
-# 登録が無ければ最初の項で決まり、跳ぶ条件の読み出しも増やさない。
+# HorseJumpEvent。乗り手が跳び始めたとき(サーバーが START_RIDING_JUMP を受けた)。
+# Paper も handleStartJump の頭で出し、取り消されたら跳ばない(立ち上がりもしない)。
+# 前は travel の跳躍の枝に置いていたが、1.17.1 のサーバーの playerJumpPendingScale は 0 のままで
+# (0 より大きい値を入れる onPlayerJump はクライアントだけが呼ぶ)、1 度も出なかった。
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/animal/horse/AbstractHorse.java:918
 file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
 anchor:
-                if (this.playerJumpPendingScale > 0.0F && !this.isJumping() && this.onGround) {
-                    double d = this.getCustomJump() * this.playerJumpPendingScale * this.getBlockJumpFactor();
-insert:
-    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.HorseJumpEvent.class)
-            || this.playerJumpPendingScale <= 0.0F || this.isJumping() || !this.onGround
-            || dev.shifu.event.EntityEvents.horseJump(this, this.playerJumpPendingScale))
+    public void handleStartJump(int height) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.HorseJumpEvent.class)
+            && !dev.shifu.event.EntityEvents.horseJump(this, height)) {
+        return;
+    }

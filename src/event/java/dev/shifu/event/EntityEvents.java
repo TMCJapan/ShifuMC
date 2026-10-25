@@ -968,15 +968,18 @@ public final class EntityEvents {
     }
 
     /**
-     * HorseJumpEvent。乗り手の跳躍を実行する直前。
+     * HorseJumpEvent。乗り手が跳び始めたとき({@code handleStartJump} の頭)。
+     * 強さは Paper と同じく、送られてきた溜めの値から出す。
      *
      * @return 跳んでよいか
      */
     public static boolean horseJump(final net.minecraft.world.entity.animal.horse.AbstractHorse horse,
-                                    final float power) {
+                                    final int height) {
         if (!listening(org.bukkit.event.entity.HorseJumpEvent.getHandlerList())) {
             return true;
         }
+
+        final float power = height >= 90 ? 1.0F : 0.4F + 0.4F * (float) height / 90.0F;
 
         return new org.bukkit.event.entity.HorseJumpEvent(
                 (org.bukkit.entity.AbstractHorse) horse.getBukkitEntity(), power).callEvent();
