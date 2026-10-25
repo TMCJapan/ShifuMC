@@ -53,7 +53,7 @@ public final class PluginMessages {
      *   ({@code REGISTER_CHANNEL} / {@code UNREGISTER_CHANNEL} なら receiveRegistration して true)。
      */
     public static void registration(final ServerGamePacketListener listener, final ServerboundCustomPayloadPacket packet) {
-        final ResourceLocation identifier = packet.getIdentifier();
+        final ResourceLocation identifier = packet.identifier;
         final boolean register = REGISTER.equals(identifier);
 
         if ((!register && !UNREGISTER.equals(identifier)) || !enabled()
@@ -61,7 +61,7 @@ public final class PluginMessages {
             return;
         }
 
-        final FriendlyByteBuf body = packet.getData();
+        final FriendlyByteBuf body = packet.data;
         final byte[] data = new byte[body.readableBytes()];
         body.getBytes(body.readerIndex(), data);
 
@@ -107,7 +107,7 @@ public final class PluginMessages {
      *   Paper-Server@HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3545
      */
     public static void handle(final ServerGamePacketListenerImpl listener, final ServerboundCustomPayloadPacket packet) {
-        if (!enabled() || REGISTER.equals(packet.getIdentifier()) || UNREGISTER.equals(packet.getIdentifier())) {
+        if (!enabled() || REGISTER.equals(packet.identifier) || UNREGISTER.equals(packet.identifier)) {
             return;
         }
 
@@ -115,8 +115,8 @@ public final class PluginMessages {
         net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener,
                 listener.player.getLevel());
 
-        final ResourceLocation identifier = packet.getIdentifier();
-        final FriendlyByteBuf body = packet.getData();
+        final ResourceLocation identifier = packet.identifier;
+        final FriendlyByteBuf body = packet.data;
         final byte[] data = new byte[body.readableBytes()];
         body.readBytes(data);
 

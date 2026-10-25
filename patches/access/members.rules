@@ -19,10 +19,7 @@ file: net/minecraft/world/entity/player/Player.java
 line:
     protected boolean isImmobile() {
 
-# FeatureHooks がチャンクごとのエンティティを数える
-file: net/minecraft/world/level/entity/LevelEntityGetterAdapter.java
-line:
-    private final EntitySectionStorage<T> sectionStorage;
+# 1.17.1 では private final EntitySectionStorage<T> sectionStorage; を広げていた。1.16.5 に LevelEntityGetterAdapter は無い(1.17 から)
 
 # CraftStructure が使う配置の番号を指定する
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings.java
@@ -57,10 +54,7 @@ file: net/minecraft/world/level/GameRules.java
 line:
         protected abstract void deserialize(String value);
 
-# DATA_TICKS_FROZEN。resendPossiblyDesyncedDataValues に渡す(EntityPortalEvent の発火)
-file: net/minecraft/world/entity/Entity.java
-line:
-    private static final EntityDataAccessor<Integer> DATA_TICKS_FROZEN = SynchedEntityData.defineId(Entity.class, EntityDataSerializers.INT);
+# 1.17.1 では private static final EntityDataAccessor<Integer> DATA_TICKS_FROZEN = SynchedEntityData.defineId(Entity.class, EntityDataSerializers.INT); を広げていた。1.16.5 に DATA_TICKS_FROZEN は無い(凍える仕組みは 1.17 から)
 
 # player — PlayerItemCooldownEvent を出すのに要る(ItemCooldowns.addCooldown から)
 file: net/minecraft/world/item/ServerItemCooldowns.java
@@ -79,28 +73,25 @@ line:
 # CraftEntity.getTrackedBy / CraftPlayer が読む(ChunkMap.TrackedEntity)
 file: net/minecraft/server/level/ChunkMap.java
 line:
-        private final Set<ServerPlayerConnection> seenBy = Sets.newIdentityHashSet();
+        private final Set<ServerPlayer> seenBy = Sets.newHashSet();
 
 # SynchedEntityData(Paper の同期)が読む(ChunkMap.TrackedEntity)
 file: net/minecraft/server/level/ChunkMap.java
 line:
-        final ServerEntity serverEntity;
+        private final ServerEntity serverEntity;
 
 # PaperConfigurations と CraftWorldInfo が読む(LevelStorageSource.LevelStorageAccess)。
 # 1.19.4 は LevelDirectory をまとめた欄だったが、1.18.2 はパスを直に持つ
 file: net/minecraft/world/level/storage/LevelStorageSource.java
 line:
-        final Path levelPath;
+        private final Path levelPath;
 
 # ActivationRange と CraftLivingEntity が読む
 file: net/minecraft/world/entity/LivingEntity.java
 line:
     private final Map<MobEffect, MobEffectInstance> activeEffects = Maps.newHashMap();
 
-# CraftMapRenderer が読む
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-line:
-    final Map<String, MapDecoration> decorations = Maps.newLinkedHashMap();
+# 1.17.1 では final Map<String, MapDecoration> decorations = Maps.newLinkedHashMap(); を広げていた。1.16.5 の MapItemSavedData.decorations は public
 
 # CraftRaid が読み書きする
 file: net/minecraft/world/entity/raid/Raid.java
@@ -160,32 +151,17 @@ unfinal:
 # CraftContainer が delegate の欄を写す
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 unfinal:
-    public final NonNullList<Slot> slots = NonNullList.create();
+    public final List<Slot> slots = Lists.newArrayList();
 
-# CraftMapView の setter が書く。1.18.2 の欄の名前は x / z(1.19.4 は centerX / centerZ)
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-unfinal:
-    public final int x;
+# 1.17.1 では public final int x; を広げていた。1.16.5 の MapItemSavedData.x は final でない
 
-# CraftMapView の setter が書く
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-unfinal:
-    public final int z;
+# 1.17.1 では public final int z; を広げていた。1.16.5 の MapItemSavedData.z は final でない
 
-# CraftMapView の setter が書く
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-unfinal:
-    public final ResourceKey<Level> dimension;
+# 1.17.1 では public final ResourceKey<Level> dimension; を広げていた。1.16.5 の MapItemSavedData.dimension は final でない
 
-# CraftMapView の setter が書く
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-unfinal:
-    public final byte scale;
+# 1.17.1 では public final byte scale; を広げていた。1.16.5 の MapItemSavedData.scale は final でない
 
-# CraftMapView の setter が書く
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-unfinal:
-    public final boolean locked;
+# 1.17.1 では public final boolean locked; を広げていた。1.16.5 の MapItemSavedData.locked は final でない
 
 # CraftLivingEntity.setMaximumNoDamageTicks が書く
 file: net/minecraft/world/entity/LivingEntity.java
@@ -193,10 +169,7 @@ unfinal:
     public final int invulnerableDuration = 20;
 
 
-# CraftSpellcaster と発火層(AnimalEvents.spellCast)が外から使う。1.19.4 は protected
-file: net/minecraft/world/entity/monster/SpellcasterIllager.java
-line:
-    protected static enum IllagerSpell {
+# 1.17.1 では protected static enum IllagerSpell { を広げていた。1.16.5 の SpellcasterIllager.IllagerSpell は public
 
 # Entity.tracker(Paper の欄)の型。CraftEntity と SynchedEntityData が外から読む
 file: net/minecraft/server/level/ChunkMap.java
@@ -267,10 +240,7 @@ file: net/minecraft/world/entity/projectile/Arrow.java
 line:
     protected ItemStack getPickupItem() {
 
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
-line:
-    protected SoundEvent getDeathSound() {
+# 1.17.1 では protected SoundEvent getDeathSound() { を広げていた。1.16.5 に Axolotl は無い
 
 # getSoundVolume(): Paper が親を public にしている
 file: net/minecraft/world/entity/ambient/Bat.java
@@ -342,10 +312,7 @@ file: net/minecraft/world/entity/animal/Fox.java
 line:
     protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/animal/goat/Goat.java
-line:
-    protected SoundEvent getDeathSound() {
+# 1.17.1 では protected SoundEvent getDeathSound() { を広げていた。1.16.5 に Goat は無い
 
 # getDeathSound(): Paper が親を public にしている
 file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
@@ -524,25 +491,13 @@ file: net/minecraft/world/inventory/AbstractContainerMenu.java
 unfinal:
     private final NonNullList<ItemStack> lastSlots = NonNullList.create();
 
-# Paper が代入し直す欄
-file: net/minecraft/world/inventory/AbstractContainerMenu.java
-unfinal:
-    private final IntList remoteDataSlots = new IntArrayList();
+# 1.17.1 では private final IntList remoteDataSlots = new IntArrayList(); を広げていた。1.16.5 の AbstractContainerMenu に remoteDataSlots は無い(1.17 から)
 
-# Paper が代入し直す欄
-file: net/minecraft/world/inventory/AbstractContainerMenu.java
-unfinal:
-    private final NonNullList<ItemStack> remoteSlots = NonNullList.create();
+# 1.17.1 では private final NonNullList<ItemStack> remoteSlots = NonNullList.create(); を広げていた。1.16.5 の AbstractContainerMenu に remoteSlots は無い(1.17 から)
 
-# Paper が代入し直す欄
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-unfinal:
-    private final boolean trackingPosition;
+# 1.17.1 では private final boolean trackingPosition; を広げていた。1.16.5 の MapItemSavedData.trackingPosition は public で final でない
 
-# Paper が代入し直す欄
-file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
-unfinal:
-    private final boolean unlimitedTracking;
+# 1.17.1 では private final boolean unlimitedTracking; を広げていた。1.16.5 の MapItemSavedData.unlimitedTracking は public で final でない
 
 # Paper が代入し直す欄
 file: net/minecraft/world/entity/LivingEntity.java
@@ -584,10 +539,10 @@ file: net/minecraft/world/entity/ai/gossip/GossipContainer.java
 line:
     private final Map<UUID, GossipContainer.EntityGossips> gossips = Maps.newHashMap();
 
-# CraftVillager が作る
+# CraftVillager が人ごとの評判を作る。1.16.5 の構築子は private(1.17.1 は修飾子無し)
 file: net/minecraft/world/entity/ai/gossip/GossipContainer.java
 line:
-        EntityGossips() {
+        private EntityGossips() {
 
 # Paper が LevelChunk に足したメソッドが読む
 file: net/minecraft/world/level/chunk/LevelChunkSection.java
@@ -716,16 +671,11 @@ line:
 # ItemCooldowns.CooldownInstance.endTime: CraftHumanEntity.getCooldown が読む
 file: net/minecraft/world/item/ItemCooldowns.java
 line:
-        final int endTime;
-
-# ServerLoginPacketListenerImpl の欄: 発火層(preLoginDeferred)が読む。1.19.4 の木ではパッケージ内
-file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-line:
-    final MinecraftServer server;
+        private final int endTime;
 
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line:
-    GameProfile gameProfile;
+    private GameProfile gameProfile;
 
 # ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
 
@@ -762,20 +712,17 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     private final Map<ResourceKey<Level>, ServerLevel> levels = Maps.newLinkedHashMap();
 
-# CraftWorld.getChunkAt の強制読み込みが ticket の表を直に見る
-file: net/minecraft/server/level/DistanceManager.java
-line:
-    final Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> tickets = new Long2ObjectOpenHashMap<>();
+# 1.16.5 では DistanceManager.tickets と ServerLoginPacketListenerImpl.server は Paper の AT が先に public にする
 
 # CraftFurnace が調理時間を出すのに使う
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 line:
-    private final RecipeType<? extends AbstractCookingRecipe> recipeType;
+    protected final RecipeType<? extends AbstractCookingRecipe> recipeType;
 
 # CraftWorld.getPlayers と ActivationRange が読む
 file: net/minecraft/server/level/ServerLevel.java
 line:
-    final List<ServerPlayer> players = Lists.newArrayList();
+    private final List<ServerPlayer> players = Lists.newArrayList();
 
 # SpigotConfig.attributeMaxes が書く(Paper は AT で final を外している)。触っていないクラスは公式の
 # バイトコードに戻るので、final のままだと起動時に IllegalAccessError になる
@@ -792,7 +739,7 @@ line:
 # CraftVindicator が読み書きする。修飾子が無い宣言も同じで、アダプタ層からは見えない
 file: net/minecraft/world/entity/monster/Vindicator.java
 line:
-    boolean isJohnny;
+    private boolean isJohnny;
 
 # 上の 2 つで vanilla の木から写すようになった。同じファイルの中で Paper が AT で広げている
 # 宣言も広げないと、親(Paper の版)の public を狭めたことになる
@@ -807,7 +754,7 @@ line:
 # PaperWorldConfig.setupEntityBreakingDoors が読む
 file: net/minecraft/world/entity/monster/Vindicator.java
 line:
-    static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = difficulty -> difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD;
+    private static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = difficulty -> difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD;
 
 # LinkCheck の access(公式に戻したクラスの欄を CraftBukkit が読む)。1.18.2 の木の行
 file: net/minecraft/world/level/block/state/BlockBehaviour.java
@@ -895,7 +842,7 @@ line:
 # CraftRecipe が Ingredient の材料を作る。入れ子のクラスの構築子は make_access_rules.py が見つけない
 file: net/minecraft/world/item/crafting/Ingredient.java
 line:
-        ItemValue(ItemStack itemStack) {
+        private ItemValue(ItemStack stack) {
 
 # ThreadedWorldUpgrader(Paper の --forceUpgrade)が領域ファイルの名前を見分けるのに使う
 file: net/minecraft/util/worldupdate/WorldUpgrader.java
@@ -906,8 +853,49 @@ line:
 # 同じ名前の行(呼び出しと多重定義)があるので書かなかった
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager.java
 line:
-    private final Map<ResourceLocation, Optional<StructureTemplate>> structureRepository = Maps.newConcurrentMap();
+    private final Map<ResourceLocation, StructureTemplate> structureRepository = Maps.newHashMap();
 
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager.java
 line:
     private StructureTemplate readStructure(InputStream structureInputStream) throws IOException {
+
+# 1.16.5: 親(LivingEntity / Zombie)を Paper と同じく public にした上書き。vanilla のまま組む子の上書きが狭めになって通らない
+file: net/minecraft/world/entity/monster/Monster.java
+line:
+    protected SoundEvent getDeathSound() {
+
+file: net/minecraft/world/entity/animal/Chicken.java
+line:
+    protected SoundEvent getDeathSound() {
+
+file: net/minecraft/world/entity/monster/Drowned.java
+line:
+    protected boolean supportsBreakDoorGoal() {
+
+file: net/minecraft/world/entity/monster/Drowned.java
+line:
+    protected SoundEvent getDeathSound() {
+
+file: net/minecraft/world/entity/monster/Evoker.java
+line:
+    protected SoundEvent getDeathSound() {
+
+file: net/minecraft/world/entity/monster/Pillager.java
+line:
+    protected SoundEvent getDeathSound() {
+
+file: net/minecraft/world/entity/monster/Silverfish.java
+line:
+    protected SoundEvent getDeathSound() {
+
+file: net/minecraft/world/entity/monster/Slime.java
+line:
+    private float getSoundPitch() {
+
+file: net/minecraft/world/entity/animal/Squid.java
+line:
+    protected SoundEvent getDeathSound() {
+
+file: net/minecraft/world/entity/animal/Squid.java
+line:
+    protected float getSoundVolume() {

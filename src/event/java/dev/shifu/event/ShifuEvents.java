@@ -346,8 +346,8 @@ public final class ShifuEvents {
         for (final org.bukkit.block.BlockState one : multiPlaced) {
             level.setBlock(((org.bukkit.craftbukkit.block.CraftBlockState) one).getPosition(),
                     ((org.bukkit.craftbukkit.block.CraftBlockState) one).getHandle(),
-                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS
-                            | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+                    2 /* UPDATE_CLIENTS */
+                            | 16 /* UPDATE_KNOWN_SHAPE */);
         }
 
         multiPlaced.clear();
@@ -401,7 +401,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        player.containerMenu.sendAllDataToRemote();
+        ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
         player.getBukkitEntity().updateScaledHealth();
         player.stopUsingItem();
 
@@ -531,13 +531,6 @@ public final class ShifuEvents {
             broken.add(dropped);
         }
 
-        final List<net.minecraft.world.entity.Entity> byBlock = brokenByBlock;
-
-        if (byBlock != null && entity instanceof net.minecraft.world.entity.item.ItemEntity) {
-            // 1.19.4 の BlockBreakBlockEvent に経験値の欄は無いので、オーブは控えない
-            byBlock.add(entity);
-        }
-
         final DeathCapture current = capture;
 
         if (current == null) {
@@ -628,10 +621,23 @@ public final class ShifuEvents {
             }
 
             for (Award award : current.awards) {
-                ExperienceOrb.award((ServerLevel) victim.level, award.pos(), award.value());
+                awardExperience((ServerLevel) victim.level, award.pos(), award.value());
             }
         } else if (wanted > 0) {
-            ExperienceOrb.award((ServerLevel) victim.level, victim.position(), wanted);
+            awardExperience((ServerLevel) victim.level, victim.position(), wanted);
+        }
+    }
+
+
+    /**
+     * 経験値オーブを出す。1.16.5 に {@code ExperienceOrb.award} は無く、vanilla は呼ぶ側で
+     * {@code getExperienceValue} で分けて 1 つずつ足す({@code LivingEntity.dropExperience} と同じ形)。
+     */
+    public static void awardExperience(final ServerLevel level, final net.minecraft.world.phys.Vec3 pos, int amount) {
+        while (amount > 0) {
+            final int value = ExperienceOrb.getExperienceValue(amount);
+            amount -= value;
+            level.addFreshEntity(new ExperienceOrb(level, pos.x, pos.y, pos.z, value));
         }
     }
 
@@ -817,7 +823,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        if (!player.getAbilities().mayfly || player.getAbilities().flying == flying) {
+        if (!player.abilities.mayfly || player.abilities.flying == flying) {
             return true;
         }
 
@@ -903,16 +909,17 @@ public final class ShifuEvents {
         }
 
         final ServerPlayer player = connection.player;
-        final float startYRot = player.getYRot();
-        final float startXRot = player.getXRot();
+        final float startYRot = player.yRot;
+        final float startXRot = player.xRot;
         final org.bukkit.Location from = connection.shifuMoveFrom(startX, startY, startZ, startYRot, startXRot);
         final org.bukkit.Location to = new org.bukkit.Location(
                 player.level.getWorld(), targetX, targetY, targetZ, targetYRot, targetXRot);
 
         // 1 ピクセルに満たない動きで 40 回発火するのを防ぐ(Paper と同じ閾値)
-        final double delta = net.minecraft.util.Mth.square(from.getX() - to.getX())
-                + net.minecraft.util.Mth.square(from.getY() - to.getY())
-                + net.minecraft.util.Mth.square(from.getZ() - to.getZ());
+        final double dx = from.getX() - to.getX();
+        final double dy = from.getY() - to.getY();
+        final double dz = from.getZ() - to.getZ();
+        final double delta = dx * dx + dy * dy + dz * dz;
         final float deltaAngle = Math.abs(from.getYaw() - to.getYaw()) + Math.abs(from.getPitch() - to.getPitch());
 
         if (!(delta > 1f / 256 || deltaAngle > 10.0F) || player.isImmobile()) {
@@ -998,7 +1005,7 @@ public final class ShifuEvents {
      * setGameModeForPlayer は protected なので、中で呼んでいる {@code updatePlayerAbilities} を直接呼ぶ。
      */
     public static void restoreSelf(final ServerPlayer player) {
-        player.gameMode.getGameModeForPlayer().updatePlayerAbilities(player.getAbilities());
+        player.gameMode.getGameModeForPlayer().updatePlayerAbilities(player.abilities);
         player.onUpdateAbilities();
         player.lastSentExp = -1;
         player.lastSentHealth = -1.0F;
@@ -1063,7 +1070,7 @@ public final class ShifuEvents {
     }
 
     /**
-     * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags, shouldDismount)} の先頭。
+     * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags)} の先頭。
      *
      * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
      * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
@@ -1071,14 +1078,13 @@ public final class ShifuEvents {
      * 2 回目はここを素通りして vanilla の本体が動かす。
      * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
      *
-     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:1587(a(..., flag, cause))
+     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:1495(a(..., cause))
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
      */
     public static boolean playerTeleport(final ServerGamePacketListenerImpl connection,
                                          final double x, final double y, final double z, final float yaw, final float pitch,
-                                         final java.util.Set<net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.RelativeArgument> flags,
-                                         final boolean shouldDismount) {
+                                         final java.util.Set<net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.RelativeArgument> flags) {
         final ServerPlayer player = connection.player;
 
         if (silentTeleport == player) {
@@ -1091,8 +1097,8 @@ public final class ShifuEvents {
             return true;
         }
 
-        // 1.17.1 の CraftBukkit はこの版を a と呼ぶ(1.18.2 からは teleport)
-        connection.a(x, y, z, yaw, pitch, flags, shouldDismount, takeCause(player));
+        // 1.16.5 / 1.17.1 の CraftBukkit はこの版を a と呼ぶ(1.18.2 からは teleport)
+        connection.a(x, y, z, yaw, pitch, flags, takeCause(player));
 
         return false;
     }
@@ -1209,7 +1215,7 @@ public final class ShifuEvents {
                                            final org.bukkit.event.inventory.InventoryClickEvent event) {
         if (event instanceof org.bukkit.event.inventory.CraftItemEvent
                 || event instanceof org.bukkit.event.inventory.SmithItemEvent) {
-            player.containerMenu.sendAllDataToRemote();
+            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
         }
     }
 
@@ -1229,7 +1235,7 @@ public final class ShifuEvents {
         }
 
         capture = new DeathCapture(capture);
-        capture.inventory = new DeathInventory(player.getInventory());
+        capture.inventory = new DeathInventory(player.inventory);
 
         return capture.drops;
     }
@@ -1298,7 +1304,7 @@ public final class ShifuEvents {
         event.callEvent();
 
         if (event.isCancelled()) {
-            current.inventory.restore(player.getInventory());
+            current.inventory.restore(player.inventory);
 
             if (player.getHealth() <= 0) {
                 player.setHealth((float) event.getReviveHealth());
@@ -1317,13 +1323,13 @@ public final class ShifuEvents {
         if (event.getKeepInventory()) {
             if (!keepInventory) {
                 // vanilla は落とし終えている。控えから戻す
-                current.inventory.restore(player.getInventory());
+                current.inventory.restore(player.inventory);
             }
         } else if (keepInventory) {
             // vanilla は残している。Paper と同じく空にする(残す指定の物は除く)
-            current.inventory.clear(player.getInventory(), event.getItemsToKeep());
+            current.inventory.clear(player.inventory, event.getItemsToKeep());
         } else {
-            current.inventory.restoreKept(player.getInventory(), event.getItemsToKeep());
+            current.inventory.restoreKept(player.inventory, event.getItemsToKeep());
         }
 
         // 残す指定に入っていて持ち物に無かった物(Paper と同じ扱い)
@@ -1389,7 +1395,7 @@ public final class ShifuEvents {
             return null;
         }
 
-        return org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+        return org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
     }
 
     /**
@@ -1422,7 +1428,7 @@ public final class ShifuEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockGrowEvent event =
                 new org.bukkit.event.block.BlockGrowEvent(placed.getBlock(), placed);
         finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
@@ -1438,7 +1444,7 @@ public final class ShifuEvents {
 
         // 1.18.2 の CraftEventFactory に sourceBlockOverride は無い
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockSpreadEvent event = new org.bukkit.event.block.BlockSpreadEvent(
                 placed.getBlock(), CraftBlock.at(level, source), placed);
         finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
@@ -1453,7 +1459,7 @@ public final class ShifuEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockFormEvent event = entity == null
                 ? new org.bukkit.event.block.BlockFormEvent(placed.getBlock(), placed)
                 : new org.bukkit.event.block.EntityBlockFormEvent(entity.getBukkitEntity(), placed.getBlock(), placed);
@@ -1468,29 +1474,13 @@ public final class ShifuEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.MoistureChangeEvent event =
                 new org.bukkit.event.block.MoistureChangeEvent(placed.getBlock(), placed);
         finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
     }
 
-    /** CauldronLevelChangeEvent。vanilla が置いたあと。 */
-    public static void cauldronLevelChange(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
-                                           final org.bukkit.craftbukkit.block.CraftBlockState before,
-                                           final net.minecraft.world.entity.Entity entity,
-                                           final org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason reason) {
-        if (before == null) {
-            return;
-        }
-
-        final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
-        final org.bukkit.event.block.CauldronLevelChangeEvent event =
-                new org.bukkit.event.block.CauldronLevelChangeEvent(
-                        CraftBlock.at(level, pos), entity == null ? null : entity.getBukkitEntity(), reason, placed);
-        finishBlockChange(level, pos, before, placed, event.callEvent(),
-                net.minecraft.world.level.block.Block.UPDATE_ALL);
-    }
+    // 1.17.1 の大釜(水・溶岩・粉雪の段の別々のブロック)の CauldronLevelChangeEvent は 1.16.5 に無い
 
     // ------------------------------------------------------------ クリック
 
@@ -1541,7 +1531,7 @@ public final class ShifuEvents {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerClosePacket(player.containerMenu.containerId));
         }
 
-        player.containerMenu.sendAllDataToRemote();
+        ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
 
         return event.useItemInHand() != org.bukkit.event.Event.Result.ALLOW
                 ? net.minecraft.world.InteractionResult.SUCCESS
@@ -1553,7 +1543,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        player.containerMenu.sendAllDataToRemote();
+        ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
 
         return false;
     }
@@ -1635,7 +1625,7 @@ public final class ShifuEvents {
 
         // クライアントは爆発の packet でこの位置を空気にしているので、送り直す
         level.sendBlockUpdated(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), state,
-                net.minecraft.world.level.block.Block.UPDATE_ALL);
+                3 /* UPDATE_ALL */);
 
         return false;
     }
@@ -1881,17 +1871,30 @@ public final class ShifuEvents {
 
 
     /**
-     * 取り消されたクリックのあと。画面の中身を送り直して食い違いを消す。
+     * 取り消されたクリックのあと。vanilla の {@code handleContainerClick} の「手持ちが合わない」道と同じく、
+     * ack を false で返して画面の中身を送り直す。呼ぶ側はこのあと抜ける。
      *
-     * <p>vanilla の {@code handleContainerClick} は {@code clicked} の手前で
-     * {@code suppressRemoteUpdates()} を立て、末尾の {@code resumeRemoteUpdates()} で戻す。
-     * 差し込みは取り消しでその間から抜けるので、ここで戻さないと、
-     * そのメニューの差分の同期が閉じるまで止まったままになっていた。
+     * <p>Paper 1.16.5 は取り消しのとき手持ちを空にして比べ、ほぼいつもこの道へ進む。
+     *
+     * <p>読んだ位置: vanilla-src net/minecraft/server/network/ServerGamePacketListenerImpl.java
+     * (handleContainerClick)、sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch.cb
      */
-    public static void cancelledInventoryClick(final ServerPlayer player,
+    public static void cancelledInventoryClick(final net.minecraft.server.network.ServerGamePacketListenerImpl connection,
+                                               final net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet,
                                                final org.bukkit.event.inventory.InventoryClickEvent event) {
-        player.containerMenu.resumeRemoteUpdates();
-        player.containerMenu.sendAllDataToRemote();
+        final ServerPlayer player = connection.player;
+        connection.expectedAcks.put(player.containerMenu.containerId, packet.getUid());
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerAckPacket(
+                packet.getContainerId(), packet.getUid(), false));
+        player.containerMenu.setSynched(player, false);
+        final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items = net.minecraft.core.NonNullList.create();
+
+        for (int i = 0; i < player.containerMenu.slots.size(); i++) {
+            final net.minecraft.world.item.ItemStack item = player.containerMenu.slots.get(i).getItem();
+            items.add(item.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : item);
+        }
+
+        player.refreshContainer(player.containerMenu, items);
     }
 
 
@@ -2036,7 +2039,7 @@ public final class ShifuEvents {
 
         blockDrops = new ArrayList<>();
 
-        return org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level.getWorld(), pos, state, blockEntity);
+        return CraftBlock.at(level, pos).getState();
     }
 
     /**
@@ -2064,7 +2067,7 @@ public final class ShifuEvents {
 
         if (!event.callEvent()) {
             for (final net.minecraft.world.entity.item.ItemEntity one : dropped) {
-                one.discard();
+                one.remove();
             }
 
             return;
@@ -2072,137 +2075,15 @@ public final class ShifuEvents {
 
         for (final net.minecraft.world.entity.item.ItemEntity one : dropped) {
             if (!items.contains(one.getBukkitEntity())) {
-                one.discard();
+                one.remove();
             }
         }
     }
 
-    /** ブロックがブロックを壊して出たもの。控えている最中だけ入る。 */
-    private static List<net.minecraft.world.entity.Entity> brokenByBlock;
-
-    /**
-     * BlockBreakBlockEvent の控えを始める。壊す呼び出しの直前。
-     *
-     * <p>Paper は dropResources を差し替えて落とし物を世界に入れる前に押さえる。
-     * Shifu は <b>vanilla のとおり先に入れて</b>、あとで発火し、
-     * プラグインが決めた並びで出し直す。聞き手がいなければ控えないので、
-     * そのときの手間は静的呼び出し 1 つ。
-     */
-    public static void armBreakBlock() {
-        brokenByBlock = listening(io.papermc.paper.event.block.BlockBreakBlockEvent.getHandlerList())
-                ? new ArrayList<>() : null;
-    }
-
-    /**
-     * BlockBreakBlockEvent。ピストンと液体が別のブロックを壊したとき。
-     *
-     * <p>取り消せない催しなので、見るのは落とし物だけ。1.19.4 の
-     * {@code BlockBreakBlockEvent} に経験値の欄は無い(Paper があとで足したもの)ので、
-     * オーブは vanilla が入れたまま触らない。
-     *
-     * <p>読んだ位置(Paper 1.19.4):
-     * {@code paper-api src/main/java/io/papermc/paper/event/block/BlockBreakBlockEvent.java:23}
-     */
-    public static void fireBreakBlock(final net.minecraft.world.level.LevelAccessor world,
-                                      final BlockPos pos, final BlockPos source) {
-        final List<net.minecraft.world.entity.Entity> spawned = brokenByBlock;
-        brokenByBlock = null;
-
-        if (spawned == null || !(world instanceof ServerLevel level)) {
-            return;
-        }
-
-        final List<org.bukkit.inventory.ItemStack> drops = new ArrayList<>();
-
-        for (final net.minecraft.world.entity.Entity one : spawned) {
-            if (one instanceof net.minecraft.world.entity.item.ItemEntity item) {
-                drops.add(CraftItemStack.asBukkitCopy(item.getItem()));
-            }
-        }
-
-        final io.papermc.paper.event.block.BlockBreakBlockEvent event =
-                new io.papermc.paper.event.block.BlockBreakBlockEvent(
-                        CraftBlock.at(level, pos), CraftBlock.at(level, source), drops);
-        event.callEvent();
-
-        for (final net.minecraft.world.entity.Entity one : spawned) {
-            one.discard();
-        }
-
-        for (final org.bukkit.inventory.ItemStack stack : event.getDrops()) {
-            net.minecraft.world.level.block.Block.popResource(
-                    level, pos, CraftItemStack.asNMSCopy(stack));
-        }
-    }
+    // 1.17.1 の BlockBreakBlockEvent(ピストンと液体が壊したブロックの落とし物)は 1.16.5 の API に無い
 
 
-    // ------------------------------------------------------------ チャンクの entity
-
-    /** EntitiesUnloadEvent を出してよい場面か。チャンクを外すときだけ立つ。 */
-    private static boolean unloadingChunk;
-
-    /**
-     * チャンクを外す手続きの印。{@code processChunkUnload} の前後。
-     *
-     * <p>{@code storeChunkSections} は自動保存からも呼ばれる。Paper は引数を
-     * 1 つ足して分けているが、Shifu は前後に印を置いて分ける。
-     */
-    public static void armEntitiesUnload(final boolean on) {
-        unloadingChunk = on;
-    }
-
-    /**
-     * EntitiesUnloadEvent。チャンクの entity を書き出す直前。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/level/entity/PersistentEntitySectionManager.java:251
-     */
-    public static void entitiesUnload(final net.minecraft.world.level.entity.EntityPersistentStorage<?> storage,
-                                      final long chunkPos,
-                                      final List<? extends net.minecraft.world.level.entity.EntityAccess> entities) {
-        if (!unloadingChunk
-                || !listening(org.bukkit.event.world.EntitiesUnloadEvent.getHandlerList())
-                || !(storage instanceof net.minecraft.world.level.chunk.storage.EntityStorage full)) {
-            return;
-        }
-
-        final List<net.minecraft.world.entity.Entity> list = new ArrayList<>();
-
-        for (final net.minecraft.world.level.entity.EntityAccess one : entities) {
-            if (one instanceof net.minecraft.world.entity.Entity entity) {
-                list.add(entity);
-            }
-        }
-
-        CraftEventFactory.callEntitiesUnloadEvent(full.level,
-                new net.minecraft.world.level.ChunkPos(chunkPos), list);
-    }
-
-    /**
-     * EntitiesLoadEvent。チャンクの entity を読み込み終えた直後。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/level/entity/PersistentEntitySectionManager.java:318
-     */
-    public static void entitiesLoad(final net.minecraft.world.level.entity.EntityPersistentStorage<?> storage,
-                                    final net.minecraft.world.level.entity.EntitySectionStorage<?> sections,
-                                    final net.minecraft.world.level.ChunkPos pos) {
-        if (!listening(org.bukkit.event.world.EntitiesLoadEvent.getHandlerList())
-                || !(storage instanceof net.minecraft.world.level.chunk.storage.EntityStorage full)) {
-            return;
-        }
-
-        final List<net.minecraft.world.entity.Entity> list = new ArrayList<>();
-
-        sections.getExistingSectionsInChunk(pos.toLong()).forEach(section ->
-                section.getEntities().forEach(one -> {
-                    if (one instanceof net.minecraft.world.entity.Entity entity) {
-                        list.add(entity);
-                    }
-                }));
-
-        CraftEventFactory.callEntitiesLoadEvent(full.level, pos, list);
-    }
+    // 1.17.1 の EntitiesLoadEvent / EntitiesUnloadEvent(entity を chunk と別に読み書きする仕組み)は 1.16.5 に無い
 
     /**
      * ServerResourcesReloadedEvent。データパックの読み直しが終わったところ。
@@ -2230,15 +2111,17 @@ public final class ShifuEvents {
     /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {
         if (!display || message == net.minecraft.network.chat.TextComponent.EMPTY) {
-            player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(
-                    player.getCombatTracker(), net.minecraft.network.chat.TextComponent.EMPTY));
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(
+                    player.getCombatTracker(), net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket.Event.ENTITY_DIED,
+                    net.minecraft.network.chat.TextComponent.EMPTY));
 
             return;
         }
 
         // 1.18.2 に PacketSendListener は無い。vanilla の die と同じく netty の listener を渡す
         player.connection.send(
-                new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(player.getCombatTracker(), message),
+                new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(player.getCombatTracker(),
+                        net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket.Event.ENTITY_DIED, message),
                 future -> {
                     if (future.isSuccess()) {
                         return;
@@ -2254,8 +2137,9 @@ public final class ShifuEvents {
                             .withStyle(style -> style.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
                                     net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, tooLong)));
 
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(
-                            player.getCombatTracker(), fallback));
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(
+                            player.getCombatTracker(),
+                            net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket.Event.ENTITY_DIED, fallback));
                 });
     }
 }

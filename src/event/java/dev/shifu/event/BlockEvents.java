@@ -23,7 +23,6 @@ import net.minecraft.world.phys.Vec3;
 
 import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.block.CraftBlockState;
-import org.bukkit.craftbukkit.block.CraftBlockStates;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftVector;
@@ -337,7 +336,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(world, pos);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(world, pos);
         snapshot.setData(newState);
 
         return new org.bukkit.event.block.BlockFormEvent(snapshot.getBlock(), snapshot).callEvent();
@@ -381,7 +380,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(level, to);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(level, to);
         snapshot.setData(fire);
 
         return new org.bukkit.event.block.BlockSpreadEvent(snapshot.getBlock(), bukkit(level, from), snapshot).callEvent();
@@ -476,7 +475,7 @@ public final class BlockEvents {
     /** 吸う(空気にする)ブロックの控え。探索のラムダの中で、置く前に呼ぶ。 */
     public static void spongeBefore(final Level level, final BlockPos pos) {
         if (spongeAbsorbed != null) {
-            spongeAbsorbed.add(CraftBlockStates.getBlockState(level, pos));
+            spongeAbsorbed.add(CraftBlockState.getBlockState(level, pos));
         }
     }
 
@@ -518,11 +517,7 @@ public final class BlockEvents {
         return ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getNewData()).getState();
     }
 
-    // ------------------------------------------------------------ 振動
-
-    public static boolean listeningReceiveGameEvent() {
-        return listening(org.bukkit.event.block.BlockReceiveGameEvent.getHandlerList());
-    }
+    // 1.17.1 の BlockReceiveGameEvent(振動)は 1.16.5 に無い
 
 
     // ------------------------------------------------------------ ポータル
@@ -540,11 +535,11 @@ public final class BlockEvents {
 
 
     /**
-     * SignChangeEvent。1.18.2 は看板に面が無く、行は ServerGamePacketListenerImpl.updateSignText で
+     * SignChangeEvent。1.16.5 は看板に面が無く、行は ServerGamePacketListenerImpl.updateSignText で
      * 1 行ずつ setMessage される。その手前で発火する。
      *
-     * <p>1.18.2 の濾した文字は {@code TextFilter} の中の {@code FilteredText}
-     * ({@code getRaw()} / {@code getFiltered()})。
+     * <p>1.16.5 の行は濾したあとの文字列({@code List<String>})。濾す前と後を持つ
+     * {@code FilteredText} は 1.17 から。
      *
      * <p>書き換えた行は {@link #changedSignLines} で渡す。戻り値で渡して呼ぶ側の局所変数に受けると、
      * 公式の {@code updateSignText} にもある List の局所変数が 2 つになり、
@@ -556,7 +551,7 @@ public final class BlockEvents {
     public static boolean signChange(
             final net.minecraft.world.level.block.entity.SignBlockEntity sign,
             final net.minecraft.server.level.ServerPlayer player,
-            final java.util.List<net.minecraft.server.network.TextFilter.FilteredText> lines) {
+            final java.util.List<String> lines) {
         changedSignLines = null;
 
         if (!ShifuEvents.listening(org.bukkit.event.block.SignChangeEvent.getHandlerList())) {
@@ -565,9 +560,8 @@ public final class BlockEvents {
 
         final java.util.List<net.kyori.adventure.text.Component> componentLines = new java.util.ArrayList<>();
 
-        for (final net.minecraft.server.network.TextFilter.FilteredText line : lines) {
-            componentLines.add(net.kyori.adventure.text.Component.text(
-                    player.isTextFilteringEnabled() ? line.getFiltered() : line.getRaw()));
+        for (final String line : lines) {
+            componentLines.add(net.kyori.adventure.text.Component.text(line));
         }
 
         final org.bukkit.event.block.SignChangeEvent event = new org.bukkit.event.block.SignChangeEvent(
@@ -578,15 +572,13 @@ public final class BlockEvents {
             return false;
         }
 
-        final java.util.List<net.minecraft.server.network.TextFilter.FilteredText> result =
-                new java.util.ArrayList<>(lines);
+        final java.util.List<String> result = new java.util.ArrayList<>(lines);
         boolean changed = false;
 
         for (int i = 0; i < result.size() && i < event.lines().size(); i++) {
             if (!java.util.Objects.equals(componentLines.get(i), event.line(i))) {
                 changed = true;
-                result.set(i, net.minecraft.server.network.TextFilter.FilteredText.passThrough(
-                        net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(event.line(i))));
+                result.set(i, net.kyori.adventure.text.serializer.plain.PlainComponentSerializer.plain().serialize(event.line(i)));
             }
         }
 
@@ -600,11 +592,11 @@ public final class BlockEvents {
     }
 
     /** {@link #signChange} が false を返したときの、書き込む行。取り消しなら null。 */
-    public static java.util.List<net.minecraft.server.network.TextFilter.FilteredText> changedSignLines() {
+    public static java.util.List<String> changedSignLines() {
         return changedSignLines;
     }
 
-    private static java.util.List<net.minecraft.server.network.TextFilter.FilteredText> changedSignLines;
+    private static java.util.List<String> changedSignLines;
 
     /**
      * 看板の面。1.18.2 の {@code org.bukkit.block.sign.Side} は {@code FRONT} しか無く、
@@ -724,9 +716,7 @@ public final class BlockEvents {
         return !listening(org.bukkit.event.inventory.FurnaceBurnEvent.getHandlerList()) || furnaceConsumesFuel;
     }
 
-    public static boolean listeningFurnaceStart() {
-        return listening(org.bukkit.event.inventory.FurnaceStartSmeltEvent.getHandlerList());
-    }
+    // 1.17.1 の FurnaceStartSmeltEvent は 1.16.5 の API に無い
 
 
     /**
@@ -957,7 +947,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(level, pos);
         snapshot.setData(newState);
 
         return new org.bukkit.event.block.BlockSpreadEvent(snapshot.getBlock(), bukkit(level, source), snapshot).callEvent();
@@ -997,24 +987,13 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(level, pos);
         snapshot.setData(newState);
 
         return new org.bukkit.event.block.BlockGrowEvent(snapshot.getBlock(), snapshot).callEvent();
     }
 
-    /**
-     * アメジストの芽。最初の 1 段だけ広がり(BlockSpreadEvent)で、その先は生長(BlockGrowEvent)。
-     * Paper と同じ分け方。
-     *
-     * @return 置いてよいか
-     */
-    public static boolean amethystGrow(final LevelAccessor level, final BlockPos source, final BlockPos pos,
-                                       final BlockState newState, final Block nextStage) {
-        return nextStage == net.minecraft.world.level.block.Blocks.SMALL_AMETHYST_BUD
-                ? spreadTo(level, source, pos, newState)
-                : growAt(level, pos, newState);
-    }
+    // 1.17.1 のアメジストの芽(amethystGrow)は 1.16.5 に無い
 
     private static BlockPos spreadSource;
 
@@ -1210,7 +1189,7 @@ public final class BlockEvents {
                                     final net.minecraft.core.BlockPos pos,
                                     final java.util.List<net.minecraft.world.entity.LivingEntity> heard) {
         for (final net.minecraft.world.entity.LivingEntity entity : heard) {
-            if (!entity.isAlive() || entity.isRemoved() || !pos.closerThan(entity.position(), 48.0)
+            if (!entity.isAlive() || entity.removed || !pos.closerThan(entity.position(), 48.0)
                     || !entity.getType().is(net.minecraft.tags.EntityTypeTags.RAIDERS)) {
                 continue;
             }
@@ -1316,27 +1295,7 @@ public final class BlockEvents {
     }
 
 
-    /**
-     * GenericGameEvent。ゲームイベントを配る直前。
-     *
-     * <p>Paper はプラグインが直した通知の半径を使う。vanilla は半径を
-     * 局所変数に入れたあとの分岐で使い回すので、<b>渡しているのは取り消しだけ。</b>
-     */
-    public static boolean genericGameEvent(final net.minecraft.server.level.ServerLevel level,
-                                           final net.minecraft.world.level.gameevent.GameEvent event,
-                                           final net.minecraft.core.BlockPos pos,
-                                           final net.minecraft.world.entity.Entity source,
-                                           final int radius) {
-        if (!ShifuEvents.listening(org.bukkit.event.world.GenericGameEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new org.bukkit.event.world.GenericGameEvent(
-                org.bukkit.GameEvent.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(
-                        net.minecraft.core.Registry.GAME_EVENT.getKey(event))),
-                new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()),
-                source == null ? null : source.getBukkitEntity(), radius).callEvent();
-    }
+    // 1.17.1 の GenericGameEvent(ゲームイベント)は 1.16.5 に無い
 
 
     /**
@@ -1367,8 +1326,8 @@ public final class BlockEvents {
     /**
      * BrewEvent。醸造が終わって中身を書き換える直前。
      *
-     * <p>Paper はプラグインが直した結果を入れる。vanilla は
-     * {@code doBrew} の中で作るので、<b>渡しているのは取り消しだけ。</b>
+     * <p>1.16.5 の BrewEvent は結果を持たない(結果を書き換える API は 1.17 から)。
+     * Paper 1.16.5 も取り消しだけを見る。
      *
      * @return 醸造してよいか
      */
@@ -1386,16 +1345,8 @@ public final class BlockEvents {
             return true;
         }
 
-        final net.minecraft.world.item.ItemStack ingredient = slots.get(3);
-        final java.util.List<org.bukkit.inventory.ItemStack> results = new java.util.ArrayList<>();
-
-        for (int i = 0; i < 3; i++) {
-            results.add(i, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(
-                    net.minecraft.world.item.alchemy.PotionBrewing.mix(ingredient, slots.get(i))));
-        }
-
         return new org.bukkit.event.inventory.BrewEvent(block,
-                (org.bukkit.inventory.BrewerInventory) state.getInventory(), results, fuel).callEvent();
+                (org.bukkit.inventory.BrewerInventory) state.getInventory(), fuel).callEvent();
     }
 
 
@@ -1408,7 +1359,7 @@ public final class BlockEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState state =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         state.setData(net.minecraft.world.level.block.Blocks.DRAGON_EGG.defaultBlockState());
 
         return new io.papermc.paper.event.block.DragonEggFormEvent(
@@ -1708,7 +1659,7 @@ public final class BlockEvents {
             return org.bukkit.TreeType.BIRCH;
         } else if (key == net.minecraft.data.worldgen.Features.SUPER_BIRCH_BEES_0002) {
             return org.bukkit.TreeType.TALL_BIRCH;
-        } else if (key == net.minecraft.data.worldgen.Features.SWAMP_OAK) {
+        } else if (key == net.minecraft.data.worldgen.Features.SWAMP_TREE) {
             return org.bukkit.TreeType.SWAMP;
         } else if (key == net.minecraft.data.worldgen.Features.FANCY_OAK
                 || key == net.minecraft.data.worldgen.Features.FANCY_OAK_BEES_005) {
@@ -1722,8 +1673,6 @@ public final class BlockEvents {
             return org.bukkit.TreeType.MEGA_REDWOOD;
         } else if (key == net.minecraft.data.worldgen.Features.MEGA_JUNGLE_TREE) {
             return org.bukkit.TreeType.JUNGLE;
-        } else if (key == net.minecraft.data.worldgen.Features.AZALEA_TREE) {
-            return org.bukkit.TreeType.AZALEA;
         }
 
         return null;

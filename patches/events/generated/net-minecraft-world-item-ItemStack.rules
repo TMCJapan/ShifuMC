@@ -11,15 +11,4 @@ insert:
         return false;
     }
 
-# EntityDamageItemEvent。持ち主がプレイヤーでないときの道具の減り。
-# vanilla の hurt は 3 つめが ServerPlayer なので mob は届かない。
-# 呼ぶ手前で控えて、同じ ItemStack のときだけ使う。
-#
-# 読んだ位置(Paper 1.19.4):
-#   Paper-Server src/main/java/net/minecraft/world/item/ItemStack.java:612
-
-file: net/minecraft/world/item/ItemStack.java
-anchor:
-                if (this.hurt(amount, entity.getRandom(), entity instanceof ServerPlayer ? (ServerPlayer)entity : null)) {
-insert:
-    dev.shifu.event.ItemEvents.armItemDamage(this, entity);
+# 1.17.1 では持ち主が mob のときの EntityDamageItemEvent も出していた。1.16.5 の API に無い

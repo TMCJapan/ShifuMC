@@ -14,13 +14,24 @@
 # (1.19.4 では worldGenOptions().generateStructures() という名前だった)
 # nether / end の serverLevelData は DerivedLevelData なので、cast の前に見てサーバーの WorldData に落とす。
 file: net/minecraft/world/level/chunk/ChunkStatus.java
+# 1.16.5 の CraftBukkit は ServerLevel に足した欄 worldDataServer(PrimaryLevelData)を読む
 replace:
-            if (worldserver.serverLevelData.worldGenSettings().generateFeatures()) { // CraftBukkit
+            if (worldserver.worldDataServer.worldGenSettings().generateFeatures()) { // CraftBukkit
 with:
             if (((worldserver.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.getServer().getWorldData()).worldGenSettings().generateFeatures()) { // CraftBukkit
 
+# 1.16.5 の Paper は 3 か所で worldDataServer.overworldData() を読む。jar には届かないので、vanilla と同じく
+# サーバーの WorldData を読む形にする
 file: net/minecraft/server/commands/ScheduleCommand.java
+count: 3
 replace:
-            TimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = source.getLevel().serverLevelData.overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer
+.worldDataServer.overworldData()
 with:
-            TimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = ((source.getLevel().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) source.getLevel().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) source.getLevel().getServer().getWorldData()).overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer
+.getServer().getWorldData().overworldData()
+
+# 同上。jar には届かない
+file: net/minecraft/server/commands/DifficultyCommand.java
+replace:
+        if (world.worldDataServer.getDifficulty() == difficulty) { // Paper
+with:
+        if (world.getDifficulty() == difficulty) { // Paper

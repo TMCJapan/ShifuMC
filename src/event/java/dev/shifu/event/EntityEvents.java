@@ -25,7 +25,6 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ambient.Bat;
-import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -280,7 +279,7 @@ public final class EntityEvents {
         }
 
         // 1.18.2 の callPlayerUnleashEntityEvent は手を取らない
-        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, !player.getAbilities().instabuild);
+        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, !player.abilities.instabuild);
     }
 
 
@@ -912,7 +911,7 @@ public final class EntityEvents {
     public static void vehicleMoveBefore(final net.minecraft.world.entity.vehicle.AbstractMinecart cart) {
         cart.shifuLastLocation = vehicleMoveListening()
                 ? new org.bukkit.Location(cart.level.getWorld(),
-                        cart.getX(), cart.getY(), cart.getZ(), cart.getYRot(), cart.getXRot())
+                        cart.getX(), cart.getY(), cart.getZ(), cart.yRot, cart.xRot)
                 : null;
     }
 
@@ -932,7 +931,7 @@ public final class EntityEvents {
         cart.shifuLastLocation = null;
 
         final org.bukkit.Location to = new org.bukkit.Location(cart.level.getWorld(),
-                cart.getX(), cart.getY(), cart.getZ(), cart.getYRot(), cart.getXRot());
+                cart.getX(), cart.getY(), cart.getZ(), cart.yRot, cart.xRot);
         final org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) cart.getBukkitEntity();
 
         new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle).callEvent();
@@ -1207,8 +1206,7 @@ public final class EntityEvents {
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                         ? serverPlayer.getBukkitEntity() : null,
                 org.bukkit.craftbukkit.block.CraftBlock.at(hanging.level, clicked),
-                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack)).callEvent();
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face)).callEvent();
     }
 
     /** HangingBreakEvent。支えが無くなって落ちる直前。 */
@@ -1296,7 +1294,7 @@ public final class EntityEvents {
             }
 
             return new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(player, from, target,
-                    new org.bukkit.craftbukkit.block.CraftEndGateway(level.getWorld(), gateway)).callEvent();
+                    new org.bukkit.craftbukkit.block.CraftEndGateway(org.bukkit.craftbukkit.block.CraftBlock.at(level, gateway.getBlockPos()))).callEvent();
         }
 
         if (!listening(com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent.getHandlerList())) {
@@ -1304,7 +1302,7 @@ public final class EntityEvents {
         }
 
         return new com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent(bukkit, from, target,
-                new org.bukkit.craftbukkit.block.CraftEndGateway(level.getWorld(), gateway)).callEvent();
+                new org.bukkit.craftbukkit.block.CraftEndGateway(org.bukkit.craftbukkit.block.CraftBlock.at(level, gateway.getBlockPos()))).callEvent();
     }
 
 

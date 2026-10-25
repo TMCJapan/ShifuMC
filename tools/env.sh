@@ -155,12 +155,19 @@ esac
 # 自分の出力ではないので古いとみなし、compileJava の依存(applyMergedAt の元の remapSpigotSources)を
 # たどって patchCraftBukkit から下流を回し直す。patchCraftBukkit は起動の失敗で落ち、patchSpigotServer は
 # 前の回の tag base が残っていて落ちた(1.17.1)。Spigot の段と写しの段はもう済んでいるので、まとめて飛ばす。
+# tools/setup-spigot.ps1 で作った 1.16.5 以前のクローン(spigot/Paper-Server がある)も同じ。こちらは
+# submodule の initSubmodules が exit 127 で落ちた(1.16.5)。
 # 引用符で囲まずに渡す。
 GRADLE_SKIP=
-if [ -f "$PW/.gradle/caches/paperweight/taskCache/patchCraftBukkit.shifu" ]; then
+if [ -f "$PW/.gradle/caches/paperweight/taskCache/patchCraftBukkit.shifu" ] || [ -d "$PW/spigot/Paper-Server/.git" ]; then
     GRADLE_SKIP="-x initSubmodules -x patchCraftBukkitPatches -x patchCraftBukkit -x patchSpigotServerPatches"
     GRADLE_SKIP="$GRADLE_SKIP -x patchSpigotServer -x patchSpigotApiPatches -x patchSpigotApi -x spigotDecompileJar"
     GRADLE_SKIP="$GRADLE_SKIP -x remapSpigotSources"
+fi
+
+# tools/fix_spigot_fields.py が書き直した対応表を、generateSpigotMappings が作り直さないようにする
+if [ -d "$PW/spigot/Paper-Server/.git" ]; then
+    GRADLE_SKIP="$GRADLE_SKIP -x generateSpigotMappings"
 fi
 
 if [ "$LAYOUT" = classic ]; then

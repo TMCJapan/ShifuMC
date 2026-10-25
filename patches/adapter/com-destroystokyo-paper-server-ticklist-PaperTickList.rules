@@ -1,0 +1,42 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+# Shifu の tick の表は vanilla の ServerTickList のままで、Paper 1.16.5 の PaperTickList は作られない。
+# PaperTickList は Paper が ServerTickList に足した別名(isPendingTickThisTick など)を上書きしていて、
+# vanilla の ServerTickList にはそれが無いので、上書きの印だけ外す
+
+file: com/destroystokyo/paper/server/ticklist/PaperTickList.java
+
+replace:
+    @Override
+    public boolean isPendingTickThisTick(final BlockPos blockposition, final T data) {
+with:
+    public boolean isPendingTickThisTick(final BlockPos blockposition, final T data) {
+
+replace:
+    @Override
+    public boolean isScheduledForTick(final BlockPos blockposition, final T data) {
+with:
+    public boolean isScheduledForTick(final BlockPos blockposition, final T data) {
+
+replace:
+    @Override
+    public void schedule(BlockPos blockPosition, T t, int i, TickPriority tickListPriority) {
+with:
+    public void schedule(BlockPos blockPosition, T t, int i, TickPriority tickListPriority) {
+
+replace:
+    @Override
+    public List<TickNextTickData<T>> getEntriesInBoundingBox(final BoundingBox structureboundingbox, final boolean removeReturned, final boolean excludeTicked) {
+with:
+    public List<TickNextTickData<T>> getEntriesInBoundingBox(final BoundingBox structureboundingbox, final boolean removeReturned, final boolean excludeTicked) {
+
+replace:
+    @Override
+    public List<TickNextTickData<T>> getEntriesInChunk(ChunkPos chunkPos, boolean removeReturned, boolean excludeTicked) {
+with:
+    public List<TickNextTickData<T>> getEntriesInChunk(ChunkPos chunkPos, boolean removeReturned, boolean excludeTicked) {
+
+replace:
+    @Override
+    public int getTotalScheduledEntries() {
+with:
+    public int getTotalScheduledEntries() {

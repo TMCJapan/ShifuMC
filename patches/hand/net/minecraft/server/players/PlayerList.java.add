@@ -32,10 +32,10 @@
             File file = new File(dir, uuid + ".json");
 
             if (!file.exists()) {
+                // 1.16.5 の vanilla の getPlayerStats と同じ(パスの確かめは 1.17 から)
                 File old = new File(dir, displayName + ".json");
-                Path path = old.toPath();
 
-                if (FileUtil.isPathNormalized(path) && FileUtil.isPathPortable(path) && path.startsWith(dir.getPath()) && old.isFile()) {
+                if (old.exists() && old.isFile()) {
                     old.renameTo(file);
                 }
             }

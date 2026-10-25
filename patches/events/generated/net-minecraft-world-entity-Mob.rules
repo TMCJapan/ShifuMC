@@ -11,7 +11,7 @@ insert:
     // CraftBukkit start - fire PlayerLeashEntityEvent
     if (!dev.shifu.event.ItemEvents.leash(this, player, player)) {
         ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
-        player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+        ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory(); // Paper - Fix inventory desync
         return InteractionResult.PASS;
     }
     // CraftBukkit end

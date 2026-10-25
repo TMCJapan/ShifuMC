@@ -1,0 +1,15 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// WorldGenRegion.getMinecraftWorld
+    // CraftBukkit 1.16.5 が LevelAccessor に足した抽象メソッド(patches/hand の ServerLevel.getMinecraftWorld と同じ)
+    public ServerLevel getMinecraftWorld() {
+        return this.getLevel();
+    }
+
+// WorldGenRegion.getChunkIfLoadedImmediately
+    // 同上。Paper 1.16.5 の WorldGenRegion の版と同じ(読み込みは待たない)
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/WorldGenRegion.java:147
+    @Override
+    public ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
+        return this.getChunk(x, z, ChunkStatus.FULL, false);
+    }

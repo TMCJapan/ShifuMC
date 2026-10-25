@@ -4,11 +4,23 @@
 
 file: com/destroystokyo/paper/util/RedstoneWireTurbo.java
 replace:
-                newState = wire.calculateCurrentChanges(worldIn, pos, pos, oldState);
+                newState = this.wire.calculateCurrentChanges(worldIn, pos, pos, oldState);
 with:
                 newState = oldState; // Shifu - vanilla の RedStoneWireBlock に calculateCurrentChanges は無い
 
 replace:
-        final BlockState newState = wire.calculateCurrentChanges(worldIn, pos, pos, state);
+        final BlockState newState = this.wire.calculateCurrentChanges(worldIn, pos, pos, state);
 with:
         final BlockState newState = state; // Shifu - vanilla の RedStoneWireBlock に calculateCurrentChanges は無い
+
+# 1.16.5 の Paper は RedStoneWireBlock の欄 shouldSignal の書き換えを別名 setCanProvidePower で呼ぶ。
+# vanilla の RedStoneWireBlock にその別名は無い(turbo は呼ばれないので、組める形にだけする)
+replace:
+this.wire.setCanProvidePower(false);
+with:
+// Shifu - vanilla の RedStoneWireBlock に setCanProvidePower は無い(turbo は呼ばれない)
+
+replace:
+this.wire.setCanProvidePower(true);
+with:
+// Shifu - 同上

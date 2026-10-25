@@ -222,3 +222,32 @@ replace:
         CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList>supplyAsync(
 with:
         CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(
+
+# 1.16.5 の chunk の実体の区画(ClassInstanceMultiMap<Entity>[])。逆コンパイラが配列の要素の型引数を落としていて、
+# 拡張 for の要素が Object になる
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+        ClassInstanceMultiMap[] var2 = chunk.getEntitySections();
+with:
+        ClassInstanceMultiMap<Entity>[] var2 = chunk.getEntitySections();
+
+file: net/minecraft/server/level/ChunkMap.java
+replace:
+                    ClassInstanceMultiMap[] var6 = wrapped.getEntitySections();
+with:
+                    ClassInstanceMultiMap<Entity>[] var6 = wrapped.getEntitySections();
+
+# 1.16.5 の getTypeCount。逆コンパイラがメソッド参照の比べ方の型引数を落としていて、javac が要素の型を推論できない。
+# 型引数を書くだけで、メソッド参照はそのまま(invokedynamic の先は変わらない)
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+                .sorted(Comparator.comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
+with:
+                .sorted(Comparator.<it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<ResourceLocation>, Integer>comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
+
+# 1.16.5 の getAllRecipesFor。逆コンパイラが cast を raw の Recipe で書いている。T の消去は Recipe なので checkcast は同じ
+file: net/minecraft/world/item/crafting/RecipeManager.java
+replace:
+        return this.byType(recipeType).values().stream().map(recipe -> (Recipe)recipe).collect(Collectors.toList());
+with:
+        return this.byType(recipeType).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());

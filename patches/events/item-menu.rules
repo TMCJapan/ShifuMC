@@ -15,7 +15,7 @@ file: net/minecraft/world/inventory/AbstractContainerMenu.java
 anchor:
     for (Slot slot1 : this.quickcraftSlots) {
 insert:
-    dev.shifu.event.ItemEvents.dragBefore(this.quickcraftSlots, this);
+    dev.shifu.event.ItemEvents.dragBefore(this.quickcraftSlots, this, player);
 
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 anchor:
@@ -24,7 +24,7 @@ anchor:
 insert-after:
     // quickcraftType の読みと比較は登録があるときだけ
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryDragEvent.class)) {
-        dev.shifu.event.ItemEvents.drag(this, this.quickcraftType == QUICKCRAFT_TYPE_GREEDY, player);
+        dev.shifu.event.ItemEvents.drag(this, this.quickcraftType == 1 /* QUICKCRAFT_TYPE_GREEDY */, player);
     }
 
 # 砥石の経験値の規則は外した。Paper 1.16.5 は発火しない
@@ -190,7 +190,7 @@ insert:
     }
     if (!shifuFireworkConsume) {
         level.addFreshEntity(fireworkRocketEntity);
-        context.getPlayer().containerMenu.sendAllDataToRemote();
+        ((org.bukkit.entity.Player) context.getPlayer().getBukkitEntity()).updateInventory();
     } else {
 insert-after:
     }

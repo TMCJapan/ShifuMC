@@ -9,7 +9,7 @@ anchor:
 insert-after:
     this.displayName = this.getScoreboardName();
     this.adventure$displayName = net.kyori.adventure.text.Component.text(this.getScoreboardName());
-    this.bukkitPickUpLoot = true;
+    this.canPickUpLoot = true;
     this.maxHealthCache = this.getMaxHealth();
 
 # クライアントの言語。Player.locale() がここを読む。
@@ -18,7 +18,7 @@ file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     this.chatVisibility = packet.getChatVisibility();
 insert-after:
-    this.locale = packet.getLanguage(); // 1.17.1 の packet は record でなく getter
+    this.locale = packet.language; // 1.16.5 の packet は getter を持たない(Paper 1.16.5 と同じく欄を読む)
     this.adventure$locale = java.util.Objects.requireNonNullElse(net.kyori.adventure.translation.Translator.parseLocale(this.locale), java.util.Locale.US);
 
 # タブ一覧の表示名(Player.setPlayerListName)

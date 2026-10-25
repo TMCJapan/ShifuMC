@@ -1,0 +1,13 @@
+// 自前で書いた追加。Paper の宣言の代わりに、同じ中身の作り方を足す。
+//
+// Paper 1.16.5 は BaseComponent[] を受ける構築子を足し、欄 components に入れてから write を書き換えている。
+// Shifu の write は vanilla なので、作るときに vanilla の Component へ直す。
+// 構築子にすると、vanilla の構築子の中の this(ClientboundSetTitlesPacket.Type.TIMES, null, ...) が
+// Component と BaseComponent[] のどちらとも取れて組めない(vanilla の行は変えない)ので、static で足し、
+// CraftPlayer の呼ぶ側をこちらへ向ける(patches/adapter)。
+
+// ClientboundSetTitlesPacket.shifuOf
+    // Spigot が BaseComponent[] から送る版(sendTitle、sendActionBar)。TIMES と CLEAR は null を渡す
+    public static ClientboundSetTitlesPacket shifuOf(final ClientboundSetTitlesPacket.Type action, final net.md_5.bungee.api.chat.BaseComponent[] components, final int fadeIn, final int stay, final int fadeOut) {
+        return new ClientboundSetTitlesPacket(action, components == null ? (Component) null : Component.Serializer.fromJson(net.md_5.bungee.chat.ComponentSerializer.toString(components)), fadeIn, stay, fadeOut);
+    }

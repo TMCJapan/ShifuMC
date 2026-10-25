@@ -116,6 +116,17 @@ def deep(work, lines, rel):
     return out[0]
 
 
+def blank_block_comments(text):
+    """`/* ... */` の中身を空ける(改行は残して行の番号を変えない)。
+
+    Paper は使わなくなった上書きを注記で囲んで残している(1.16.5 の BlockPos.MutableBlockPos の
+    `/* // Paper start - comment out useless overrides ... */`)。行を見るだけの宣言の読み取りは
+    その中の `public void o(int i) {` も宣言として拾い、写すと vanilla に無い `super.o(i)` を呼んでいた。
+    文字列の中の `/*` は見分けない(1.16.5 の Paper-Server の net/minecraft には無い)。
+    """
+    return re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+
+
 def members(lines):
     """(所有する型の名前, 鍵) -> 宣言の塊。型の直下にあるものだけ。
 
@@ -442,7 +453,7 @@ def main():
                 continue
 
             old = io.open(os.path.join(base, name), encoding="utf-8", errors="replace").read().split("\n")
-            new = io.open(other, encoding="utf-8", errors="replace").read().split("\n")
+            new = blank_block_comments(io.open(other, encoding="utf-8", errors="replace").read()).split("\n")
 
             if old == new:
                 continue
@@ -511,13 +522,17 @@ def main():
 
                 # paperweight 1.3(1.18.2)の Paper の木は record の中に、写し損ねた
                 # 難読化名の欄と構築子(`private final SoundEffect small; public a(SoundEffect ...)`)を
-                # 残している。record に欄は足せないし、1 文字の名前は本物ではない
-                if re.fullmatch(r"[a-z]", member):
+                # 残している。record に欄は足せないし、そこの 1 文字の名前は本物ではない。
+                # record の外の 1 文字の名前は飛ばさない。1.16.5 の CraftBukkit は vanilla のメソッドの
+                # 多重定義を spigot の名前(難読化名)で足していて(Commands.a(CommandSourceStack, String, String, boolean))、
+                # mojang の名前に写したあとも 1 文字のまま残る
+                _old_text = "\n".join(old) if isinstance(old, list) else old
+                _in_record = re.search(r"\brecord\s+" + re.escape(owner) + r"\b", _old_text)
+
+                if re.fullmatch(r"[a-z]", member) and _in_record:
                     continue
 
-                _old_text = "\n".join(old) if isinstance(old, list) else old
-
-                if re.search(r"\brecord\s+" + re.escape(owner) + r"\b", _old_text) and "{" not in "".join(block):
+                if _in_record and "{" not in "".join(block):
                     continue
 
                 # 祖先の vanilla の宣言を上書きするもの、vanilla の呼び出しが

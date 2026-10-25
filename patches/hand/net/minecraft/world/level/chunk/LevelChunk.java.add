@@ -16,11 +16,9 @@
     }
 
 // LevelChunk.setType
-    // Paper が足した 4 引数の版(1.17.1 の名前は setType、1.18.2 からは setBlockState)。
+    // Paper が足した 4 引数の版(1.16.5 / 1.17.1 の名前は setType、1.18.2 からは setBlockState)。
     // 4 つめ(doPlace)が false のときだけ onPlace を飛ばす。
-    // WorldEdit の 1.17.1 の PaperweightWorldNativeAccess が
-    // sideEffectSet.shouldApply(SideEffect.UPDATE) を渡して呼ぶ。無いと //set が
-    // NoSuchMethodError で落ちる。
+    // WorldEdit の Paper 向けの書き込みが sideEffectSet.shouldApply(SideEffect.UPDATE) を渡して呼ぶ。
     //
     // **doPlace が true のときは vanilla の 3 引数の版へそのまま渡す。**
     // 普段の経路(サーバー自身とプラグインの大半)は vanilla の命令列のまま動く。
@@ -29,66 +27,67 @@
     // バージョンを移すときは向こうと突き合わせる。
     //
     // 目印は `// <型>.<名前>` の形でないと apply_shim_adds の MARK に当たらない。
-    // 引数を書いていたときは塊が 1 つ前の updateGeneralAreaCache に吸われていて、
-    // 生成器が同じ名前の shim を出すと宣言が 2 つになる。
     //
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/chunk/LevelChunk.java:637
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/chunk/LevelChunk.java:515、
+    // vanilla-src/minecraft/java/net/minecraft/world/level/chunk/LevelChunk.java:244
     @Nullable
     public BlockState setType(BlockPos pos, BlockState state, boolean moved, boolean doPlace) {
         if (doPlace) {
             return this.setBlockState(pos, state, moved);
         }
 
+        int i = pos.getX() & 15;
         int y = pos.getY();
-        int sectionIndex = this.getSectionIndex(y);
-        LevelChunkSection levelChunkSection = this.sections[sectionIndex];
+        int i1 = pos.getZ() & 15;
+        LevelChunkSection levelChunkSection = this.sections[y >> 4];
         if (levelChunkSection == EMPTY_SECTION) {
             if (state.isAir()) {
                 return null;
             }
 
-            levelChunkSection = new LevelChunkSection(SectionPos.blockToSectionCoord(y));
-            this.sections[sectionIndex] = levelChunkSection;
+            levelChunkSection = new LevelChunkSection(y >> 4 << 4);
+            this.sections[y >> 4] = levelChunkSection;
         }
 
         boolean isEmpty = levelChunkSection.isEmpty();
-        int i = pos.getX() & 15;
-        int i1 = y & 15;
-        int i2 = pos.getZ() & 15;
-        BlockState blockState = levelChunkSection.setBlockState(i, i1, i2, state);
+        BlockState blockState = levelChunkSection.setBlockState(i, y & 15, i1, state);
         if (blockState == state) {
             return null;
         } else {
             Block block = state.getBlock();
-            this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING).update(i, y, i2, state);
-            this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES).update(i, y, i2, state);
-            this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR).update(i, y, i2, state);
-            this.heightmaps.get(Heightmap.Types.WORLD_SURFACE).update(i, y, i2, state);
+            Block block1 = blockState.getBlock();
+            this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING).update(i, y, i1, state);
+            this.heightmaps.get(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES).update(i, y, i1, state);
+            this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR).update(i, y, i1, state);
+            this.heightmaps.get(Heightmap.Types.WORLD_SURFACE).update(i, y, i1, state);
             boolean isEmpty1 = levelChunkSection.isEmpty();
             if (isEmpty != isEmpty1) {
                 this.level.getChunkSource().getLightEngine().updateSectionStatus(pos, isEmpty1);
             }
 
-            boolean hasBlockEntity = blockState.hasBlockEntity();
             if (!this.level.isClientSide) {
                 blockState.onRemove(this.level, pos, state, moved);
-            } else if (!blockState.is(block) && hasBlockEntity) {
-                this.removeBlockEntity(pos);
+            } else if (block1 != block && block1 instanceof EntityBlock) {
+                this.level.removeBlockEntity(pos);
             }
 
-            if (!levelChunkSection.getBlockState(i, i1, i2).is(block)) {
+            if (!levelChunkSection.getBlockState(i, y & 15, i1).is(block)) {
                 return null;
             } else {
-                if (state.hasBlockEntity()) {
+                if (block1 instanceof EntityBlock) {
+                    BlockEntity blockEntity = this.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
+                    if (blockEntity != null) {
+                        blockEntity.clearCache();
+                    }
+                }
+
+                if (block instanceof EntityBlock) {
                     BlockEntity blockEntity = this.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
                     if (blockEntity == null) {
-                        blockEntity = ((EntityBlock)block).newBlockEntity(pos, state);
-                        if (blockEntity != null) {
-                            this.addAndRegisterBlockEntity(blockEntity);
-                        }
+                        blockEntity = ((EntityBlock)block).newBlockEntity(this.level);
+                        this.level.setBlockEntity(pos, blockEntity);
                     } else {
-                        blockEntity.setBlockState(state);
-                        this.updateBlockEntityTicker(blockEntity);
+                        blockEntity.clearCache();
                     }
                 }
 
@@ -98,8 +97,12 @@
         }
     }
 
+// LevelChunk.EMPTY_CHUNK_SECTION
+    // Paper 1.16.5 の OBFHELPER(vanilla の EMPTY_SECTION と同じ null)。Anti-Xray と ProtoChunk の Paper の版が読む
+    public static final LevelChunkSection EMPTY_CHUNK_SECTION = EMPTY_SECTION;
+
 // LevelChunk.getBukkitChunk
-    // Paper 1.17.1 は構築子で bukkitChunk = new CraftChunk(this) を入れる(読んだ位置: Paper-Server HEAD
+    // Paper は構築子で bukkitChunk = new CraftChunk(this) を入れる(1.17.1 の読んだ位置: Paper-Server HEAD
     // src/main/java/net/minecraft/world/level/chunk/LevelChunk.java:222)。Shifu の構築子は vanilla のままで誰も入れないので、
     // 欄は null のままだった。World.getChunkAtAsync が null の Chunk を返し、EssentialsX の /home は
     // Chunk.getWorld() で落ちて(future が例外で終わるだけなので何も出ない)移動しなかった。

@@ -73,7 +73,7 @@ final class InventoryClicks {
                     action = InventoryAction.NOTHING;
 
                     if (slotIndex == SLOT_OUTSIDE) {
-                        if (!menu.getCarried().isEmpty()) {
+                        if (!player.inventory.getCarried().isEmpty()) {
                             action = button == 0 ? InventoryAction.DROP_ALL_CURSOR : InventoryAction.DROP_ONE_CURSOR;
                         }
                     } else if (slotIndex < 0) {
@@ -83,7 +83,7 @@ final class InventoryClicks {
 
                         if (slot != null) {
                             final ItemStack clickedItem = slot.getItem();
-                            final ItemStack cursor = menu.getCarried();
+                            final ItemStack cursor = player.inventory.getCarried();
 
                             if (clickedItem.isEmpty()) {
                                 if (!cursor.isEmpty()) {
@@ -93,7 +93,7 @@ final class InventoryClicks {
                                 if (cursor.isEmpty()) {
                                     action = button == 0 ? InventoryAction.PICKUP_ALL : InventoryAction.PICKUP_HALF;
                                 } else if (slot.mayPlace(cursor)) {
-                                    if (ItemStack.isSameItemSameTags(clickedItem, cursor)) {
+                                    if (clickedItem.getItem() == cursor.getItem() && ItemStack.tagMatches(clickedItem, cursor)) {
                                         int toPlace = button == 0 ? cursor.getCount() : 1;
                                         toPlace = Math.min(toPlace, clickedItem.getMaxStackSize() - clickedItem.getCount());
                                         toPlace = Math.min(toPlace, slot.container.getMaxStackSize() - clickedItem.getCount());
@@ -110,7 +110,7 @@ final class InventoryClicks {
                                     } else if (cursor.getCount() <= slot.getMaxStackSize()) {
                                         action = InventoryAction.SWAP_WITH_CURSOR;
                                     }
-                                } else if (ItemStack.isSameItemSameTags(cursor, clickedItem)
+                                } else if (cursor.getItem() == clickedItem.getItem() && ItemStack.tagMatches(cursor, clickedItem)
                                         && clickedItem.getCount() >= 0
                                         && clickedItem.getCount() + cursor.getCount() <= cursor.getMaxStackSize()) {
                                     // 1.5 以降、結果のマスだけ
@@ -149,7 +149,7 @@ final class InventoryClicks {
                     final Slot clickedSlot = menu.getSlot(slotIndex);
 
                     if (clickedSlot.mayPickup(player)) {
-                        final ItemStack hotbar = player.getInventory().getItem(button);
+                        final ItemStack hotbar = player.inventory.getItem(button);
                         action = (!hotbar.isEmpty() && clickedSlot.mayPlace(hotbar))
                                 || (hotbar.isEmpty() && clickedSlot.hasItem())
                                 ? InventoryAction.HOTBAR_SWAP : InventoryAction.NOTHING;
@@ -166,8 +166,8 @@ final class InventoryClicks {
                         action = InventoryAction.NOTHING;
                     } else {
                         final Slot slot = menu.getSlot(slotIndex);
-                        action = slot != null && slot.hasItem() && player.getAbilities().instabuild
-                                && menu.getCarried().isEmpty()
+                        action = slot != null && slot.hasItem() && player.abilities.instabuild
+                                && player.inventory.getCarried().isEmpty()
                                 ? InventoryAction.CLONE_STACK : InventoryAction.NOTHING;
                     }
                 } else {
@@ -198,8 +198,8 @@ final class InventoryClicks {
                 click = ClickType.DOUBLE_CLICK;
                 action = InventoryAction.NOTHING;
 
-                if (slotIndex >= 0 && !menu.getCarried().isEmpty()) {
-                    final ItemStack cursor = menu.getCarried();
+                if (slotIndex >= 0 && !player.inventory.getCarried().isEmpty()) {
+                    final ItemStack cursor = player.inventory.getCarried();
 
                     if (view.getTopInventory().contains(org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(cursor.getItem()))
                             || view.getBottomInventory().contains(org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(cursor.getItem()))) {

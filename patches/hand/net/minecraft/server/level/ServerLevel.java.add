@@ -21,12 +21,7 @@
 //   noCollision(Entity, AABB, boolean)  — 1.17.1 の Paper の版は Predicate も取る 4 引数で、呼ぶのは
 //                         Paper の PlayerList.respawn だけ(Shifu の PlayerList は vanilla)。
 
-// ServerLevel.findLightningTargetAround
-    // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返す旗だが、
-    // vanilla の版は必ず位置を返すので渡さない。CraftWorld 側は null 判定を残したまま動く。
-    public BlockPos findLightningTargetAround(final BlockPos pos, final boolean returnNullWhenNoTarget) {
-        return this.findLightningTargetAround(pos);
-    }
+// 1.17.1 では findLightningTargetAround(BlockPos, boolean) も足していた。1.16.5 の Paper に無い
 
 // ServerLevel.getTypeKey
     // 1.17.1 の Paper の getTypeKey は次元の型(DimensionType)の鍵を返す(1.18.2 は LevelStem の鍵)。
@@ -62,7 +57,6 @@
     @Override
     public boolean addEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
         org.spigotmc.AsyncCatcher.catchOp("entity add");
-        entity.generation = false;
 
         if (entity.valid) {
             MinecraftServer.LOGGER.error("Attempted Double World add on {}", entity, new Throwable());
@@ -74,7 +68,7 @@
             entity.spawnReason = spawnReason;
         }
 
-        if (entity.isRemoved()) {
+        if (entity.removed) {
             return false;
         }
 
@@ -84,14 +78,13 @@
     }
 
 // ServerLevel.addAllEntitiesSafely
-    // 1.17.1 の Paper の名前(1.18.2 は理由付きの tryAddFreshEntityWithPassengers)。SummonCommand と
-    // BaseSpawner の Paper の版が呼ぶ。判定は Paper の版と同じで、載っているかは vanilla の entityManager で見る。
+    // 1.16.5 / 1.17.1 の Paper の名前(1.18.2 は理由付きの tryAddFreshEntityWithPassengers)。SummonCommand と
+    // BaseSpawner の Paper の版が呼ぶ。判定は Paper 1.16.5 と同じく vanilla の isUUIDUsed で見る。
     // Paper はそのあと ServerLevelAccessor.addAllEntities(CraftBukkit の default)を呼ぶが、
     // ServerLevelAccessor は公式のバイトコードに戻るので、同じ中身(乗っている実体ごとに理由付きで足す)をここに書く。
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerLevel.java:1413、
-    // src/main/java/net/minecraft/world/level/ServerLevelAccessor.java:15
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerLevel.java:1376
     public boolean addAllEntitiesSafely(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        if (entity.getSelfAndPassengers().map(Entity::getUUID).anyMatch(this.entityManager::isLoaded)) {
+        if (entity.getSelfAndPassengers().anyMatch(this::isUUIDUsed)) {
             return false;
         }
 
@@ -101,7 +94,7 @@
     }
 
 // ServerLevel.ServerLevel
-    // CraftServer.createWorld が呼ぶ 15 引数の版。Bukkit 側の 3 つを控えてから
+    // CraftServer.createWorld が呼ぶ 14 引数の版(1.16.5 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
     // vanilla の 12 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の
     // MinecraftServer.createLevels が 12 引数の版で作る。
     // Paper は gen があるときに chunkGenerator を CustomChunkGenerator で包むが、
@@ -113,11 +106,18 @@
                        final boolean debugWorld, final long seed,
                        final List<CustomSpawner> spawners, final boolean shouldTickTime,
                        final org.bukkit.World.Environment environment,
-                       final org.bukkit.generator.ChunkGenerator generator,
-                       final org.bukkit.generator.BiomeProvider biomeProvider) {
+                       final org.bukkit.generator.ChunkGenerator generator) {
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
         this.convertable = session;
         this.generator = generator;
+    }
+
+// ServerLevel.getMinecraftWorld
+    // CraftBukkit 1.16.5 が LevelAccessor に足した抽象メソッド。spigot の名前では WorldGenLevel.getLevel() と同じ
+    // getMinecraftWorld で、ServerLevel の 1 つの宣言が両方を実装していた。mojang の名前に写すと vanilla の方は
+    // getLevel() になり、CraftBukkit の方だけが残る。vanilla の getLevel() へ渡す
+    public ServerLevel getMinecraftWorld() {
+        return this.getLevel();
     }
 
 // ServerLevel.shifuSpawn
@@ -280,6 +280,6 @@
 
 // ServerLevel.shifuSpawnFile
     private java.nio.file.Path shifuSpawnFile() {
-        // 1.17.1 の getDimensionPath は File を返す
+        // 1.16.5 / 1.17.1 の getDimensionPath は File を返す
         return this.convertable.getDimensionPath(this.dimension()).toPath().resolve("shifu-spawn.properties");
     }

@@ -160,14 +160,17 @@ for ($round = 1; $round -le $Rounds; $round++) {
     $utf8 = New-Object System.Text.UTF8Encoding($false)
     # javac まで届かずに落ちた回は掛け直す。paperweight は設定の段で git を起動して有無を確かめ、
     # その起動が落ちると「You must have git installed」で止まる(Py の注記と同じ、このマシンの起動の失敗)。
-    # tools/apply_cb_patches.py で patchCraftBukkit の出力を作ったクローンは、Spigot の段と写しの段を飛ばす
-    # (理由は env.sh の GRADLE_SKIP)
+    # tools/apply_cb_patches.py で patchCraftBukkit の出力を作ったクローンと、tools/setup-spigot.ps1 で作った
+    # 1.16.5 以前のクローンは、Spigot の段と写しの段を飛ばす(理由は env.sh の GRADLE_SKIP)
     $skip = @()
-    if (Test-Path (Join-Path $Paper ".gradle\caches\paperweight\taskCache\patchCraftBukkit.shifu")) {
+    if ((Test-Path (Join-Path $Paper ".gradle\caches\paperweight\taskCache\patchCraftBukkit.shifu")) -or
+            (Test-Path (Join-Path $Paper "spigot\Paper-Server\.git"))) {
         foreach ($t in "initSubmodules", "patchCraftBukkitPatches", "patchCraftBukkit", "patchSpigotServerPatches",
                 "patchSpigotServer", "patchSpigotApiPatches", "patchSpigotApi", "spigotDecompileJar", "remapSpigotSources") {
             $skip += @("-x", $t)
         }
+        # tools/fix_spigot_fields.py が書き直した対応表を、generateSpigotMappings が作り直さないようにする
+        if (Test-Path (Join-Path $Paper "spigot\Paper-Server\.git")) { $skip += @("-x", "generateSpigotMappings") }
     }
 
     for ($try = 1; $try -le 3; $try++) {

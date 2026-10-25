@@ -9,7 +9,7 @@ file: net/kyori/adventure/bossbar/HackyBossBarPlatformBridge.java
 # `net/minecraft/server/level/ServerBossEvent adventure ... missing`)。代入を落とす。
 #
 # 代わりに、adventure の BossBar の変化を受ける listener で、変わった値を ServerBossEvent の
-# setter に写す(setName / setProgress / setColor / setOverlay / setDarkenScreen /
+# setter に写す(setName / setPercent(1.16.5 の名前。1.17 から setProgress)/ setColor / setOverlay / setDarkenScreen /
 # setPlayBossMusic / setCreateWorldFog。値が変わったときだけ packet を送る)。
 # 作った直後には割合と旗を写す(構築子で渡せない)。
 replace:
@@ -22,7 +22,7 @@ replace:
             $this.addListener(this.vanilla$listener);
 with:
             final ServerBossEvent vanilla = this.vanilla$bar;
-            vanilla.setProgress($this.progress());
+            vanilla.setPercent($this.progress());
             vanilla.setDarkenScreen($this.hasFlag(BossBar.Flag.DARKEN_SCREEN));
             vanilla.setPlayBossMusic($this.hasFlag(BossBar.Flag.PLAY_BOSS_MUSIC));
             vanilla.setCreateWorldFog($this.hasFlag(BossBar.Flag.CREATE_WORLD_FOG));
@@ -33,7 +33,7 @@ with:
                 }
                 @Override
                 public void bossBarProgressChanged(final BossBar bar, final float oldProgress, final float newProgress) {
-                    vanilla.setProgress(newProgress);
+                    vanilla.setPercent(newProgress);
                 }
                 @Override
                 public void bossBarColorChanged(final BossBar bar, final BossBar.Color oldColor, final BossBar.Color newColor) {

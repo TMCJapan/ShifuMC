@@ -148,3 +148,21 @@ net/minecraft/commands/CommandSourceStack.java CommandSourceStack.getBukkitLocat
 # Paper は Component に Iterable<Component> を実装させて iterator() を足している。
 # Shifu は vanilla の interface の宣言を変えないので、この上書き(@Override)は足さない
 net/minecraft/network/chat/Component.java Component.iterator
+
+# 1.16.5: patches/hand に vanilla の版へ渡す形で書いた、または Shifu が使わないので写さないもの
+# Goal の別名。setTypes は vanilla に無い Flag.UNKNOWN_BEHAVIOR を入れる(PaperCustomGoal は vanilla の setFlags を呼ぶ。patches/adapter)
+net/minecraft/world/entity/ai/goal/Goal.java Goal.setTypes
+# Anti-Xray の構築子(世界を受ける 2 つ)。patches/hand が vanilla の構築子へ渡す
+net/minecraft/world/level/chunk/ProtoChunk.java ProtoChunk.ProtoChunk
+# BaseComponent[] の構築子は vanilla の構築子の this(..., null, ...) を曖昧にする。patches/hand の shifuOf で作る
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket.java ClientboundSetTitlesPacket.ClientboundSetTitlesPacket
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket.java ClientboundSetTitlesPacket.components
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket.java ClientboundSetTitlesPacket.adventure$text
+net/minecraft/world/level/chunk/LevelChunk.java LevelChunk.EMPTY_CHUNK_SECTION
+net/minecraft/world/entity/monster/Vindicator.java Vindicator.isJohnny
+net/minecraft/world/entity/monster/Vindicator.java Vindicator.setJohnny
+net/minecraft/util/worldupdate/WorldUpgrader.java WorldUpgrader.getRegionfileRegex
+net/minecraft/server/level/ChunkMap.java ChunkMap.setNoTickViewDistance
+# 1.16.5 の Paper は Goal に別名 onTaskReset(vanilla の stop)を足して、MoveToBlockGoal でそれを上書きする。
+# Shifu の Goal は vanilla のままなので、上書き先が無い
+net/minecraft/world/entity/ai/goal/MoveToBlockGoal.java MoveToBlockGoal.onTaskReset

@@ -85,7 +85,8 @@ public final class ItemEvents {
     public static int itemDamage(final ItemStack stack, final net.minecraft.server.level.ServerPlayer player,
                                  final int damage) {
         if (player == null) {
-            return itemDamageByEntity(stack, damage);
+            // 1.17.1 では持ち主が mob のとき EntityDamageItemEvent を出していた。1.16.5 の API に無い
+            return damage;
         }
 
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerItemDamageEvent.getHandlerList())) {
@@ -95,51 +96,6 @@ public final class ItemEvents {
         final org.bukkit.event.player.PlayerItemDamageEvent event = new org.bukkit.event.player.PlayerItemDamageEvent(
                 player.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack), damage);
-
-        return event.callEvent() ? event.getDamage() : 0;
-    }
-
-    /**
-     * EntityDamageItemEvent。持ち主がプレイヤーでないときの
-     * {@link #itemDamage}。
-     *
-     * <p>vanilla の {@code hurtAndBreak} は 3 つめが {@code ServerPlayer} なので、
-     * mob はそこまで届かない。Paper は署名を {@code LivingEntity} に広げている。
-     * Shifu は呼ぶ手前で控えて、同じ {@code ItemStack} のときだけ使う。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/item/ItemStack.java:683
-     */
-    private static ItemStack damagedStack;
-    private static net.minecraft.world.entity.LivingEntity damagedBy;
-
-    /** 誰の道具かを控える。{@code hurtAndBreak(int, LivingEntity, EquipmentSlot)} の直前。 */
-    public static void armItemDamage(final ItemStack stack, final net.minecraft.world.entity.LivingEntity entity) {
-        if (entity instanceof net.minecraft.world.entity.player.Player
-                || !ShifuEvents.listening(io.papermc.paper.event.entity.EntityDamageItemEvent.getHandlerList())) {
-            damagedStack = null;
-            damagedBy = null;
-
-            return;
-        }
-
-        damagedStack = stack;
-        damagedBy = entity;
-    }
-
-    private static int itemDamageByEntity(final ItemStack stack, final int damage) {
-        final ItemStack armed = damagedStack;
-        final net.minecraft.world.entity.LivingEntity entity = damagedBy;
-        damagedStack = null;
-        damagedBy = null;
-
-        if (armed != stack || entity == null) {
-            return damage;
-        }
-
-        final io.papermc.paper.event.entity.EntityDamageItemEvent event =
-                new io.papermc.paper.event.entity.EntityDamageItemEvent(entity.getBukkitLivingEntity(),
-                        org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack), damage);
 
         return event.callEvent() ? event.getDamage() : 0;
     }
@@ -156,7 +112,7 @@ public final class ItemEvents {
     private static Map<Slot, ItemStack[]> dragSlots;
     private static ItemStack dragCarried;
 
-    public static void dragBefore(final Set<Slot> slots, final AbstractContainerMenu menu) {
+    public static void dragBefore(final Set<Slot> slots, final AbstractContainerMenu menu, final Player player) {
         if (!ShifuEvents.listening(org.bukkit.event.inventory.InventoryDragEvent.getHandlerList())) {
             dragSlots = null;
             dragCarried = null;
@@ -171,7 +127,7 @@ public final class ItemEvents {
         }
 
         dragSlots = before;
-        dragCarried = menu.getCarried().copy();
+        dragCarried = player.inventory.getCarried().copy();
     }
 
     /**
@@ -206,13 +162,13 @@ public final class ItemEvents {
 
         final org.bukkit.event.inventory.InventoryDragEvent event = new org.bukkit.event.inventory.InventoryDragEvent(
                 view,
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(menu.getCarried()),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(player.inventory.getCarried()),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(oldCarried),
                 greedy, items);
         event.callEvent();
 
         if (event.getResult() != org.bukkit.event.Event.Result.DENY) {
-            menu.setCarried(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getCursor()));
+            player.inventory.setCarried(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getCursor()));
 
             return;
         }
@@ -225,7 +181,7 @@ public final class ItemEvents {
             }
         }
 
-        menu.setCarried(oldCarried);
+        player.inventory.setCarried(oldCarried);
     }
 
 
@@ -523,7 +479,7 @@ public final class ItemEvents {
     public static boolean grindstoneExp(final ServerLevel level, final BlockPos pos, final int amount) {
         final org.bukkit.event.block.BlockExpEvent event = new org.bukkit.event.block.BlockExpEvent(CraftBlock.at(level, pos), amount);
         event.callEvent();
-        ExperienceOrb.award(level, Vec3.atCenterOf(pos), event.getExpToDrop());
+        ShifuEvents.awardExperience(level, Vec3.atCenterOf(pos), event.getExpToDrop());
 
         return false;
     }
@@ -721,7 +677,7 @@ public final class ItemEvents {
         user.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(stack.getItem()));
 
         if (event.shouldConsume()) {
-            if (!user.getAbilities().instabuild) {
+            if (!user.abilities.instabuild) {
                 stack.shrink(1);
             }
         } else if (user instanceof net.minecraft.server.level.ServerPlayer sender) {
@@ -848,8 +804,7 @@ public final class ItemEvents {
 
         final org.bukkit.event.entity.SheepDyeWoolEvent event = new org.bukkit.event.entity.SheepDyeWoolEvent(
                 (org.bukkit.entity.Sheep) sheep.getBukkitEntity(),
-                org.bukkit.DyeColor.getByWoolData((byte) color.getId()),
-                (org.bukkit.entity.Player) player.getBukkitEntity());
+                org.bukkit.DyeColor.getByWoolData((byte) color.getId()));
 
         if (!event.callEvent()) {
             return null;
@@ -908,7 +863,7 @@ public final class ItemEvents {
         }
 
         final int count = stack.getCount();
-        final int remaining = count - player.getInventory().canHold(stack);
+        final int remaining = count - player.inventory.canHold(stack);
         final org.bukkit.entity.Player bukkitPlayer = (org.bukkit.entity.Player) player.getBukkitEntity();
         final org.bukkit.entity.Item bukkitItem = (org.bukkit.entity.Item) item.getBukkitEntity();
 
@@ -1019,7 +974,7 @@ public final class ItemEvents {
                 (org.bukkit.inventory.StonecuttingRecipe) recipe.toBukkitRecipe()).callEvent();
 
         if (!allowed) {
-            player.containerMenu.sendAllDataToRemote();
+            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
         }
 
         return allowed;
@@ -1045,7 +1000,7 @@ public final class ItemEvents {
                 type).callEvent();
 
         if (!allowed) {
-            player.containerMenu.sendAllDataToRemote();
+            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
         }
 
         return allowed;
@@ -1138,7 +1093,7 @@ public final class ItemEvents {
 
         for (int i = 0; i < 3; i++) {
             final org.bukkit.enchantments.Enchantment enchantment = enchantClue[i] >= 0
-                    ? bukkitEnchantment(net.minecraft.world.item.enchantment.Enchantment.byId(enchantClue[i]))
+                    ? bukkitEnchantment(net.minecraft.core.Registry.ENCHANTMENT.byId(enchantClue[i]))
                     : null;
             offers[i] = enchantment != null
                     ? new org.bukkit.enchantments.EnchantmentOffer(enchantment, levelClue[i], costs[i]) : null;

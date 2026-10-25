@@ -9,9 +9,9 @@ insert:
     // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見る。
     // 控える側は毎 tick 全部の世界を回すので、登録の有無を直に見る
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class) && !(this instanceof Player)) {
-        if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.getYRot() || this.xRotO != this.getXRot()) {
+        if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.yRot || this.xRotO != this.xRot) {
             org.bukkit.Location from = new org.bukkit.Location(this.level.getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
-            org.bukkit.Location to = new org.bukkit.Location(this.level.getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+            org.bukkit.Location to = new org.bukkit.Location(this.level.getWorld(), this.getX(), this.getY(), this.getZ(), this.yRot, this.xRot);
             io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitLivingEntity(), from, to.clone());
             if (!event.callEvent()) {
                 this.absMoveTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());

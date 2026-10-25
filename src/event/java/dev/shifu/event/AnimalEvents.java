@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.AgableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
@@ -121,7 +121,7 @@ public final class AnimalEvents {
      *
      * @return 続けてよいか。取り消しの後始末(resetLove)は呼ぶ側
      */
-    public static boolean breed(final Animal animal, final Animal partner, final AgeableMob offspring) {
+    public static boolean breed(final Animal animal, final Animal partner, final AgableMob offspring) {
         if (!breedListening()) {
             return true;
         }
@@ -272,14 +272,16 @@ public final class AnimalEvents {
      * StriderTemperatureChangeEvent。{@code Strider.tick} で震えの状態が変わるときだけ発火する
      * (変わらないときは呼ぶ側が短絡させる)。
      *
-     * @return 書き換えてよいか
+     * <p>1.16.5 の StriderTemperatureChangeEvent は取り消せない(CraftEventFactory の版も void)。
+     *
+     * @return 書き換えてよいか。1.16.5 では常に true
      */
     public static boolean striderTemperature(final Strider strider, final boolean shivering) {
-        if (!listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.getHandlerList())) {
-            return true;
+        if (listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.getHandlerList())) {
+            CraftEventFactory.callStriderTemperatureChangeEvent(strider, shivering);
         }
 
-        return CraftEventFactory.callStriderTemperatureChangeEvent(strider, shivering);
+        return true;
     }
 
 
@@ -359,7 +361,7 @@ public final class AnimalEvents {
 
         if (CraftEventFactory.callEntityTransformEvent(cube, pieces, org.bukkit.event.entity.EntityTransformEvent.TransformReason.SPLIT).isCancelled()) {
             for (final LivingEntity piece : pieces) {
-                piece.discard();
+                piece.remove();
             }
         }
     }

@@ -9,13 +9,13 @@ anchor:
 insert-after:
     // Paper start - Add PlayerFlowerPotManipulateEvent
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) {
-        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos); // 1.16.5 の use は block を先に持つ
         org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack);
 
-        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, pottedStack, false);
+        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), bukkitBlock, pottedStack, false);
         if (!event.callEvent()) {
             // Update client
-            player.containerMenu.sendAllDataToRemote();
+            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
 
             return InteractionResult.PASS;
         }
