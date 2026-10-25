@@ -1349,8 +1349,12 @@ public final class PlayerEvents {
         final net.minecraft.core.Direction face = hit == null
                 ? net.minecraft.core.Direction.UP : hit.getDirection();
 
+        // clicked は当てたブロック。Paper の BucketItem.use も hit の位置を渡す
+        // (読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/BucketItem.java:151)
+        final net.minecraft.core.BlockPos clicked = hit == null ? pos : hit.getBlockPos();
+
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(
-                (net.minecraft.server.level.ServerLevel) level, player, pos, pos, face, bucket, hand).isCancelled();
+                (net.minecraft.server.level.ServerLevel) level, player, pos, clicked, face, bucket, hand).isCancelled();
     }
 
 
