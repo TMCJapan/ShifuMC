@@ -5,53 +5,29 @@
 # で落ちる。
 #
 # vanilla の行は 1 文字も変えていない。間に 1 行入れているだけ。
+#
+# 1.21.3 の Paper は lockReferenceHolders も、createContents の先頭の Class.forName(org.bukkit.Registry)も持たない
+# (1.21.4 で足された)。ここでは登録の 3 か所だけを入れる。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/core/registries/BuiltInRegistries.java:337,357
 
 # 組み込みのレジストリ(patches/sources/.../BuiltInRegistries.java.patch @@ -392)
 file: net/minecraft/core/registries/BuiltInRegistries.java
 anchor:
     ResourceLocation resourceLocation = key.location();
-    LOADERS.put(resourceLocation, () -> bootstrap.run(registry));
+    LOADERS.put(resourceLocation, () -> initializer.run(registry));
 insert:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(registry.key(), registry);
-
-# 中身を作る前に org.bukkit.Registry を読み込ませる(同 @@ -399)。
-# Paper の注記のとおり、CraftRegistry の実体はここで作られる。あとの
-# lockReferenceHolders から getRegistry で作らせると順番が合わない。
-file: net/minecraft/core/registries/BuiltInRegistries.java
-anchor:
-    private static void createContents() {
-insert-after:
-    try {
-        Class.forName(org.bukkit.Registry.class.getName());
-    } catch (final ClassNotFoundException e) {
-        throw new RuntimeException(e);
-    }
-
-# 組み込みのレジストリを凍結するとき(同 @@ -399)。
-# Paper は if の外、ラムダの末尾に置く。アンカーの終わりが if の閉じ括弧なので
-# その後ろに入れる。
-anchor:
-    LOGGER.error("Unable to bootstrap registry '{}'", resourceLocation);
-    }
-insert-after:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().lockReferenceHolders(ResourceKey.createRegistryKey(resourceLocation));
 
 # データパックから読むレジストリ(patches/sources/.../RegistryDataLoader.java.patch @@ -393, -316)
 file: net/minecraft/resources/RegistryDataLoader.java
 anchor:
-    WritableRegistry<T> writableRegistry = new MappedRegistry<>(this.key, registryLifecycle);
+    WritableRegistry<T> writableRegistry = new MappedRegistry<>(this.key, lifecycle);
 insert-after:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(this.key, writableRegistry);
-
-file: net/minecraft/resources/RegistryDataLoader.java
-anchor:
-    TagLoader.loadTagsForRegistry(resourceManager, registry);
-insert:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().lockReferenceHolders(registry.key());
 
 # 読み直せるレジストリ(patches/sources/.../ReloadableServerRegistries.java.patch)
 file: net/minecraft/server/ReloadableServerRegistries.java
 anchor:
     Map<ResourceLocation, T> map = new HashMap<>();
 insert:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(lootDataType.registryKey(), writableRegistry);
+    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(type.registryKey(), writableRegistry);

@@ -3,26 +3,24 @@
 # PlayerPurchaseEvent, PlayerTradeEvent
 file: net/minecraft/world/inventory/MerchantResultSlot.java
 anchor:
-    if (activeOffer != null) {
+    if (merchantOffer != null) {
 insert:
     if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerTradeEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerPurchaseEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent
         io.papermc.paper.event.player.PlayerPurchaseEvent event = null;
-        if (activeOffer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+        if (merchantOffer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             if (this.merchant instanceof net.minecraft.world.entity.npc.AbstractVillager abstractVillager) {
-                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), activeOffer.asBukkit(), true, true);
+                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), merchantOffer.asBukkit(), true, true);
             } else if (this.merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant minecraftMerchant) {
-                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), activeOffer.asBukkit(), false, true);
+                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), merchantOffer.asBukkit(), false, true);
             }
             if (event != null) {
                 if (!event.callEvent()) {
                     stack.setCount(0);
-                    player.containerMenu.sendAllDataToRemote();
-                    int level = merchant instanceof net.minecraft.world.entity.npc.Villager villager ? villager.getVillagerData().getLevel() : 1;
-                    serverPlayer.sendMerchantOffers(player.containerMenu.containerId, merchant.getOffers(), level, merchant.getVillagerXp(), merchant.showProgressBar(), merchant.canRestock());
+                    event.getPlayer().updateInventory(); // 1.21.3 の Paper は取引の一覧を送り直さない
                     return;
                 }
-                activeOffer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
+                merchantOffer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
             }
         }
         this.checkTakeAchievements(stack);

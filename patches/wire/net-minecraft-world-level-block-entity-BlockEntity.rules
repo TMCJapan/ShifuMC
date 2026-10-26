@@ -11,9 +11,9 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch(1.21.5、CompoundTag の形)
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registries) {
 insert-after:
-    final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
+    final net.minecraft.nbt.Tag shifuValues = nbt.get("PublicBukkitValues");
 
     // CompoundTag の変数に受けない。公式の loadAdditional にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
     this.persistentDataContainer.clear();
@@ -23,7 +23,7 @@ insert-after:
 
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    .ifPresent(tag -> compoundTag.merge((CompoundTag)tag));
+    .ifPresent(nbt -> compoundTag.merge((CompoundTag)nbt));
 insert-after:
     if (!this.persistentDataContainer.isEmpty()) {
         compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());

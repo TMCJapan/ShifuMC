@@ -16,7 +16,7 @@ insert-after:
 file: net/minecraft/server/players/PlayerList.java
 anchor:
     GameProfile gameProfile = player.getGameProfile();
-    GameProfileCache profileCache = this.server.getProfileCache();
+    GameProfileCache gameProfileCache = this.server.getProfileCache();
 insert:
     player.loginTime = System.currentTimeMillis();
 
@@ -37,15 +37,15 @@ insert:
 # 読んだ位置: patches/sources/net/minecraft/server/level/ServerLevel.java.patch(getMapData / setMapData)
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    this.getServer().overworld().getDataStorage().set(mapId.key(), mapData);
+    this.getServer().overworld().getDataStorage().set(id.key(), state);
 insert:
-    mapData.id = mapId;
+    state.id = id;
 
 # LootTable.craftLootTable(データパックの検証のとき)
 # 読んだ位置: patches/sources/net/minecraft/world/level/storage/loot/LootDataType.java.patch
 file: net/minecraft/world/level/storage/loot/LootDataType.java
 anchor:
-    this.validator.run(context, key, value);
+    this.validator.run(reporter, key, value);
 insert-after:
     if (value instanceof LootTable lootTable) {
         lootTable.craftLootTable = new org.bukkit.craftbukkit.CraftLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(key.location()), lootTable);

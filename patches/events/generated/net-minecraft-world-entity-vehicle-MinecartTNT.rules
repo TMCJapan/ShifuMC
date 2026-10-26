@@ -9,7 +9,9 @@ insert:
         // CraftBukkit start
         org.bukkit.event.entity.ExplosionPrimeEvent event = new org.bukkit.event.entity.ExplosionPrimeEvent(
             this.getBukkitEntity(),
-            (float) (this.explosionPowerBase + this.explosionSpeedFactor * this.random.nextDouble() * 1.5 * min),
+            // Shifu - 1.21.3 には explosionSpeedFactor が無い
+            // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/vehicle/MinecartTNT.java:128
+            (float) ((double) this.explosionPowerBase + this.random.nextDouble() * 1.5 * d),
             this.isIncendiary
         );
         if (!event.callEvent()) {

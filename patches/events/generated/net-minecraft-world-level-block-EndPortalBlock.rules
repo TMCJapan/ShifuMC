@@ -6,18 +6,18 @@ anchor:
     if (entity.canUsePortal(false)) {
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
 
 # EntityPortalEnterEvent
 file: net/minecraft/world/level/block/EndPortalBlock.java
 anchor:
-    if (!level.isClientSide && level.dimension() == Level.END && entity instanceof ServerPlayer serverPlayer && !serverPlayer.seenCredits) {
+    if (!world.isClientSide && world.dimension() == Level.END && entity instanceof ServerPlayer serverPlayer && !serverPlayer.seenCredits) {
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Entity in portal
-        org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), org.bukkit.PortalType.ENDER); // Paper - add portal type
-        level.getCraftServer().getPluginManager().callEvent(event);
+        org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, world), org.bukkit.PortalType.ENDER); // Paper - add portal type
+        world.getCraftServer().getPluginManager().callEvent(event);
         if (event.isCancelled()) return; // Paper - make cancellable
         // CraftBukkit end
     }

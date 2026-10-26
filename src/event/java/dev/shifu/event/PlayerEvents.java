@@ -925,15 +925,6 @@ public final class PlayerEvents {
 
     // ------------------------------------------------------------ プレイヤーの packet
 
-    /** ClientTickEndEvent。クライアントの tick 終わりの packet。 */
-    public static void clientTickEnd(final ServerPlayer player) {
-        if (!listening(io.papermc.paper.event.packet.ClientTickEndEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.packet.ClientTickEndEvent(player.getBukkitEntity()).callEvent();
-    }
-
     /**
      * PlayerJumpEvent。{@code jumpFromGround} の直前。取り消されたら from へ戻して packet を捨てる。
      * from は接続が控えている直前の発火位置(PlayerMoveEvent と同じ)。

@@ -348,7 +348,7 @@ public final class EntityEvents {
 
     /**
      * PlayerUnleashEntityEvent(プレイヤーが手で外す)。{@code Entity.interact} の
-     * {@code removeLeash / dropLeash} を囲む。
+     * {@code dropLeash(true, 落とすか)} を囲む。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch(interact)、
      * src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java(handlePlayerUnleashEntityEvent)
@@ -388,15 +388,15 @@ public final class EntityEvents {
 
     private static void unleash(final Leashable leashable, final boolean drop) {
         if (drop) {
-            leashable.dropLeash();
+            leashable.dropLeash(true, true);
         } else {
-            leashable.removeLeash();
+            leashable.dropLeash(true, false);
         }
     }
 
     /**
-     * EntityUnleashEvent(距離・騎乗・ボートの破壊で外れる)。vanilla の {@code dropLeash()} を囲む。
-     * リードを落とさない指定なら、ここで {@code removeLeash()} する。
+     * EntityUnleashEvent(距離・騎乗・ボートの破壊で外れる)。vanilla の {@code dropLeash(true, true)} を囲む。
+     * リードを落とさない指定なら、ここで {@code dropLeash(true, false)} する。
      *
      * <p>Paper は呼び出し側に {@code boolean dropLeash = true;} を置いて {@code if} で分けていた。
      * その局所変数と分岐は登録が無くても走るので、発火層に入れた。
@@ -405,7 +405,7 @@ public final class EntityEvents {
      * Mob.java.patch(startRiding)、vehicle/boat/AbstractBoat.java.patch(remove)
      *
      * @param cancellable 取り消しを見るか。ボートの破壊では Paper も見ない
-     * @return vanilla の {@code dropLeash()} へ進んでよいか
+     * @return vanilla の {@code dropLeash(true, true)} へ進んでよいか
      */
     public static boolean dropLeash(final Leashable leashable, final EntityUnleashEvent.UnleashReason reason,
                                     final boolean cancellable) {
@@ -423,7 +423,7 @@ public final class EntityEvents {
             return true;
         }
 
-        leashable.removeLeash();
+        leashable.dropLeash(true, false);
 
         return false;
     }
@@ -465,7 +465,7 @@ public final class EntityEvents {
             return 1;
         }
 
-        leashable.removeLeash();
+        leashable.dropLeash(true, false);
         unleashHandled = true;
 
         return 2;
@@ -502,7 +502,7 @@ public final class EntityEvents {
             if (event.isDropLeash()) {
                 kept.add(leashable);
             } else {
-                leashable.removeLeash();
+                leashable.dropLeash(true, false);
                 unleashHandled = true;
             }
         }
@@ -520,11 +520,11 @@ public final class EntityEvents {
 
     /**
      * EntityUnleashEvent(持ち主か本人が世界から消えた)。{@code Leashable.tickLeash} の
-     * ゲームルールの if/else を囲む。
+     * {@code dropLeash(entity, true, ゲームルール)} を囲む。本人が死んだときの理由は Paper と同じ PLAYER_UNLEASH。
      *
      * <p>効かないもの: Paper の {@code pluginRemoved}(プラグインが持ち主を消したときはリードを落とさない)。
      *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Leashable.java.patch(tickLeash)
+     * <p>読んだ位置: Paper-Server/src/main/java/net/minecraft/world/entity/Leashable.java(1.21.3、tickLeash)
      */
     public static boolean unleashGone(final ServerLevel level, final Entity entity, final Leashable leashable) {
         if (!listening(EntityUnleashEvent.getHandlerList())) {
@@ -533,7 +533,7 @@ public final class EntityEvents {
 
         final boolean drop = level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS);
         final EntityUnleashEvent event = new EntityUnleashEvent(entity.getBukkitEntity(),
-                EntityUnleashEvent.UnleashReason.HOLDER_GONE,
+                entity.isAlive() ? EntityUnleashEvent.UnleashReason.HOLDER_GONE : EntityUnleashEvent.UnleashReason.PLAYER_UNLEASH,
                 drop);
         event.callEvent();
 
@@ -547,7 +547,7 @@ public final class EntityEvents {
     }
 
     /**
-     * EntityUnleashEvent(次元を移った)。{@code removeAfterChangingDimensions} の {@code removeLeash} を囲む。
+     * EntityUnleashEvent(次元を移った)。{@code removeAfterChangingDimensions} の {@code dropLeash(true, false)} を囲む。
      * 既定はリードを落とさない。落とす指定なら自分で落として false。
      */
     public static boolean unleashDimension(final Entity entity, final Leashable leashable) {
@@ -563,7 +563,7 @@ public final class EntityEvents {
             return true;
         }
 
-        leashable.dropLeash();
+        leashable.dropLeash(true, true);
 
         return false;
     }
@@ -1227,8 +1227,8 @@ public final class EntityEvents {
      * @return 見つめられているとして扱うか
      */
     public static boolean endermanAttack(final net.minecraft.world.entity.monster.EnderMan enderman, final Player player) {
-        final boolean shouldAttack = LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player)
-                && enderman.isLookingAtMe(player, 0.025, true, false, enderman.getEyeY());
+        final boolean shouldAttack = enderman.isLookingAtMe(player, 0.025, true, false, LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM,
+                new java.util.function.DoubleSupplier[]{enderman::getEyeY});
         final com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent event =
                 new com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent(
                         (org.bukkit.entity.Enderman) enderman.getBukkitEntity(), (org.bukkit.entity.Player) player.getBukkitEntity());
@@ -1524,13 +1524,17 @@ public final class EntityEvents {
 
     // ------------------------------------------------------------ 花火・釣り・矢
 
-    /** FireworkExplodeEvent。{@code explode(level)} を囲む。取り消されたら Paper と同じく消す。 */
+    /**
+     * FireworkExplodeEvent。{@code explode(level)} を囲む。取り消されたら爆発しない。
+     * 1.21.3 の Paper は取り消されても消さない(消すのは 1.21.4 から)。
+     * 読んだ位置: Paper-Server HEAD:src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1762
+     */
     public static boolean fireworkExplode(final FireworkRocketEntity firework) {
         if (!listening(org.bukkit.event.entity.FireworkExplodeEvent.getHandlerList())) {
             return true;
         }
 
-        return CraftEventFactory.callFireworkExplodeEvent(firework);
+        return !CraftEventFactory.callFireworkExplodeEvent(firework).isCancelled();
     }
 
     private static InteractionHand fishingHand;

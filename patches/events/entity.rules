@@ -11,10 +11,10 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:441
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
-    this.setHealth(health + healAmount);
+    this.setHealth(f + amount);
 insert:
     final org.bukkit.event.entity.EntityRegainHealthEvent shifuRegain =
-            dev.shifu.event.ShifuEvents.entityRegainHealth(this, healAmount);
+            dev.shifu.event.ShifuEvents.entityRegainHealth(this, amount);
     if (shifuRegain == null) {
 insert-after:
     } else if (!shifuRegain.isCancelled()) {
@@ -59,30 +59,30 @@ anchor:
 
     this.noActionTime = 0;
 insert:
-    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, level, damageSource, amount)) {
+    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, world, source, amount)) {
         return false;
     }
 
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
-    this.actuallyHurt(level, damageSource, amount - this.lastHurt);
+    this.actuallyHurt(world, source, amount - this.lastHurt);
 insert:
     final org.bukkit.event.entity.EntityDamageEvent shifuHurtPartial = dev.shifu.event.ShifuEvents.takeDamage(this);
     if (shifuHurtPartial == null) {
 insert-after:
     } else {
-        this.actuallyHurt(level, damageSource, (float) shifuHurtPartial.getDamage());
+        this.actuallyHurt(world, source, (float) shifuHurtPartial.getDamage());
     }
 
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
-    this.actuallyHurt(level, damageSource, amount);
+    this.actuallyHurt(world, source, amount);
 insert:
     final org.bukkit.event.entity.EntityDamageEvent shifuHurt = dev.shifu.event.ShifuEvents.takeDamage(this);
     if (shifuHurt == null) {
 insert-after:
     } else {
-        this.actuallyHurt(level, damageSource, (float) shifuHurt.getDamage());
+        this.actuallyHurt(world, source, (float) shifuHurt.getDamage());
     }
 
 # EntityDeathEvent
@@ -124,9 +124,9 @@ insert-after:
 #            paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch:893
 file: net/minecraft/world/level/ServerExplosion.java
 anchor:
-    Util.shuffle(blocks, this.level.random);
+    Util.shuffle(positions, this.level.random);
 insert-after:
-    if (!dev.shifu.event.ShifuEvents.explode(this, blocks)) {
+    if (!dev.shifu.event.ShifuEvents.explode(this, positions)) {
         return;
     }
 

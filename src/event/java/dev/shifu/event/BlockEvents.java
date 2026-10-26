@@ -957,6 +957,10 @@ public final class BlockEvents {
     /**
      * EntityPortalReadyEvent。行き先の世界が決まった直後。
      *
+     * <p>取り消されたら Paper と同じく {@code portalProcess} を外す。外さないと門の中にいる間、
+     * 毎 tick 用意ができた扱いになって発火し続ける。
+     * 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/NetherPortalBlock.java:147-149
+     *
      * @return 行き先の世界。取り消されたら null(vanilla は null なら移動しない)
      */
     public static ServerLevel portalReady(final Entity entity, final ServerLevel newLevel) {
@@ -968,6 +972,7 @@ public final class BlockEvents {
                 entity.getBukkitEntity(), newLevel == null ? null : newLevel.getWorld(), org.bukkit.PortalType.NETHER);
 
         if (!event.callEvent()) {
+            entity.portalProcess = null;
             return null;
         }
 
@@ -1190,12 +1195,12 @@ public final class BlockEvents {
      *
      * @return 入ってよいか
      */
-    public static boolean enterHive(final BlockEntity hive, final net.minecraft.world.entity.animal.Bee bee) {
+    public static boolean enterHive(final BlockEntity hive, final net.minecraft.world.entity.Entity entity) {
         if (hive.getLevel() == null || !listening(org.bukkit.event.entity.EntityEnterBlockEvent.getHandlerList())) {
             return true;
         }
 
-        return new org.bukkit.event.entity.EntityEnterBlockEvent(bee.getBukkitEntity(), bukkit(hive.getLevel(), hive.getBlockPos())).callEvent();
+        return new org.bukkit.event.entity.EntityEnterBlockEvent(entity.getBukkitEntity(), bukkit(hive.getLevel(), hive.getBlockPos())).callEvent();
     }
 
     // ------------------------------------------------------------ 醸造台

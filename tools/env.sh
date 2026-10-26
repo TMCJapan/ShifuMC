@@ -241,6 +241,22 @@ shifu_reset_paper() {
         # 残すと、同じパッケージ名の Fabric MOD(alternate-current)がサーバー側の
         # クラスに隠され、WireHandler の構築子が見つからずに世界の読み込みで落ちる。
         rm -rf "$PW/Paper-Server/src/main/java/alternate"
+        # Paper が完全一致の材料(ExactChoice)を数えるための部品。Paper は vanilla の
+        # StackedItemContents の中でこれを使い、Shifu は vanilla のまま組むので誰も使わない。
+        # 1.21.3 の vanilla の StackedContents には Paper が足した IngredientInfo.isExact が無く、組めない
+        rm -f "$PW/Paper-Server/src/main/java/io/papermc/paper/inventory/recipe/StackedContentsExtrasMap.java"
+        # moonrise(Paper のチャンクの仕組み)。1.21.4 の Paper は NMS に interface を足す部分を
+        # 機能パッチに分けていて、Shifu はそれを当てずに組む(機能パッチ前の PaperHooks と
+        # FeatureHooks が vanilla のチャンクの仕組みに繋ぐ)。classic の 1.21.x は全部が本体に
+        # あるので消し、1.21.4 の機能パッチ前の版(src/paper/java)を置く。チャンクの仕組みに
+        # だけ使うファイル(PoiAccess と、/paper chunkinfo・fixlight の命令)も消す。
+        if [ -d "$SHIFU/src/paper/java" ]; then
+            rm -rf "$PW/Paper-Server/src/main/java/ca/spottedleaf/moonrise"
+            rm -f "$PW/Paper-Server/src/main/java/io/papermc/paper/util/PoiAccess.java" \
+                "$PW/Paper-Server/src/main/java/io/papermc/paper/command/subcommands/ChunkDebugCommand.java" \
+                "$PW/Paper-Server/src/main/java/io/papermc/paper/command/subcommands/FixLightCommand.java"
+            cp -r "$SHIFU/src/paper/java/." "$PW/Paper-Server/src/main/java/"
+        fi
     else
         git -C "$PW" checkout -- paper-server/src/main/java
         # 岩盤生成に加えて、戦利品表から set_damage を 1 件落としている。

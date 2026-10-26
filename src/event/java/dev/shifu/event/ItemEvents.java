@@ -970,7 +970,7 @@ public final class ItemEvents {
      */
     public static boolean fish(final Level level, final ServerLevel serverLevel, final Player player, final InteractionHand hand,
                                final ItemStack stack, final int luck, final int lureSpeed) {
-        final FishingHook hook = new FishingHook(player, level, luck, lureSpeed);
+        final FishingHook hook = new FishingHook(player, level, luck, lureSpeed, stack); // 1.21.3 の構築子は竿を受け取る
         final org.bukkit.event.player.PlayerFishEvent event = new org.bukkit.event.player.PlayerFishEvent(
                 (org.bukkit.entity.Player) player.getBukkitEntity(), null, (org.bukkit.entity.FishHook) hook.getBukkitEntity(),
                 CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.FISHING);
@@ -1088,29 +1088,6 @@ public final class ItemEvents {
         // 1.21.5 の Paper は Entity を受けて、出したイベントを返す(Paper の LeadItem.bindPlayerMobs と同じ判定)
         return !(leashable instanceof final Entity leashed)
             || !CraftEventFactory.callPlayerLeashEntityEvent(leashed, holder, player, peekLeashHand(player)).isCancelled();
-    }
-
-    // ------------------------------------------------------------ メイス
-
-    public static boolean smashListening() {
-        return ShifuEvents.listening(io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent.getHandlerList());
-    }
-
-    /**
-     * EntityAttemptSmashAttackEvent。
-     *
-     * <p>効かないもの: vanilla が打たない場面を {@code Result.ALLOW} で打たせること
-     * (vanilla の判定の行は変えられない)。DENY は効く。
-     *
-     * @return vanilla の判定へ進んでよいか
-     */
-    public static boolean smashAttack(final ItemStack stack, final LivingEntity target, final LivingEntity attacker, final boolean vanilla) {
-        final io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent event = new io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent(
-                (org.bukkit.entity.LivingEntity) attacker.getBukkitEntity(), (org.bukkit.entity.LivingEntity) target.getBukkitEntity(),
-                CraftItemStack.asBukkitCopy(stack), vanilla);
-        event.callEvent();
-
-        return event.getResult() != Event.Result.DENY;
     }
 
     // ------------------------------------------------------------ 名札

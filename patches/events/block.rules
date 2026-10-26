@@ -10,7 +10,7 @@
 # 取り消されなければ、以降は vanilla のまま。
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    BlockState blockState1 = block.playerWillDestroy(this.level, pos, blockState, this.player);
+    BlockState blockState2 = block.playerWillDestroy(this.level, pos, blockState, this.player);
 insert:
     if (!dev.shifu.event.ShifuEvents.blockBreak(this.player, pos)) {
         return false;
@@ -25,8 +25,8 @@ insert:
 # 読んだ位置: Paper-Server src/main/java/net/minecraft/server/level/ServerPlayerGameMode.java(destroyBlock、isDropItems)
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    if (flag && hasCorrectToolForDrops) {
-    block.playerDestroy(this.level, this.player, pos, blockState1, blockEntity, itemStack);
+    if (bl && bl2) {
+    block.playerDestroy(this.level, this.player, pos, blockState2, blockEntity, itemStack2);
     }
 insert:
     dev.shifu.event.ShifuEvents.blockDropsBegin(this.player, pos);
@@ -49,13 +49,13 @@ insert-after:
 # onPlace と neighborChanged(レッドストーン)。同じ 2 行が 2 箇所にある
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    explode(level, pos);
-    level.removeBlock(pos, false);
+    explode(world, pos);
+    world.removeBlock(pos, false);
 count: 2
 insert:
-    if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos,
+    if (!dev.shifu.event.ShifuEvents.tntPrime(world, pos,
             org.bukkit.event.block.TNTPrimeEvent.PrimeCause.REDSTONE, null, null)
-        || !dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+        || !dev.shifu.event.ShifuEvents.tntPrimeLegacy(world, pos,
             com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.REDSTONE, null)) {
         return;
     }
@@ -63,24 +63,24 @@ insert:
 # playerWillDestroy(不安定な TNT を壊した)。取り消しても壊す方は vanilla のまま通す
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    if (!level.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
+    if (!world.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
 insert-after:
-    if (dev.shifu.event.ShifuEvents.tntPrime(level, pos,
+    if (dev.shifu.event.ShifuEvents.tntPrime(world, pos,
             org.bukkit.event.block.TNTPrimeEvent.PrimeCause.BLOCK_BREAK, player, null)) {
 
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    if (!level.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
-    explode(level, pos);
+    if (!world.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
+    explode(world, pos);
 insert-after:
     }
 
 # wasExploded(誘爆)。古い TNTPrimeEvent だけ。取り消したら PrimedTnt を作らない
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    PrimedTnt primedTnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, explosion.getIndirectSourceEntity());
+    PrimedTnt primedTnt = new PrimedTnt(world, (double)pos.getX() + 0.5, (double)pos.getY(), (double)pos.getZ() + 0.5, explosion.getIndirectSourceEntity());
 insert:
-    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos, explosion)) {
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(world, pos, explosion)) {
         return;
     }
 
@@ -88,13 +88,13 @@ insert:
 # 古い TNTPrimeEvent の取り消しで FAIL を返す
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    explode(level, pos, player);
+    explode(world, pos, player);
 insert:
-    if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos,
+    if (!dev.shifu.event.ShifuEvents.tntPrime(world, pos,
             org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER, player, null)) {
         return InteractionResult.CONSUME;
     }
-    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(world, pos,
             com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.ITEM, player)) {
         return InteractionResult.FAIL;
     }
@@ -102,10 +102,10 @@ insert:
 # onProjectileHit(燃えている矢など)。Paper は EntityChangeBlockEvent、TNTPrimeEvent、古い TNTPrimeEvent の順
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    explode(level, blockPos, owner instanceof LivingEntity ? (LivingEntity)owner : null);
-    level.removeBlock(blockPos, false);
+    explode(world, blockPos, entity instanceof LivingEntity ? (LivingEntity)entity : null);
+    world.removeBlock(blockPos, false);
 insert:
-    if (!dev.shifu.event.ShifuEvents.tntPrimeByProjectile(level, blockPos, state, projectile)) {
+    if (!dev.shifu.event.ShifuEvents.tntPrimeByProjectile(world, blockPos, state, projectile)) {
         return;
     }
 
@@ -119,7 +119,7 @@ anchor:
     serverLevel.removeBlock(blockPos, false);
 insert:
     if (dev.shifu.event.ShifuEvents.tntPrime(serverLevel, blockPos,
-            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, blockSource.pos())) {
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, pointer.pos())) {
 insert-after:
     }
 
@@ -127,9 +127,9 @@ insert-after:
 # (取り消すと TNT はそのまま残る)。点けたブロックは燃やした火(BlockEvents.fireSource)
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
-    if (random.nextInt(age + 10) < 5 && !level.isRainingAt(pos)) {
+    if (random.nextInt(currentAge + 10) < 5 && !world.isRainingAt(pos)) {
 insert:
-    if (!dev.shifu.event.BlockEvents.tntFire(level, pos, blockState)) {
+    if (!dev.shifu.event.BlockEvents.tntFire(world, pos, blockState)) {
         return;
     }
 
@@ -139,9 +139,9 @@ insert:
 # このあとに回すが、Shifu は vanilla の順のままなので、TNT は消えて爆発だけが止まる
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
-    TntBlock.explode(level, pos);
+    TntBlock.explode(world, pos);
 insert:
-    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(world, pos,
             com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null)) {
         return;
     }

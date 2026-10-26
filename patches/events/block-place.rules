@@ -26,7 +26,7 @@
 
 file: net/minecraft/world/item/BlockItem.java
 anchor:
-    BlockState placementState = this.getPlacementState(blockPlaceContext);
+    BlockState blockState = this.getPlacementState(blockPlaceContext);
 insert-after:
     final org.bukkit.block.BlockState shifuReplaced =
             dev.shifu.event.ShifuEvents.blockPlaceListening()
@@ -37,13 +37,13 @@ insert-after:
 
 file: net/minecraft/world/item/BlockItem.java
 anchor:
-    SoundType soundType = blockState.getSoundType();
+    SoundType soundType = blockState2.getSoundType();
 insert:
     if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
             && !dev.shifu.event.ShifuEvents.blockPlace(
                     shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
                     blockPlaceContext.getHitResult().getBlockPos())) {
-        shifuLevel.setBlock(clickedPos, ((org.bukkit.craftbukkit.block.CraftBlockState) shifuReplaced).getHandle(),
+        shifuLevel.setBlock(blockPos, ((org.bukkit.craftbukkit.block.CraftBlockState) shifuReplaced).getHandle(),
                 net.minecraft.world.level.block.Block.UPDATE_CLIENTS
                         | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
         return InteractionResult.FAIL;

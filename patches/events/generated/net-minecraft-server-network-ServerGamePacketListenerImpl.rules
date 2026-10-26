@@ -1,32 +1,57 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# PlayerInputEvent, PlayerToggleSneakEvent
+# PlayerInputEvent。1.21.3 の Paper はしゃがみを入力の packet で見ない(PlayerToggleSneakEvent は handlePlayerCommand)。
+# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:470(1.21.3)
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.player.setLastClientInput(packet.input());
 insert:
-    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInputEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerToggleSneakEvent.class))) { // Shifu - 登録が無ければ組み立てない
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInputEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!packet.input().equals(this.player.getLastClientInput())) {
-            PlayerInputEvent event = new PlayerInputEvent(this.player.getBukkitEntity(), new org.bukkit.craftbukkit.CraftInput(packet.input()));
+            org.bukkit.event.player.PlayerInputEvent event = new org.bukkit.event.player.PlayerInputEvent(this.player.getBukkitEntity(), new org.bukkit.craftbukkit.CraftInput(packet.input()));
             this.cserver.getPluginManager().callEvent(event);
         }
         // CraftBukkit end
-        // Paper start - PlayerToggleSneakEvent
-        net.minecraft.world.entity.player.Input lastInput = this.player.getLastClientInput();
-        if (lastInput.shift() != packet.input().shift()) {
-            // Has sneak changed
-            org.bukkit.event.player.PlayerToggleSneakEvent event = new org.bukkit.event.player.PlayerToggleSneakEvent(this.getCraftPlayer(), packet.input().shift());
-            this.cserver.getPluginManager().callEvent(event);
-
-            // Technically the player input and the flag is desynced, but this is previous behavior.. so should be fine?
-            if (!event.isCancelled() && this.player.hasClientLoaded()) {
-                // Only set the shift key status if the shift input has changed and the event has not been cancelled
-                this.player.setShiftKeyDown(packet.input().shift());
-            }
-        }
-        // Paper end - PlayerToggleSneakEvent
     }
+
+# PlayerToggleSneakEvent, PlayerToggleSprintEvent(1.20.6 の枝の規則を写した。1.21.4 から上の枝には無い)
+# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:2638(1.21.3)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.resetLastActionTime();
+    switch (packet.getAction()) {
+    case PRESS_SHIFT_KEY:
+    this.player.setShiftKeyDown(true);
+insert:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerToggleSneakEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerToggleSprintEvent.class)) {
+        if (this.player.isRemoved()) return;
+        switch (packet.getAction()) {
+            case PRESS_SHIFT_KEY:
+            case RELEASE_SHIFT_KEY:
+                org.bukkit.event.player.PlayerToggleSneakEvent shifuSneak = new org.bukkit.event.player.PlayerToggleSneakEvent(this.getCraftPlayer(), packet.getAction() == net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY);
+                this.cserver.getPluginManager().callEvent(shifuSneak);
+
+                if (shifuSneak.isCancelled()) {
+                    return;
+                }
+                break;
+            case START_SPRINTING:
+            case STOP_SPRINTING:
+                org.bukkit.event.player.PlayerToggleSprintEvent shifuSprint = new org.bukkit.event.player.PlayerToggleSprintEvent(this.getCraftPlayer(), packet.getAction() == net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_SPRINTING);
+                this.cserver.getPluginManager().callEvent(shifuSprint);
+
+                if (shifuSprint.isCancelled()) {
+                    return;
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    // CraftBukkit end
 
 # callRecipeBookSettingsEvent
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
@@ -34,7 +59,7 @@ anchor:
     this.player.getRecipeBook().setBookSetting(packet.getBookType(), packet.isOpen(), packet.isFiltering());
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        CraftEventFactory.callRecipeBookSettingsEvent(this.player, packet.getBookType(), packet.isOpen(), packet.isFiltering()); // CraftBukkit
+        org.bukkit.craftbukkit.event.CraftEventFactory.callRecipeBookSettingsEvent(this.player, packet.getBookType(), packet.isOpen(), packet.isFiltering()); // CraftBukkit
     }
 
 # callTradeSelectEvent
@@ -44,7 +69,7 @@ anchor:
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.TradeSelectEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        final org.bukkit.event.inventory.TradeSelectEvent tradeSelectEvent = CraftEventFactory.callTradeSelectEvent(this.player, item, merchantMenu);
+        final org.bukkit.event.inventory.TradeSelectEvent tradeSelectEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callTradeSelectEvent(this.player, i, merchantMenu);
         if (tradeSelectEvent.isCancelled()) {
             this.player.containerMenu.sendAllDataToRemote();
             return;
@@ -55,7 +80,7 @@ insert:
 # callPlayerInteractEvent
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    if (this.player.gameMode.useItem(this.player, serverLevel, itemInHand, hand) instanceof InteractionResult.Success success
+    if (this.player.gameMode.useItem(this.player, serverLevel, itemStack, interactionHand) instanceof InteractionResult.Success success
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
@@ -70,21 +95,21 @@ insert:
         // (f7 = f4 * f5、f8 = f3 * f5 を float のまま掛けてから double にする)
         double d3 = this.player.blockInteractionRange();
         Vec3 to = from.add(
-            (double) (Mth.sin(-f * 0.017453292F - 3.1415927F) * -Mth.cos(-f1 * 0.017453292F)) * d3,
-            (double) Mth.sin(-f1 * 0.017453292F) * d3,
-            (double) (Mth.cos(-f * 0.017453292F - 3.1415927F) * -Mth.cos(-f1 * 0.017453292F)) * d3);
+            (double) (Mth.sin(-f * 0.017453292F - 3.1415927F) * -Mth.cos(-g * 0.017453292F)) * d3,
+            (double) Mth.sin(-g * 0.017453292F) * d3,
+            (double) (Mth.cos(-f * 0.017453292F - 3.1415927F) * -Mth.cos(-g * 0.017453292F)) * d3);
         BlockHitResult hitResult = this.player.level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, this.player));
 
         boolean cancelled;
-        if (hitResult == null || hitResult.getType() != HitResult.Type.BLOCK) {
-            org.bukkit.event.player.PlayerInteractEvent event = CraftEventFactory.callPlayerInteractEvent(this.player, Action.RIGHT_CLICK_AIR, itemInHand, hand);
-            cancelled = event.useItemInHand() == Event.Result.DENY;
+        if (hitResult == null || hitResult.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            org.bukkit.event.player.PlayerInteractEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(this.player, org.bukkit.event.block.Action.RIGHT_CLICK_AIR, itemStack, interactionHand);
+            cancelled = event.useItemInHand() == org.bukkit.event.Event.Result.DENY;
         } else {
-            if (this.player.gameMode.firedInteract && this.player.gameMode.interactPosition.equals(hitResult.getBlockPos()) && this.player.gameMode.interactHand == hand && ItemStack.isSameItemSameComponents(this.player.gameMode.interactItemStack, itemInHand)) {
+            if (this.player.gameMode.firedInteract && this.player.gameMode.interactPosition.equals(hitResult.getBlockPos()) && this.player.gameMode.interactHand == interactionHand && ItemStack.isSameItemSameComponents(this.player.gameMode.interactItemStack, itemStack)) {
                 cancelled = this.player.gameMode.interactResult;
             } else {
-                org.bukkit.event.player.PlayerInteractEvent event = CraftEventFactory.callPlayerInteractEvent(this.player, Action.RIGHT_CLICK_BLOCK, hitResult.getBlockPos(), hitResult.getDirection(), itemInHand, true, hand, hitResult.getLocation());
-                cancelled = event.useItemInHand() == Event.Result.DENY;
+                org.bukkit.event.player.PlayerInteractEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(this.player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK, hitResult.getBlockPos(), hitResult.getDirection(), itemStack, true, interactionHand, hitResult.getLocation());
+                cancelled = event.useItemInHand() == org.bukkit.event.Event.Result.DENY;
             }
             this.player.gameMode.firedInteract = false;
         }
@@ -94,21 +119,21 @@ insert:
             this.player.containerMenu.sendAllDataToRemote(); // SPIGOT-2524(1.21.10 の Paper はこの 1 行)
             return;
         }
-        itemInHand = this.player.getItemInHand(hand); // Update in case it was changed in the event
-        if (itemInHand.isEmpty()) {
+        itemStack = this.player.getItemInHand(interactionHand); // Update in case it was changed in the event
+        if (itemStack.isEmpty()) {
             return;
         }
         // CraftBukkit end
     }
 
-# PlayerItemHeldEvent
+# org.bukkit.event.player.PlayerItemHeldEvent
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     if (this.player.getInventory().selected != packet.getSlot() && this.player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemHeldEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (packet.getSlot() == this.player.getInventory().selected) { return; } // Paper - don't fire itemheldevent when there wasn't a slot change
-        PlayerItemHeldEvent event = new PlayerItemHeldEvent(this.getCraftPlayer(), this.player.getInventory().selected, packet.getSlot());
+        org.bukkit.event.player.PlayerItemHeldEvent event = new org.bukkit.event.player.PlayerItemHeldEvent(this.getCraftPlayer(), this.player.getInventory().selected, packet.getSlot());
         this.cserver.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             this.send(new ClientboundSetHeldSlotPacket(this.player.getInventory().selected));
@@ -130,23 +155,23 @@ insert:
         double d0 = this.player.getX();
         double d1 = this.player.getY() + (double) this.player.getEyeHeight();
         double d2 = this.player.getZ();
-        Location origin = new Location(this.player.level().getWorld(), d0, d1, d2, f2, f1);
+        org.bukkit.Location origin = new org.bukkit.Location(this.player.level().getWorld(), d0, d1, d2, f2, f1);
 
         double d3 = Math.max(this.player.blockInteractionRange(), this.player.entityInteractionRange());
         // SPIGOT-5607: Only call interact event if no block or entity is being clicked. Use bukkit ray trace method, because it handles blocks and entities at the same time
         // SPIGOT-7429: Make sure to call PlayerInteractEvent for spectators and non-pickable entities
         org.bukkit.util.RayTraceResult result = this.player.level().getWorld().rayTrace(origin, origin.getDirection(), d3, org.bukkit.FluidCollisionMode.NEVER, false, 0.0, entity -> { // Paper - Call interact event; change raySize from 0.1 to 0.0
-            Entity handle = ((CraftEntity) entity).getHandle();
+            Entity handle = ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle();
             return entity != this.player.getBukkitEntity() && this.player.getBukkitEntity().canSee(entity) && !handle.isSpectator() && handle.isPickable() && !handle.isPassengerOfSameVehicle(this.player);
         });
         if (result == null) {
-            CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_AIR, this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
+            org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(this.player, org.bukkit.event.block.Action.LEFT_CLICK_AIR, this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
         } else { // Paper start - Call interact event
             GameType gameType = this.player.gameMode.getGameModeForPlayer();
             if (gameType == GameType.ADVENTURE && result.getHitBlock() != null) {
-                CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_BLOCK, ((org.bukkit.craftbukkit.block.CraftBlock) result.getHitBlock()).getPosition(), org.bukkit.craftbukkit.block.CraftBlock.blockFaceToNotch(result.getHitBlockFace()), this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
+                org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(this.player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, ((org.bukkit.craftbukkit.block.CraftBlock) result.getHitBlock()).getPosition(), org.bukkit.craftbukkit.block.CraftBlock.blockFaceToNotch(result.getHitBlockFace()), this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
             } else if (gameType != GameType.CREATIVE && result.getHitEntity() != null && origin.toVector().distanceSquared(result.getHitPosition()) > this.player.entityInteractionRange() * this.player.entityInteractionRange()) {
-                CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_AIR, this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
+                org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(this.player, org.bukkit.event.block.Action.LEFT_CLICK_AIR, this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
             }
         } // Paper end - Call interact event
 
@@ -167,7 +192,7 @@ insert:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRecipeBookClickEvent.class)) {
         // Paper start - Add PlayerRecipeBookClickEvent
-        NamespacedKey recipeName = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipeHolder.id().location());
+        org.bukkit.NamespacedKey recipeName = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipeHolder.id().location());
         boolean makeAll = packet.useMaxItems();
         com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent paperEvent = new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(
             this.player.getBukkitEntity(), recipeName, makeAll
@@ -185,7 +210,7 @@ insert:
                 return;
             }
             // Paper start - Add PlayerRecipeBookClickEvent - forward to legacy event
-            org.bukkit.event.player.PlayerRecipeBookClickEvent event = CraftEventFactory.callRecipeBookClickEvent(this.player, recipe, makeAll);
+            org.bukkit.event.player.PlayerRecipeBookClickEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callRecipeBookClickEvent(this.player, recipe, makeAll);
             recipeName = ((org.bukkit.Keyed) event.getRecipe()).getKey();
             makeAll = event.isShiftClick();
         }
@@ -199,13 +224,4 @@ insert:
         if (recipeHolder == null) {
             return;
         }
-    }
-
-# 
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-    if (!this.receivedMovementThisTick) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.packet.ClientTickEndEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        this.tickEndEvent.callEvent(); // Paper - add client tick end event
     }

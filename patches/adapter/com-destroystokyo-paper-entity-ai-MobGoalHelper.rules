@@ -28,3 +28,18 @@ with:
                     goals.add(flag);
                 }
             }
+
+# 1.21.3 の Paper は Goal.getFlags() を moonrise の OptimizedSmallEnumSet に替えて hasElement で見る。
+# vanilla の getFlags() は EnumSet なので contains で見る(1.21.4 の機能パッチ前の Paper も EnumSet のまま)
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/ai/goal/Goal.java:60
+replace:
+            if (goal.getFlags().hasElement(paperToVanilla(type))) {
+with:
+            if (goal.getFlags().contains(paperToVanilla(type))) {
+
+file: com/destroystokyo/paper/entity/ai/PaperMobGoals.java
+count: 4
+replace:
+    getGoal().getFlags().hasElement(
+with:
+    getGoal().getFlags().contains(

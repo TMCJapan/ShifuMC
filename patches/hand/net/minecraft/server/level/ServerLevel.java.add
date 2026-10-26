@@ -24,58 +24,6 @@
     // vanilla の explode(13 引数) は void。ServerExplosion を返す形と wasCanceled は Paper の追加なので、
     // ここには何も足さない。呼び出し元は CraftWorld.createExplosion だけで、そちらを vanilla の explode へ向けた。
 
-// ServerLevel.sendParticlesSource
-    // 可視性 API 用。vanilla の sendParticles(ServerPlayer, ...) を宛先ごとに呼ぶ。
-    // vanilla の sendParticles(T, ...) は呼ばない(宛先の絞り込みと canSee の判定ができないため)。
-    public <T extends ParticleOptions> int sendParticlesSource(
-        final @Nullable Entity sender,
-        final T options,
-        final boolean overrideLimiter,
-        final boolean alwaysShow,
-        final double x,
-        final double y,
-        final double z,
-        final int count,
-        final double xDist,
-        final double yDist,
-        final double zDist,
-        final double speed
-    ) {
-        return this.sendParticlesSource(this.players, sender, options, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed);
-    }
-
-    public <T extends ParticleOptions> int sendParticlesSource(
-        final List<ServerPlayer> receivers,
-        final @Nullable Entity sender,
-        final T options,
-        final boolean overrideLimiter,
-        final boolean alwaysShow,
-        final double x,
-        final double y,
-        final double z,
-        final int count,
-        final double xDist,
-        final double yDist,
-        final double zDist,
-        final double speed
-    ) {
-        int result = 0;
-
-        for (int i = 0; i < receivers.size(); i++) {
-            final ServerPlayer player = receivers.get(i);
-
-            if (sender != null && !player.getBukkitEntity().canSee(sender.getBukkitEntity())) {
-                continue;
-            }
-
-            if (this.sendParticles(player, options, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed)) {
-                result++;
-            }
-        }
-
-        return result;
-    }
-
 // ServerLevel.findLightningTargetAround
     // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返す旗だが、
     // vanilla の版は必ず位置を返すので渡さない。CraftWorld 側は null 判定を残したまま動く。
@@ -315,4 +263,59 @@
 // ServerLevel.shifuSpawnFile
     private java.nio.file.Path shifuSpawnFile() {
         return this.levelStorageAccess.getDimensionPath(this.dimension()).resolve("shifu-spawn.properties");
+    }
+
+// ServerLevel.addWithUUID
+    // reason は CreatureSpawnEvent 用。addFreshEntity と同じく Entity.spawnReason の欄に置いてから vanilla の版へ渡す。
+    // 1.21.3 の Paper の版は moonrise の実体の表に足す addEntity(entity, reason) を呼ぶので組めない。
+    public boolean addWithUUID(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        entity.spawnReason = reason;
+        return this.addWithUUID(entity);
+    }
+
+// ServerLevel.loadChunks
+    // CraftWorld.getChunksAtAsync と loadChunksForMoveAsync が呼ぶ。1.21.3 の Paper は moonrise に渡す。
+    // 本体は 1.21.4 の機能パッチ前の Paper の写し(vanilla のチケットで待たせて、PlatformHooks で読む)。
+    // 読んだ位置: paper-server/src/minecraft/java/net/minecraft/server/level/ServerLevel.java:1903-1944
+    public final void loadChunks(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ,
+                                 ca.spottedleaf.concurrentutil.util.Priority priority,
+                                 java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+        List<net.minecraft.world.level.chunk.ChunkAccess> ret = new java.util.ArrayList<>();
+        it.unimi.dsi.fastutil.ints.IntArrayList ticketLevels = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        ServerChunkCache chunkProvider = this.getChunkSource();
+
+        int requiredChunks = (maxChunkX - minChunkX + 1) * (maxChunkZ - minChunkZ + 1);
+        int[] loadedChunks = new int[1];
+
+        Long holderIdentifier = Long.valueOf(chunkProvider.chunkFutureAwaitCounter++);
+
+        java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> consumer = (net.minecraft.world.level.chunk.ChunkAccess chunk) -> {
+            if (chunk != null) {
+                int ticketLevel = Math.max(33, chunkProvider.chunkMap.getUpdatingChunkIfPresent(chunk.getPos().toLong()).getTicketLevel());
+                ret.add(chunk);
+                ticketLevels.add(ticketLevel);
+                chunkProvider.addTicketAtLevel(TicketType.FUTURE_AWAIT, chunk.getPos(), ticketLevel, holderIdentifier);
+            }
+            if (++loadedChunks[0] == requiredChunks) {
+                try {
+                    onLoad.accept(java.util.Collections.unmodifiableList(ret));
+                } finally {
+                    for (int i = 0, len = ret.size(); i < len; ++i) {
+                        ChunkPos chunkPos = ret.get(i).getPos();
+                        int ticketLevel = ticketLevels.getInt(i);
+
+                        chunkProvider.addTicketAtLevel(TicketType.UNKNOWN, chunkPos, ticketLevel, chunkPos);
+                        chunkProvider.removeTicketAtLevel(TicketType.FUTURE_AWAIT, chunkPos, ticketLevel, holderIdentifier);
+                    }
+                }
+            }
+        };
+
+        for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
+            for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
+                ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
+                    this, cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, true, priority, consumer
+                );
+            }
+        }
     }

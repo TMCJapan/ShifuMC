@@ -2,10 +2,14 @@
 
 # そのまま通す
 file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
+# classic の木には make_classic_shim が LecternInventory(Paper の名前付きの入れ物)を足すので、
+# getContainerSize が 2 つになる。bookAccess の行から書いて 1 つに定める(1.20.6 の枝と同じ形)
 anchor:
-            public int getContainerSize() {
-                return 1;
-            }
+    public final Container bookAccess = new Container() {
+    @Override
+    public int getContainerSize() {
+    return 1;
+    }
 insert-after:
             public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
 
@@ -47,11 +51,15 @@ insert-after:
                 return org.bukkit.craftbukkit.util.CraftLocation.toBukkit(LecternBlockEntity.this.worldPosition, LecternBlockEntity.this.level);
             }
 
+# 同じく bookAccess の行から数えて 1 つに定める
 file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
 anchor:
-            @Override
-            public int getContainerSize() {
-insert:
+    public final Container bookAccess = new Container() {
+    @Override
+    public int getContainerSize() {
+    return 1;
+    }
+insert-after:
     @Override
     public LecternBlockEntity shifuLectern() {
         return LecternBlockEntity.this;

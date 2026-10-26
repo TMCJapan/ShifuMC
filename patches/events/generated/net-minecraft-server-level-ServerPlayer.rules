@@ -57,7 +57,7 @@ insert:
     // transferTo は getBukkitView() を呼び、MOD のメニューでは AbstractMethodError になる。
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryOpenEvent.class)
             && abstractContainerMenu != null) {
-        abstractContainerMenu.setTitle(menu.getDisplayName());
+        abstractContainerMenu.setTitle(factory.getDisplayName());
 
         boolean cancelled = false;
         // Paper start - Add titleOverride to InventoryOpenEvent
@@ -66,11 +66,11 @@ insert:
         // Paper end - Add titleOverride to InventoryOpenEvent
         if (abstractContainerMenu == null && !cancelled) { // Let pre-cancelled events fall through
             // SPIGOT-5263 - close chest if cancelled
-            if (menu instanceof Container container) {
+            if (factory instanceof Container container) {
                 container.stopOpen(this);
-            } else if (menu instanceof net.minecraft.world.level.block.ChestBlock.DoubleInventory doubleInventory) {
+            } else if (factory instanceof net.minecraft.world.level.block.ChestBlock.DoubleInventory doubleInventory) {
                 // SPIGOT-5355 - double chests too :(
-                doubleInventory.container.stopOpen(this);
+                doubleInventory.inventorylargechest.stopOpen(this);
                 // Paper start - Fix InventoryOpenEvent cancellation
             } else if (!this.enderChestInventory.isActiveChest(null)) {
                 this.enderChestInventory.stopOpen(this);
@@ -89,15 +89,15 @@ insert:
     if ((dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent.class) || dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerStartSpectatingEntityEvent and PlayerStopSpectatingEntity
         if (this.camera == this) {
-            com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent playerStopSpectatingEntityEvent = new com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent(this.getBukkitEntity(), camera.getBukkitEntity());
+            com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent playerStopSpectatingEntityEvent = new com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent(this.getBukkitEntity(), entity2.getBukkitEntity());
             if (!playerStopSpectatingEntityEvent.callEvent()) {
-                this.camera = camera; // rollback camera entity again
+                this.camera = entity2; // rollback camera entity again
                 return;
             }
         } else {
-            com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent playerStartSpectatingEntityEvent = new com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent(this.getBukkitEntity(), camera.getBukkitEntity(), entityToSpectate.getBukkitEntity());
+            com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent playerStartSpectatingEntityEvent = new com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent(this.getBukkitEntity(), entity2.getBukkitEntity(), entity.getBukkitEntity());
             if (!playerStartSpectatingEntityEvent.callEvent()) {
-                this.camera = camera; // rollback camera entity again
+                this.camera = entity2; // rollback camera entity again
                 return;
             }
         }

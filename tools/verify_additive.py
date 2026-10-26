@@ -466,7 +466,8 @@ def erased(seq):
         changed = False
 
         for at in range(1, len(out)):
-            if out[at] != "<" or not (IDENT.fullmatch(out[at - 1]) or out[at - 1] == "."):
+            # `::` の後ろはメソッド参照の型引数(`Either::<UUID, BlockPos>right`)
+            if out[at] != "<" or not (IDENT.fullmatch(out[at - 1]) or out[at - 1] in (".", "::")):
                 continue
 
             end = at + 1
@@ -482,11 +483,14 @@ def erased(seq):
     at = 0
 
     while at < len(out):
-        # 参照型への cast: ( T ) の直後が式の頭
+        # 参照型への cast: ( T ) の直後が式の頭。交差型(`(Entity & Leashable) this`)も同じ。
+        # 1.21.3 の Leashable は static メソッドに <E extends Entity & Leashable> を取り、逆コンパイラは
+        # 交差型の cast を (Entity) に落とす。javac は静的な型で済む境界の checkcast を出さないので、
+        # interface の中の `(Entity & Leashable) this` は `checkcast Entity` 1 つで元と同じになる
         if out[at] == "(":
             end = at + 1
 
-            while end < len(out) and TYPEISH.fullmatch(out[end]):
+            while end < len(out) and (TYPEISH.fullmatch(out[end]) or out[end] == "&"):
                 end += 1
 
             names = [word for word in out[at + 1:end] if IDENT.fullmatch(word)]
@@ -778,6 +782,24 @@ def joined(lines):
     return out
 
 
+def null_default_last(old, new):
+    """new が old の switch の `case null, default -> …` を case の並びの最後へ移しただけか。
+
+    逆コンパイラは `case null, default` を先頭に出すことがあり(1.21.3 の AbstractArrow.setOwner)、
+    javac は後ろの case が届かないとして通さない。ほかの case の並びは変えないので、
+    typeSwitch に渡る型の並びも分岐の先も元と同じになる。
+    """
+    if len(old) != len(new) or sorted(old) != sorted(new) or old == new:
+        return False
+
+    moved = [line for line in old if line.startswith("case null, default ->")]
+
+    if len(moved) != 1 or not all(line.startswith("case ") for line in old):
+        return False
+
+    return [line for line in old if line != moved[0]] + moved == new
+
+
 def check_replace(kind, rule):
     """patch_adapter 形式の規則が kind の形に収まっているか。違えば理由の文。"""
     if kind == "decompile":
@@ -792,6 +814,9 @@ def check_replace(kind, rule):
         new = joined(rule.new)
 
         if len(new) == len(old) + 1 and old[:-1] == new[:-2] and hoisted(old[-1], new[-1], new[-2]):
+            return None
+
+        if null_default_last(old, new):
             return None
 
         return "型引数・cast・局所変数の名前だけの違いでも、局所変数を直前に出す形でもない"

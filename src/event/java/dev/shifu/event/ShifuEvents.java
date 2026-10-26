@@ -1556,7 +1556,8 @@ public final class ShifuEvents {
                 location,
                 bed,
                 anchor,
-                vanilla.missingRespawnBlock(),
+                // 1.21.3 の API の構築子は寝床が無くなったかを受けない
+                // (読んだ位置: Paper-API HEAD:src/main/java/org/bukkit/event/player/PlayerRespawnEvent.java:39)
                 keepAllPlayerData
                         ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
                         : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH,

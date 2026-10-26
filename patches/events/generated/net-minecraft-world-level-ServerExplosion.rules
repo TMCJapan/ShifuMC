@@ -3,13 +3,13 @@
 # callEntityKnockbackEvent
 file: net/minecraft/world/level/ServerExplosion.java
 anchor:
-    entity.push(vec3);
+    entity.setDeltaMovement(entity.getDeltaMovement().add(vec3));
 insert:
     if ((dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call EntityKnockbackEvent
         if (entity instanceof LivingEntity) {
             // Paper start - knockback events
-            io.papermc.paper.event.entity.EntityKnockbackEvent event = CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, d5, vec3);
+            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, s, vec3);
             vec3 = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toNMS(event.getKnockback());
             // Paper end - knockback events
         }
@@ -19,7 +19,7 @@ insert:
 # callTNTPrimeEvent
 file: net/minecraft/world/level/ServerExplosion.java
 anchor:
-    this.level
+    this.level.getBlockState(blockPos).onExplosionHit(this.level, blockPos, this, (item, pos) -> addOrAppendStack(list, item, pos));
 insert:
     // CraftBukkit start - TNTPrimeEvent
     // 登録の判定と、ゲームルール・ブロックを見るのは ShifuEvents.tntPrimeByExplosion がやる。

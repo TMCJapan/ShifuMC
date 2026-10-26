@@ -3,18 +3,18 @@
 # BlockRedstoneEvent
 file: net/minecraft/world/level/block/FenceGateBlock.java
 anchor:
-    if (state.getValue(POWERED) != hasNeighborSignal) {
+    if (state.getValue(POWERED) != bl) {
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         // Shifu - 局所変数にしない。公式にも boolean があると @Local boolean の候補が増えて mixin が当たらない
-        if (state.getValue(FenceGateBlock.POWERED) != hasNeighborSignal) {
-            int newPower = hasNeighborSignal ? 15 : 0;
+        if (state.getValue(FenceGateBlock.POWERED) != bl) {
+            int newPower = bl ? 15 : 0;
             int oldPower = state.getValue(FenceGateBlock.POWERED) ? 15 : 0;
-            org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+            org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
             org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(bukkitBlock, oldPower, newPower);
-            level.getCraftServer().getPluginManager().callEvent(eventRedstone);
-            hasNeighborSignal = eventRedstone.getNewCurrent() > 0;
+            world.getCraftServer().getPluginManager().callEvent(eventRedstone);
+            bl = eventRedstone.getNewCurrent() > 0;
         }
         // CraftBukkit end
     }

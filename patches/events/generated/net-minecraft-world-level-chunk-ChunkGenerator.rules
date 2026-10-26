@@ -3,27 +3,27 @@
 # StructuresLocateEvent
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 anchor:
-    ChunkGeneratorStructureState generatorState = level.getChunkSource().getGeneratorState();
+    ChunkGeneratorStructureState chunkGeneratorStructureState = world.getChunkSource().getGeneratorState();
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - StructuresLocateEvent
         // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
         // ここにラムダを足すと vanilla のラムダの番号が繰り下がり、並びを局所変数に置くと
         // 公式にもある List の @Local の候補が増える。並びの詰め替えは発火層でやる
-        final org.bukkit.World bukkitWorld = level.getWorld();
-        final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
-        if (structure.size() != 0) {
-            final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structure), searchRadius, skipKnownStructures);
+        final org.bukkit.World bukkitWorld = world.getWorld();
+        final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(center, world);
+        if (structures.size() != 0) {
+            final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structures), radius, skipReferencedStructures);
             if (!event.callEvent()) {
                 return null;
             }
             if (event.getResult() != null) {
-                return Pair.of(io.papermc.paper.util.MCUtil.toBlockPos(event.getResult().pos()), dev.shifu.event.ShifuEvents.nmsStructure(level, event.getResult().structure()));
+                return Pair.of(io.papermc.paper.util.MCUtil.toBlockPos(event.getResult().pos()), dev.shifu.event.ShifuEvents.nmsStructure(world, event.getResult().structure()));
             }
-            pos = org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(event.getOrigin());
-            searchRadius = event.getRadius();
-            skipKnownStructures = event.shouldFindUnexplored();
-            structure = dev.shifu.event.ShifuEvents.nmsStructures(level, event.getStructures());
+            center = org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(event.getOrigin());
+            radius = event.getRadius();
+            skipReferencedStructures = event.shouldFindUnexplored();
+            structures = dev.shifu.event.ShifuEvents.nmsStructures(world, event.getStructures());
         }
         // Paper end
     }
@@ -31,12 +31,12 @@ insert:
 # AsyncStructureSpawnEvent
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 anchor:
-    structureManager.setStartForStructure(sectionPos, structure, structureStart, chunk);
+    structureAccessor.setStartForStructure(sectionPos, structure, structureStart, chunk);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         BoundingBox box = structureStart.getBoundingBox();
-        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), chunkPos.x, chunkPos.z);
+        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureAccessor.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), pos.x, pos.z);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             return true;

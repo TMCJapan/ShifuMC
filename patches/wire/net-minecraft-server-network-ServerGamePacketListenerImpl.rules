@@ -1,11 +1,3 @@
-# Bukkit 層の配線。Paper は構築子の末尾で ClientTickEndEvent を作っておく
-# (1.21.6 には PaperPlayerGameConnection が無い。足されたのは 1.21.7)。
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-    this.chatMessageChain = new FutureChain(server);
-insert-after:
-    this.tickEndEvent = new io.papermc.paper.event.packet.ClientTickEndEvent(player.getBukkitEntity());
-
 # 本編の listener は handleCustomPayload を空で上書きしている。共通側の配線は届かないので、
 # ここにも同じものを置く(設定フェーズは共通側が受ける)。
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java

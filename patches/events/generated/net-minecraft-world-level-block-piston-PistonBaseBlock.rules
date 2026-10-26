@@ -3,12 +3,12 @@
 # BlockPistonRetractEvent
 file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
 anchor:
-    level.setBlock(pos, blockState1, 20);
+    world.setBlock(pos, blockState2, 20);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPistonRetractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Fix sticky pistons and BlockPistonRetractEvent; Move empty piston retract call to fix multiple event fires
         if (!this.isSticky) {
-            if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
+            if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
                 return false;
             }
         }
@@ -18,13 +18,13 @@ insert:
 # BlockPistonRetractEvent
 file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
 anchor:
-        level.removeBlock(pos.relative(direction), false);
+    world.removeBlock(pos.relative(direction), false);
     } else {
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPistonRetractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Fix sticky pistons and BlockPistonRetractEvent; fire BlockPistonRetractEvent for sticky pistons retracting nothing (air)
-        if (id == TRIGGER_CONTRACT && blockState1.isAir()) {
-            if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
+        if (type == TRIGGER_CONTRACT && blockState2.isAir()) {
+            if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
                 return false;
             }
         }

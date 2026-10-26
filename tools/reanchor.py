@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """当たらなくなったアンカーに、別のバージョンの木での候補を出す。
 
-    python tools/reanchor.py <規則の置き場> <木> [--min 0.8] [--write]
+    python tools/reanchor.py <規則の置き場> <木> [--min 0.8] [--write] [--casts]
 
 Minecraft のバージョンを移すと、規則のアンカー(vanilla の行そのもの)が
 そのままでは当たらなくなる。同じ意味の行が少し形を変えて残っていることが多いので、
@@ -46,9 +46,18 @@ FINAL = re.compile(r"\bfinal\b\s*")
 KEEP = 60
 
 
+# --casts を付けたときだけ、基本型への cast も落として比べる。classic(paperweight の逆コンパイル)は
+# `(double)blockPos.getX() + 0.5`、mache は `blockPos.getX() + 0.5` と書く。どちらも同じ命令列になる
+# 広げる向きの変換で、逆コンパイラが書くか書かないかの違い。
+CASTS = re.compile(r"\((?:double|float|long|int|short|byte|char)\)\s*")
+IGNORE_CASTS = False
+
+
 def normalize(line):
-    """比べる前に落とすもの。いまは修飾子の final だけ。"""
-    return FINAL.sub("", line.strip())
+    """比べる前に落とすもの。修飾子の final と、--casts のときは基本型への cast。"""
+    line = FINAL.sub("", line.strip())
+
+    return CASTS.sub("", line) if IGNORE_CASTS else line
 
 
 def best_block(src, anchor):
@@ -194,9 +203,11 @@ def rewrite(path, start, anchor_len, new_anchor, mapping):
 
 
 def main():
+    global IGNORE_CASTS
     rules_root, tree = sys.argv[1:3]
     floor = 0.8
     write = "--write" in sys.argv
+    IGNORE_CASTS = "--casts" in sys.argv
 
     if "--min" in sys.argv:
         floor = float(sys.argv[sys.argv.index("--min") + 1])

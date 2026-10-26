@@ -3,12 +3,12 @@
 # WitchConsumePotionEvent
 file: net/minecraft/world/entity/monster/Witch.java
 anchor:
-    if (mainHandItem.is(Items.POTION) && potionContents != null) {
+    if (itemStack.is(Items.POTION) && potionContents != null) {
 insert:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - WitchConsumePotionEvent
-        if (mainHandItem.is(Items.POTION)) {
-            com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(mainHandItem));
+        if (itemStack.is(Items.POTION)) {
+            com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack));
             potionContents = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getPotion()).get(DataComponents.POTION_CONTENTS) : null;
         }
         // Paper end - WitchConsumePotionEvent
@@ -17,7 +17,7 @@ insert:
 # WitchThrowPotionEvent
 file: net/minecraft/world/entity/monster/Witch.java
 anchor:
-    Projectile.spawnProjectileUsingShoot(ThrownPotion::new, serverLevel, itemStack, this, d, d1 + squareRoot * 0.2, d2, 0.75F, 8.0F);
+    Projectile.spawnProjectileUsingShoot(ThrownPotion::new, serverLevel, itemStack, this, d, e + g * 0.2, f, 0.75F, 8.0F);
 insert:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - WitchThrowPotionEvent

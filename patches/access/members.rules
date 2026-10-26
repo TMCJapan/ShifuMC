@@ -73,11 +73,6 @@ file: net/minecraft/server/level/ChunkLevel.java
 line:
     private static final int FULL_CHUNK_LEVEL = 33;
 
-# Paper のプラグイン再マップ(ReobfServer)が実装クラスを直に閉じる
-file: net/neoforged/art/internal/RenamerImpl.java
-line:
-class RenamerImpl implements Renamer {
-
 # 1.21.4 の Paper は次の宣言を本体の書き換えで広げている(1.21.5 からは AT)。
 # moonrise の BaseChunkSystemHooks / FeatureHooks が直に触る
 file: net/minecraft/server/level/ChunkMap.java
@@ -103,3 +98,34 @@ file: net/minecraft/world/level/GameRules.java
 line:
         protected void deserialize(String value) {
 count: 2
+
+# moonrise の PaperHooks(1.21.4 の機能パッチ前の版、src/paper/java)がチャンクの実体を読み込む
+file: net/minecraft/world/level/chunk/status/ChunkStatusTasks.java
+line:
+    private static void postLoadProtoChunk(ServerLevel world, List<CompoundTag> entities) {
+
+# io.papermc.paper.FeatureHooks(src/paper/java)が世界の視界距離を変える
+file: net/minecraft/server/level/ChunkMap.java
+line:
+    protected void setServerViewDistance(int watchDistance) {
+
+# Paper の Anti-Xray(ChunkPacketBlockControllerAntiXray)がプレイヤーの世界を読む
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+line:
+    protected ServerLevel level;
+
+# CraftSpellcaster と CraftEvoker が詠唱中の呪文を読む
+file: net/minecraft/world/entity/monster/SpellcasterIllager.java
+line:
+    protected SpellcasterIllager.IllagerSpell getCurrentSpell() {
+
+# Paper の赤石の高速化(RedStoneWireBlock.calculateCurrentChanges、patches/shim)が強さを計算させる
+file: net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
+line:
+    private int calculateTargetStrength(Level world, BlockPos pos) {
+
+# BlockableEventLoop.pollTask は Paper の AT で public になっている(木はそれを当てた逆コンパイル)。
+# 上書きの側が protected のままだと javac が止めるので、同じく広げる(Paper 1.21.3 も public)
+file: net/minecraft/server/level/ServerChunkCache.java
+line:
+        protected boolean pollTask() {

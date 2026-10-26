@@ -16,9 +16,10 @@
 
 // Entry.Entry
     // updateListed が使う版。UUID と listed 以外は canonical コンストラクタへ
-    // 既定値を渡す。値は Paper のパッチと同じ。
+    // 既定値を渡す。値は Paper のパッチと同じ。1.21.3 の Entry に帽子の表示(showHat)は無い。
+    // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket.java:214
     Entry(final UUID profileId, final boolean listed) {
-        this(profileId, null, listed, 0, GameType.DEFAULT_MODE, null, true, 0, null);
+        this(profileId, null, listed, 0, GameType.DEFAULT_MODE, null, 0, null);
     }
 
     // createPlayerInitializing が使う版。vanilla の Entry(ServerPlayer) は
@@ -33,7 +34,6 @@
             player.connection.latency(),
             player.gameMode.getGameModeForPlayer(),
             player.getTabListDisplayName(),
-            player.isModelPartShown(PlayerModelPart.HAT),
             player.getTabListOrder(),
             Optionull.map(player.getChatSession(), RemoteChatSession::asData)
         );

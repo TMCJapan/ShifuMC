@@ -3,7 +3,7 @@
 # EntityInteractEvent, callEntityChangeBlockEvent, callPlayerInteractEvent
 file: net/minecraft/world/level/block/FarmBlock.java
 anchor:
-    turnToDirt(entity, state, level, pos);
+    turnToDirt(entity, state, world, pos);
 insert:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Interact soil
@@ -11,8 +11,8 @@ insert:
         if (entity instanceof Player) {
             cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((Player) entity, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null);
         } else {
-            cancellable = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos));
-            level.getCraftServer().getPluginManager().callEvent((org.bukkit.event.entity.EntityInteractEvent) cancellable);
+            cancellable = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos));
+            world.getCraftServer().getPluginManager().callEvent((org.bukkit.event.entity.EntityInteractEvent) cancellable);
         }
 
         if (cancellable.isCancelled()) {

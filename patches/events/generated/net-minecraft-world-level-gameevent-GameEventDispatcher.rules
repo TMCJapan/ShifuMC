@@ -3,16 +3,16 @@
 # GenericGameEvent
 file: net/minecraft/world/level/gameevent/GameEventDispatcher.java
 anchor:
-    int sectionPosCoord = SectionPos.blockToSectionCoord(blockPos.getX() - notificationRadius);
+    int j = SectionPos.blockToSectionCoord(blockPos.getX() - i);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.GenericGameEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.world.GenericGameEvent apiEvent = new org.bukkit.event.world.GenericGameEvent(
-            org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(gameEvent.value()), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(blockPos, this.level),
-            (context.sourceEntity() == null) ? null : context.sourceEntity().getBukkitEntity(), notificationRadius, !org.bukkit.Bukkit.isPrimaryThread());
+            org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(event.value()), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(blockPos, this.level),
+            (emitter.sourceEntity() == null) ? null : emitter.sourceEntity().getBukkitEntity(), i, !org.bukkit.Bukkit.isPrimaryThread());
         if (!apiEvent.callEvent()) {
             return;
         }
-        notificationRadius = apiEvent.getRadius();
+        i = apiEvent.getRadius();
         // CraftBukkit end
     }

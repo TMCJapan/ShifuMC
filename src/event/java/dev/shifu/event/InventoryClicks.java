@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.shifu.event;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CartographyTableMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.bukkit.craftbukkit.inventory.CraftItemType;
@@ -29,6 +27,9 @@ import org.bukkit.inventory.InventoryView;
  *
  * <p>参照した位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1989-2274}
+ *
+ * <p>1.21.3 の Paper は袋(BundleItem)の左右クリックを分けない(InventoryAction の袋の定数は 1.21.4 から)。
+ * 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3023-3078
  */
 final class InventoryClicks {
     private InventoryClicks() {
@@ -79,19 +80,11 @@ final class InventoryClicks {
                             ItemStack cursor = menu.getCarried();
                             if (clickedItem.isEmpty()) {
                                 if (!cursor.isEmpty()) {
-                                    if (cursor.getItem() instanceof BundleItem && cursor.has(DataComponents.BUNDLE_CONTENTS) && button != 0) {
-                                        action = cursor.get(DataComponents.BUNDLE_CONTENTS).isEmpty() ? InventoryAction.NOTHING : InventoryAction.PLACE_FROM_BUNDLE;
-                                    } else {
-                                        action = button == 0 ? InventoryAction.PLACE_ALL : InventoryAction.PLACE_ONE;
-                                    }
+                                    action = button == 0 ? InventoryAction.PLACE_ALL : InventoryAction.PLACE_ONE;
                                 }
                             } else if (slot.mayPickup(player)) {
                                 if (cursor.isEmpty()) {
-                                    if (slot.getItem().getItem() instanceof BundleItem && slot.getItem().has(DataComponents.BUNDLE_CONTENTS) && button != 0) {
-                                        action = slot.getItem().get(DataComponents.BUNDLE_CONTENTS).isEmpty() ? InventoryAction.NOTHING : InventoryAction.PICKUP_FROM_BUNDLE;
-                                    } else {
-                                        action = button == 0 ? InventoryAction.PICKUP_ALL : InventoryAction.PICKUP_HALF;
-                                    }
+                                    action = button == 0 ? InventoryAction.PICKUP_ALL : InventoryAction.PICKUP_HALF;
                                 } else if (slot.mayPlace(cursor)) {
                                     if (ItemStack.isSameItemSameComponents(clickedItem, cursor)) {
                                         int toPlace = button == 0 ? cursor.getCount() : 1;
@@ -107,27 +100,7 @@ final class InventoryClicks {
                                             action = InventoryAction.PLACE_SOME;
                                         }
                                     } else if (cursor.getCount() <= slot.getMaxStackSize()) {
-                                        if (cursor.getItem() instanceof BundleItem && cursor.has(DataComponents.BUNDLE_CONTENTS) && button == 0) {
-                                            int toPickup = cursor.get(DataComponents.BUNDLE_CONTENTS).getMaxAmountToAdd(slot.getItem());
-                                            if (toPickup >= slot.getItem().getCount()) {
-                                                action = InventoryAction.PICKUP_ALL_INTO_BUNDLE;
-                                            } else if (toPickup == 0) {
-                                                action = InventoryAction.NOTHING;
-                                            } else {
-                                                action = InventoryAction.PICKUP_SOME_INTO_BUNDLE;
-                                            }
-                                        } else if (slot.getItem().getItem() instanceof BundleItem && slot.getItem().has(DataComponents.BUNDLE_CONTENTS) && button == 0) {
-                                            int toPickup = slot.getItem().get(DataComponents.BUNDLE_CONTENTS).getMaxAmountToAdd(cursor);
-                                            if (toPickup >= cursor.getCount()) {
-                                                action = InventoryAction.PLACE_ALL_INTO_BUNDLE;
-                                            } else if (toPickup == 0) {
-                                                action = InventoryAction.NOTHING;
-                                            } else {
-                                                action = InventoryAction.PLACE_SOME_INTO_BUNDLE;
-                                            }
-                                        } else {
-                                            action = InventoryAction.SWAP_WITH_CURSOR;
-                                        }
+                                        action = InventoryAction.SWAP_WITH_CURSOR;
                                     }
                                 } else if (ItemStack.isSameItemSameComponents(cursor, clickedItem)) {
                                     if (clickedItem.getCount() >= 0) {

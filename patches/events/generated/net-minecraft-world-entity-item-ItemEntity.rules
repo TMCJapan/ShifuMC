@@ -3,11 +3,11 @@
 # callItemMergeEvent
 file: net/minecraft/world/entity/item/ItemEntity.java
 anchor:
-    merge(destinationEntity, destinationStack, originStack);
+    merge(targetEntity, targetStack, sourceStack);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ItemMergeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callItemMergeEvent(originEntity, destinationEntity)) {
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callItemMergeEvent(sourceEntity, targetEntity)) {
             return;
         }
         // CraftBukkit end
@@ -16,23 +16,23 @@ insert:
 # EntityPickupItemEvent, PlayerAttemptPickupItemEvent, PlayerPickupItemEvent
 file: net/minecraft/world/entity/item/ItemEntity.java
 anchor:
-    if (this.pickupDelay == 0 && (this.target == null || this.target.equals(entity.getUUID())) && entity.getInventory().add(item)) {
+    if (this.pickupDelay == 0 && (this.target == null || this.target.equals(player.getUUID())) && player.getInventory().add(itemStack)) {
 insert:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerAttemptPickupItemEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerPickupItemEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire PlayerPickupItemEvent
         // Shifu - 局所変数にしない。公式にも int があると @Local int の候補が増えて mixin が当たらない
-        this.shifuCanHold = entity.getInventory().canHold(item);
+        this.shifuCanHold = player.getInventory().canHold(itemStack);
         boolean flyAtPlayer = false; // Paper
 
         // Paper start - PlayerAttemptPickupItemEvent
         if (this.pickupDelay <= 0) {
-            org.bukkit.event.player.PlayerAttemptPickupItemEvent attemptEvent = new org.bukkit.event.player.PlayerAttemptPickupItemEvent((org.bukkit.entity.Player) entity.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), count - this.shifuCanHold);
+            org.bukkit.event.player.PlayerAttemptPickupItemEvent attemptEvent = new org.bukkit.event.player.PlayerAttemptPickupItemEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), i - this.shifuCanHold);
             this.level().getCraftServer().getPluginManager().callEvent(attemptEvent);
 
             flyAtPlayer = attemptEvent.getFlyAtPlayer();
             if (attemptEvent.isCancelled()) {
                 if (flyAtPlayer) {
-                    entity.take(this, count);
+                    player.take(this, i);
                 }
 
                 return;
@@ -40,37 +40,37 @@ insert:
         }
 
         if (this.pickupDelay <= 0 && this.shifuCanHold > 0) {
-            item.setCount(this.shifuCanHold);
+            itemStack.setCount(this.shifuCanHold);
             // Call legacy event
-            org.bukkit.event.player.PlayerPickupItemEvent playerEvent = new org.bukkit.event.player.PlayerPickupItemEvent((org.bukkit.entity.Player) entity.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), count - this.shifuCanHold);
+            org.bukkit.event.player.PlayerPickupItemEvent playerEvent = new org.bukkit.event.player.PlayerPickupItemEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), i - this.shifuCanHold);
             playerEvent.setCancelled(!playerEvent.getPlayer().getCanPickupItems());
             this.level().getCraftServer().getPluginManager().callEvent(playerEvent);
             flyAtPlayer = playerEvent.getFlyAtPlayer(); // Paper
             if (playerEvent.isCancelled()) {
-                item.setCount(count); // SPIGOT-5294 - restore count
+                itemStack.setCount(i); // SPIGOT-5294 - restore count
                 // Paper start
                 if (flyAtPlayer) {
-                    entity.take(this, count);
+                    player.take(this, i);
                 }
                 // Paper end
                 return;
             }
 
             // Call newer event afterwards
-            org.bukkit.event.entity.EntityPickupItemEvent entityEvent = new org.bukkit.event.entity.EntityPickupItemEvent(entity.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), count - this.shifuCanHold);
+            org.bukkit.event.entity.EntityPickupItemEvent entityEvent = new org.bukkit.event.entity.EntityPickupItemEvent(player.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), i - this.shifuCanHold);
             entityEvent.setCancelled(!entityEvent.getEntity().getCanPickupItems());
             this.level().getCraftServer().getPluginManager().callEvent(entityEvent);
             if (entityEvent.isCancelled()) {
-                item.setCount(count); // SPIGOT-5294 - restore count
+                itemStack.setCount(i); // SPIGOT-5294 - restore count
                 return;
             }
 
             // Update the ItemStack if it was changed in the event
             // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
-            if (!item.equals(this.getItem())) {
-                item = this.getItem();
+            if (!itemStack.equals(this.getItem())) {
+                itemStack = this.getItem();
             } else {
-                item.setCount(count); // = canHold + remaining
+                itemStack.setCount(i); // = canHold + remaining
             }
 
             // Possibly < 0; fix here so we do not have to modify code below

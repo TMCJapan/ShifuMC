@@ -9,7 +9,7 @@
 file: net/minecraft/server/players/PlayerList.java
 anchor:
     this.server = server;
-    this.registries = registries;
+    this.registries = registryManager;
 insert:
     this.cserver = server.server = new org.bukkit.craftbukkit.CraftServer((net.minecraft.server.dedicated.DedicatedServer) server, this);
     server.console = new com.destroystokyo.paper.console.TerminalConsoleCommandSender();
@@ -29,9 +29,9 @@ insert:
 # だけ Paper の本体(hand の shifuBroadcastChat)へ回す。プラグインが無ければ旗は立たず、vanilla の本体が走る。
 file: net/minecraft/server/players/PlayerList.java
 anchor:
-    boolean flag = this.verifyChatTrusted(message);
+    boolean bl = this.verifyChatTrusted(message);
 insert:
     if (sender != null && PlayerList.shifuVisibilityChanged) {
-        this.shifuBroadcastChat(message, shouldFilterMessageTo, sender, boundChatType, null);
+        this.shifuBroadcastChat(message, shouldSendFiltered, sender, params, null);
         return;
     }

@@ -275,7 +275,7 @@ public final class AnimalEvents {
      * <p>効かないもの: {@code setExperience}(経験値は vanilla が自分で引く)。{@code getBredWith()} は null。
      * 登録があると、この動物の乱数を 1 回余分に引く(イベントに載せる経験値の値)。
      *
-     * @return 続けてよいか。取り消しの後始末(resetLove)は呼ぶ側
+     * @return 続けてよいか
      */
     public static boolean breed(final Animal animal, final Animal partner, final AgeableMob offspring) {
         if (!breedListening()) {

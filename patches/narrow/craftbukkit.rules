@@ -1,0 +1,18 @@
+# CraftBukkit が vanilla の宣言の**型を狭める**もの。
+#
+# 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
+# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 可視性を広げる patches/access と同じ扱いにする。
+#
+# 1.20.6 の枝から写した規則は、1.21.3 の木(shim を足したあと)にはどれも当たらない。
+# 最後まで当たっていた LevelChunk の getSeed は Paper の loadCallback の中にあり、loadCallback は
+# moonrise を呼ぶので shim が足さなくなった(tools/make_classic_shim.py の MOONRISE_GONE)。
+
+# final を外す欄。CraftServer.setPauseWhenEmptyTime がこの欄に書く。1.21.4 以降の Paper は AT(public-f)で final を外し、
+# 1.21.3 の Paper はソースで外している(既定値も -1 に替えているが、Shifu は vanilla の 60 のまま)。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServerProperties.java:108
+file: net/minecraft/server/dedicated/DedicatedServerProperties.java
+replace:
+    public final int pauseWhenEmptySeconds = this.get("pause-when-empty-seconds", 60);
+with:
+    public int pauseWhenEmptySeconds = this.get("pause-when-empty-seconds", 60);

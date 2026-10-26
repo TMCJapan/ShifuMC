@@ -4,16 +4,16 @@
 file: net/minecraft/world/entity/monster/warden/Warden.java
 anchor:
     WardenAi.setDigCooldown(this);
-    boolean flag = !(this.getTarget() instanceof Player);
+    boolean bl = !(this.getTarget() instanceof Player);
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.WardenAngerChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add WardenAngerChangeEvent
         int activeAnger = this.angerManagement.getActiveAnger(entity);
-        io.papermc.paper.event.entity.WardenAngerChangeEvent event = new io.papermc.paper.event.entity.WardenAngerChangeEvent((org.bukkit.entity.Warden) this.getBukkitEntity(), entity.getBukkitEntity(), activeAnger, Math.min(150, activeAnger + offset));
+        io.papermc.paper.event.entity.WardenAngerChangeEvent event = new io.papermc.paper.event.entity.WardenAngerChangeEvent((org.bukkit.entity.Warden) this.getBukkitEntity(), entity.getBukkitEntity(), activeAnger, Math.min(150, activeAnger + amount));
         this.level().getCraftServer().getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             return;
         }
-        offset = event.getNewAnger() - activeAnger;
+        amount = event.getNewAnger() - activeAnger;
         // Paper end - Add WardenAngerChangeEvent
     }

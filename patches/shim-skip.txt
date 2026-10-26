@@ -1,0 +1,87 @@
+# make_classic_shim が足してはいけない宣言。
+#
+# Paper が vanilla の宣言を**書き換えている**ものは、足すと二重になる。
+# 生成器は「vanilla に無い鍵」で見るので、引数の型が変わっただけの書き換えを
+# 追加と読んでしまう。そこはここに書いて外す。
+#
+#     <相対パス> <所有クラス>.<名前>
+
+# 世界ごとの gamerule。Paper は BiConsumer<MinecraftServer, T> を
+# BiConsumer<ServerLevel, T> に**替えて**いる。消去後の署名が同じなので name clash になる
+net/minecraft/world/level/GameRules.java GameRules.create
+net/minecraft/world/level/GameRules.java Type.create
+net/minecraft/world/level/GameRules.java BooleanValue.create
+net/minecraft/world/level/GameRules.java IntegerValue.create
+
+# Paper は SectionStorage を RegionFileStorage の下に付け替えている(チャンク系の書き直し)。
+# vanilla の SectionStorage は IOWorker を使うので、read/write の上書きは載らない
+net/minecraft/world/entity/ai/village/poi/PoiManager.java PoiManager.read
+net/minecraft/world/entity/ai/village/poi/PoiManager.java PoiManager.write
+
+# Paper は tryDropExperience を「経験値を出さずに量を返す」形に**書き換えて**いる
+# (CraftBukkit が BlockExpEvent を出してから落とすため)。vanilla はその場で出すので、
+# その形を前提にした getExpDrop は載らない。
+net/minecraft/world/level/block/DropExperienceBlock.java DropExperienceBlock.getExpDrop
+net/minecraft/world/level/block/SculkSensorBlock.java SculkSensorBlock.getExpDrop
+net/minecraft/world/level/block/SculkShriekerBlock.java SculkShriekerBlock.getExpDrop
+net/minecraft/world/level/block/SculkCatalystBlock.java SculkCatalystBlock.getExpDrop
+net/minecraft/world/level/block/RedStoneOreBlock.java RedStoneOreBlock.getExpDrop
+
+# 可視性を広げるだけの構築子。patches/access で広げるので、Paper の宣言は足さない
+net/minecraft/world/phys/shapes/ArrayVoxelShape.java ArrayVoxelShape.ArrayVoxelShape
+
+# POI の読み書きを Paper のチャンク系に渡す欄。Paper は SectionStorage を
+# RegionFileStorage の下に付け替えているので、getPoiManager() をそのまま返せる。
+# vanilla の SectionStorage は IOWorker を使うので載らない。patches/hand に置き換えを書いた
+net/minecraft/server/level/ServerLevel.java ServerLevel.poiDataControllerNew
+
+# 抜けたときの文言。vanilla の remove(ServerPlayer) は何も返さないので、
+# Paper の三項演算子が載らない。patches/hand に 2 引数の版だけを呼ぶ形で書いた
+net/minecraft/server/network/ServerGamePacketListenerImpl.java ServerGamePacketListenerImpl.removePlayerFromWorld
+
+# Paper は hurtAndBreak の 3 つめを LivingEntity に替えている。vanilla は ServerPlayer なので、
+# 同じ本体のうち渡す実体だけを変えた版を patches/hand に置いた
+net/minecraft/world/item/ItemStack.java ItemStack.hurtAndBreakWithoutChecks
+
+# CraftBukkit は看板と書見台に CommandSource を実装させて、コマンドの実行元にする。
+# Shifu は vanilla のクラス宣言に interface を足さない(docs/DEVELOPING.md の「宣言に interface を足す」)。
+# vanilla の看板と書見台は CommandSource.NULL で CommandSourceStack を作るので、この 5 つは呼ばれない。
+# @Override が付いているので、足すと上書き先が無くてコンパイルが通らない
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.sendSystemMessage
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.getBukkitSender
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.acceptsSuccess
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.acceptsFailure
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.shouldInformAdmins
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.sendSystemMessage
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.getBukkitSender
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.acceptsSuccess
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.acceptsFailure
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.shouldInformAdmins
+
+# 1.21.3 の Paper は PalettedContainer.Data を record から final class(moonrise の FastPaletteData)に替えている。
+# vanilla の record には同じ名前の成分と読み出しがあるので、Paper の欄と読み出しは足さない(足すと record に欄が入って組めない)
+net/minecraft/world/level/chunk/PalettedContainer.java Data.configuration
+net/minecraft/world/level/chunk/PalettedContainer.java Data.storage
+net/minecraft/world/level/chunk/PalettedContainer.java Data.palette
+
+# 1.21.3 の Paper は TeleportTransition の record に理由(cause)の成分を足し、vanilla の正規の構築子を
+# 理由を足して呼び直す構築子に**書き換えて**いる。vanilla の record には成分が無いので、Paper の構築子は
+# 全部足さない。理由は adapter の規則で発火層に置く(patches/adapter/org-bukkit-craftbukkit-entity-CraftEntity.rules)
+net/minecraft/world/level/portal/TeleportTransition.java TeleportTransition.TeleportTransition
+
+# 1.21.3 の Paper の Entity.teleportTo(..., TeleportCause) は理由つきの TeleportTransition を作る(上の TeleportTransition と同じ理由で組めない)。
+# アダプタ層に呼び手は無い(1.20.6 の要求の一覧から入った)。ServerPlayer の版はこれを上書きする
+net/minecraft/world/entity/Entity.java Entity.teleportTo
+net/minecraft/server/level/ServerPlayer.java ServerPlayer.teleportTo
+
+# 1.21.3 の Paper が足した PalettedContainer の構築子(Anti-Xray の presetValues)は moonrise の updateData を呼ぶ。
+# アダプタ層の呼び手(CraftChunk.emptyBlockIDs)は、1.21.4 の機能パッチ前と同じく FeatureHooks で作る
+# (patches/adapter/moonrise-prefeature.rules)
+net/minecraft/world/level/chunk/PalettedContainer.java PalettedContainer.PalettedContainer
+# 同じく presetValues を運ぶ codec と読み出しと、それを使う生物群系の codec。アダプタ層の呼び手は無い
+net/minecraft/world/level/chunk/PalettedContainer.java PalettedContainer.codecRW
+net/minecraft/world/level/chunk/PalettedContainer.java PalettedContainer.unpack
+net/minecraft/world/level/chunk/storage/SerializableChunkData.java SerializableChunkData.makeBiomeCodecRW
+# Anti-Xray の世界と位置を受ける LevelChunkSection の構築子。呼び手の OldCraftChunkData は 1.21.4 の
+# 機能パッチ前と同じく FeatureHooks.createSection で作る(patches/adapter/moonrise-prefeature.rules)
+net/minecraft/world/level/chunk/LevelChunkSection.java LevelChunkSection.LevelChunkSection

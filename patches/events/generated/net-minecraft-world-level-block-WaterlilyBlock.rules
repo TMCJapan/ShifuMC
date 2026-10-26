@@ -3,16 +3,16 @@
 # EntityInsideBlockEvent
 file: net/minecraft/world/level/block/WaterlilyBlock.java
 anchor:
-    super.entityInside(state, level, pos, entity);
+    super.entityInside(state, world, pos, entity);
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
 
 # callEntityChangeBlockEvent
 file: net/minecraft/world/level/block/WaterlilyBlock.java
 anchor:
-    level.destroyBlock(new BlockPos(pos), true, entity);
+    world.destroyBlock(new BlockPos(pos), true, entity);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start

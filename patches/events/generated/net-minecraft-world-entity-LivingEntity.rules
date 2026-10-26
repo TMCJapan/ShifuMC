@@ -37,8 +37,8 @@ anchor:
 insert:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
-        final org.bukkit.inventory.ItemStack oldItem = CraftItemStack.asBukkitCopy(itemStack);
-        final org.bukkit.inventory.ItemStack newItem = CraftItemStack.asBukkitCopy(itemBySlot);
+        final org.bukkit.inventory.ItemStack oldItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack);
+        final org.bukkit.inventory.ItemStack newItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack2);
         if (this instanceof ServerPlayer && equipmentSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
             new com.destroystokyo.paper.event.player.PlayerArmorChangeEvent((org.bukkit.entity.Player) this.getBukkitEntity(), com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.SlotType.valueOf(equipmentSlot.name()), oldItem, newItem).callEvent();
         }
@@ -48,7 +48,7 @@ insert:
 # EntityMoveEvent
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
-    if (this.level() instanceof ServerLevel serverLevel && this.isSensitiveToWater() && this.isInWaterRainOrBubble()) {
+    if (this.level() instanceof ServerLevel serverLevel2 && this.isSensitiveToWater() && this.isInWaterRainOrBubble()) {
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add EntityMoveEvent
@@ -56,8 +56,8 @@ insert:
         // Shifu はその欄に書かない(書く側の MinecraftServer の行を入れていない)。登録の有無は外側の if で見ている
         if (!(this instanceof Player)) {
             if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.getYRot() || this.xRotO != this.getXRot()) {
-                Location from = new Location(this.level().getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
-                Location to = new Location(this.level().getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+                org.bukkit.Location from = new org.bukkit.Location(this.level().getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
+                org.bukkit.Location to = new org.bukkit.Location(this.level().getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
                 io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitLivingEntity(), from, to.clone());
                 if (!event.callEvent()) {
                     this.absMoveTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());

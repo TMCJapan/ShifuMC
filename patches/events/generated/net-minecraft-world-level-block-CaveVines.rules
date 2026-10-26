@@ -6,19 +6,19 @@
 # 落とす物は vanilla の行が決めるので、getItemsHarvested の書き換えは使っていない。
 file: net/minecraft/world/level/block/CaveVines.java
 anchor:
-    Block.popResource(level, pos, new ItemStack(Items.GLOW_BERRIES, 1));
+    Block.popResource(world, pos, new ItemStack(Items.GLOW_BERRIES, 1));
 insert:
     // CraftBukkit start - call entity change block event
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
-            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.setValue(CaveVines.BERRIES, false))) { // Shifu - 登録が無ければ組み立てない
+            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(picker, pos, state.setValue(CaveVines.BERRIES, false))) { // Shifu - 登録が無ければ組み立てない
         return InteractionResult.SUCCESS;
     }
     // CraftBukkit end - call entity change block event
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerHarvestBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - call player harvest block event
-        if (entity instanceof net.minecraft.world.entity.player.Player player) {
+        if (picker instanceof net.minecraft.world.entity.player.Player player) {
             org.bukkit.event.player.PlayerHarvestBlockEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerHarvestBlockEvent(
-                level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, java.util.Collections.singletonList(new ItemStack(Items.GLOW_BERRIES, 1))
+                world, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, java.util.Collections.singletonList(new ItemStack(Items.GLOW_BERRIES, 1))
             );
             if (event.isCancelled()) {
                 return InteractionResult.SUCCESS; // We need to return a success either way, because making it PASS or FAIL will result in a bug where cancelling while harvesting w/ block in hand places block
