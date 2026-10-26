@@ -129,7 +129,10 @@ replace:
 with:
         final var respawnData = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.serverLevelData.getRespawnData(); // Shifu
 
+# 26.1.1 の Paper は ServerLevel.setRespawnData を呼び、それを世界ごとに書く形へ書き換えている。vanilla の
+# ServerLevel.setRespawnData は主世界の欄(worldData.overworldData())を書くので、主世界だけそちらへ通し
+# (SpawnChangeEvent はそこに差し込んである)、ほかは 26.2 と同じく世界ごとの欄へ書く
 replace:
-            this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
+            this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
 with:
-            if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとの欄へ
+            if (this.world == this.world.getServer().overworld()) { this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとの欄へ

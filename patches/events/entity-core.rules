@@ -50,12 +50,12 @@ insert:
 file: net/minecraft/world/entity/Entity.java
 anchor:
     if (player.hasInfiniteMaterials()) {
-        leashable.removeLeash();
+        leashablex.removeLeash();
     } else {
-        leashable.dropLeash();
+        leashablex.dropLeash();
     }
 insert:
-    final int shifuUnleash = dev.shifu.event.EntityEvents.playerUnleash(this, leashable, player, hand, !player.hasInfiniteMaterials());
+    final int shifuUnleash = dev.shifu.event.EntityEvents.playerUnleash(this, leashablex, player, hand, !player.hasInfiniteMaterials());
     if (shifuUnleash == 0) {
         return InteractionResult.PASS;
     }
@@ -66,11 +66,11 @@ insert-after:
 # PlayerUnleashEntityEvent(別の持ち主から自分へ付け替えるとき、先に外す)
 file: net/minecraft/world/entity/Entity.java
 anchor:
-    if (leashable.isLeashed()) {
-        leashable.dropLeash();
+    if (leashablex.isLeashed()) {
+        leashablex.dropLeash();
     }
 insert:
-    final int shifuReleash = dev.shifu.event.EntityEvents.playerUnleash(this, leashable, player, hand, true);
+    final int shifuReleash = dev.shifu.event.EntityEvents.playerUnleash(this, leashablex, player, hand, true);
     if (shifuReleash == 0) {
         return InteractionResult.PASS;
     }
@@ -437,9 +437,7 @@ file: net/minecraft/world/entity/decoration/ArmorStand.java
 anchor:
     this.kill(level);
     return false;
-    }
-
-    if (this.isInvulnerableTo(level, source) || this.invisible || this.isMarker()) {
+    } else if (this.isInvulnerableTo(level, source) || this.invisible || this.isMarker()) {
 insert:
     if (dev.shifu.event.EntityEvents.damageCancelled(this, source, damage, true, false)) {
         return false;
@@ -449,7 +447,7 @@ insert:
 # EntityDamageEvent(爆発)
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 anchor:
-    if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+    } else if (source.is(DamageTypeTags.IS_EXPLOSION)) {
 insert-after:
     if (dev.shifu.event.EntityEvents.damageCancelled(this, source, damage, true, false)) {
         return false;
@@ -598,7 +596,7 @@ file: net/minecraft/world/entity/player/Player.java
 anchor:
     if (this.cannotAttack(target)) {
         return false;
-    }
+    } else {
 insert-after:
     if (!dev.shifu.event.EntityEvents.preAttack(this, target)) {
         return false;

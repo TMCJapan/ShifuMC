@@ -44,7 +44,8 @@
     // Paper の版 (MinecraftServer.java.patch:409) から、Shifu に無いものだけ落とした:
     // levelLoadListener は vanilla ではサーバーに 1 つなので this のものを使う。
     // setupDebugLevel はゲームルールがサーバーに 1 つなので vanilla の 1 引数の版を呼ぶ。
-    public void initWorld(final ServerLevel level, final org.bukkit.@Nullable WorldCreator creator) {
+    // 26.1.1 の Paper は世界を作る API に決めたスポーン(WorldCreator.forcedSpawnPosition)を持たない
+    public void initWorld(final ServerLevel level) {
         final ServerLevelData levelData = level.serverLevelData;
         final WorldOptions worldOptions = level.worldGenSettings.options();
         final boolean isDebug = this.worldData.isDebugWorld();
@@ -60,16 +61,7 @@
 
         if (!levelData.isInitialized()) {
             try {
-                if (creator != null && creator.forcedSpawnPosition() != null) {
-                    levelData.setSpawn(LevelData.RespawnData.of(
-                        level.dimension(),
-                        io.papermc.paper.util.MCUtil.toBlockPos(creator.forcedSpawnPosition()),
-                        Objects.requireNonNullElse(creator.forcedSpawnYaw(), LevelData.RespawnData.DEFAULT.yaw()),
-                        Objects.requireNonNullElse(creator.forcedSpawnPitch(), LevelData.RespawnData.DEFAULT.pitch())
-                    ));
-                } else {
-                    setInitialSpawn(level, levelData, worldOptions.generateBonusChest(), isDebug, this.levelLoadListener);
-                }
+                setInitialSpawn(level, levelData, worldOptions.generateBonusChest(), isDebug, this.levelLoadListener);
 
                 levelData.setInitialized(true);
 

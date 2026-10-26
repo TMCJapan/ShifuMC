@@ -39,21 +39,89 @@ with:
             {
                 iterations++;
 
-# 26.1.2 の Slot.slot は public final int で、無名の Slot の中では for の局所変数 slot より継いだ欄の slot が
+# 26.1.1 と 26.1.2 の Slot.slot は public final int で、無名の Slot の中では for の局所変数 slot より継いだ欄の slot が
 # 先に見つかる。逆コンパイルした形のままでは slot.mayPlace() が int を指してコンパイルが通らない。
 # Paper 26.1.2 と同じく局所変数の名前だけを変える(ItemCombinerMenu.java.patch の「fix conflicting variable name」)。
-# 命令列は変わらない。LVT と無名クラスの val$ の名前は後処理(LvtMatch / SyntheticMatch)が公式に合わせる
+# 命令列は変わらない。LVT と無名クラスの val$ の名前は後処理(LvtMatch / SyntheticMatch)が公式に合わせる。
+# 26.1.1 の逆コンパイルは無名クラスの頭に外側の参照を確かめる初期化子の塊を置く。javac は同じ確かめを構築子に
+# 自分で入れる(公式の ItemCombinerMenu$2.<init> の 4 番目の命令が dup)ので、塊も外し、2 つの規則に分けた
 file: net/minecraft/world/inventory/ItemCombinerMenu.java
 method: net/minecraft/world/inventory/ItemCombinerMenu createInputSlots(Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition;)V
 replace:
         for (final ItemCombinerMenuSlotDefinition.SlotDefinition slot : itemInputSlots.getSlots()) {
             this.addSlot(new Slot(this.inputSlots, slot.slotIndex(), slot.x(), slot.y()) {
-                @Override
-                public boolean mayPlace(final ItemStack itemStack) {
-                    return slot.mayPlace().test(itemStack);
+                {
+                    Objects.requireNonNull(ItemCombinerMenu.this);
+                }
+
 with:
         for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemInputSlots.getSlots()) {
             this.addSlot(new Slot(this.inputSlots, slotDefinition.slotIndex(), slotDefinition.x(), slotDefinition.y()) {
-                @Override
-                public boolean mayPlace(final ItemStack itemStack) {
+
+file: net/minecraft/world/inventory/ItemCombinerMenu.java
+method: net/minecraft/world/inventory/ItemCombinerMenu createInputSlots(Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition;)V
+replace:
+                    return slot.mayPlace().test(itemStack);
+with:
                     return slotDefinition.mayPlace().test(itemStack);
+
+# 26.1.1 の Paper の逆コンパイル(古い Vineflower)は、try-with-resources の中の return を外の局所変数(var7 / var20)に受けて
+# 外で返す形、instanceof の型の確かめを局所変数 2 つに割った形を出す。どちらも公式の局所変数の表に無い名前付きの局所変数になり、
+# 組み直すと同じ型の局所変数が公式より 1 つ増える(tools/check_extra_locals.py が止めた 4 か所)。26.1.2 の逆コンパイルと同じ
+# 形(try の中で return、instanceof の型の確かめ)に戻す。命令列が公式と同じになることは SemDiff が確かめる。
+# 4 か所のうち AdventureModePredicate.areSameBlocks と NoiseBasedChunkGenerator.fillFromNoise は、この形でも
+# 命令列が公式と合わなかったので、規則にせず tools/extra-locals-allowed.txt に入れた
+file: net/minecraft/server/level/ServerPlayer.java
+method: net/minecraft/server/level/ServerPlayer respawnEntityOnShoulder(Lnet/minecraft/nbt/CompoundTag;)V
+replace:
+        ServerLevel reporter = this.level();
+        if (reporter instanceof ServerLevel) {
+            ServerLevel serverLevel = reporter;
+            if (!tag.isEmpty()) {
+                try (ProblemReporter.ScopedCollector reporterx = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
+                    EntityType.create(
+                            TagValueInput.create(reporterx.forChild(() -> ".shoulder"), serverLevel.registryAccess(), tag), serverLevel, EntitySpawnReason.LOAD
+                        )
+                        .ifPresent(entity -> {
+                            if (entity instanceof TamableAnimal tamed) {
+                                tamed.setOwner(this);
+                            }
+
+                            entity.setPos(this.getX(), this.getY() + 0.7F, this.getZ());
+                            serverLevel.addWithUUID(entity);
+                        });
+                }
+            }
+        }
+with:
+        if (this.level() instanceof ServerLevel serverLevel && !tag.isEmpty()) {
+            try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
+                EntityType.create(
+                        TagValueInput.create(reporter.forChild(() -> ".shoulder"), serverLevel.registryAccess(), tag), serverLevel, EntitySpawnReason.LOAD
+                    )
+                    .ifPresent(entity -> {
+                        if (entity instanceof TamableAnimal tamed) {
+                            tamed.setOwner(this);
+                        }
+
+                        entity.setPos(this.getX(), this.getY() + 0.7F, this.getZ());
+                        serverLevel.addWithUUID(entity);
+                    });
+            }
+        }
+
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+method: net/minecraft/world/level/block/entity/BlockEntity loadStatic(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/level/block/entity/BlockEntity;
+replace:
+                BlockEntity var7;
+                try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(entity.problemPath(), LOGGER)) {
+                    entity.loadWithComponents(TagValueInput.create(reporter, registries, tag));
+                    var7 = entity;
+                }
+
+                return var7;
+with:
+                try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(entity.problemPath(), LOGGER)) {
+                    entity.loadWithComponents(TagValueInput.create(reporter, registries, tag));
+                    return entity;
+                }

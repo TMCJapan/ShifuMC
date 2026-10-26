@@ -7,12 +7,17 @@
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/effect/MobEffectInstance.java.patch(EntityEffectTickEvent)
 file: net/minecraft/world/effect/MobEffectInstance.java
+# 26.1.1 の逆コンパイルは if の後ろを else にしているので、if 文ごとは囲めない。取り消されたときは
+# else の中身(vanilla の tickDownDuration から return まで)と同じ 3 文を先に回して返す
 anchor:
     if (this.effect.value().shouldApplyEffectTickThisTick(tickCount, this.amplifier)
         && !this.effect.value().applyEffectTick(serverLevel, target, this.amplifier)) {
-        return false;
-    }
 insert:
-    if (dev.shifu.event.EntityEvents.effectTick(this, target, tickCount)) {
-insert-after:
+    if (!dev.shifu.event.EntityEvents.effectTick(this, target, tickCount)) {
+        this.tickDownDuration();
+        if (this.downgradeToHiddenEffect()) {
+            onEffectUpdate.run();
+        }
+
+        return this.hasRemainingDuration();
     }

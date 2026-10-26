@@ -2,10 +2,14 @@
 
 # PlayerArmorStandManipulateEvent
 file: net/minecraft/world/entity/decoration/ArmorStand.java
+# 26.1.1 の逆コンパイルは swapItem の if を else if の連なりにしていて、3 つ目の枝の前に文を置けない。
+# メソッドの頭に置き、前の 2 つの枝(外せない枠・入れられない枠)の条件を同じ式で外す。式は読むだけ
 anchor:
-    if (player.hasInfiniteMaterials() && itemStack.isEmpty() && !playerItemStack.isEmpty()) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerArmorStandManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+    ItemStack itemStack = this.getItemBySlot(slot);
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerArmorStandManipulateEvent.class) // Shifu - 登録が無ければ組み立てない
+            && !(!itemStack.isEmpty() && (this.disabledSlots & 1 << slot.getFilterBit(8)) != 0)
+            && !(itemStack.isEmpty() && (this.disabledSlots & 1 << slot.getFilterBit(16)) != 0)) {
         // CraftBukkit start
         org.bukkit.inventory.ItemStack armorStandItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack);
         org.bukkit.inventory.ItemStack playerHeldItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(playerItemStack);

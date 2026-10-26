@@ -215,7 +215,7 @@ file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
     if (!level.getBlockState(target).is(BlockTags.CONVERTABLE_TO_MUD)) {
         return this.defaultDispenseItemBehavior.dispense(source, dispensed);
-    }
+    } else {
 insert-after:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, target)) {
         return dispensed;
@@ -635,16 +635,16 @@ insert:
 file: net/minecraft/world/level/block/TripWireHookBlock.java
 anchor:
     Direction opposite = direction.getOpposite();
-    level.setBlock(testPos, newState.setValue(FACING, opposite), Block.UPDATE_ALL);
-    notifyNeighbors(block, level, testPos, opposite);
+    level.setBlock(testPosx, newState.setValue(FACING, opposite), Block.UPDATE_ALL);
+    notifyNeighbors(block, level, testPosx, opposite);
     if (!level.getBlockState(pos).is(Blocks.TRIPWIRE_HOOK)) {
         onRemoved(newState, level, pos);
         return;
     }
 
-    emitState(level, testPos, attached, powered, wasAttached, wasPowered);
+    emitState(level, testPosx, attached, powered, wasAttached, wasPowered);
 insert:
-    if (dev.shifu.event.BlockEvents.tripwireHook(level, testPos, wasPowered, powered)) {
+    if (dev.shifu.event.BlockEvents.tripwireHook(level, testPosx, wasPowered, powered)) {
 insert-after:
     }
 
@@ -1320,6 +1320,6 @@ insert-after:
 # ここで MAIN_HAND を置く(ItemEvents 側の求め)。
 file: net/minecraft/world/level/block/FenceBlock.java
 anchor:
-        return !level.isClientSide() ? LeadItem.bindPlayerMobs(player, level, pos) : InteractionResult.PASS;
+        return (InteractionResult)(!level.isClientSide() ? LeadItem.bindPlayerMobs(player, level, pos) : InteractionResult.PASS);
 insert:
     dev.shifu.event.ItemEvents.leashHand(player, null);

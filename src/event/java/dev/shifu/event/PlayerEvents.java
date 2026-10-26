@@ -54,7 +54,6 @@ import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftLocation;
 import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.event.world.ClockTimeSkipEvent;
 import org.bukkit.event.world.TimeSkipEvent;
 
 import java.net.DatagramPacket;
@@ -399,11 +398,11 @@ public final class PlayerEvents {
     // ------------------------------------------------------------ 時間
 
     private static boolean timeListening() {
-        return listening(TimeSkipEvent.getHandlerList()) || listening(ClockTimeSkipEvent.getHandlerList());
+        return listening(TimeSkipEvent.getHandlerList());
     }
 
     /** TimeSkipEvent を作って発火する。vanilla の時間はサーバー全体だが、Paper の既定と同じく世界付きで出す。 */
-    private static TimeSkipEvent timeSkip(final org.bukkit.World world, final ClockTimeSkipEvent.SkipReason reason, final long amount) {
+    private static TimeSkipEvent timeSkip(final org.bukkit.World world, final TimeSkipEvent.SkipReason reason, final long amount) {
         final TimeSkipEvent event = new TimeSkipEvent(world, reason, amount);
         event.callEvent();
 
@@ -422,7 +421,7 @@ public final class PlayerEvents {
         }
 
         final long current = clockManager.getTotalTicks(clock);
-        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), ClockTimeSkipEvent.SkipReason.COMMAND, totalTicks - current);
+        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), TimeSkipEvent.SkipReason.COMMAND, totalTicks - current);
 
         if (event.isCancelled()) {
             return false;
@@ -444,7 +443,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), ClockTimeSkipEvent.SkipReason.COMMAND, time);
+        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), TimeSkipEvent.SkipReason.COMMAND, time);
 
         if (event.isCancelled()) {
             return false;
@@ -480,7 +479,7 @@ public final class PlayerEvents {
         }
 
         final long after = clockManager.getTotalTicks(clock);
-        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), ClockTimeSkipEvent.SkipReason.COMMAND, after - before);
+        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), TimeSkipEvent.SkipReason.COMMAND, after - before);
 
         if (event.isCancelled()) {
             clockManager.setTotalTicks(clock, before);
@@ -510,7 +509,7 @@ public final class PlayerEvents {
 
         final ServerClockManager clockManager = level.getServer().clockManager();
         final long after = clockManager.getTotalTicks(clock);
-        final TimeSkipEvent event = timeSkip(level.getWorld(), ClockTimeSkipEvent.SkipReason.NIGHT_SKIP, after - before);
+        final TimeSkipEvent event = timeSkip(level.getWorld(), TimeSkipEvent.SkipReason.NIGHT_SKIP, after - before);
 
         if (event.isCancelled()) {
             clockManager.setTotalTicks(clock, before);
@@ -1397,37 +1396,6 @@ public final class PlayerEvents {
     /** {@link #shieldDisable} が false を返したとき、盾を下ろす処理を続けるか。取り消しなら false。 */
     public static boolean shieldDisableGoesOn() {
         return shieldDisableGoesOn;
-    }
-
-    /**
-     * EntityLungeEvent。突きの効果を当てる前。
-     *
-     * <p>強さが差し替えられたら、ここで新しい強さの効果を当てて(hand の {@code shifuLunge})false を返す。
-     * 強さを戻り値で返して呼ぶ側の局所変数に受けると、公式の {@code doPostPiercingAttack} にもある
-     * int の局所変数が 2 つになり、MixinExtras の {@code @Local int} が当たらない。
-     *
-     * @return vanilla の行で効果を当てるか。取り消されたとき、差し替えた強さで当てたときは false
-     */
-    public static boolean lungePower(final net.minecraft.world.item.enchantment.Enchantment enchantment, final ServerLevel serverLevel,
-                                     final int level, final EnchantedItemInUse item, final Entity user) {
-        if (!(user instanceof LivingEntity living) || !listening(io.papermc.paper.event.entity.EntityLungeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final io.papermc.paper.event.entity.EntityLungeEvent event = new io.papermc.paper.event.entity.EntityLungeEvent(
-                living.getBukkitLivingEntity(), level);
-
-        if (!event.callEvent()) {
-            return false;
-        }
-
-        if (event.getLungePower() == level) {
-            return true;
-        }
-
-        enchantment.shifuLunge(serverLevel, event.getLungePower(), item, user);
-
-        return false;
     }
 
     /**

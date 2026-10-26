@@ -267,7 +267,7 @@ public final class EntityEvents {
         }
 
         return new HangingBreakByEntityEvent(hanging, bolt.getBukkitEntity(),
-                new CraftDamageSource(entity.damageSources().lightningBolt())).callEvent();
+                HangingBreakEvent.RemoveCause.ENTITY).callEvent();
     }
 
     // ------------------------------------------------------------ 押し
@@ -534,7 +534,7 @@ public final class EntityEvents {
 
         final boolean drop = level.getGameRules().get(GameRules.ENTITY_DROPS);
         final EntityUnleashEvent event = new EntityUnleashEvent(entity.getBukkitEntity(),
-                entity.isAlive() ? EntityUnleashEvent.UnleashReason.HOLDER_GONE : EntityUnleashEvent.UnleashReason.LEASHED_GONE,
+                EntityUnleashEvent.UnleashReason.HOLDER_GONE,
                 drop);
         event.callEvent();
 
@@ -1733,7 +1733,7 @@ public final class EntityEvents {
         }
 
         return new VehicleDamageEvent((org.bukkit.entity.Vehicle) vehicle.getBukkitEntity(),
-                new CraftDamageSource(source), attackerOf(source), damage).callEvent();
+                attackerOf(source), damage).callEvent();
     }
 
     /** VehicleDestroyEvent。{@code discard} / {@code destroy} を囲む。取り消されたら傷を 40 にして true を返す(Paper)。 */
@@ -1743,7 +1743,7 @@ public final class EntityEvents {
         }
 
         return new VehicleDestroyEvent((org.bukkit.entity.Vehicle) vehicle.getBukkitEntity(),
-                new CraftDamageSource(source), attackerOf(source)).callEvent();
+                attackerOf(source)).callEvent();
     }
 
     public static boolean vehicleCollideListening() {

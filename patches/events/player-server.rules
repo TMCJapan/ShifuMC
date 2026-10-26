@@ -12,7 +12,7 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(UnknownCommandEvent)
 file: net/minecraft/commands/Commands.java
 anchor:
-    sender.sendFailure(ComponentUtils.fromMessage(e.getRawMessage()));
+    sender.sendFailure(ComponentUtils.fromMessage(var7.getRawMessage()));
 insert:
     if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
 insert-after:
@@ -20,10 +20,10 @@ insert-after:
 
 file: net/minecraft/commands/Commands.java
 anchor:
-    if (e.getInput() != null && e.getCursor() >= 0) {
+    if (var7.getInput() != null && var7.getCursor() >= 0) {
 insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !(e.getInput() != null && e.getCursor() >= 0)) {
-        dev.shifu.event.PlayerEvents.unknownCommand(sender, commandString, e, null);
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !(var7.getInput() != null && var7.getCursor() >= 0)) {
+        dev.shifu.event.PlayerEvents.unknownCommand(sender, commandString, var7, null);
     }
 
 file: net/minecraft/commands/Commands.java
@@ -33,7 +33,7 @@ insert:
     if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
 insert-after:
     } else {
-        dev.shifu.event.PlayerEvents.unknownCommand(sender, commandString, e, context);
+        dev.shifu.event.PlayerEvents.unknownCommand(sender, commandString, var7, context);
     }
 
 # AsyncPlayerSendCommandsEvent / PlayerCommandSendEvent。木を送る直前(同期)
@@ -86,7 +86,7 @@ insert:
 file: net/minecraft/server/commands/TimeCommand.java
 anchor:
     throw ERROR_NO_TIME_MARKER_FOUND.create(clock.getRegisteredName(), timeMarkerId);
-    }
+    } else {
 insert-after:
     dev.shifu.event.PlayerEvents.timeMarkerSkipped(source, clockManager, clock, shifuTime);
 
@@ -231,15 +231,15 @@ insert-after:
 # ServerExceptionEvent。エンティティの tick の例外。落とす挙動は変えない
 file: net/minecraft/world/level/Level.java
 anchor:
-    CrashReport report = CrashReport.forThrowable(t, "Ticking entity");
+    CrashReport report = CrashReport.forThrowable(var6, "Ticking entity");
 insert:
-    dev.shifu.event.PlayerEvents.entityException(entity, t);
+    dev.shifu.event.PlayerEvents.entityException(entity, var6);
 
 file: net/minecraft/world/level/chunk/LevelChunk.java
 anchor:
-    CrashReport report = CrashReport.forThrowable(t, "Ticking block entity");
+    CrashReport report = CrashReport.forThrowable(var5, "Ticking block entity");
 insert:
-    dev.shifu.event.PlayerEvents.blockEntityException(LevelChunk.this.level, this.getPos(), t);
+    dev.shifu.event.PlayerEvents.blockEntityException(LevelChunk.this.level, this.getPos(), var5);
 
 # BlockDestroyEvent。壊す効果の前。効果の差し替えは発火層が出す。落とすかは vanilla と
 # イベントの両方が真のときだけ
@@ -638,25 +638,7 @@ insert:
 insert-after:
     }
 
-# EntityLungeEvent。突きの効果を囲む。
-#
-# 強さが差し替えられたときは vanilla の行を飛ばして、発火層が同じ効果を新しい強さで当てる
-# (hand の shifuLunge。vanilla の enchantmentLevel は引数なので代入できない。強さを局所変数に
-# 受けると、公式にもある int の @Local の候補が増える)。
-# 取り消しなら何もしない。登録が無ければ vanilla の行だけが走る。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/enchantment/Enchantment.java.patch
-file: net/minecraft/world/item/enchantment/Enchantment.java
-anchor:
-    applyEffects(
-    this.getEffects(EnchantmentEffectComponents.POST_PIERCING_ATTACK),
-    entityContext(serverLevel, enchantmentLevel, user, user.position()),
-    e -> e.apply(serverLevel, enchantmentLevel, item, user, user.position())
-    );
-insert:
-    if (dev.shifu.event.PlayerEvents.lungePower(this, serverLevel, enchantmentLevel, item, user)) {
-insert-after:
-    }
+# EntityLungeEvent(突きの効果)は 26.1.1 の Paper に無い(26.1.2 で足された)ので外した
 
 # EntityCombustByEntityEvent / EntityCombustEvent(火属性)
 file: net/minecraft/world/item/enchantment/effects/Ignite.java
