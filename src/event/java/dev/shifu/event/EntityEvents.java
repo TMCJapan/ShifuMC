@@ -926,7 +926,7 @@ public final class EntityEvents {
 
         final boolean override = old != null && new MobEffectInstance(old).update(added);
 
-        return !CraftEventFactory.callEntityPotionEffectChangeEvent(entity, old, added, source, cause, null, override).isCancelled();
+        return !CraftEventFactory.callEntityPotionEffectChangeEvent(entity, old, added, cause, null, override).isCancelled();
     }
 
     /**
@@ -1697,8 +1697,8 @@ public final class EntityEvents {
             for (MobEffectInstance effectInstance : mobEffects) {
                 final Holder<MobEffect> effect = effectInstance.getEffect();
 
-                if (effect.value().isInstantaneous()) {
-                    effect.value().applyInstantaneousEffect(level, potion, potion.getOwner(), entity, effectInstance.getAmplifier(), scale);
+                if (effect.value().isInstantenous()) {
+                    effect.value().applyInstantenousEffect(level, potion, potion.getOwner(), entity, effectInstance.getAmplifier(), scale);
                 } else {
                     final int duration = effectInstance.mapDuration(d -> (int) (scale * d * durationScale + 0.5));
                     final MobEffectInstance newEffect = new MobEffectInstance(
@@ -1755,12 +1755,4 @@ public final class EntityEvents {
         return new VehicleEntityCollisionEvent((org.bukkit.entity.Vehicle) vehicle.getBukkitEntity(), other.getBukkitEntity()).callEvent();
     }
 
-    /**
-     * EntityIgniteEvent。{@code MinecartTNT.primeFuse} で導火線を入れる前。
-     *
-     * @return 入れる長さ。取り消されたら {@code PrimedTnt.NO_FUSE}。登録が無ければ渡された値のまま
-     */
-    public static int igniteFuse(final Entity entity, final int fuseTime) {
-        return CraftEventFactory.callEntityIgniteEvent(entity, fuseTime);
-    }
 }

@@ -1,20 +1,4 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# EntityConstructEvent
-file: net/minecraft/world/level/block/WitherSkullBlock.java
-anchor:
-    for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, witherBoss.getBoundingBox().inflate(50.0))) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityConstructEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start
-        if (!new io.papermc.paper.event.entity.EntityConstructEvent(witherBoss.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.getMatchingBlocks(level, match)).callEvent()) {
-            return;
-        }
-        // Paper end
-        // CraftBukkit start
-        if (!level.addFreshEntity(witherBoss, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_WITHER)) {
-            return;
-        }
-        CarvedPumpkinBlock.clearPatternBlocks(level, match); // CraftBukkit - from above
-        // CraftBukkit end
-    }
+# EntityConstructEvent は 26.1.2 の Paper に無い(26.2 で足された)ので外した。
+# 26.2 の規則はその発火の中で BUILD_WITHER の addFreshEntity も呼んでいた。1.21.11 と同じく、この版では置かない

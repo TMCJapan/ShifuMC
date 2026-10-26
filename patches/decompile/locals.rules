@@ -4,26 +4,12 @@
 # 逆コンパイラが 1 行にまとめると変数が消え、@Local で捕まえる MOD が当たらない。
 # 式は同じ回数だけ、同じ順で評価されるので、挙動は変わらない。
 
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-replace:
-    if (level.getBlockEntity(target) instanceof SkullBlockEntity skullBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity skull = level.getBlockEntity(target);
-    if (skull instanceof SkullBlockEntity skullBlockEntity) {
-
 file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
 replace:
     for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
 with:
     java.util.List<? extends Entity> entities = level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS);
     for (Entity entity : entities) {
-
-file: net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
-replace:
-    if (dispensed.getItem() instanceof BlockItem blockItem) {
-with:
-    net.minecraft.world.item.Item item = dispensed.getItem();
-    if (item instanceof BlockItem blockItem) {
 
 file: net/minecraft/server/MinecraftServer.java
 replace:
@@ -113,20 +99,6 @@ with:
     java.util.List<? extends ExperienceOrb> orbs = this.level().getEntities(EntityTypeTest.forClass(ExperienceOrb.class), this.getBoundingBox().inflate(0.5), this::canMerge);
     for (ExperienceOrb orb : orbs) {
 
-file: net/minecraft/world/entity/LivingEntity.java
-replace:
-    if (entity.getOwner() instanceof ServerPlayer serverPlayer) {
-with:
-    net.minecraft.world.entity.Entity thrower = entity.getOwner();
-    if (thrower instanceof ServerPlayer serverPlayer) {
-
-file: net/minecraft/world/entity/animal/equine/TraderLlama.java
-replace:
-    if (this.llama.getLeashHolder() instanceof WanderingTrader wanderingTrader) {
-with:
-    net.minecraft.world.entity.Entity leashHolder = this.llama.getLeashHolder();
-    if (leashHolder instanceof WanderingTrader wanderingTrader) {
-
 file: net/minecraft/world/entity/animal/feline/Cat.java
 replace:
     for (Cat otherCat : this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0))) {
@@ -197,26 +169,12 @@ with:
     java.util.List<? extends LivingEntity> entities = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), ROAR_TARGET_ON_CLIENT);
     for (LivingEntity entity : entities) {
 
-file: net/minecraft/world/entity/monster/Silverfish.java
-replace:
-    if (blockState.getBlock() instanceof InfestedBlock infestedBlock) {
-with:
-    net.minecraft.world.level.block.Block block = blockState.getBlock();
-    if (block instanceof InfestedBlock infestedBlock) {
-
 file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 replace:
     for (LivingEntity target : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0))) {
 with:
     java.util.List<? extends LivingEntity> targets = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
     for (LivingEntity target : targets) {
-
-file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
-replace:
-    if (this.level().getEntity(id) instanceof LivingEntity livingEntity) {
-with:
-    net.minecraft.world.entity.Entity ent = this.level().getEntity(id);
-    if (ent instanceof LivingEntity livingEntity) {
 
 file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
 replace:
@@ -274,13 +232,6 @@ with:
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
     if (blockEntity instanceof CampfireBlockEntity campfire) {
 
-file: net/minecraft/world/level/block/ChestBlock.java
-replace:
-    if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof ChestBlockEntity chestBlockEntity) {
-
 file: net/minecraft/world/level/block/CommandBlock.java
 replace:
     if (!level.isClientSide()) {
@@ -322,24 +273,10 @@ with:
 
 file: net/minecraft/world/level/block/EndGatewayBlock.java
 replace:
-    if (level.getBlockEntity(pos) instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
-
-file: net/minecraft/world/level/block/EndGatewayBlock.java
-replace:
     if (currentLevel.getBlockEntity(portalEntryPos) instanceof TheEndGatewayBlockEntity endGatewayBlockEntity) {
 with:
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = currentLevel.getBlockEntity(portalEntryPos);
     if (blockEntity instanceof TheEndGatewayBlockEntity endGatewayBlockEntity) {
-
-file: net/minecraft/world/level/block/HopperBlock.java
-replace:
-    if (level.getBlockEntity(pos) instanceof HopperBlockEntity hopperBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof HopperBlockEntity hopperBlockEntity) {
 
 file: net/minecraft/world/level/block/LecternBlock.java
 replace:
@@ -347,13 +284,6 @@ replace:
 with:
     net.minecraft.world.level.block.entity.BlockEntity entity = level.getBlockEntity(pos);
     if (entity instanceof LecternBlockEntity lectern) {
-
-file: net/minecraft/world/level/block/LecternBlock.java
-replace:
-    if (level.getBlockEntity(pos) instanceof LecternBlockEntity lecternBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof LecternBlockEntity lecternBlockEntity) {
 
 file: net/minecraft/world/level/block/SculkSensorBlock.java
 replace:
@@ -390,24 +320,6 @@ with:
     net.minecraft.world.entity.LivingEntity lastHurtByMob = mob.getLastHurtByMob();
     if (lastHurtByMob instanceof ServerPlayer player) {
 
-file: net/minecraft/world/level/chunk/LevelChunk.java
-replace:
-    private <T extends BlockEntity> void removeGameEventListener(final T blockEntity, final ServerLevel level) {
-    if (blockEntity.getBlockState().getBlock() instanceof EntityBlock entityBlock) {
-with:
-    private <T extends BlockEntity> void removeGameEventListener(final T blockEntity, final ServerLevel level) {
-    net.minecraft.world.level.block.Block block = blockEntity.getBlockState().getBlock();
-    if (block instanceof EntityBlock entityBlock) {
-
-file: net/minecraft/world/level/chunk/LevelChunk.java
-replace:
-    private <T extends BlockEntity> void addGameEventListener(final T blockEntity, final ServerLevel level) {
-    if (blockEntity.getBlockState().getBlock() instanceof EntityBlock entityBlock) {
-with:
-    private <T extends BlockEntity> void addGameEventListener(final T blockEntity, final ServerLevel level) {
-    net.minecraft.world.level.block.Block block = blockEntity.getBlockState().getBlock();
-    if (block instanceof EntityBlock entityBlock) {
-
 file: net/minecraft/world/level/dimension/end/EnderDragonFight.java
 replace:
     if (this.level.getEntity(this.dragonUUID) instanceof EnderDragon actuallyDragon) {
@@ -422,16 +334,20 @@ with:
     java.util.List<? extends EndCrystal> spikeCrystals = this.level.getEntitiesOfClass(EndCrystal.class, spike.getTopBoundingBox());
     for (EndCrystal crystal : spikeCrystals) {
 
-file: net/minecraft/world/level/levelgen/structure/StructurePiece.java
-replace:
-    if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof ChestBlockEntity chestBlockEntity) {
-
-file: net/minecraft/world/level/levelgen/structure/StructurePiece.java
-replace:
-    if (level.getBlockEntity(pos) instanceof DispenserBlockEntity dispenserBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
-    if (blockEntity instanceof DispenserBlockEntity dispenserBlockEntity) {
+# 26.1.2 では当たらないので外した: 14 件。多くは 26.1.2 の逆コンパイル結果が局所変数を残している所(ChestBlock、LevelChunk など)で、
+# LecternBlock、HopperBlock、EndGatewayBlock は局所変数の名前だけが違う(lectern、hopper)。
+# この版の class から作り直すのは tools/make_decompile_rules.py(まだ回していない)
+#   net/minecraft/core/dispenser/DispenseItemBehavior.java: if (level.getBlockEntity(target) instanceof SkullBlockEntity skullBlockEntity) {
+#   net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java: if (dispensed.getItem() instanceof BlockItem blockItem) {
+#   net/minecraft/world/entity/LivingEntity.java: if (entity.getOwner() instanceof ServerPlayer serverPlayer) {
+#   net/minecraft/world/entity/animal/equine/TraderLlama.java: if (this.llama.getLeashHolder() instanceof WanderingTrader wanderingTrader) {
+#   net/minecraft/world/entity/monster/Silverfish.java: if (blockState.getBlock() instanceof InfestedBlock infestedBlock) {
+#   net/minecraft/world/entity/projectile/FireworkRocketEntity.java: if (this.level().getEntity(id) instanceof LivingEntity livingEntity) {
+#   net/minecraft/world/level/block/ChestBlock.java: if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
+#   net/minecraft/world/level/block/EndGatewayBlock.java: if (level.getBlockEntity(pos) instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+#   net/minecraft/world/level/block/HopperBlock.java: if (level.getBlockEntity(pos) instanceof HopperBlockEntity hopperBlockEntity) {
+#   net/minecraft/world/level/block/LecternBlock.java: if (level.getBlockEntity(pos) instanceof LecternBlockEntity lecternBlockEntity) {
+#   net/minecraft/world/level/chunk/LevelChunk.java: private <T extends BlockEntity> void removeGameEventListener(final T blockEntity, final ServerLevel level) {
+#   net/minecraft/world/level/chunk/LevelChunk.java: private <T extends BlockEntity> void addGameEventListener(final T blockEntity, final ServerLevel level) {
+#   net/minecraft/world/level/levelgen/structure/StructurePiece.java: if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
+#   net/minecraft/world/level/levelgen/structure/StructurePiece.java: if (level.getBlockEntity(pos) instanceof DispenserBlockEntity dispenserBlockEntity) {

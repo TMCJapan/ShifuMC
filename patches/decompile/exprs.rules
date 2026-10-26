@@ -38,3 +38,22 @@ with:
 
             {
                 iterations++;
+
+# 26.1.2 の Slot.slot は public final int で、無名の Slot の中では for の局所変数 slot より継いだ欄の slot が
+# 先に見つかる。逆コンパイルした形のままでは slot.mayPlace() が int を指してコンパイルが通らない。
+# Paper 26.1.2 と同じく局所変数の名前だけを変える(ItemCombinerMenu.java.patch の「fix conflicting variable name」)。
+# 命令列は変わらない。LVT と無名クラスの val$ の名前は後処理(LvtMatch / SyntheticMatch)が公式に合わせる
+file: net/minecraft/world/inventory/ItemCombinerMenu.java
+method: net/minecraft/world/inventory/ItemCombinerMenu createInputSlots(Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition;)V
+replace:
+        for (final ItemCombinerMenuSlotDefinition.SlotDefinition slot : itemInputSlots.getSlots()) {
+            this.addSlot(new Slot(this.inputSlots, slot.slotIndex(), slot.x(), slot.y()) {
+                @Override
+                public boolean mayPlace(final ItemStack itemStack) {
+                    return slot.mayPlace().test(itemStack);
+with:
+        for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemInputSlots.getSlots()) {
+            this.addSlot(new Slot(this.inputSlots, slotDefinition.slotIndex(), slotDefinition.x(), slotDefinition.y()) {
+                @Override
+                public boolean mayPlace(final ItemStack itemStack) {
+                    return slotDefinition.mayPlace().test(itemStack);

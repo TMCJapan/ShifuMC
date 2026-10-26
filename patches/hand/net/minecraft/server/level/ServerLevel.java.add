@@ -139,7 +139,8 @@
         this.generator = generator;
 
         if (loadedWorldData.pdc() != null) {
-            this.persistentDataContainer.putAll(loadedWorldData.pdc().persistentData().toTagCompound());
+            // 26.1.2 の Paper は世界の PDC を CraftWorld に持つ(26.2 で ServerLevel へ移った)
+            this.getWorld().readBukkitValues(loadedWorldData.pdc().persistentData().toTagCompound());
         }
     }
 

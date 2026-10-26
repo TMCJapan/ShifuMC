@@ -76,30 +76,35 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/inventory/GrindstoneMenu.java.patch(BlockExpEvent)
 file: net/minecraft/world/inventory/GrindstoneMenu.java
 anchor:
-    ExperienceOrb.award(serverLevel, Vec3.atCenterOf(pos), this.getExperienceAmount(level));
+    ExperienceOrb.award((ServerLevel)level, Vec3.atCenterOf(pos), this.getExperienceAmount(level));
 insert:
     if (!dev.shifu.event.ItemEvents.grindstoneExpListening()
-            || dev.shifu.event.ItemEvents.grindstoneExp(serverLevel, pos, this.getExperienceAmount(level))) {
+            || dev.shifu.event.ItemEvents.grindstoneExp((net.minecraft.server.level.ServerLevel) level, pos, this.getExperienceAmount(level))) {
 insert-after:
     }
 
 # ---------------------------------------------------------------- PlayerChangeBeaconEffectEvent
 #
-# 効果を書き込む前。取り消しは true で抜ける(Paper と同じ。切断させない)。差し替えは
-# vanilla の局所変数に代入して vanilla の行に書き込ませる。消費は willConsumeItem で囲む。
+# 効果を書き込む前。取り消しは抜ける(Paper と同じ)。消費は willConsumeItem で囲む。
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/inventory/BeaconMenu.java.patch
+# 26.1.2 の updateEffects は引数が final で、書き込む値を入れる局所変数も無い。差し替えたときは
+# Paper 26.1.2 と同じくイベントの値を書き込み、vanilla の 2 行は else に回す
 file: net/minecraft/world/inventory/BeaconMenu.java
 anchor:
-    this.beaconData.set(1, encodeEffect(primaryEffect));
+    this.beaconData.set(1, encodeEffect(primary.orElse(null)));
+    this.beaconData.set(2, encodeEffect(secondary.orElse(null)));
 insert:
     final io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent shifuBeacon =
-            dev.shifu.event.ItemEvents.changeBeaconEffect(this.inventory.player, this.access, primaryEffect, secondaryEffect);
+            dev.shifu.event.ItemEvents.changeBeaconEffect(this.inventory.player, this.access,
+                    primary.orElse(null), secondary.orElse(null));
+    if (shifuBeacon != null && shifuBeacon.isCancelled()) {
+        return;
+    }
     if (shifuBeacon != null) {
-        if (shifuBeacon.isCancelled()) {
-            return true;
-        }
-        primaryEffect = dev.shifu.event.ItemEvents.effect(shifuBeacon.getPrimary());
-        secondaryEffect = dev.shifu.event.ItemEvents.effect(shifuBeacon.getSecondary());
+        this.beaconData.set(1, encodeEffect(dev.shifu.event.ItemEvents.effect(shifuBeacon.getPrimary())));
+        this.beaconData.set(2, encodeEffect(dev.shifu.event.ItemEvents.effect(shifuBeacon.getSecondary())));
+    } else {
+insert-after:
     }
 
 file: net/minecraft/world/inventory/BeaconMenu.java

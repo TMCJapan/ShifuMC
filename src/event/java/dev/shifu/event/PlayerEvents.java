@@ -1008,24 +1008,6 @@ public final class PlayerEvents {
         });
     }
 
-    /**
-     * PlayerCodeOfConductSendEvent。送る文が決まったあと。Paper は文が無くても発火するが、
-     * Shifu はあるときだけ。null を返したら送らない。
-     */
-    public static String codeOfConduct(final ServerConfigurationPacketListenerImpl listener, final String text) {
-        if (!listening(io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent.getHandlerList())) {
-            return text;
-        }
-
-        return onServerThread(() -> {
-            final io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent event =
-                    new io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent(listener.paperConnection, text);
-            event.callEvent();
-
-            return event.getCodeOfConduct();
-        });
-    }
-
     // ------------------------------------------------------------ プレイヤーの packet
 
     /** ClientTickEndEvent。クライアントの tick 終わりの packet。 */

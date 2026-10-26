@@ -93,14 +93,7 @@ insert:
         return dispensed;
     }
 
-# BlockDispenseEvent(硫黄の塊にかぶせる)
-file: net/minecraft/core/dispenser/SulfurCubeBlockDispenseItemBehavior.java
-anchor:
-    return dispenseBlock(source.level(), source.pos().relative(source.state().getValue(DispenserBlock.FACING)), dispensed)
-insert:
-    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
-        return dispensed;
-    }
+# BlockDispenseEvent(硫黄の塊にかぶせる)の規則は外した。硫黄キューブは 26.2 から
 
 # BlockDispenseArmorEvent(装備を着せる)
 file: net/minecraft/core/dispenser/EquipmentDispenseItemBehavior.java
@@ -133,7 +126,7 @@ insert:
 # BlockDispenseEvent(防具立て)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    PostSpawnProcessor<ArmorStand> postSpawnConfig = EntityType.appendDefaultStackConfig(
+    Consumer<ArmorStand> postSpawnConfig = EntityType.appendDefaultStackConfig(
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
         return dispensed;
@@ -572,20 +565,7 @@ insert:
         return InteractionResult.PASS;
     }
 
-# EntityConstructEvent(ゴーレムを組む)
-file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
-anchor:
-    clearPatternBlocks(level, match);
-insert:
-    dev.shifu.event.BlockEvents.golemBefore(level, match);
-
-file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
-anchor:
-    level.addFreshEntity(golem);
-insert:
-    if (dev.shifu.event.BlockEvents.construct(golem, level, match)) {
-insert-after:
-    }
+# EntityConstructEvent(ゴーレムを組む)は 26.1.2 の Paper に無い(26.2 で足された)ので外した
 
 # CompostItemEvent / EntityCompostItemEvent / EntityChangeBlockEvent(コンポスター)
 file: net/minecraft/world/level/block/ComposterBlock.java
@@ -993,7 +973,7 @@ anchor:
 insert:
     if (dev.shifu.event.BlockEvents.listeningLockCheck()
             && !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockLockCheckEvent(this, this.lockKey, this.getDisplayName(), player)) {
-        BaseContainerBlockEntity.sendChestLockedNotifications(Vec3.atCenterOf(this.getBlockPos()), player, this.getDisplayName());
+        BaseContainerBlockEntity.sendChestLockedNotifications(this.getBlockPos().getCenter(), player, this.getDisplayName());
         return null;
     }
 
@@ -1187,26 +1167,27 @@ insert:
 
 # ------------------------------------------------------------ 鍾乳石が伸びる
 #
-# Paper は createSpeleothem に source を足して渡す。Shifu は呼ぶ直前に置く。
-file: net/minecraft/world/level/block/SpeleothemBlock.java
+# Paper は createDripstone に source を足して渡す。Shifu は呼ぶ直前に置く。
+# 26.1.2 は PointedDripstoneBlock(SpeleothemBlock は 26.2 から)
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
 anchor:
-    this.createSpeleothem(level, targetPos, growToDirection, SpeleothemThickness.TIP);
+    createDripstone(level, targetPos, growToDirection, DripstoneThickness.TIP);
 insert:
     dev.shifu.event.BlockEvents.spreadSource(growFromPos);
 
-file: net/minecraft/world/level/block/SpeleothemBlock.java
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
 anchor:
-    this.createSpeleothem(level, stalactitePos, Direction.DOWN, SpeleothemThickness.TIP_MERGE);
+    createDripstone(level, stalactitePos, Direction.DOWN, DripstoneThickness.TIP_MERGE);
 insert:
     dev.shifu.event.BlockEvents.spreadSource(tipPos);
 
-file: net/minecraft/world/level/block/SpeleothemBlock.java
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
 anchor:
-    this.createSpeleothem(level, stalagmitePos, Direction.UP, SpeleothemThickness.TIP_MERGE);
+    createDripstone(level, stalagmitePos, Direction.UP, DripstoneThickness.TIP_MERGE);
 insert:
     dev.shifu.event.BlockEvents.spreadSource(tipPos);
 
-file: net/minecraft/world/level/block/SpeleothemBlock.java
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
 anchor:
     level.setBlock(pos, state, Block.UPDATE_ALL);
 insert:

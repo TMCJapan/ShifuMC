@@ -356,12 +356,12 @@ insert-after:
     }
 
 file: net/minecraft/world/level/border/WorldBorder.java
+# 26.1.2 は終わったときに if の中で setDirty してから返す
 anchor:
-    return this.lerpProgress <= 0L ? WorldBorder.this.new StaticBorderExtent(this.to) : this;
+    WorldBorder.this.setDirty();
+    return WorldBorder.this.new StaticBorderExtent(this.to);
 insert:
-    if (this.lerpProgress <= 0L) {
-        dev.shifu.event.PlayerEvents.borderFinish(WorldBorder.this, this.from, this.to, this.lerpDuration);
-    }
+    dev.shifu.event.PlayerEvents.borderFinish(WorldBorder.this, this.from, this.to, this.lerpDuration);
 
 # ============================================================ ログイン・設定フェーズ
 
@@ -387,15 +387,7 @@ anchor:
 insert-after:
     serverLinks = dev.shifu.event.PlayerEvents.linksSend(this, serverLinks);
 
-# PlayerCodeOfConductSendEvent。文が決まったあと(lambda の中)
-file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
-anchor:
-    return codeOfConduct;
-insert:
-    codeOfConduct = dev.shifu.event.PlayerEvents.codeOfConduct(this, codeOfConduct);
-    if (codeOfConduct == null) {
-        this.finishCurrentTask(ServerCodeOfConductConfigurationTask.TYPE);
-    }
+# PlayerCodeOfConductSendEvent は 26.1.2 の Paper に無い(26.2 で足された)ので外した
 
 # ProfileWhitelistVerifyEvent。isWhiteListed の判定の代わり
 #

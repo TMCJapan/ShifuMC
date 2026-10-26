@@ -1,14 +1,12 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# EntityCollideWithEntityEvent, VehicleEntityCollisionEvent
+# VehicleEntityCollisionEvent
+# EntityCollideWithEntityEvent は 26.1.2 の Paper に無い(26.2 で足された)ので外した
 file: net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
 anchor:
     double xa = entity.getX() - this.getX();
 insert:
-    // Paper start - Collision Events
-    if (io.papermc.paper.event.entity.EntityCollideWithEntityEvent.getHandlerList().getRegisteredListeners().length != 0 &&
-            !new io.papermc.paper.event.entity.EntityCollideWithEntityEvent(this.getBukkitEntity(), entity.getBukkitEntity()).callEvent()) return;
-
+    // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
             (org.bukkit.entity.Vehicle) this.getBukkitEntity(),
@@ -16,4 +14,4 @@ insert:
         );
         if (!collisionEvent.callEvent()) return;
     }
-    // Paper end - Collision Events
+    // CraftBukkit end

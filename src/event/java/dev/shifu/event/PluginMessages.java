@@ -127,7 +127,7 @@ public final class PluginMessages {
      * 成分を足して引き継ぐが、vanilla の CommonListenerCookie には無いので、接続ごとに持って構築子で入れる。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
-     * ({@code this.clientBrand = cookie.clientBrand()} と {@code createCookie})
+     * ({@code this.playerBrand = cookie.brandName()} と {@code createCookie})
      */
     public static String brandFor(final Connection connection) {
         return BRANDS.get(connection);
@@ -166,7 +166,7 @@ public final class PluginMessages {
         }
 
         if (packet.payload() instanceof BrandPayload brand) {
-            listener.clientBrand = brand.brand();
+            listener.playerBrand = brand.brand();
             BRANDS.put(listener.connection, brand.brand());
 
             return;
