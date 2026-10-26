@@ -578,7 +578,9 @@ public final class EntityEvents {
             return true;
         }
 
-        return CraftEventFactory.handlePlayerLeashEntityEvent(leashed, holder, player, hand);
+        // 1.21.5 の Paper は Entity を受けて、出したイベントを返す(Paper の LeashFenceKnotEntity.interact と同じ判定)
+        return !(leashed instanceof final Entity leashedEntity)
+            || !CraftEventFactory.callPlayerLeashEntityEvent(leashedEntity, holder, player, hand).isCancelled();
     }
 
     // ------------------------------------------------------------ 空気・削除
@@ -827,6 +829,41 @@ public final class EntityEvents {
         event.callEvent();
 
         return event.getAmount();
+    }
+
+    private static net.minecraft.world.entity.AgeableMob followTarget;
+
+    /**
+     * EntityTargetLivingEntityEvent(FOLLOW_LEADER)。子が大人へ歩き出す直前。
+     *
+     * @return 0 は取り消し、1 は歩く({@link #followLeaderTarget} が相手を返す)、2 は相手を外す
+     */
+    public static int followLeader(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.AgeableMob adult) {
+        final org.bukkit.event.entity.EntityTargetLivingEntityEvent event = CraftEventFactory.callEntityTargetLivingEvent(
+                mob, adult, org.bukkit.event.entity.EntityTargetEvent.TargetReason.FOLLOW_LEADER);
+        followTarget = null;
+
+        if (event.isCancelled()) {
+            return 0;
+        }
+
+        if (event.getTarget() == null) {
+            return 2;
+        }
+
+        if (((org.bukkit.craftbukkit.entity.CraftLivingEntity) event.getTarget()).getHandle() instanceof net.minecraft.world.entity.AgeableMob ageable) {
+            followTarget = ageable;
+        }
+
+        return 1;
+    }
+
+    /** {@link #followLeader} が 1 を返したときの相手。AgeableMob でない相手に変えられたら元の相手。 */
+    public static net.minecraft.world.entity.AgeableMob followLeaderTarget(final net.minecraft.world.entity.AgeableMob adult) {
+        final net.minecraft.world.entity.AgeableMob target = followTarget;
+        followTarget = null;
+
+        return target != null ? target : adult;
     }
 
     // ------------------------------------------------------------ ポーション効果
@@ -1583,9 +1620,13 @@ public final class EntityEvents {
 
     private static HitResult splashHit;
 
-    /** 割れた位置を置く({@code onHit} から。水の飛沫のイベントに載せる)。 */
+    /**
+     * 割れた位置を置く({@code onHit} から。水の飛沫とポーションの飛沫のイベントに載せる)。
+     * 1.21.5 の vanilla の {@code onHitAsPotion} は割れた位置を受けないので、ここで控える。
+     */
     public static void splashHit(final HitResult hitResult) {
-        if (listening(io.papermc.paper.event.entity.WaterBottleSplashEvent.getHandlerList())) {
+        if (listening(io.papermc.paper.event.entity.WaterBottleSplashEvent.getHandlerList())
+                || listening(org.bukkit.event.entity.PotionSplashEvent.getHandlerList())) {
             splashHit = hitResult;
         }
     }
@@ -1672,16 +1713,18 @@ public final class EntityEvents {
      */
     public static boolean potionSplash(final ThrownSplashPotion potion, final ServerLevel level,
                                        final Iterable<MobEffectInstance> mobEffects, final float durationScale,
-                                       final AABB potionAabb, final List<LivingEntity> entities, final float margin,
-                                       final HitResult hitResult, final Entity effectSource) {
+                                       final List<LivingEntity> entities, final Entity directHit, final Entity effectSource) {
+        final HitResult hitResult = splashHit;
+        splashHit = null;
         final Map<org.bukkit.entity.LivingEntity, Double> affected = new HashMap<>();
 
+        // 強さは 1.21.5 の vanilla と同じ(投げた物との距離、当たった相手は 1.0)
         for (LivingEntity entity : entities) {
             if (entity.isAffectedByPotions()) {
-                final double dist = potionAabb.distanceToSqr(entity.getBoundingBox().inflate(margin));
+                final double dist = potion.distanceToSqr(entity);
 
                 if (dist < 16.0) {
-                    affected.put((org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), 1.0 - Math.sqrt(dist) / 4.0);
+                    affected.put((org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), entity == directHit ? 1.0 : 1.0 - Math.sqrt(dist) / 4.0);
                 }
             }
         }

@@ -76,7 +76,7 @@ insert-after:
 
 file: net/minecraft/world/entity/animal/Fox.java
 anchor:
-    this.setSitting(input.getBooleanOr("Sitting", false));
+    this.setSitting(compound.getBooleanOr("Sitting", false));
 insert:
     dev.shifu.event.AnimalEvents.sitFromSave(true);
 insert-after:
@@ -849,7 +849,7 @@ insert:
 
 file: net/minecraft/world/entity/monster/Vex.java
 anchor:
-    Vex.this.setTarget(owner != null ? owner.getTarget() : null);
+    Vex.this.setTarget(Vex.this.owner.getTarget());
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.OWNER_ATTACKED_TARGET);
 
@@ -927,7 +927,7 @@ insert-after:
 # 治った村人の吐き気
 file: net/minecraft/world/entity/monster/ZombieVillager.java
 anchor:
-    mob.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0));
+    villager.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
 

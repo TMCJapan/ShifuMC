@@ -6,22 +6,39 @@
         return effectBlocks.size() / 7 * 16;
     }
 
-// ConduitBlockEntity.updateAndAttackTarget
+// ConduitBlockEntity.updateDestroyTarget
     // damageTarget は CraftConduit#setTarget が「対象を差し替えるだけで殴らない」ために足した引数。
     // true のときは vanilla の版へ渡すだけ。false のときだけ、vanilla の本体から攻撃(音と
-    // hurtServer)を除いた対象更新の部分と同じ式を書く。攻撃の側は vanilla にしか無いので二重にならない。
-    public static void updateAndAttackTarget(
-        final ServerLevel level, final BlockPos worldPosition, final BlockState blockState, final ConduitBlockEntity entity,
-        final boolean isActive, final boolean damageTarget
+    // hurt)を除いた対象更新の部分と同じ式を書く。攻撃の側は vanilla にしか無いので二重にならない。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/ConduitBlockEntity.java.patch(1.21.5)
+    public static void updateDestroyTarget(
+        final Level level, final BlockPos pos, final BlockState state, final List<BlockPos> positions,
+        final ConduitBlockEntity blockEntity, final boolean damageTarget
     ) {
         if (damageTarget) {
-            updateAndAttackTarget(level, worldPosition, blockState, entity, isActive);
+            updateDestroyTarget(level, pos, state, positions, blockEntity);
             return;
         }
 
-        EntityReference<LivingEntity> newDestroyTarget = updateDestroyTarget(entity.destroyTarget, level, worldPosition, isActive);
-        if (!Objects.equals(newDestroyTarget, entity.destroyTarget)) {
-            entity.destroyTarget = newDestroyTarget;
-            level.sendBlockUpdated(worldPosition, blockState, blockState, Block.UPDATE_CLIENTS);
+        LivingEntity livingEntity = blockEntity.destroyTarget;
+        int size = positions.size();
+        if (size < 42) {
+            blockEntity.destroyTarget = null;
+        } else if (blockEntity.destroyTarget == null && blockEntity.destroyTargetUUID != null) {
+            blockEntity.destroyTarget = findDestroyTarget(level, pos, blockEntity.destroyTargetUUID);
+            blockEntity.destroyTargetUUID = null;
+        } else if (blockEntity.destroyTarget == null) {
+            List<LivingEntity> entitiesOfClass = level.getEntitiesOfClass(
+                LivingEntity.class, getDestroyRangeAABB(pos), collidedEntity -> collidedEntity instanceof Enemy && collidedEntity.isInWaterOrRain()
+            );
+            if (!entitiesOfClass.isEmpty()) {
+                blockEntity.destroyTarget = entitiesOfClass.get(level.random.nextInt(entitiesOfClass.size()));
+            }
+        } else if (!blockEntity.destroyTarget.isAlive() || !pos.closerThan(blockEntity.destroyTarget.blockPosition(), 8.0)) {
+            blockEntity.destroyTarget = null;
+        }
+
+        if (livingEntity != blockEntity.destroyTarget) {
+            level.sendBlockUpdated(pos, state, state, 2);
         }
     }

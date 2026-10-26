@@ -1106,7 +1106,7 @@ public final class BlockEvents {
      *
      * @return 実行してよいか
      */
-    public static boolean signCommand(final net.minecraft.world.level.block.entity.SignBlockEntity sign, final ServerLevel level,
+    public static boolean signCommand(final net.minecraft.world.level.block.entity.SignBlockEntity sign, final Level level,
                                       final net.minecraft.world.entity.player.Player player, final String command, final boolean isFrontText) {
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !listening(io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent.getHandlerList())) {

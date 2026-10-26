@@ -535,10 +535,6 @@ insert-after:
 # 飛行中に使う: PlayerElytraBoostEvent。登録があれば ItemEvents.elytraBoost が vanilla と同じ順で行う。
 file: net/minecraft/world/item/FireworkRocketItem.java
 anchor:
-    if (player.dropAllLeashConnections(null)) {
-    level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
-    }
-    
     Projectile.spawnProjectile(new FireworkRocketEntity(level, itemInHand, player), serverLevel, itemInHand);
     itemInHand.consume(1, player);
     player.awardStat(Stats.ITEM_USED.get(this));
@@ -635,16 +631,12 @@ insert:
 # MutableBoolean の出力引数を足して持ち帰っている。署名を変えないと同じ位置には置けない。
 # 置くなら LeashFenceKnotEntity 側の、作る枝が見えるところになる。
 
-# PlayerLeashEntityEvent(1 匹ずつ)。vanilla の if の中身を囲む。
+# PlayerLeashEntityEvent(1 匹ずつ)。vanilla の繋ぐ行を囲む(1.20.6 の枝と同じ形)。
 file: net/minecraft/world/item/LeadItem.java
 anchor:
-    if (leashable.canHaveALeashAttachedTo(leashFenceKnotEntity)) {
-insert-after:
+    leashable.setLeashedTo(leashFenceKnotEntity, true);
+insert:
     if (dev.shifu.event.ItemEvents.leash(leashable, leashFenceKnotEntity, player)) {
-
-file: net/minecraft/world/item/LeadItem.java
-anchor:
-    flag = true;
 insert-after:
     }
 

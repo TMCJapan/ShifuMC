@@ -12,7 +12,7 @@ anchor:
     ResourceLocation resourceLocation = key.location();
     LOADERS.put(resourceLocation, () -> bootstrap.run(registry));
 insert:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(registry);
+    io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(registry.key(), registry);
 
 # 中身を作る前に org.bukkit.Registry を読み込ませる(同 @@ -399)。
 # Paper の注記のとおり、CraftRegistry の実体はここで作られる。あとの
@@ -41,7 +41,7 @@ file: net/minecraft/resources/RegistryDataLoader.java
 anchor:
     WritableRegistry<T> writableRegistry = new MappedRegistry<>(this.key, registryLifecycle);
 insert-after:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(writableRegistry);
+    io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(this.key, writableRegistry);
 
 file: net/minecraft/resources/RegistryDataLoader.java
 anchor:
@@ -54,4 +54,4 @@ file: net/minecraft/server/ReloadableServerRegistries.java
 anchor:
     Map<ResourceLocation, T> map = new HashMap<>();
 insert:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(writableRegistry);
+    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(lootDataType.registryKey(), writableRegistry);

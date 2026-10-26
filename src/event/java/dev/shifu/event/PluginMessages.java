@@ -216,7 +216,7 @@ public final class PluginMessages {
         // vanilla は捨てる packet なので、ここから先はサーバースレッドで行う。
         // 控えを取り出すのは待ち行列へ回したあと(取り出したあとで回すと、回された 2 回目で本文が無い)。
         if (player != null) {
-            net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener, player.level());
+            net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener, player.serverLevel());
         } else {
             net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener,
                     net.minecraft.server.MinecraftServer.getServer());

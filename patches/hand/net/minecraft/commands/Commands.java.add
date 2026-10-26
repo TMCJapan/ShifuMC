@@ -1,8 +1,20 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
 // Commands.performCommand
+    // label は Paper が失敗の表示(打ち直しの候補の文)に使う別名。vanilla の版は command を使うので渡さない。
     // throwCommandError は失敗を例外で返すための旗。vanilla の版は返さないので渡さない。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(1.21.5)
     public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
-                               final boolean throwCommandError) {
+                               final String label) {
         this.performCommand(command, commandString);
+    }
+
+    public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
+                               final String label, final boolean throwCommandError) {
+        this.performCommand(command, commandString);
+    }
+
+// Commands.performPrefixedCommand
+    public void performPrefixedCommand(final CommandSourceStack source, final String command, final String label) {
+        this.performPrefixedCommand(source, command);
     }

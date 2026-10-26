@@ -37,70 +37,20 @@ insert:
         return null;
     }
 
-# ハサミで全部外すときの手を置く(dropAllLeashConnections に手が無い)
-file: net/minecraft/world/entity/Entity.java
-anchor:
-    if (itemInHand.is(Items.SHEARS) && this.shearOffAllLeashConnections(player)) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityUnleashEvent.class) && itemInHand.is(Items.SHEARS)) {
-        dev.shifu.event.EntityEvents.shearHand(hand);
-    }
-
 # PlayerUnleashEntityEvent(持ち主が手で外す)
 file: net/minecraft/world/entity/Entity.java
 anchor:
     if (player.hasInfiniteMaterials()) {
-    leashable2.removeLeash();
+    leashable.removeLeash();
     } else {
-    leashable2.dropLeash();
+    leashable.dropLeash();
     }
 insert:
-    final int shifuUnleash = dev.shifu.event.EntityEvents.playerUnleash(this, leashable2, player, hand, !player.hasInfiniteMaterials());
+    final int shifuUnleash = dev.shifu.event.EntityEvents.playerUnleash(this, leashable, player, hand, !player.hasInfiniteMaterials());
     if (shifuUnleash == 0) {
         return InteractionResult.PASS;
     }
     if (shifuUnleash == 1) {
-insert-after:
-    }
-
-# PlayerUnleashEntityEvent(別の持ち主から自分へ付け替えるとき、先に外す)
-file: net/minecraft/world/entity/Entity.java
-anchor:
-    if (leashable2.isLeashed()) {
-    leashable2.dropLeash();
-    }
-insert:
-    final int shifuReleash = dev.shifu.event.EntityEvents.playerUnleash(this, leashable2, player, hand, true);
-    if (shifuReleash == 0) {
-        return InteractionResult.PASS;
-    }
-    if (shifuReleash == 1) {
-insert-after:
-    }
-
-# PlayerUnleashEntityEvent(ハサミで全部外す)。自分の分と、自分に繋がれた個体の分。
-# 取り消された個体は並びから外し、dropped は残った並びから決め直す。
-file: net/minecraft/world/entity/Entity.java
-anchor:
-    boolean flag = !list.isEmpty();
-insert:
-    final int shifuSelf = dev.shifu.event.EntityEvents.unleashSelf(this, player);
-    list = dev.shifu.event.EntityEvents.unleashEach(list, player);
-insert-after:
-    // 落とさずに外した個体があったかは発火層に持たせる(boolean の局所変数を足すと、
-    // 公式にもある flag と並んで @Local boolean の候補が 2 つになる)
-    if (dev.shifu.event.EntityEvents.takeUnleashHandled()) {
-        flag = true;
-    }
-
-file: net/minecraft/world/entity/Entity.java
-anchor:
-    if (this instanceof Leashable leashable && leashable.isLeashed()) {
-    leashable.dropLeash();
-    flag = true;
-    }
-insert:
-    if (shifuSelf == 1) {
 insert-after:
     }
 
@@ -534,15 +484,6 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
-anchor:
-    leashable1.setLeashedTo(player, true);
-    flag1 = true;
-insert:
-    if (dev.shifu.event.EntityEvents.playerLeash(leashable1, player, player, hand)) {
-insert-after:
-    }
-
 # ============================================================ ItemEntity
 
 # ItemDespawnEvent。取り消されたら age を 0 に戻し、vanilla の判定を通さない。
@@ -754,14 +695,17 @@ insert-after:
 
 # ============================================================ ポーション
 
-# WaterBottleSplashEvent。割れた位置を置いてから、onHitAsWater の本体を囲む。
+# WaterBottleSplashEvent と PotionSplashEvent。割れた位置を置いてから、onHitAsWater の本体を囲む。
+# 1.21.5 の vanilla の onHitAsPotion は割れた位置を受けないので、2 つの枝の前で置く。
 file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
-# 同じ行が hand の splash(...)(vanilla の onHit の本体の写し)にもあるので、
-# hitResult を使う行まで含めて 1 箇所に定める
+# hand の splash(...)(vanilla の onHit の本体の写し)と取り違えないよう、
+# result を使う行まで含めて 1 箇所に定める
 anchor:
+    PotionContents potionContents = item.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+    if (potionContents.is(Potions.WATER)) {
     this.onHitAsWater(serverLevel);
     } else if (potionContents.hasEffects()) {
-    this.onHitAsPotion(serverLevel, item, result);
+    this.onHitAsPotion(serverLevel, item, result.getType() == HitResult.Type.ENTITY ? ((EntityHitResult)result).getEntity() : null);
 insert:
     dev.shifu.event.EntityEvents.splashHit(result);
 
@@ -797,7 +741,7 @@ anchor:
     Entity effectSource = this.getEffectSource();
 insert:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
-        || dev.shifu.event.EntityEvents.potionSplash(this, level, allEffects, orDefault, aabb, entitiesOfClass, f, hitResult, this.getEffectSource())) {
+        || dev.shifu.event.EntityEvents.potionSplash(this, level, allEffects, orDefault, entitiesOfClass, entity, this.getEffectSource())) {
 
 file: net/minecraft/world/entity/projectile/ThrownSplashPotion.java
 anchor:
@@ -891,6 +835,6 @@ file: net/minecraft/world/entity/ExperienceOrb.java
 anchor:
     if (!tryMergeToExisting(level, pos, experienceValue)) {
 insert:
-    if (!dev.shifu.event.ShifuEvents.awardGoesOn(pos, direction, experienceValue)) {
+    if (!dev.shifu.event.ShifuEvents.awardGoesOn(pos, experienceValue)) {
         continue;
     }

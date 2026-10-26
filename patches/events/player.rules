@@ -68,7 +68,7 @@ insert:
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.send(ClientboundPlayerPositionPacket.of(this.awaitingTeleport, posMoveRotation, relatives));
+    this.player.connection.send(ClientboundPlayerPositionPacket.of(this.awaitingTeleport, posMoveRotation, relatives));
 insert-after:
     dev.shifu.event.ShifuEvents.playerTeleported(this, shifuTeleportFrom);
 
@@ -88,11 +88,12 @@ insert:
         return dev.shifu.event.ShifuEvents.teleportRedirected(this);
     }
 
-# PlayerChangedWorldEvent
+# PlayerChangedWorldEvent。1.21.5 の Paper は移し終えて return する直前に出す(観戦者の付け替えは 1.21.6 から)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    this.teleportSpectators(teleportTransition, serverLevel);
-insert-after:
+    this.lastSentFood = -1;
+    return this;
+insert:
     dev.shifu.event.ShifuEvents.playerChangedWorld(this, serverLevel);
 
 # テレポートの理由。Paper は署名を増やして渡しているが、Shifu は呼ぶ直前に置く。
@@ -196,7 +197,7 @@ insert:
 
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    boolean _boolean = this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES);
+    boolean _boolean = this.serverLevel().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES);
     if (_boolean) {
 insert:
     if (!shifuDeath) {
@@ -211,14 +212,14 @@ insert-after:
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     if (!this.isSpectator()) {
-    this.dropAllDeathLoot(this.level(), cause);
+    this.dropAllDeathLoot(this.serverLevel(), cause);
     }
 insert:
     final java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> shifuDeathDrops =
             shifuDeath ? dev.shifu.event.ShifuEvents.beginPlayerDeath(this) : null;
 insert-after:
     if (!dev.shifu.event.ShifuEvents.playerDeath(this, cause, shifuDeathDrops,
-            this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES))) {
+            this.serverLevel().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES))) {
         return;
     }
 
@@ -340,7 +341,7 @@ insert:
 
 file: net/minecraft/server/commands/GameModeCommand.java
 anchor:
-    if (setGameMode(source.getSource(), serverPlayer, gameType)) {
+    if (serverPlayer.setGameMode(gameType)) {
 insert:
     dev.shifu.event.ShifuEvents.gameModeCause(serverPlayer, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.COMMAND);
 

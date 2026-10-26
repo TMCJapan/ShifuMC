@@ -8,28 +8,22 @@
     }
 
 // Player.releaseShoulderEntity
-    // vanilla の respawnEntityOnShoulder(Player.java:1737)と同じ手順を 1 度だけ書いたもの。
+    // vanilla の respawnEntityOnShoulder(Player.java:1725)と同じ手順を 1 度だけ書いたもの。
     // 湧かせた Entity を返す口が要るが、vanilla の版は private void で返り値が取れず、
     // 呼んだうえで別に湧かせると二重に湧く。vanilla の版は呼ばない。
     // 1.21.8 は肩の実体を Player が持つ(1.21.9 で ServerPlayer へ移った)。
     private @Nullable Entity releaseShoulderEntity(final CompoundTag tag) {
-        if (this.level() instanceof ServerLevel serverLevel && !tag.isEmpty()) {
-            try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
-                return EntityType.create(
-                        TagValueInput.create(reporter.forChild(() -> ".shoulder"), serverLevel.registryAccess(), tag),
-                        serverLevel,
-                        EntitySpawnReason.LOAD
-                    )
-                    .map(entity -> {
-                        if (entity instanceof TamableAnimal tamed) {
-                            tamed.setOwner(this);
-                        }
+        if (!this.level().isClientSide && !tag.isEmpty()) {
+            return EntityType.create(tag, this.level(), EntitySpawnReason.LOAD)
+                .map(entity -> {
+                    if (entity instanceof TamableAnimal tamed) {
+                        tamed.setOwner(this);
+                    }
 
-                        entity.setPos(this.getX(), this.getY() + 0.7F, this.getZ());
-                        return serverLevel.addWithUUID(entity) ? entity : null;
-                    })
-                    .orElse(null);
-            }
+                    entity.setPos(this.getX(), this.getY() + 0.7F, this.getZ());
+                    return ((ServerLevel) this.level()).addWithUUID(entity) ? entity : null;
+                })
+                .orElse(null);
         }
 
         return null;

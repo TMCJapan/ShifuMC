@@ -8,27 +8,33 @@
 #
 # 中身が空なら何も書かない(Paper と同じ条件)ので、値が無ければ NBT は vanilla と同じ。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch(1.21.5、CompoundTag の形)
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    protected void loadAdditional(ValueInput input) {
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 insert-after:
-    this.persistentDataContainer.clear();
-    input.read("PublicBukkitValues", CompoundTag.CODEC).ifPresent(this.persistentDataContainer::putAll);
+    final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
 
-file: net/minecraft/world/level/block/entity/BlockEntity.java
-anchor:
-    output.store("components", DataComponentMap.CODEC, this.components);
-insert-after:
-    if (!this.persistentDataContainer.isEmpty()) {
-        output.store("PublicBukkitValues", CompoundTag.CODEC, this.persistentDataContainer.toTagCompound());
+    // CompoundTag の変数に受けない。公式の loadAdditional にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    this.persistentDataContainer.clear();
+    if (shifuValues instanceof CompoundTag) {
+        this.persistentDataContainer.putAll((CompoundTag) shifuValues);
     }
 
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    public void saveCustomOnly(ValueOutput output) {
-        this.saveAdditional(output);
+    compoundTag.store(BlockEntity.ComponentHelper.COMPONENTS_CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this.components);
 insert-after:
     if (!this.persistentDataContainer.isEmpty()) {
-        output.store("PublicBukkitValues", CompoundTag.CODEC, this.persistentDataContainer.toTagCompound());
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor:
+    public final CompoundTag saveCustomOnly(HolderLookup.Provider registries) {
+        CompoundTag compoundTag = new CompoundTag();
+        this.saveAdditional(compoundTag, registries);
+insert-after:
+    if (!this.persistentDataContainer.isEmpty()) {
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
     }

@@ -347,6 +347,20 @@ def test_hoist_order_in_tree():
     fails("戻した局所変数が規則の位置に無い", text, rules, want="vanilla の行が変わった")
 
 
+def test_hoist_split_loop():
+    # 逆コンパイラが for の式を「.」の前で 2 行に折り返した形(1.21.5 の Ravager.roar)
+    vanilla = VANILLA.replace("        for (Entity entity : level.getEntities(pos)) {",
+                              "        for (Entity entity : level\n            .getEntities(pos)) {")
+    rules = {"decompile/locals.rules": (
+        "file: %s\nreplace:\n    for (Entity entity : level\n    .getEntities(pos)) {\nwith:\n"
+        "    java.util.List<? extends Entity> entities = level.getEntities(pos);\n"
+        "    for (Entity entity : entities) {\n" % TARGET)}
+    text = vanilla.replace("        for (Entity entity : level\n            .getEntities(pos)) {",
+                           "        java.util.List<? extends Entity> entities = level.getEntities(pos);\n"
+                           "        for (Entity entity : entities) {")
+    passes("2 行に折り返した for の式を前に出す", text, rules, vanilla=vanilla)
+
+
 def test_tail_with_or():
     rules = {"expr/tail.rules": (
         "file: %s\nreplace:\n    return this.count > 0;\nwith:\n"

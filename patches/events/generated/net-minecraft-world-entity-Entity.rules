@@ -20,32 +20,16 @@ insert:
 # callPlayerLeashEntityEvent
 file: net/minecraft/world/entity/Entity.java
 anchor:
-    leashable1.setLeashedTo(this, true);
+    leashable.setLeashedTo(player, true);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start - PlayerLeashEvent
-        final org.bukkit.event.entity.PlayerLeashEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(
-            leashable1,
-            this,
-            player,
-            hand
-        );
-        if (event != null && event.isCancelled()) continue; // If the event was called and cancelled, skip this.
-        // Paper end - PlayerLeashEvent
-    }
-
-# callPlayerLeashEntityEvent
-file: net/minecraft/world/entity/Entity.java
-anchor:
-    leashable2.setLeashedTo(player, true);
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start - EntityLeashEvent
+        // CraftBukkit start - fire PlayerLeashEntityEvent
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player, hand).isCancelled()) {
-            ((ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, leashable2.getLeashHolder()));
+            ((ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, leashable.getLeashHolder()));
+            player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
             return InteractionResult.PASS;
         }
-        // Paper end - EntityLeashEvent
+        // CraftBukkit end
     }
 
 # callToggleSwimEvent

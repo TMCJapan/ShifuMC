@@ -1,13 +1,13 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
 // PlayerDataStorage.load
-    // CraftOfflinePlayer がログインしていないプレイヤーのデータを読む(1.21.8 の Paper は名前と UUID で受ける)。
-    // 手順は vanilla の load(Player, ProblemReporter) と同じで、ファイルの探し方は private の load(Player, String) と同じ。
+    // CraftOfflinePlayer がログインしていないプレイヤーのデータを読む(1.21.5 の Paper は名前と UUID で受ける)。
+    // 手順は vanilla の load(Player) と同じで、ファイルの探し方は private の load(Player, String) と同じ。
     // Paper と同じく ValueInput は作らず、データの版を上げた CompoundTag を返す。
     // 落としたもの: .dat が無いときの backup(Player が無いので呼べない)と、Spigot の
     // オフラインの UUID のファイルを探して改名する処理(vanilla に無い)。読むだけでファイルは変えない。
-    // 読んだ位置: paper-server patches/sources/net/minecraft/world/level/storage/PlayerDataStorage.java.patch(1.21.8)
-    public Optional<CompoundTag> load(final String name, final String uuid, final ProblemReporter problemReporter) {
+    // 読んだ位置: paper-server patches/sources/net/minecraft/world/level/storage/PlayerDataStorage.java.patch(1.21.5)
+    public Optional<CompoundTag> load(final String name, final String uuid) {
         Optional<CompoundTag> optional = this.shifuLoad(name, uuid, ".dat");
         return optional.or(() -> this.shifuLoad(name, uuid, ".dat_old")).map(compoundTag -> {
             int dataVersion = NbtUtils.getDataVersion(compoundTag, -1);

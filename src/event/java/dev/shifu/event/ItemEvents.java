@@ -931,7 +931,7 @@ public final class ItemEvents {
     }
 
     /**
-     * PlayerElytraBoostEvent。登録があるとき、vanilla の「リード切り → 生成と発射 → 消費 → 統計」を
+     * PlayerElytraBoostEvent。登録があるとき、vanilla の「生成と発射 → 消費 → 統計」を
      * ここで同じ順に行い、生成と発火だけを先に置く。取り消されたら手元を送り直すだけ。
      */
     public static void elytraBoost(final Level level, final ServerLevel serverLevel, final Player player,
@@ -945,10 +945,6 @@ public final class ItemEvents {
             player.containerMenu.sendAllDataToRemote();
 
             return;
-        }
-
-        if (player.dropAllLeashConnections(null)) {
-            level.playSound(null, player, net.minecraft.sounds.SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
 
         Projectile.spawnProjectile(rocket, serverLevel, stack);
@@ -1089,7 +1085,9 @@ public final class ItemEvents {
             return true;
         }
 
-        return CraftEventFactory.handlePlayerLeashEntityEvent(leashable, holder, player, peekLeashHand(player));
+        // 1.21.5 の Paper は Entity を受けて、出したイベントを返す(Paper の LeadItem.bindPlayerMobs と同じ判定)
+        return !(leashable instanceof final Entity leashed)
+            || !CraftEventFactory.callPlayerLeashEntityEvent(leashed, holder, player, peekLeashHand(player)).isCancelled();
     }
 
     // ------------------------------------------------------------ メイス

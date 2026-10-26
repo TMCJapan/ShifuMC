@@ -759,6 +759,25 @@ def line_pairs(rule):
     return [(a, b) for a, b in zip(rule.old, rule.new) if a.strip() != b.strip()]
 
 
+def joined(lines):
+    """"." で始まる行を前の行につないだ並び(字下げは落とす)。
+
+    逆コンパイラは長い式を `.` の前で折り返す。1.21.5 の Ravager.roar は
+    `for (LivingEntity livingEntity1 : this.level()` と `.getEntitiesOfClass(...)) {` の 2 行。
+    """
+    out = []
+
+    for line in lines:
+        text = line.strip()
+
+        if out and text.startswith("."):
+            out[-1] += text
+        else:
+            out.append(text)
+
+    return out
+
+
 def check_replace(kind, rule):
     """patch_adapter 形式の規則が kind の形に収まっているか。違えば理由の文。"""
     if kind == "decompile":
@@ -769,8 +788,8 @@ def check_replace(kind, rule):
             if old == new or renamed(old, new):
                 return None
 
-        old = [line.strip() for line in rule.old]
-        new = [line.strip() for line in rule.new]
+        old = joined(rule.old)
+        new = joined(rule.new)
 
         if len(new) == len(old) + 1 and old[:-1] == new[:-2] and hoisted(old[-1], new[-1], new[-2]):
             return None

@@ -111,7 +111,7 @@ public final class PlayerEvents {
      *
      * 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(PlayerCommandSendEvent)
      */
-    public static void commandSend(final ServerPlayer player, final RootCommandNode<CommandSourceStack> root) {
+    public static void commandSend(final ServerPlayer player, final RootCommandNode<net.minecraft.commands.SharedSuggestionProvider> root) {
         if (!listening(org.bukkit.event.player.PlayerCommandSendEvent.getHandlerList())
                 && !listening(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.getHandlerList())) {
             return;
@@ -119,7 +119,7 @@ public final class PlayerEvents {
 
         final Collection<String> names = new LinkedHashSet<>();
 
-        for (final CommandNode<CommandSourceStack> node : root.getChildren()) {
+        for (final CommandNode<net.minecraft.commands.SharedSuggestionProvider> node : root.getChildren()) {
             names.add(node.getName());
         }
 
@@ -276,7 +276,8 @@ public final class PlayerEvents {
             return command;
         }
 
-        final String trimmed = net.minecraft.commands.Commands.trimOptionalPrefix(command);
+        // 1.21.5 の vanilla には trimOptionalPrefix が無い。Paper の Commands.dispatchServerCommand と同じく先頭の / だけを外す
+        final String trimmed = command.startsWith("/") ? command.substring(1) : command;
         final org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(
                 source.getBukkitSender(), trimmed);
 

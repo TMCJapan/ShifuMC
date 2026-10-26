@@ -19,16 +19,16 @@
 #   paper-server src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java:1036,1042
 file: net/minecraft/world/entity/Entity.java
 anchor:
-    this.addAdditionalSaveData(output);
+    this.addAdditionalSaveData(compound);
 insert-after:
     if (this.bukkitEntity != null) {
-        this.bukkitEntity.storeBukkitValues(output);
+        this.bukkitEntity.storeBukkitValues(compound);
     }
 
 file: net/minecraft/world/entity/Entity.java
 anchor:
-    this.readAdditionalSaveData(input);
+    this.readAdditionalSaveData(compound);
 insert-after:
-    if (input.child("BukkitValues").isPresent()) {
-        this.getBukkitEntity().readBukkitValues(input);
+    if (compound.get("BukkitValues") instanceof CompoundTag) {
+        this.getBukkitEntity().readBukkitValues(compound);
     }

@@ -108,7 +108,7 @@ file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
 anchor:
     shearable.shear(level, SoundSource.BLOCKS, stack);
 insert:
-    if (!dev.shifu.event.BlockEvents.shearByBlock(level, dev.shifu.event.BlockEvents.shearingDispenser(pos), entity, stack)) {
+    if (!dev.shifu.event.BlockEvents.shearByBlock(level, dev.shifu.event.BlockEvents.shearingDispenser(pos), livingEntity, stack)) {
         continue;
     }
 
@@ -899,9 +899,9 @@ insert:
 # PlayerSignCommandPreprocessEvent
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 anchor:
-    level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), runCommand.command());
+    player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), var14);
 insert:
-    if (!dev.shifu.event.BlockEvents.signCommand(this, level, player, runCommand.command(), isFrontText)) {
+    if (!dev.shifu.event.BlockEvents.signCommand(this, level, player, var14, frontText)) {
         return false;
     }
 
@@ -1066,9 +1066,9 @@ insert:
 # 燃えている生き物が入って火が消える。e はラムダの引数
 file: net/minecraft/world/level/block/LayeredCauldronBlock.java
 anchor:
-    this.handleEntityOnFireInside(state, level, blockPos);
+    this.handleEntityOnFireInside(state, level, pos);
 insert:
-    dev.shifu.event.BlockEvents.cauldronCause(entity1, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.EXTINGUISH);
+    dev.shifu.event.BlockEvents.cauldronCause(entity, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.EXTINGUISH);
 
 file: net/minecraft/world/level/block/LayeredCauldronBlock.java
 anchor:

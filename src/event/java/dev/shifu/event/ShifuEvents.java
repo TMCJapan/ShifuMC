@@ -413,7 +413,7 @@ public final class ShifuEvents {
     }
 
     /** 控えた {@code ExperienceOrb.award} の 1 回分。 */
-    private record Award(net.minecraft.world.phys.Vec3 pos, net.minecraft.world.phys.Vec3 direction, int value) {
+    private record Award(net.minecraft.world.phys.Vec3 pos, int value) {
     }
 
     /**
@@ -424,17 +424,17 @@ public final class ShifuEvents {
      * 控えられない。そのため PlayerDeathEvent / EntityDeathEvent の {@code getDroppedExp} に入らず、
      * {@code setDroppedExp(0)} でも消せなかった。控えを取っていなければ参照 1 つの比較で true。
      *
-     * <p>控えた分は {@link #releaseExperience} が、量が変えられていなければ同じ位置と向き({@code awardWithDirection})で
-     * もう 1 度 award に通す(足し込むかどうかはそのとき vanilla が決める)。
+     * <p>控えた分は {@link #releaseExperience} が、量が変えられていなければ同じ位置でもう 1 度 award に通す
+     * (足し込むかどうかはそのとき vanilla が決める)。1.21.5 の award は向きを取らない。
      */
-    public static boolean awardGoesOn(final net.minecraft.world.phys.Vec3 pos, final net.minecraft.world.phys.Vec3 direction, final int value) {
+    public static boolean awardGoesOn(final net.minecraft.world.phys.Vec3 pos, final int value) {
         final DeathCapture current = capture;
 
         if (current == null) {
             return true;
         }
 
-        current.awards.add(new Award(pos, direction, value));
+        current.awards.add(new Award(pos, value));
 
         return false;
     }
@@ -553,7 +553,7 @@ public final class ShifuEvents {
             }
 
             for (Award award : current.awards) {
-                ExperienceOrb.awardWithDirection((ServerLevel) victim.level(), award.pos(), award.direction(), award.value());
+                ExperienceOrb.award((ServerLevel) victim.level(), award.pos(), award.value());
             }
         } else if (wanted > 0) {
             ExperienceOrb.award((ServerLevel) victim.level(), victim.position(), wanted);
@@ -1426,7 +1426,7 @@ public final class ShifuEvents {
         }
 
         final int experience = current.experience();
-        final boolean keepInventoryRule = player.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
+        final boolean keepInventoryRule = player.serverLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
         final boolean keepInventory = keepInventoryRule || player.isSpectator();
         final Component defaultMessage = player.getCombatTracker().getDeathMessage();
 
@@ -1649,7 +1649,7 @@ public final class ShifuEvents {
 
         // vanilla が transferInventoryXpAndScore で写した条件。写していなければ補う
         final boolean transferred = keepAllPlayerData
-                || fresh.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)
+                || fresh.serverLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)
                 || old.isSpectator();
 
         if (transferred) {

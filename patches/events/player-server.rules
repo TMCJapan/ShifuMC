@@ -41,7 +41,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(PlayerCommandSendEvent)
 file: net/minecraft/commands/Commands.java
 anchor:
-    player.connection.send(new ClientboundCommandsPacket(rootCommandNode, COMMAND_NODE_INSPECTOR));
+    player.connection.send(new ClientboundCommandsPacket(rootCommandNode));
 insert:
     dev.shifu.event.PlayerEvents.commandSend(player, rootCommandNode);
 
@@ -270,7 +270,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/BaseSpawner.java.patch
 file: net/minecraft/world/level/BaseSpawner.java
 anchor:
-    Entity entity = EntityType.loadEntityRecursive(valueInput, serverLevel, EntitySpawnReason.SPAWNER, entity1 -> {
+    Entity entity = EntityType.loadEntityRecursive(entityToSpawn, serverLevel, EntitySpawnReason.SPAWNER, entity1 -> {
 insert:
     if (!dev.shifu.event.PlayerEvents.preSpawnerSpawn(serverLevel, vec3, optional.get(), pos)) {
         flag = true;
@@ -460,7 +460,7 @@ insert-after:
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     public void handleClientTickEnd(ServerboundClientTickEndPacket packet) {
-    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
 insert-after:
     dev.shifu.event.PlayerEvents.clientTickEnd(this.player);
 
