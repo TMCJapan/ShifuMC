@@ -176,6 +176,26 @@ insert:
         return null;
     }
 
+# /give で入りきらない分を落とすとき、Paper は PlayerDropItemEvent を出さない
+# (drop(..., false, false, false, null))。そのあいだは playerDropItem を止める。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/commands/GiveCommand.java.patch(1.21.10)
+file: net/minecraft/server/commands/GiveCommand.java
+anchor:
+    ItemEntity itemEntity = serverPlayer.drop(itemStack, false);
+insert:
+    dev.shifu.event.ShifuEvents.giveDropsBegin();
+insert-after:
+    dev.shifu.event.ShifuEvents.giveDropsEnd();
+
+file: net/minecraft/server/commands/GiveCommand.java
+anchor:
+    ItemEntity itemEntity = serverPlayer.drop(itemStack1, false);
+insert:
+    dev.shifu.event.ShifuEvents.giveDropsBegin();
+insert-after:
+    dev.shifu.event.ShifuEvents.giveDropsEnd();
+
 # PlayerDeathEvent
 #
 # 3 箇所で 1 組。
