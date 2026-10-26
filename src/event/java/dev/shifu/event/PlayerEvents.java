@@ -344,34 +344,6 @@ public final class PlayerEvents {
     }
 
     /**
-     * WorldDifficultyChangeEvent。ロックの判定を通ったあと、書く前。取り消しは無い
-     * (イベントが Cancellable ではない)。vanilla の難易度はサーバー全体なので世界はオーバーワールド。
-     * 送り主は {@code /difficulty} が呼ぶ直前に置いたもの。他の経路では null。
-     */
-    public static void difficultyChange(final MinecraftServer server, final Difficulty difficulty) {
-        final io.papermc.paper.command.brigadier.CommandSourceStack source = difficultySource;
-        difficultySource = null;
-
-        if (!listening(io.papermc.paper.event.world.WorldDifficultyChangeEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.world.WorldDifficultyChangeEvent(
-                server.overworld().getWorld(), source, org.bukkit.craftbukkit.util.CraftDifficulty.toBukkit(difficulty)).callEvent();
-    }
-
-    private static io.papermc.paper.command.brigadier.CommandSourceStack difficultySource;
-
-    /** 次の難易度の変更の送り主を置く({@code /difficulty} から)。 */
-    public static void difficultySource(final CommandSourceStack source) {
-        if (!listening(io.papermc.paper.event.world.WorldDifficultyChangeEvent.getHandlerList())) {
-            return;
-        }
-
-        difficultySource = dev.shifu.command.ApiSource.wrap(source);
-    }
-
-    /**
      * WorldGameRuleChangeEvent。{@code /gamerule} で値を読んで書く直前。取り消されたら書かない。
      * 値が差し替えられていたらここで書いて false を返す(vanilla の setFromArgument は飛ばす)。
      * 1.21.10 の Paper は Value.updateFromArgument の中で発火し、差し替えた値を入れたあと onChanged を呼ぶ。

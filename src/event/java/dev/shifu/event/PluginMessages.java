@@ -206,7 +206,7 @@ public final class PluginMessages {
                 return;
             }
 
-            listener.cserver.getMessenger().dispatchIncomingMessage(listener.paperConnection(), identifier.toString(), data);
+            org.bukkit.Bukkit.getMessenger().dispatchIncomingMessage(listener.paperConnection(), identifier.toString(), data); // 1.21.7 の cserver は protected
         } catch (final RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(PluginMessages.class)
                     .error("チャンネル {} のプラグインメッセージを処理できない", identifier, e);

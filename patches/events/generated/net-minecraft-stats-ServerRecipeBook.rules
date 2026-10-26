@@ -1,13 +1,10 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# callPlayerRecipeListUpdateEvent
+# handlePlayerRecipeListUpdateEvent(1.21.7 の Paper はレシピの名前で組む)
 file: net/minecraft/stats/ServerRecipeBook.java
 anchor:
     this.add(resourceKey);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRecipeDiscoverEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start - PlayerRecipeDiscoverEvent event
-        final org.bukkit.event.player.PlayerRecipeDiscoverEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRecipeListUpdateEvent(player, recipeHolder);
-        if (event.isCancelled()) continue;
-        // Paper end - PlayerRecipeDiscoverEvent event
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, resourceKey.location())) continue; // CraftBukkit
     }

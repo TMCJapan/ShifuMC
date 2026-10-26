@@ -1561,13 +1561,13 @@ public final class BlockEvents {
      * @return 出す物。取り消されたら null
      */
     public static List<ItemStack> dispenseLoot(final ServerLevel level, final BlockPos pos, final net.minecraft.world.entity.player.Player player,
-                                               final List<ItemStack> loot, final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> lootTable) {
+                                               final List<ItemStack> loot) {
         if (!listening(org.bukkit.event.block.BlockDispenseLootEvent.getHandlerList())) {
             return loot;
         }
 
-        final org.bukkit.event.block.BlockDispenseLootEvent event = CraftEventFactory.callBlockDispenseLootEvent(
-                level, pos, player, loot, level.getServer().reloadableRegistries().getLootTable(lootTable));
+        // 1.21.7 の Paper は戦利品の表を渡さない(BlockDispenseLootEvent に表が載るのは 1.21.8 から)
+        final org.bukkit.event.block.BlockDispenseLootEvent event = CraftEventFactory.callBlockDispenseLootEvent(level, pos, player, loot);
 
         if (event.isCancelled()) {
             return null;

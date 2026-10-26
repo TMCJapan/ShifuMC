@@ -811,13 +811,22 @@ public final class EntityEvents {
         return CraftEventFactory.callPlayerXpCooldownEvent(player, newCooldown, reason).getNewCooldown();
     }
 
-    /** PlayerExpChangeEvent。Paper と同じく、残りが正のときだけ出す。 */
+    /**
+     * PlayerExpChangeEvent。Paper と同じく、残りが正のときだけ出す。
+     *
+     * <p>1.21.7 の Paper の callPlayerExpChangeEvent はオーブの値をそのまま量にする(修繕に使った分も入る)。
+     * Shifu は vanilla が渡す残りを量にする(1.21.8 の Paper と同じ)。プラグインが変えなければ vanilla と同じ量になる。
+     */
     public static int expChange(final Player player, final ExperienceOrb orb, final int amount) {
         if (amount <= 0 || !listening(org.bukkit.event.player.PlayerExpChangeEvent.getHandlerList())) {
             return amount;
         }
 
-        return CraftEventFactory.callPlayerExpChangeEvent(player, orb, amount).getAmount();
+        final org.bukkit.event.player.PlayerExpChangeEvent event = new org.bukkit.event.player.PlayerExpChangeEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) orb.getBukkitEntity(), amount);
+        event.callEvent();
+
+        return event.getAmount();
     }
 
     // ------------------------------------------------------------ ポーション効果
