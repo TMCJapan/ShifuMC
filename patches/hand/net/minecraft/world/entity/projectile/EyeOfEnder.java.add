@@ -1,6 +1,21 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
 // EyeOfEnder.signalTo
+    // update は CraftEnderSignal#setTargetLocation が「行き先だけ変えて、寿命と落とすかどうかは残す」ために
+    // 足した引数。true のときは vanilla の版へ渡すだけ。false のときだけ、vanilla の本体から
+    // life と surviveAfterDeath の代入を除いた部分と同じ式を書く(Paper と同じく乱数も引かない)。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/EyeOfEnder.java.patch(26.1.1)
     public void signalTo(final Vec3 target, final boolean update) {
-        this.signalTo(target);
+        if (update) {
+            this.signalTo(target);
+            return;
+        }
+
+        Vec3 delta = target.subtract(this.position());
+        double horizontalDistance = delta.horizontalDistance();
+        if (horizontalDistance > 12.0) {
+            this.target = this.position().add(delta.x / horizontalDistance * 12.0, 8.0, delta.z / horizontalDistance * 12.0);
+        } else {
+            this.target = target;
+        }
     }
