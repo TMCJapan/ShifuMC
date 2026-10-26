@@ -76,6 +76,58 @@
         return result;
     }
 
+    // 26.3 の CraftWorld.spawnParticle が呼ぶ版。速さを軸ごとに持ち、ばらつきの種類(RandomizationType)を取る。
+    // packet は vanilla の sendParticles(T, ..., xSpeed, ySpeed, zSpeed, randomizationType) と同じ形で作り、
+    // 距離の判定も vanilla の sendParticles(ServerPlayer, boolean, double, double, double, Packet) に渡す。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch(26.3、sendParticlesSource の receivers の版)
+    public <T extends ParticleOptions> int sendParticlesSource(final List<ServerPlayer> receivers, final @Nullable Entity sender, final T options,
+        final boolean overrideLimiter,
+        final boolean alwaysShow,
+        final double x,
+        final double y,
+        final double z,
+        final int count,
+        final double xDist,
+        final double yDist,
+        final double zDist,
+        final double xSpeed,
+        final double ySpeed,
+        final double zSpeed,
+        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
+    ) {
+        ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(
+            options,
+            overrideLimiter,
+            alwaysShow,
+            x,
+            y,
+            z,
+            (float)xDist,
+            (float)yDist,
+            (float)zDist,
+            (float)xSpeed,
+            (float)ySpeed,
+            (float)zSpeed,
+            count,
+            randomizationType
+        );
+        int result = 0;
+
+        for (int i = 0; i < receivers.size(); i++) {
+            final ServerPlayer player = receivers.get(i);
+
+            if (sender != null && !player.getBukkitEntity().canSee(sender.getBukkitEntity())) {
+                continue;
+            }
+
+            if (this.sendParticles(player, overrideLimiter, x, y, z, packet)) {
+                result++;
+            }
+        }
+
+        return result;
+    }
+
 // ServerLevel.findLightningTargetAround
     // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返す旗だが、
     // vanilla の版は必ず位置を返すので渡さない。CraftWorld 側は null 判定を残したまま動く。

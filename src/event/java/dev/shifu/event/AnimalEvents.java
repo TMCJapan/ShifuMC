@@ -796,8 +796,8 @@ public final class AnimalEvents {
 
         final io.papermc.paper.event.entity.SulfurCubeSwallowItemEvent event = new io.papermc.paper.event.entity.SulfurCubeSwallowItemEvent(
                 (org.bukkit.entity.SulfurCube) cube.getBukkitEntity(), (org.bukkit.entity.Player) player.getBukkitEntity(),
-                CraftItemStack.asCraftMirror(cube.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY)),
-                CraftItemStack.asCraftMirror(held));
+                CraftItemStack.asBukkitMirror(cube.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY)),
+                CraftItemStack.asBukkitMirror(held));
 
         if (event.callEvent()) {
             return true;

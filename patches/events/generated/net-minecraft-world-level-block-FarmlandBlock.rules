@@ -3,7 +3,7 @@
 # EntityInteractEvent, callEntityChangeBlockEvent, callPlayerInteractEvent
 file: net/minecraft/world/level/block/FarmlandBlock.java
 anchor:
-    turnToDirt(entity, state, level, pos);
+    this.turnToBaseBlock(entity, state, level, pos);
 insert:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Interact soil
@@ -19,7 +19,7 @@ insert:
             return;
         }
 
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, Blocks.DIRT.defaultBlockState())) {
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, this.baseBlock.defaultBlockState())) {
             return;
         }
         // CraftBukkit end

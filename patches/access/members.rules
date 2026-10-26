@@ -98,3 +98,27 @@ line:
 file: net/minecraft/world/item/context/UseOnContext.java
 line:
     protected final BlockHitResult getHitResult() {
+
+# 登録表の変更 API の Provider を作るときに、読み込み中の登録表を読む(ShifuEvents.registryProviderForBuilders)。
+# Paper 26.3 は package-private にしている
+file: net/minecraft/resources/RegistryLoadTask.java
+line:
+    private final WritableRegistry<T> registry;
+
+# Paper 26.3 の PaperServicesDiscoveryService が authlib の探索サービスを継いで作る(構築子と 2 つの static を呼ぶ)。
+# Paper 26.3 も private を protected に広げている。Shifu は Paper の Main の差し替えを当てないので、
+# PaperServicesDiscoveryService を作る所は無く、コンパイルを通すために広げる
+file: com/mojang/authlib/services/MinecraftServicesDiscoveryService.java
+line:
+    private MinecraftServicesDiscoveryService(
+line:
+    private static Supplier<DiscoveryResponse> createDiscoverySupplier(final Proxy proxy, final Environment environment) {
+line:
+    private static Environment determineEnvironment() {
+
+# Paper 26.3 の LoggerShutdown が JLine の終了処理を直に回す。Paper 26.3 も public に広げている。
+# Shifu は JLine の終了フックを止める Paper の書き換えを当てず、LoggerShutdown を呼ぶ Paper の終了スレッド
+# (LogManagerShutdownThread、ServerShutdownThread)も登録しない
+file: org/jline/utils/ShutdownHooks.java
+line:
+    private static synchronized void runTasks() {

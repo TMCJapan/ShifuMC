@@ -56,10 +56,44 @@
     // vanilla の drop はイベントを持たないので使わない。
     // entityOperation は落ちた ItemEntity に対する手続き。Paper は addFreshEntity の前に呼ぶが、
     // vanilla の drop を二重に書かないため、こちらは vanilla の drop が返した後に呼ぶ。
-    public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean randomly, final boolean thrownFromHand,
+    // 26.3 の vanilla の drop はばらまく旗を取らず(常に false で作る)、投げたかの次に Prediction を取る。
+    public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean thrownFromHand, final Prediction prediction,
                                      final boolean callEvent,
                                      final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
-        final ItemEntity entity = this.drop(itemStack, randomly, thrownFromHand);
+        return this.drop(itemStack, thrownFromHand, prediction, false, callEvent, entityOperation);
+    }
+
+    // 同上。randomly はばらまくかの旗。立っていないときは vanilla の drop をそのまま呼び、
+    // 立っているときは vanilla の drop と同じ手順で、作るところだけ旗を立てる(Paper 26.3 と同じ)。
+    public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean thrownFromHand, final Prediction prediction,
+                                     final boolean randomly, final boolean callEvent,
+                                     final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
+        final ItemEntity entity;
+
+        if (!randomly) {
+            entity = this.drop(itemStack, thrownFromHand, prediction);
+        } else {
+            if (itemStack.isEmpty()) {
+                return null;
+            }
+
+            this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, prediction != Prediction.PREDICTED);
+            if (this.level().isClientSide()) {
+                return null;
+            }
+
+            entity = this.createItemStackToDrop(itemStack, true, thrownFromHand);
+            if (entity != null) {
+                // vanilla の drop の PlayerDropItemEvent(patches/events/player.rules)と同じ発火。
+                // その規則のアンカーと同じ行にしないため、世界は局所変数で受ける
+                if (callEvent && !dev.shifu.event.ShifuEvents.playerDropItem(this, entity, thrownFromHand)) {
+                    return null;
+                }
+
+                final net.minecraft.world.level.Level level = this.level();
+                level.addFreshEntity(entity);
+            }
+        }
 
         if (entity != null && entityOperation != null) {
             entityOperation.accept((org.bukkit.entity.Item) entity.getBukkitEntity());

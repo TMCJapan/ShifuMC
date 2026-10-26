@@ -3,6 +3,9 @@
 // Player.startSleepInBed
     // force は Bukkit の Player#sleep(location, force) 用。vanilla に対応する経路が無いので
     // 渡さない。force=true でも vanilla と同じ判定を通る。
-    public Either<Player.BedSleepingProblem, Unit> startSleepInBed(final BlockPos pos, final boolean force) {
-        return this.startSleepInBed(pos);
+    // 26.3 はベッドのブロックと状態と BedRule も取る(Paper 26.3 も同じ形で force を足す)。
+    // 宣言の 1 行目を vanilla の版と同じ文字列にすると、apply_shim_adds が「既にある」と見なして足さない
+    public Either<Player.BedSleepingProblem, Unit> startSleepInBed(final AbstractBedBlock bedBlock, final BlockState bedBlockState,
+                                                                   final BedRule rule, final BlockPos pos, final boolean force) {
+        return this.startSleepInBed(bedBlock, bedBlockState, rule, pos);
     }

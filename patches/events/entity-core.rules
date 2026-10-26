@@ -435,7 +435,7 @@ insert-after:
 # EntityDamageEvent(BYPASSES_INVULNERABILITY)。kill が使う被害の元も置く。
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 anchor:
-    this.kill(level);
+    this.kill(level, source.getEntity());
     return false;
     }
 
@@ -480,7 +480,7 @@ insert-after:
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 anchor:
     this.remove(Entity.RemovalReason.KILLED);
-    this.gameEvent(GameEvent.ENTITY_DIE);
+    this.gameEvent(GameEvent.ENTITY_DIE, attributedTo != null ? attributedTo : this);
 insert:
     if (!dev.shifu.event.EntityEvents.armorStandKill(level, this)) {
         return;
@@ -615,7 +615,7 @@ file: net/minecraft/world/entity/player/Player.java
 anchor:
     if (entity.is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
         && entity instanceof Projectile projectile
-        && projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, EntityReference.of(this), true)) {
+        && projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, EntityReference.of(this), true, 1.0)) {
 insert:
     if (dev.shifu.event.EntityEvents.deflectListening() && entity.is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
         && entity instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, entity)) {
@@ -772,37 +772,23 @@ insert-after:
 # WaterBottleSplashEvent。割れた位置を置いてから、onHitAsWater の本体を囲む。
 file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
 # 同じ行が hand の splash(...)(vanilla の onHit の本体の写し)にもあるので、
-# hitResult を使う行まで含めて 1 箇所に定める
+# hitResult を使う行まで含めて 1 箇所に定める。
+# 26.3 は水の瓶の分岐が無くなり、どのポーションも affectEntitiesAround を通る
 anchor:
-    this.onHitAsWater(level);
-    } else if (potion.hasEffects()) {
+    this.affectEntitiesAround(level, potion);
+    if (potion.hasEffects()) {
     this.onHitAsPotion(level, potionItemStack, hitResult);
 insert:
     dev.shifu.event.EntityEvents.splashHit(hitResult);
 
+# 26.3 はポーションの札(水に弱い者を傷つける・火を消す・ウーパールーパーを潤す)で水の飛沫を判定し、
+# 本体は affectEntitiesAround にある。Paper 26.3 はどのポーションでもこの中で WaterBottleSplashEvent を出す
 file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
 anchor:
-    AABB aabb = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
-
-    for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
-        double dist = this.distanceToSqr(entity);
-        if (dist < 16.0) {
-            if (entity.isSensitiveToWater()) {
-                entity.hurtServer(level, this.damageSources().indirectMagic(this, this.getOwner()), 1.0F);
-            }
-
-            if (entity.isOnFire() && entity.isAlive()) {
-                entity.extinguishFire();
-            }
-        }
-    }
-
-    for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, aabb)) {
-        axolotl.rehydrate();
-    }
-insert:
-    if (dev.shifu.event.EntityEvents.waterSplash(this, level)) {
+    private void affectEntitiesAround(final ServerLevel level, final PotionContents potion) {
 insert-after:
+    if (!dev.shifu.event.EntityEvents.waterSplash(this, level, potion)) {
+        return;
     }
 
 # PotionSplashEvent。効果を与える塊を囲む。
@@ -891,7 +877,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/EntityFluidInteraction.java.patch
 file: net/minecraft/world/entity/EntityFluidInteraction.java
 anchor:
-    tracker.accumulateCurrent(flow);
+    current.accumulate(flow);
 insert:
     dev.shifu.event.EntityEvents.lavaContact(entity, fluidState, mutablePos);
 

@@ -82,6 +82,26 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  * </ul>
  */
 public final class ShifuEvents {
+    private static net.minecraft.core.HolderLookup.Provider registryProviderForBuilders;
+
+    /**
+     * Paper の登録表の変更 API が値の写しに使う Provider を作って預ける(26.3 の RegistryDataLoader.createContext)。
+     * Paper と同じく、文脈の登録表と読み込み中の登録表を並べる。
+     */
+    public static void registryProviderForBuilders(final List<net.minecraft.core.HolderLookup.RegistryLookup<?>> contextRegistries,
+                                                   final List<net.minecraft.resources.RegistryLoadTask<?>> newRegistriesAndLoaders) {
+        registryProviderForBuilders = net.minecraft.core.HolderLookup.Provider.create(java.util.stream.Stream.concat(
+                contextRegistries.stream(), newRegistriesAndLoaders.stream().map(task -> task.registry)));
+    }
+
+    /** 預けた Provider を受け取る(createContext が返す無名クラスの欄の初期化)。 */
+    public static net.minecraft.core.HolderLookup.Provider takeRegistryProviderForBuilders() {
+        final net.minecraft.core.HolderLookup.Provider provider = registryProviderForBuilders;
+        registryProviderForBuilders = null;
+
+        return provider;
+    }
+
     private ShifuEvents() {
     }
 
@@ -631,7 +651,7 @@ public final class ShifuEvents {
             damage = Float.MAX_VALUE;
         }
 
-        if (entity.invulnerableTime > 10.0F && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN)) {
+        if (entity.damageCooldownTime > 10.0F && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN)) {
             if (damage <= entity.lastHurt) {
                 return true;
             }
@@ -1438,7 +1458,13 @@ public final class ShifuEvents {
             player.getBukkitEntity().getInventory().addItem(stack);
         }
 
-        CraftEventFactory.dropAllItems(drops, item -> player.drop(item, true, false));
+        // 26.3 の vanilla(Inventory.dropAll)と同じく、ばらまく形で作って世界に入れる
+        CraftEventFactory.dropAllItems(drops, item -> {
+            final ItemEntity drop = player.createItemStackToDrop(item, true, false);
+            if (drop != null) {
+                player.level().addFreshEntity(drop);
+            }
+        });
         releaseExperience(player, current, event.getDroppedExp());
         announceDeath(player, event);
 
@@ -1927,7 +1953,7 @@ public final class ShifuEvents {
         final net.minecraft.network.Connection connection = listener.shifuConnection();
         final org.bukkit.craftbukkit.CraftServer server = (org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer();
         final java.net.InetAddress address = inetAddress(connection.getRemoteAddress());
-        final java.net.InetAddress rawAddress = inetAddress(connection.channel.remoteAddress());
+        final java.net.SocketAddress rawAddress = connection.channel.remoteAddress();
 
         com.destroystokyo.paper.profile.PlayerProfile profile = com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(original);
         final org.bukkit.event.player.AsyncPlayerPreLoginEvent asyncEvent = new org.bukkit.event.player.AsyncPlayerPreLoginEvent(
@@ -2199,12 +2225,13 @@ public final class ShifuEvents {
      *
      * @return 寝てよいか。false なら呼ぶ側は {@code OTHER_PROBLEM} を返す
      */
-    public static boolean bedEnter(final ServerPlayer player, final BlockPos pos) {
+    public static boolean bedEnter(final ServerPlayer player, final BlockPos pos,
+                                   final net.minecraft.world.attribute.BedRule rule) {
         if (!listening(org.bukkit.event.player.PlayerBedEnterEvent.getHandlerList())) {
             return true;
         }
 
-        return CraftEventFactory.callPlayerBedEnterEvent(player, pos,
+        return CraftEventFactory.callPlayerBedEnterEvent(player, pos, rule,
                 com.mojang.datafixers.util.Either.right(net.minecraft.util.Unit.INSTANCE)).left().isEmpty();
     }
 

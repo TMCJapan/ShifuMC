@@ -1,0 +1,69 @@
+// 自前で書いた追加。vanilla の本体には触らない。
+
+// NoiseBasedChunkGenerator.buildTerrain
+    // Paper 26.3 は vanilla の buildTerrain を 8 引数の版へ回し、プラグインの ChunkGenerator の
+    // 呼び出し(shouldGenerateNoise / Surface / Caves と generateNoise など)をその中に入れている。
+    // Shifu は vanilla の 7 引数の版をそのまま残し、CustomChunkGenerator から呼ばれる 8 引数の版だけを足す。
+    // 本体は vanilla の buildTerrain と同じ並びに、Paper の分岐を足したもの。
+    // Paper の「平らな岩盤」の設定(buildSurface に ServerLevel を渡す)は取らず、vanilla の buildSurface を呼ぶ。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java.patch(26.3 の @@ -365)
+    // 宣言の 1 行目を vanilla の版と同じ文字列にすると、apply_shim_adds が「既にある」と見なして足さない
+    public CompletableFuture<ChunkAccess> buildTerrain(final ChunkAccess chunk, final Blender blender, final RandomState randomState,
+        final StructureManager structureManager,
+        final BiomeManager biomeManager,
+        final @Nullable WorldGenRegion carverBiomeRegion,
+        final Set<Holder<Biome>> possibleBiomes,
+        final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator
+    ) {
+        NoiseSettings noiseSettings = this.settings.value().noiseSettings().clampToHeightAccessor(chunk.getHeightAccessorForGeneration());
+        if (customGenerator != null && (noiseSettings.height() <= 0 || SharedConstants.debugVoidTerrain(chunk.getPos()))) {
+            return CompletableFuture.supplyAsync(() -> {
+                customGenerator.fillFromNoise(chunk);
+                customGenerator.buildSurface(chunk);
+                customGenerator.applyCarvers(chunk);
+                return chunk;
+            }, io.papermc.paper.FeatureHooks.getWorldgenExecutor());
+        }
+        return noiseSettings.height() > 0 && !SharedConstants.debugVoidTerrain(chunk.getPos()) ? CompletableFuture.supplyAsync(() -> {
+            ProfilerFiller profiler = Profiler.get();
+
+            try (NoiseChunk noiseChunk = this.createNoiseChunk(chunk, structureManager, blender, randomState, noiseSettings)) {
+                DensityVolume volume = noiseChunk.volume();
+                int topSectionIndex = chunk.getSectionIndex(volume.maxBlockY());
+                int bottomSectionIndex = chunk.getSectionIndex(volume.minBlockY());
+                Set<LevelChunkSection> sections = Sets.newHashSet();
+
+                for (int sectionIndex = topSectionIndex; sectionIndex >= bottomSectionIndex; sectionIndex--) {
+                    LevelChunkSection section = chunk.getSection(sectionIndex);
+                    section.acquire();
+                    sections.add(section);
+                }
+
+                try (Zone fillZone = profiler.zone("doFill")) {
+                    if (customGenerator == null || customGenerator.shouldGenerateNoise(chunk))
+                    this.doFill(noiseChunk, chunk);
+                } finally {
+                    for (LevelChunkSection section : sections) {
+                        section.release();
+                    }
+                }
+                if (customGenerator != null) customGenerator.fillFromNoise(chunk);
+
+                MaterialRule materialRule = this.settings.value().materialRule().value();
+
+                try (Zone surfaceZone = profiler.zone("buildSurface")) {
+                    if (customGenerator == null || customGenerator.shouldGenerateSurface(chunk))
+                    this.buildSurface(chunk, noiseChunk, randomState, biomeManager, possibleBiomes, materialRule);
+                }
+                if (customGenerator != null) customGenerator.buildSurface(chunk);
+
+                try (Zone carverZone = profiler.zone("generateCarvers")) {
+                    if (customGenerator == null || customGenerator.shouldGenerateCaves(chunk))
+                    this.generateCarvers(chunk, blender, noiseChunk, randomState, biomeManager, carverBiomeRegion, materialRule);
+                }
+                if (customGenerator != null) customGenerator.applyCarvers(chunk);
+
+                return chunk;
+            }
+        }, Util.backgroundExecutor().forName("buildTerrain")) : CompletableFuture.completedFuture(chunk);
+    }

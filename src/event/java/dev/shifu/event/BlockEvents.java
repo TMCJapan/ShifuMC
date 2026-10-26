@@ -115,7 +115,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftItemStack craftItem = CraftItemStack.asCraftMirror(itemEntity.getItem());
+        final CraftItemStack craftItem = (org.bukkit.craftbukkit.inventory.CraftItemStack) CraftItemStack.asBukkitMirror(itemEntity.getItem());
         final org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(
                 bukkit(level, source.pos()), craftItem.clone(), CraftVector.toBukkit(itemEntity.getDeltaMovement()));
 
@@ -148,7 +148,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftItemStack craftItem = CraftItemStack.asCraftMirror(dispensed.isDamageableItem() ? dispensed : dispensed.copyWithCount(1));
+        final CraftItemStack craftItem = (org.bukkit.craftbukkit.inventory.CraftItemStack) CraftItemStack.asBukkitMirror(dispensed.isDamageableItem() ? dispensed : dispensed.copyWithCount(1));
 
         return new org.bukkit.event.block.BlockDispenseEvent(
                 bukkit(source.level(), source.pos()), craftItem.clone(), CraftVector.toBukkit(velocity)).callEvent();
@@ -176,7 +176,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftItemStack craftItem = CraftItemStack.asCraftMirror(dispensed.isDamageableItem() ? dispensed : dispensed.copyWithCount(1));
+        final CraftItemStack craftItem = (org.bukkit.craftbukkit.inventory.CraftItemStack) CraftItemStack.asBukkitMirror(dispensed.isDamageableItem() ? dispensed : dispensed.copyWithCount(1));
 
         return new org.bukkit.event.block.BlockDispenseArmorEvent(
                 bukkit(source.level(), source.pos()), craftItem.clone(),
@@ -197,7 +197,7 @@ public final class BlockEvents {
         }
 
         return !CraftEventFactory.callBlockShearEntityEvent(entity, bukkit(level, dispenser),
-                CraftItemStack.asCraftMirror(tool), List.of()).isCancelled();
+                CraftItemStack.asBukkitMirror(tool), List.of()).isCancelled();
     }
 
     /** ディスペンサーのハサミの側で、刈る生き物の位置は分かるがディスペンサーの位置が分からないので置く。 */
@@ -557,50 +557,56 @@ public final class BlockEvents {
 
     // ------------------------------------------------------------ コンポスター
 
-    private static boolean compostNotConsumed;
+    private static ItemStack compostStack = ItemStack.EMPTY;
+    private static boolean compostCancelled;
 
-    /**
-     * CompostItemEvent / EntityCompostItemEvent。段が上がるときは上がる直前、上がらないときは
-     * vanilla がそう決めたあと。そのあと EntityChangeBlockEvent(上がるときだけ)。
-     *
-     * <p>効かないもの: 上がらないと決まったあとに {@code setWillRaiseLevel(true)} で上げること。
-     *
-     * @return 続けてよいか(上げてよいか)。取り消されたときはアイテムを消費しない
-     */
-    public static boolean compostItem(final Entity sourceEntity, final LevelAccessor level, final BlockPos pos,
-                                      final ItemStack itemStack, final BlockState state, final boolean willRaiseLevel) {
-        final boolean listeningCompost = sourceEntity == null
+    private static boolean listeningCompost(final Entity sourceEntity) {
+        return sourceEntity == null
                 ? listening(io.papermc.paper.event.block.CompostItemEvent.getHandlerList())
                 : listening(io.papermc.paper.event.entity.EntityCompostItemEvent.getHandlerList());
+    }
 
-        if (!listeningCompost && !(willRaiseLevel && sourceEntity != null && listeningEntityChangeBlock())) {
+    /** 入れる物を控える({@code addLayer} を呼ぶ直前)。前の取り消しの印も消す。 */
+    public static void compostStack(final ItemStack itemStack) {
+        compostCancelled = false;
+        compostStack = itemStack;
+    }
+
+    /**
+     * CompostItemEvent / EntityCompostItemEvent(26.3)。{@code addLayer} が増える段の数を決めたあと。
+     * 取り消されたら 0 段にして印を残す(呼び出し元が物を減らさずに抜ける)。段の数の差し替えも効く。
+     *
+     * @return 増やす段の数(登録が無ければ vanilla の数のまま)
+     */
+    public static int compostLayers(final Entity sourceEntity, final LevelAccessor level, final BlockPos pos, final int layers) {
+        final ItemStack item = compostStack;
+        compostStack = ItemStack.EMPTY;
+
+        if (!listeningCompost(sourceEntity)) {
+            return layers;
+        }
+
+        final io.papermc.paper.event.block.CompostItemEvent event = sourceEntity == null
+                ? new io.papermc.paper.event.block.CompostItemEvent(bukkit(level, pos), CraftItemStack.asBukkitMirror(item), layers)
+                : new io.papermc.paper.event.entity.EntityCompostItemEvent(sourceEntity.getBukkitEntity(), bukkit(level, pos), CraftItemStack.asBukkitMirror(item), layers);
+
+        if (!event.callEvent()) {
+            compostCancelled = true;
+
+            return 0;
+        }
+
+        return event.getLevelsToRaise();
+    }
+
+    /** EntityChangeBlockEvent(段が上がる直前、入れた実体があるときだけ)。取り消されたら印を残す。 */
+    public static boolean compostChange(final Entity sourceEntity, final BlockPos pos, final BlockState newState) {
+        if (sourceEntity == null || !listeningEntityChangeBlock()) {
             return true;
         }
 
-        boolean raise = willRaiseLevel;
-
-        if (listeningCompost) {
-            final io.papermc.paper.event.block.CompostItemEvent event = sourceEntity == null
-                    ? new io.papermc.paper.event.block.CompostItemEvent(bukkit(level, pos), CraftItemStack.asCraftMirror(itemStack), willRaiseLevel)
-                    : new io.papermc.paper.event.entity.EntityCompostItemEvent(sourceEntity.getBukkitEntity(), bukkit(level, pos), CraftItemStack.asCraftMirror(itemStack), willRaiseLevel);
-
-            if (!event.callEvent()) {
-                compostNotConsumed = true;
-
-                return false;
-            }
-
-            raise = event.willRaiseLevel();
-        }
-
-        if (!willRaiseLevel || !raise) {
-            return raise && willRaiseLevel;
-        }
-
-        if (sourceEntity != null && listeningEntityChangeBlock()
-                && !CraftEventFactory.callEntityChangeBlockEvent(sourceEntity, pos,
-                        state.setValue(net.minecraft.world.level.block.ComposterBlock.LEVEL, state.getValue(net.minecraft.world.level.block.ComposterBlock.LEVEL) + 1))) {
-            compostNotConsumed = true;
+        if (!CraftEventFactory.callEntityChangeBlockEvent(sourceEntity, pos, newState)) {
+            compostCancelled = true;
 
             return false;
         }
@@ -608,12 +614,12 @@ public final class BlockEvents {
         return true;
     }
 
-    /** 入れた側で、取り消されたときはアイテムを減らさない。 */
-    public static boolean compostConsumes() {
-        final boolean cancelled = compostNotConsumed;
-        compostNotConsumed = false;
+    /** 入れた側で、取り消されたかを読む(読むと消える)。 */
+    public static boolean compostCancelled() {
+        final boolean cancelled = compostCancelled;
+        compostCancelled = false;
 
-        return !cancelled;
+        return cancelled;
     }
 
     // ------------------------------------------------------------ ホッパー・ドロッパー
@@ -646,7 +652,7 @@ public final class BlockEvents {
         }
 
         final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
-                inventoryOf(from), CraftItemStack.asCraftMirror(itemStack.copyWithCount(1)), inventoryOf(to), didSourceInitiate);
+                inventoryOf(from), CraftItemStack.asBukkitMirror(itemStack.copyWithCount(1)), inventoryOf(to), didSourceInitiate);
 
         if (event.callEvent()) {
             return true;
@@ -722,7 +728,7 @@ public final class BlockEvents {
      * レッドストーンダスト。Paper は「置かれている状態が今の状態のとき」だけ発火する。
      */
     public static int redstoneWire(final Level level, final BlockPos pos, final BlockState state, final int targetStrength) {
-        final int previous = state.getValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER);
+        final int previous = state.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER);
 
         if (previous == targetStrength || level.getBlockState(pos) != state) {
             return targetStrength;
@@ -998,7 +1004,7 @@ public final class BlockEvents {
         }
 
         return new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(player.getBukkitEntity(), bukkit(level, pos),
-                CraftItemStack.asCraftMirror(book.copyWithCount(1))).callEvent();
+                CraftItemStack.asBukkitMirror(book.copyWithCount(1))).callEvent();
     }
 
     /**
@@ -1012,13 +1018,6 @@ public final class BlockEvents {
         }
 
         return binaryRedstone(level, pos, isPowered);
-    }
-
-    private static boolean signFront = true;
-
-    /** 看板の面。setMessages には渡らないので、書き換える側で置く。 */
-    public static void signSide(final boolean front) {
-        signFront = front;
     }
 
     /**
@@ -1036,53 +1035,60 @@ public final class BlockEvents {
         return components;
     }
 
-    /** SignChangeEvent を聞いている登録があるか。{@link #signChange} の代入を囲む。 */
-    public static boolean signListening() {
-        return listening(org.bukkit.event.block.SignChangeEvent.getHandlerList());
+    private static net.minecraft.world.level.block.entity.SignText signOriginal;
+
+    /** 書く前の文を控える(26.3)。登録が無ければ何もしない。 */
+    public static void signBefore(final net.minecraft.world.level.block.entity.SignBlockEntity sign,
+                                  final net.minecraft.world.level.block.entity.SignTextSlot slot) {
+        signOriginal = listening(org.bukkit.event.block.SignChangeEvent.getHandlerList()) ? sign.getText(slot) : null;
     }
 
     /**
-     * SignChangeEvent。文を組み立てたあと、返す直前。
+     * SignChangeEvent(26.3)。vanilla が文を書いたあと。取り消されたら書く前の文に戻し、
+     * 行が差し替えられたらその行を置き直す。
      *
-     * <p>元の文は看板から読む。{@code setMessages} を呼ぶのは {@code updateText} だけで、
-     * そこは {@code getText(面)} を渡して、返った文を {@code setText} するまで看板を書き換えない。
-     * 呼ぶ側で元の文を局所変数に取っておくと、公式の {@code setMessages} にもある
-     * SignText の局所変数が 2 つになり、MixinExtras の {@code @Local SignText} が当たらない。
-     *
-     * @return 返す文。取り消されたら元の文
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/SignBlockEntity.java.patch(26.3 の updateMessages)
      */
-    public static net.minecraft.world.level.block.entity.SignText signChange(final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                                                              final net.minecraft.world.entity.player.Player player,
-                                                                              final net.minecraft.world.level.block.entity.SignText text,
-                                                                              final List<net.minecraft.server.network.FilteredText> lines) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !listening(org.bukkit.event.block.SignChangeEvent.getHandlerList())) {
-            return text;
+    public static void signAfter(final net.minecraft.world.level.block.entity.SignBlockEntity sign,
+                                 final net.minecraft.world.entity.player.Player player,
+                                 final net.minecraft.world.level.block.entity.SignTextSlot slot,
+                                 final List<net.minecraft.server.network.FilteredText> lines) {
+        final net.minecraft.world.level.block.entity.SignText original = signOriginal;
+        signOriginal = null;
+
+        if (original == null || !(player instanceof ServerPlayer serverPlayer)) {
+            return;
         }
 
+        final net.minecraft.world.level.block.entity.SignText written = sign.getText(slot);
+        final List<net.minecraft.network.chat.Component> messages = written.getMessages(player.isTextFilteringEnabled());
         final List<net.kyori.adventure.text.Component> componentLines = new ArrayList<>();
 
         for (int i = 0; i < lines.size(); i++) {
-            componentLines.add(io.papermc.paper.adventure.PaperAdventure.asAdventure(text.getMessage(i, player.isTextFilteringEnabled())));
+            componentLines.add(io.papermc.paper.adventure.PaperAdventure.asAdventure(messages.get(i)));
         }
 
         final org.bukkit.event.block.SignChangeEvent event = new org.bukkit.event.block.SignChangeEvent(
                 bukkit(sign.getLevel(), sign.getBlockPos()), serverPlayer.getBukkitEntity(), new ArrayList<>(componentLines),
-                signFront ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK);
+                org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(slot));
 
         if (!event.callEvent()) {
-            return sign.getText(signFront);
+            sign.setText(original, slot);
+            return;
         }
 
-        net.minecraft.world.level.block.entity.SignText result = text;
         final net.minecraft.network.chat.Component[] components = org.bukkit.craftbukkit.block.CraftSign.sanitizeLines(event.lines());
+        net.minecraft.world.level.block.entity.SignText.Mutable result = null;
 
         for (int i = 0; i < components.length; i++) {
             if (!java.util.Objects.equals(componentLines.get(i), event.line(i))) {
-                result = result.setMessage(i, components[i]);
+                result = (result == null ? written.asMutable() : result).setLine(i, components[i]);
             }
         }
 
-        return result;
+        if (result != null) {
+            sign.setText(result.asImmutable(), slot);
+        }
     }
 
     /**
@@ -1093,7 +1099,8 @@ public final class BlockEvents {
      * @return 実行してよいか
      */
     public static boolean signCommand(final net.minecraft.world.level.block.entity.SignBlockEntity sign, final ServerLevel level,
-                                      final net.minecraft.world.entity.player.Player player, final String command, final boolean isFrontText) {
+                                      final net.minecraft.world.entity.player.Player player, final String command,
+                                      final net.minecraft.world.level.block.entity.SignTextSlot slot) {
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !listening(io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent.getHandlerList())) {
             return true;
@@ -1104,7 +1111,7 @@ public final class BlockEvents {
         return new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(serverPlayer.getBukkitEntity(), commandLine,
                 new org.bukkit.craftbukkit.util.LazyPlayerSet(level.getServer()),
                 (org.bukkit.block.Sign) bukkit(sign.getLevel(), sign.getBlockPos()).getState(),
-                isFrontText ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK).callEvent();
+                org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(slot)).callEvent();
     }
 
     private static BlockPos bellPos;
@@ -1180,47 +1187,58 @@ public final class BlockEvents {
 
     // ------------------------------------------------------------ 醸造台
 
-    private static int brewingFuelPower = -1;
     private static boolean brewingConsumes = true;
 
     /**
-     * BrewingStandFuelEvent。燃料を使う直前。
+     * BrewingStandFuelEvent(26.3)。vanilla が燃料の使える回数を入れたあと。
+     * 取り消されたら 0 を返し、{@link #brewingFuelCancelled} が真になる(呼ぶ側は抜ける)。
      *
-     * @return 使ってよいか(取り消されたら tick 全体を抜ける。Paper と同じ)
+     * @return 使える回数(登録が無ければ vanilla の値のまま)
      */
-    public static boolean brewingFuel(final Level level, final BlockPos pos, final ItemStack fuel) {
-        brewingFuelPower = -1;
+    public static int brewingFuelPower(final Level level, final BlockPos pos, final ItemStack fuel, final int uses) {
+        brewingFuelCancelled = false;
         brewingConsumes = true;
 
         if (!listening(org.bukkit.event.inventory.BrewingStandFuelEvent.getHandlerList())) {
-            return true;
+            return uses;
         }
 
         final org.bukkit.event.inventory.BrewingStandFuelEvent event = new org.bukkit.event.inventory.BrewingStandFuelEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(fuel), 20);
+                bukkit(level, pos), CraftItemStack.asBukkitMirror(fuel), uses);
 
         if (!event.callEvent()) {
-            return false;
+            brewingFuelCancelled = true;
+
+            return 0;
         }
 
-        brewingFuelPower = event.getFuelPower();
-        brewingConsumes = event.getFuelPower() > 0 && event.isConsuming();
+        brewingConsumes = event.isConsuming();
+        listenedFuel = true;
 
-        return true;
+        return event.getFuelPower();
     }
 
-    /** vanilla が 20 を入れたあと、イベントの値に差し替える。 */
-    public static int brewingFuelPower(final int vanilla) {
-        return brewingFuelPower < 0 ? vanilla : brewingFuelPower;
+    private static boolean brewingFuelCancelled;
+    private static boolean listenedFuel;
+
+    /** 直前の BrewingStandFuelEvent が取り消されたか(読むと消える)。 */
+    public static boolean brewingFuelCancelled() {
+        final boolean cancelled = brewingFuelCancelled;
+        brewingFuelCancelled = false;
+
+        return cancelled;
     }
 
-    /** 燃料を 1 減らしてよいか。 */
-    public static boolean brewingConsumes() {
-        return brewingConsumes;
+    /** 燃料を減らしてよいか。発火したときは Paper と同じく、回数が 0 より大きく isConsuming のときだけ。 */
+    public static boolean brewingConsumes(final int fuel) {
+        final boolean listened = listenedFuel;
+        listenedFuel = false;
+
+        return !listened || (fuel > 0 && brewingConsumes);
     }
 
     /**
-     * BrewingStartEvent。醸造を始めた直後(vanilla が 400 を入れたあと)。
+     * BrewingStartEvent。醸造を始めた直後(vanilla が醸造の時間を入れたあと)。
      *
      * <p>効かないもの: {@code setRecipeBrewTime}(Paper だけの欄)。
      *
@@ -1232,61 +1250,66 @@ public final class BlockEvents {
         }
 
         final org.bukkit.event.block.BrewingStartEvent event = new org.bukkit.event.block.BrewingStartEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(ingredient), vanilla);
+                bukkit(level, pos), CraftItemStack.asBukkitMirror(ingredient), vanilla);
         event.callEvent();
 
         return event.getBrewingTime();
     }
 
     /**
-     * BrewEvent。醸造の結果を入れる直前。結果は vanilla と同じ {@code mix} で先に求める。
+     * BrewEvent の前の控え(26.3)。登録があれば、結果を入れる前の 3 つの瓶を控える。
      *
-     * @return 入れる結果(3 つ)。取り消されたら null。登録が無ければ null でなく空の一覧
+     * @return 入れる前の 3 つ。登録が無いとき、醸造台の持ち主が無いときは空の一覧
      */
-    public static List<ItemStack> brew(final Level level, final BlockPos pos, final net.minecraft.core.NonNullList<ItemStack> items,
-                                       final ItemStack ingredient, final net.minecraft.world.item.alchemy.PotionBrewing potionBrewing) {
-        if (!listening(org.bukkit.event.inventory.BrewEvent.getHandlerList())) {
+    public static List<ItemStack> brewBefore(final Level level, final BlockPos pos, final net.minecraft.core.NonNullList<ItemStack> items) {
+        if (!listening(org.bukkit.event.inventory.BrewEvent.getHandlerList())
+                || !(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity entity)
+                || entity.getOwner() == null) {
             return List.of();
         }
 
-        if (!(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity entity)
-                || entity.getOwner() == null) {
-            return List.of();
+        return List.of(items.get(0), items.get(1), items.get(2));
+    }
+
+    /**
+     * BrewEvent(26.3)。vanilla が結果を入れたあと。取り消されたら入れる前の物に戻す。
+     * プラグインが差し替えた結果はここで置き直す。
+     *
+     * @return 続けてよいか(取り消されたら false。呼ぶ側は材料を減らさずに抜ける)
+     */
+    public static boolean brewAfter(final Level level, final BlockPos pos, final net.minecraft.core.NonNullList<ItemStack> items,
+                                    final List<ItemStack> before) {
+        if (before.isEmpty()
+                || !(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity entity)) {
+            return true;
         }
 
         final List<org.bukkit.inventory.ItemStack> results = new ArrayList<>(3);
 
         for (int dest = 0; dest < 3; dest++) {
-            results.add(dest, CraftItemStack.asCraftMirror(potionBrewing.mix(ingredient, items.get(dest))));
+            results.add(dest, CraftItemStack.asBukkitMirror(items.get(dest)));
         }
 
         final org.bukkit.event.inventory.BrewEvent event = new org.bukkit.event.inventory.BrewEvent(
                 bukkit(level, pos), (org.bukkit.inventory.BrewerInventory) entity.getOwner().getInventory(), results, entity.fuel);
 
         if (!event.callEvent()) {
-            return null;
-        }
+            for (int dest = 0; dest < 3; dest++) {
+                items.set(dest, before.get(dest));
+            }
 
-        final List<ItemStack> out = new ArrayList<>(3);
-
-        for (int dest = 0; dest < 3; dest++) {
-            out.add(dest < results.size() ? CraftItemStack.asNMSCopy(results.get(dest)) : ItemStack.EMPTY);
-        }
-
-        return out;
-    }
-
-    /** vanilla が結果を入れたあと、プラグインが差し替えた結果で置き直す。 */
-    public static void brewApply(final net.minecraft.core.NonNullList<ItemStack> items, final List<ItemStack> results) {
-        if (results.isEmpty()) {
-            return;
+            return false;
         }
 
         for (int dest = 0; dest < 3; dest++) {
-            if (!ItemStack.matches(items.get(dest), results.get(dest))) {
-                items.set(dest, results.get(dest));
+            final ItemStack result = dest < results.size() ? CraftItemStack.asNMSCopy(results.get(dest)) : ItemStack.EMPTY;
+
+            if (!ItemStack.matches(items.get(dest), result)) {
+                items.set(dest, result);
             }
         }
+
+        return true;
     }
 
     // ------------------------------------------------------------ かまど
@@ -1308,7 +1331,7 @@ public final class BlockEvents {
         furnaceConsumesFuel = true;
 
         final org.bukkit.event.inventory.FurnaceBurnEvent event = new org.bukkit.event.inventory.FurnaceBurnEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(fuel), burnTime);
+                bukkit(level, pos), CraftItemStack.asBukkitMirror(fuel), burnTime);
 
         if (!event.callEvent()) {
             return -1;
@@ -1339,7 +1362,7 @@ public final class BlockEvents {
     public static int furnaceStartSmelt(final ServerLevel level, final BlockPos pos, final ItemStack ingredient,
                                         final net.minecraft.world.item.crafting.RecipeHolder<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe> recipe) {
         final org.bukkit.event.inventory.FurnaceStartSmeltEvent event = new org.bukkit.event.inventory.FurnaceStartSmeltEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(ingredient),
+                bukkit(level, pos), CraftItemStack.asBukkitMirror(ingredient),
                 (org.bukkit.inventory.CookingRecipe<?>) recipe.toBukkitRecipe(), recipe.value().cookingTime());
         event.callEvent();
 
@@ -1368,7 +1391,7 @@ public final class BlockEvents {
         }
 
         final org.bukkit.event.inventory.FurnaceSmeltEvent event = new org.bukkit.event.inventory.FurnaceSmeltEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(ingredient), CraftItemStack.asBukkitCopy(result),
+                bukkit(level, pos), CraftItemStack.asBukkitMirror(ingredient), CraftItemStack.asBukkitCopy(result),
                 (org.bukkit.inventory.CookingRecipe<?>) recipe.toBukkitRecipe());
 
         if (!event.callEvent()) {
@@ -1378,7 +1401,7 @@ public final class BlockEvents {
         final ItemStack replaced = CraftItemStack.asNMSCopy(event.getResult());
         final ItemStack slot = items.get(2);
 
-        if (!replaced.isEmpty() && !slot.isEmpty() && !CraftItemStack.asCraftMirror(slot).isSimilar(event.getResult())) {
+        if (!replaced.isEmpty() && !slot.isEmpty() && !CraftItemStack.asBukkitMirror(slot).isSimilar(event.getResult())) {
             return false;
         }
 
@@ -1441,7 +1464,7 @@ public final class BlockEvents {
     public static boolean cook(final Level level, final BlockPos pos, final ItemStack source, final ItemStack result,
                                final org.bukkit.inventory.CookingRecipe<?> recipe) {
         final org.bukkit.event.block.BlockCookEvent event = new org.bukkit.event.block.BlockCookEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(source), CraftItemStack.asBukkitCopy(result), recipe);
+                bukkit(level, pos), CraftItemStack.asBukkitMirror(source), CraftItemStack.asBukkitCopy(result), recipe);
 
         if (!event.callEvent()) {
             return false;
@@ -1474,7 +1497,7 @@ public final class BlockEvents {
         }
 
         final org.bukkit.event.block.CampfireStartEvent event = new org.bukkit.event.block.CampfireStartEvent(
-                bukkit(campfire.getLevel(), campfire.getBlockPos()), CraftItemStack.asCraftMirror(placeItem),
+                bukkit(campfire.getLevel(), campfire.getBlockPos()), CraftItemStack.asBukkitMirror(placeItem),
                 (org.bukkit.inventory.CampfireRecipe) recipe.toBukkitRecipe());
         event.callEvent();
 
@@ -1676,7 +1699,7 @@ public final class BlockEvents {
         }
 
         return new io.papermc.paper.event.block.PlayerShearBlockEvent(serverPlayer.getBukkitEntity(), bukkit(level, pos),
-                CraftItemStack.asCraftMirror(itemStack), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), new ArrayList<>()).callEvent();
+                CraftItemStack.asBukkitMirror(itemStack), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), new ArrayList<>()).callEvent();
     }
 
     // ------------------------------------------------------------ 生長と広がり(置く前に発火する形)

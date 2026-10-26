@@ -1,9 +1,10 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # BlockFromToEvent
+# 26.3 は移る処理ごと if (!level.isClientSide()) の中に入り、Paper は packDifferenceInPosition の前で出す
 file: net/minecraft/world/level/block/DragonEggBlock.java
 anchor:
-    if (level.isClientSide()) {
+    int packedDiff = BlockUtil.packDifferenceInPosition(pos, testPos, 16, 8, 16);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFromToEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start

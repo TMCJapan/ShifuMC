@@ -14,17 +14,24 @@
         if (this.level() instanceof ServerLevel level) {
             ItemStack potionItemStack = this.getItem();
             PotionContents potion = potionItemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-            if (potion.is(Potions.WATER)) {
-                dev.shifu.event.EntityEvents.splashHit(hit);
-                this.onHitAsWater(level);
-            } else if (potion.hasEffects()) {
+            dev.shifu.event.EntityEvents.splashHit(hit);
+            this.affectEntitiesAround(level, potion);
+            if (potion.hasEffects()) {
                 this.onHitAsPotion(level, potionItemStack, hit);
             }
 
-            int type = potion.potion().isPresent() && potion.potion().get().value().hasInstantEffects()
-                ? LevelEvent.PARTICLES_INSTANT_POTION_SPLASH
-                : LevelEvent.PARTICLES_SPELL_POTION_SPLASH;
-            level.levelEvent(type, this.blockPosition(), potion.getColor());
+            if (potion.potion().isPresent() && potion.potion().get().value().hasInstantEffects()) {
+                level.levelEvent(LevelEvent.PARTICLES_INSTANT_POTION_SPLASH, this.blockPosition(), potion.getColor());
+                if (!this.isSilent()) {
+                    level.levelEvent(LevelEvent.SOUND_INSTANT_POTION_SPLASH, this.blockPosition(), 0);
+                }
+            } else {
+                level.levelEvent(LevelEvent.PARTICLES_SPELL_POTION_SPLASH, this.blockPosition(), potion.getColor());
+                if (!this.isSilent()) {
+                    level.levelEvent(LevelEvent.SOUND_SPELL_POTION_SPLASH, this.blockPosition(), 0);
+                }
+            }
+
             this.discard();
         }
     }

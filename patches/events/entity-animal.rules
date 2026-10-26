@@ -705,10 +705,10 @@ insert:
 
 file: net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
 anchor:
-    return (this.cubeMob.isInWater() || this.cubeMob.isInLava()) && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl;
+    return this.cubeMob.isInLiquid() && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl;
 insert:
     if (dev.shifu.event.AnimalEvents.slimeSwimListening()
-            && (this.cubeMob.isInWater() || this.cubeMob.isInLava()) && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl
+            && this.cubeMob.isInLiquid() && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl
             && !dev.shifu.event.AnimalEvents.slimeSwim(this.cubeMob)) {
         return false;
     }
@@ -820,19 +820,14 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.PIGLIN_ZOMBIFIED);
 
-# スケルトンがストレイになる
-file: net/minecraft/world/entity/monster/skeleton/Skeleton.java
+# スケルトンがストレイに、ゾンビが溺死ゾンビになる。26.3 は変身を ConversionTracker が行う。
+# Paper 26.3 は Skeleton の freezingTracker に FROZEN、Zombie の drowningTracker に DROWNED を持たせる
+# (読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/skeleton/Skeleton.java.patch、zombie/Zombie.java.patch)
+file: net/minecraft/world/entity/ConversionTracker.java
 anchor:
-    this.convertTo(EntityTypes.STRAY, ConversionParams.single(this, true, true), stray -> {
+    this.mob.convertTo(this.convertsTo.get(), ConversionParams.single(this.mob, true, true), converted -> {
 insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.FROZEN);
-
-# ゾンビが溺死ゾンビになる
-file: net/minecraft/world/entity/monster/zombie/Zombie.java
-anchor:
-    this.convertTo(
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED);
+    dev.shifu.event.EntityEvents.conversionTrackerReason(this.mob);
 
 # ゾンビが村人を感染させる
 file: net/minecraft/world/entity/monster/zombie/Zombie.java

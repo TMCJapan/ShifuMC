@@ -40,7 +40,7 @@ insert:
 # callPlayerInteractEvent
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    if (this.player.gameMode.useItem(this.player, level, itemStack, hand) instanceof InteractionResult.Success success
+    if (this.player.gameMode.useItem(this.player, level, itemStack, hand) instanceof InteractionResult.Success success && success.shouldSwing()) {
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
@@ -100,9 +100,11 @@ insert:
     }
 
 # PlayerArmSwingEvent, callPlayerInteractEvent
+# 26.3 は腕を振るパケットが ServerboundPunchPacket(handlePunch)になり、主の手だけを振る。
+# Paper 26.3 も EquipmentSlot.HAND で出し、振り方を決める行(SwingAnimation)の前に置く
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.player.swing(packet.getHand());
+    SwingAnimation swingAnimation = this.player.getItemInHand(InteractionHand.MAIN_HAND).getAttackAnimation();
 insert:
     if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerArmSwingEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Raytrace to look for 'rogue armswings'
@@ -126,7 +128,7 @@ insert:
         } // Paper end - Call interact event
 
         // Arm swing animation
-        io.papermc.paper.event.player.PlayerArmSwingEvent event = new io.papermc.paper.event.player.PlayerArmSwingEvent(this.getCraftPlayer(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(packet.getHand())); // Paper - Add PlayerArmSwingEvent
+        io.papermc.paper.event.player.PlayerArmSwingEvent event = new io.papermc.paper.event.player.PlayerArmSwingEvent(this.getCraftPlayer(), org.bukkit.inventory.EquipmentSlot.HAND); // Paper - Add PlayerArmSwingEvent
         this.cserver.getPluginManager().callEvent(event);
 
         if (event.isCancelled()) return;
@@ -189,7 +191,7 @@ insert:
         if (!new io.papermc.paper.event.packet.UncheckedSignChangeEvent(
             this.player.getBukkitEntity(),
             io.papermc.paper.util.MCUtil.toPosition(pos),
-            packet.isFrontText() ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK,
+            org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(packet.slot()),
             dev.shifu.event.BlockEvents.rawSignLines(lines))
             .callEvent()) {
             return;

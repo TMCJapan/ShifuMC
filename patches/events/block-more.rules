@@ -220,7 +220,7 @@ insert:
 # BlockDispenseEvent(水入り瓶で泥)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    if (!level.getBlockState(target).is(BlockTags.CONVERTABLE_TO_MUD)) {
+    if (!level.getBlockState(target).is(BlockTags.CONVERTIBLE_TO_MUD)) {
         return this.defaultDispenseItemBehavior.dispense(source, dispensed);
     }
 insert-after:
@@ -429,7 +429,7 @@ insert-after:
 
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, state.setValue(LIT, true));
 insert:
     if (!dev.shifu.event.BlockEvents.oreLight(level, pos, state.setValue(LIT, true))) {
         return;
@@ -438,7 +438,7 @@ insert:
 # BlockFadeEvent(光っていたレッドストーン鉱石が戻る)
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, state.setValue(LIT, false));
 insert:
     if (!dev.shifu.event.BlockEvents.fade(level, pos, state.setValue(LIT, false))) {
         return;
@@ -478,7 +478,7 @@ insert:
 # BlockIgniteEvent(SPREAD)と BlockSpreadEvent(火が広がる)
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
-    level.setBlock(testPos, this.getStateWithAge(level, testPos, spreadAge), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(testPos, this.getStateWithAge(level, testPos, spreadAge));
 insert:
     if (dev.shifu.event.BlockEvents.listeningFireSpread()
             && !dev.shifu.event.BlockEvents.fireSpread(level, pos, testPos, this.getStateWithAge(level, testPos, spreadAge))) {
@@ -538,7 +538,7 @@ insert:
 
 file: net/minecraft/world/level/block/SpongeBlock.java
 anchor:
-    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 count: 2
 insert:
     dev.shifu.event.BlockEvents.spongeBefore(level, pos);
@@ -588,28 +588,52 @@ insert-after:
     }
 
 # CompostItemEvent / EntityCompostItemEvent / EntityChangeBlockEvent(コンポスター)
+# 26.3 は増える段の数を Compostable(戦利品の表)で決め、どの入れ方も addLayer を通る。
+# Paper 26.3 は addLayer に入れた物を足して渡し、段の数を決めたあとで発火する。取り消されたら null を返し、
+# 呼び出し元は物を減らさずに抜ける。Shifu は署名を変えないので、呼び出し元で物を控えて、取り消しを呼び出し元で見る
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/ComposterBlock.java.patch(26.3 の @@ -127 / -158 / -199)
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
-    if ((fillLevel != 0 || !(chance > 0.0F)) && !(level.getRandom().nextDouble() < chance)) {
-insert-after:
-    dev.shifu.event.BlockEvents.compostItem(sourceEntity, level, pos, itemStack, state, false);
-
-file: net/minecraft/world/level/block/ComposterBlock.java
-anchor:
-    int newLevel = fillLevel + 1;
-    BlockState newState = state.setValue(LEVEL, newLevel);
-    level.setBlock(pos, newState, Block.UPDATE_ALL);
+    BlockState newState = addLayer(player, state, serverLevel, pos, compostable);
 insert:
-    if (!dev.shifu.event.BlockEvents.compostItem(sourceEntity, level, pos, itemStack, state, true)) {
-        return state;
+    dev.shifu.event.BlockEvents.compostStack(itemStack);
+insert-after:
+    if (dev.shifu.event.BlockEvents.compostCancelled()) {
+        return InteractionResult.PASS;
     }
 
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
-    itemStack.shrink(1);
+    BlockState newState = addLayer(sourceEntity, state, level, pos, compostable);
 insert:
-    if (dev.shifu.event.BlockEvents.compostConsumes()) {
+    dev.shifu.event.BlockEvents.compostStack(itemStack);
 insert-after:
+    if (dev.shifu.event.BlockEvents.compostCancelled()) {
+        return state;
+    }
+
+# ホッパーから入る物。実体が無いので取り消せない(Paper も同じ)
+file: net/minecraft/world/level/block/ComposterBlock.java
+anchor:
+    BlockState newState = ComposterBlock.addLayer(null, this.state, serverLevel, this.pos, compostable);
+insert:
+    dev.shifu.event.BlockEvents.compostStack(contents);
+
+file: net/minecraft/world/level/block/ComposterBlock.java
+anchor:
+    int layersToAdd = compostable.layers().get(lootContext, 0);
+insert-after:
+    layersToAdd = dev.shifu.event.BlockEvents.compostLayers(sourceEntity, level, pos, layersToAdd);
+
+file: net/minecraft/world/level/block/ComposterBlock.java
+anchor:
+    level.setBlockAndUpdate(pos, newState);
+    level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(sourceEntity, newState));
+    if (newLevel == 7) {
+insert:
+    if (!dev.shifu.event.BlockEvents.compostChange(sourceEntity, pos, newState)) {
+        return state;
     }
 
 file: net/minecraft/world/level/block/ComposterBlock.java
@@ -655,7 +679,7 @@ insert:
 file: net/minecraft/world/level/block/TripWireHookBlock.java
 anchor:
     Direction opposite = direction.getOpposite();
-    level.setBlock(testPos, newState.setValue(FACING, opposite), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(testPos, newState.setValue(FACING, opposite));
     notifyNeighbors(block, level, testPos, opposite);
     if (!level.getBlockState(pos).is(Blocks.TRIPWIRE_HOOK)) {
         onRemoved(newState, level, pos);
@@ -672,7 +696,7 @@ file: net/minecraft/world/level/block/TripWireHookBlock.java
 anchor:
     emitState(level, pos, attached, powered, wasAttached, wasPowered);
     if (!isBeingDestroyed) {
-        level.setBlock(pos, newState.setValue(FACING, direction), Block.UPDATE_ALL);
+        level.setBlockAndUpdate(pos, newState.setValue(FACING, direction));
         if (canUpdate) {
             notifyNeighbors(block, level, pos, direction);
         }
@@ -685,7 +709,7 @@ insert-after:
 # BlockRedstoneEvent(書見台のページ送り)
 file: net/minecraft/world/level/block/LecternBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(POWERED, isPowered), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, state.setValue(POWERED, isPowered));
 insert:
     if (!dev.shifu.event.BlockEvents.lecternPowered(level, pos, state, isPowered)) {
         return;
@@ -703,7 +727,7 @@ insert:
 # BlockRedstoneEvent(レッドストーンダスト)
 file: net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
 anchor:
-    if (state.getValue(RedStoneWireBlock.POWER) != targetStrength) {
+    if (state.getValue(RedstoneWireBlock.POWER) != targetStrength) {
 insert:
     targetStrength = dev.shifu.event.BlockEvents.redstoneWire(level, pos, state, targetStrength);
 
@@ -721,7 +745,7 @@ insert:
 
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, outputStrength), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, state.setValue(OUTPUT_POWER, outputStrength));
 insert:
     if (!dev.shifu.event.BlockEvents.targetPower(level, pos, state, outputStrength, duration)) {
         return;
@@ -729,7 +753,7 @@ insert:
 
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, 0), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, state.setValue(OUTPUT_POWER, 0));
 insert:
     if (dev.shifu.event.BlockEvents.redstoneChange(level, pos, state.getValue(OUTPUT_POWER), 0) > 0) {
         return;
@@ -758,7 +782,7 @@ insert:
 # FluidLevelChangeEvent(段が変わる。2 箇所とも同じ形)
 file: net/minecraft/world/level/material/FlowingFluid.java
 anchor:
-    level.setBlock(pos, blockState, Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, blockState);
 count: 2
 insert:
     blockState = dev.shifu.event.BlockEvents.fluidLevelChange(level, pos, blockState);
@@ -784,7 +808,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java.patch
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    int newLitTime = entity.getBurnDuration(level.fuelValues(), fuel);
+    int newLitTime = entity.getBurnDuration(level, fuel);
 insert-after:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.FurnaceBurnEvent.class)) {
         newLitTime = dev.shifu.event.BlockEvents.furnaceBurn(level, pos, fuel, newLitTime);
@@ -795,7 +819,7 @@ insert-after:
 
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    consumeFuel(entity.items, fuel);
+    consumeFuel(level, pos, entity.items, fuel);
 insert:
     if (dev.shifu.event.BlockEvents.furnaceConsumesFuel()) {
 insert-after:
@@ -837,44 +861,60 @@ insert:
     xpReward = dev.shifu.event.BlockEvents.furnaceExp(level, xpReward);
 
 # BrewingStandFuelEvent
+# 26.3 は燃料の使える回数を BrewingFuel(戦利品の数)で決める。Paper 26.3 はその回数で発火して、
+# 取り消されたら入れずに抜ける。回数を 2 度引くと乱数がずれるので、vanilla が入れた値で発火する。
+# 減らすのは Paper と同じく、回数が 0 より大きく isConsuming のときだけ(残り物の扱いも含めて囲む)
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java.patch(26.3)
 file: net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 anchor:
-    entity.fuel = 20;
-insert:
-    if (!dev.shifu.event.BlockEvents.brewingFuel(level, pos, fuel)) {
+    entity.fuel = entity.getUses(level, brewingFuel);
+insert-after:
+    entity.fuel = dev.shifu.event.BlockEvents.brewingFuelPower(level, pos, fuel, entity.fuel);
+    if (dev.shifu.event.BlockEvents.brewingFuelCancelled()) {
         return;
     }
-insert-after:
-    entity.fuel = dev.shifu.event.BlockEvents.brewingFuelPower(entity.fuel);
 
 file: net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 anchor:
     fuel.shrink(1);
+    if (fuelRemainder != null) {
+        if (fuel.isEmpty()) {
+            newFuel = fuelRemainder.create();
+        } else {
+            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), fuelRemainder.create());
+        }
+    }
 insert:
-    if (dev.shifu.event.BlockEvents.brewingConsumes()) {
+    if (dev.shifu.event.BlockEvents.brewingConsumes(entity.fuel)) {
 insert-after:
     }
 
 # BrewingStartEvent
 file: net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 anchor:
-    entity.brewTime = 400;
+    entity.brewTime = (int)Math.ceil(400.0F / speedMutliplier);
 insert-after:
     entity.brewTime = dev.shifu.event.BlockEvents.brewingStart(level, pos, ingredient, entity.brewTime);
 
 # BrewEvent
+# 26.3 は醸造の結果をレシピ(BrewingRecipe)で求める。Paper 26.3 は結果を先に集めて発火し、取り消されたら入れない。
+# 結果を Shifu が先に求めるとレシピの照会を 2 度することになるので、vanilla が入れたあとで発火し、
+# 取り消されたら入れる前の物に戻して抜ける
 file: net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 anchor:
     for (int dest = 0; dest < 3; dest++) {
-        items.set(dest, potionBrewing.mix(ingredient, items.get(dest)));
+        ItemStack container = items.get(dest);
+        BrewingInput input = new BrewingInput(container, ingredient);
+        Optional<RecipeHolder<BrewingRecipe>> recipe = entity.quickCheck.getRecipeFor(input, level);
+        items.set(dest, recipe.isPresent() ? recipe.get().value().assemble(input) : container);
     }
 insert:
-    final java.util.List<ItemStack> shifuBrew = dev.shifu.event.BlockEvents.brew(level, pos, items, ingredient, potionBrewing);
-    if (shifuBrew == null) {
+    final java.util.List<ItemStack> shifuBrew = dev.shifu.event.BlockEvents.brewBefore(level, pos, items);
+insert-after:
+    if (!dev.shifu.event.BlockEvents.brewAfter(level, pos, items, shifuBrew)) {
         return;
     }
-insert-after:
-    dev.shifu.event.BlockEvents.brewApply(items, shifuBrew);
 
 # BlockCookEvent(焚き火)
 file: net/minecraft/world/level/block/entity/CampfireBlockEntity.java
@@ -900,27 +940,25 @@ insert-after:
 # ------------------------------------------------------------ 看板・鐘・ビーコン・錠
 
 # SignChangeEvent
+# 26.3 は文を組む updateMessages が static になり、プレイヤーも看板も受けない。Paper 26.3 はその署名に引数を足して
+# 中で発火する。Shifu は署名を変えないので、updateText の前に元の文を控え、書いたあとで発火して、取り消されたら戻す。
+# 元の文は発火層が控える(局所変数に取ると、公式にもある SignText の @Local の候補が増える)
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/SignBlockEntity.java.patch(26.3 の updateMessages)
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 anchor:
-    this.updateText(text -> this.setMessages(player, lines, text), frontText);
+    this.updateText(text -> updateMessages(lines, text, player.isTextFilteringEnabled()), slot);
 insert:
-    dev.shifu.event.BlockEvents.signSide(frontText);
-
-file: net/minecraft/world/level/block/entity/SignBlockEntity.java
-anchor:
-    return text;
-insert:
-    // 元の文は発火層が看板から読む(局所変数に取ると、公式にもある SignText の @Local の候補が増える)
-    if (dev.shifu.event.BlockEvents.signListening()) {
-        text = dev.shifu.event.BlockEvents.signChange(this, player, text, lines);
-    }
+    dev.shifu.event.BlockEvents.signBefore(this, slot);
+insert-after:
+    dev.shifu.event.BlockEvents.signAfter(this, player, slot, lines);
 
 # PlayerSignCommandPreprocessEvent
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 anchor:
     level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), command.command());
 insert:
-    if (!dev.shifu.event.BlockEvents.signCommand(this, level, player, command.command(), isFrontText)) {
+    if (!dev.shifu.event.BlockEvents.signCommand(this, level, player, command.command(), slot)) {
         return false;
     }
 
@@ -1002,7 +1040,7 @@ insert:
 # EntityChangeBlockEvent(ブラシで削る)
 file: net/minecraft/world/level/block/entity/BrushableBlockEntity.java
 anchor:
-    level.setBlock(this.getBlockPos(), state, Block.UPDATE_ALL);
+    level.setBlockAndUpdate(this.getBlockPos(), state);
 insert:
     if (!dev.shifu.event.BlockEvents.brush(this, user, state)) {
         return false;
@@ -1052,7 +1090,7 @@ insert:
 # VaultChangeStateEvent
 file: net/minecraft/world/level/block/entity/vault/VaultBlockEntity.java
 anchor:
-    serverLevel.setBlock(pos, newBlockState, Block.UPDATE_ALL);
+    serverLevel.setBlockAndUpdate(pos, newBlockState);
 insert:
     if (!dev.shifu.event.BlockEvents.vaultState(serverLevel, pos, currentVaultState, newVaultState, sharedData)) {
         return;
@@ -1179,7 +1217,7 @@ insert:
 
 file: net/minecraft/world/level/block/SculkVeinBlock.java
 anchor:
-    level.setBlock(supportPos, defaultSculk, Block.UPDATE_ALL);
+    level.setBlockAndUpdate(supportPos, defaultSculk);
 insert:
     if (!dev.shifu.event.BlockEvents.spreadFromSource(level, supportPos, defaultSculk)) {
         return false;
@@ -1208,7 +1246,7 @@ insert:
 
 file: net/minecraft/world/level/block/SpeleothemBlock.java
 anchor:
-    level.setBlock(pos, state, Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos, state);
 insert:
     if (dev.shifu.event.BlockEvents.spreadFromSource(level, pos, state)) {
 insert-after:
@@ -1249,7 +1287,7 @@ insert-after:
 # (取り消しても葉の付け替えは済んでいる)。
 file: net/minecraft/world/level/block/BambooStalkBlock.java
 anchor:
-    level.setBlock(pos.above(), this.defaultBlockState().setValue(AGE, age).setValue(LEAVES, leaves).setValue(STAGE, stage), Block.UPDATE_ALL);
+    level.setBlockAndUpdate(pos.above(), this.defaultBlockState().setValue(AGE, age).setValue(LEAVES, leaves).setValue(STAGE, stage));
 insert:
     if (dev.shifu.event.BlockEvents.silentSpread()
             || dev.shifu.event.BlockEvents.spreadTo(level, pos, pos.above(), this.defaultBlockState().setValue(AGE, age).setValue(LEAVES, leaves).setValue(STAGE, stage))) {
@@ -1328,7 +1366,7 @@ insert-after:
 file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
 anchor:
     this.level().levelEvent(null, LevelEvent.SOUND_EXTINGUISH_FIRE, pos, 0);
-    CampfireBlock.dowse(this.getOwner(), this.level(), pos, blockState);
+    CampfireBlock.douse(this.getOwner(), this.level(), pos, blockState);
     this.level().setBlockAndUpdate(pos, blockState.setValue(CampfireBlock.LIT, false));
 insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this, pos, blockState.setValue(CampfireBlock.LIT, false))) {

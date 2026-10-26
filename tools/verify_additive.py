@@ -26,7 +26,7 @@ SHIFU_PAPER に Paper のクローンを渡す。規則はこのリポジトリ�
 | patches/narrow | 式を `((T) 式)` で包む(cast を足す)、または修飾子を広げる |
 | patches/decompile(exprs.rules 以外) | 局所変数を戻す(`X v = E;` を書き換える行の直前に出す)。型引数・参照型への cast・`this.new`・局所変数の名前の付け替えだけの違い |
 | patches/expr | 式の末尾に ` && dev.shifu.event.…(…)` を 1 つ足す、または式を発火の第 1 引数に渡して包む |
-| patches/decompile/exprs.rules | 逆コンパイラが変えた式を戻す書き換え(落ちた cast、逆になった条件、case の並び)。形は問わないが、規則に `method: <クラス> <名前><記述子>` があり、書き換えがそのメソッドの本体(中の無名クラスを含む)に収まること。**公式と同じ命令列になることはここでは見ない。** tools/postcompile.sh の SemDiff が、名指ししたメソッドを公式と比べて違えば組むのを止める |
+| patches/decompile/exprs.rules | 逆コンパイラが変えた式を戻す書き換え(落ちた cast、逆になった条件、case の並び)。形は問わないが、規則に `method: <クラス> <名前><記述子>`(static の欄の初期化子と static の塊は `<clinit>()V`)があり、書き換えがそのメソッドの本体(中の無名クラスを含む)に収まること。**公式と同じ命令列になることはここでは見ない。** tools/postcompile.sh の SemDiff が、名指ししたメソッドを公式と比べて違えば組むのを止める |
 
 ## 足してよい行
 
@@ -706,6 +706,86 @@ def declares(head, name, arity):
     return False
 
 
+def static_inits(text):
+    """クラス直下の static の欄の宣言と static の塊の (開き位置, 閉じ位置)。javac が <clinit> に入れる範囲。
+
+    26.3 の公式は使わない lambda の引数を _ で書き、static の欄の初期化子の lambda がその形になっている
+    (SetSpawnCommand.RESPONSE_SET など)。そこを直す exprs.rules の規則は method: に <clinit>()V を書く。
+    """
+    found = []
+    seq = tokens(text)
+
+    for head, start, end in blocks(text):
+        if not any(word in ("class", "interface", "enum", "record") for word in head):
+            continue
+
+        depth = 0
+        statement = []
+        first = None
+
+        for word, at in seq:
+            if at <= start or at >= end:
+                continue
+
+            if depth == 0 and first is None:
+                first = at
+
+            if word in ("{", "(", "["):
+                # 欄の宣言の中の { は配列の初期化子か無名クラス。それ以外の { はメソッドや入れ子の型の本体
+                if word == "{" and depth == 0 and "=" not in statement:
+                    if statement == ["static"]:
+                        found.append((first, closing_at(seq, at)))
+
+                    statement = []
+                    first = None
+
+                depth += 1
+                continue
+
+            if word in ("}", ")", "]"):
+                depth -= 1
+
+                if depth == 0 and word == "}" and "=" not in statement:
+                    statement = []
+                    first = None
+
+                continue
+
+            if depth > 0:
+                continue
+
+            if word == ";":
+                if "static" in statement and "=" in statement:
+                    found.append((first - 1, at + 1))
+
+                statement = []
+                first = None
+                continue
+
+            statement.append(word)
+
+    return found
+
+
+def closing_at(seq, at):
+    """at の位置の { に対応する } の位置。"""
+    depth = 0
+
+    for word, where in seq:
+        if where < at:
+            continue
+
+        if word == "{":
+            depth += 1
+        elif word == "}":
+            depth -= 1
+
+            if depth == 0:
+                return where + 1
+
+    return at
+
+
 def check_exprs(lines, hits, rule):
     """exprs.rules の規則が method: を持ち、書き換えがそのメソッドの本体に収まっているか。違えば理由の文。
 
@@ -740,6 +820,10 @@ def check_exprs(lines, hits, rule):
 
     candidates = [(start, end) for head, start, end in blocks(text)
                   if any(declares(head, name, arity) for name, arity in names)]
+
+    # <clinit> はソースに宣言が無い。クラス直下の static の欄の初期化子と static の塊が本体
+    if any(name == "<clinit>" for name, _ in names):
+        candidates += static_inits(text)
 
     for hit in hits:
         first = starts[hit]

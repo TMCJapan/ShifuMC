@@ -38,3 +38,52 @@ with:
 
             {
                 iterations++;
+
+# 26.3 の公式は使わない lambda の引数を名前の無い引数(_)で書いていて、局所変数の表に載らない
+# (javap -l で見た TeleportCommand.lambda$static$1 の表は elementCount と destination だけ)。
+# 逆コンパイラはそこに var1 / var5x と名前を付けるので、組み直すと同じ型の局所変数が公式より 1 つ増え、
+# 型で当てる @Local(MixinExtras)が「ちょうど 1 つ」でなくなる(tools/check_extra_locals.py が止める)。
+# _ に戻す。命令列は変わらない(引数の数と順は同じ)
+file: net/minecraft/server/commands/SetSpawnCommand.java
+method: net/minecraft/server/commands/SetSpawnCommand <clinit>()V
+replace:
+        (player, var1, respawnData) -> Component.translatable(
+with:
+        (player, _, respawnData) -> Component.translatable(
+
+file: net/minecraft/server/commands/SetSpawnCommand.java
+method: net/minecraft/server/commands/SetSpawnCommand <clinit>()V
+replace:
+        (playerCount, var1, respawnData) -> Component.translatable(
+with:
+        (playerCount, _, respawnData) -> Component.translatable(
+
+file: net/minecraft/server/commands/TeleportCommand.java
+method: net/minecraft/server/commands/TeleportCommand <clinit>()V
+replace:
+        (entity, var1, destination) -> Component.translatable("commands.teleport.success.entity.single", entity.getDisplayName(), destination.getDisplayName()),
+        (elementCount, var1, destination) -> Component.translatable("commands.teleport.success.entity.multiple", elementCount, destination.getDisplayName())
+with:
+        (entity, _, destination) -> Component.translatable("commands.teleport.success.entity.single", entity.getDisplayName(), destination.getDisplayName()),
+        (elementCount, _, destination) -> Component.translatable("commands.teleport.success.entity.multiple", elementCount, destination.getDisplayName())
+
+file: net/minecraft/server/commands/TeleportCommand.java
+method: net/minecraft/server/commands/TeleportCommand <clinit>()V
+replace:
+        (entity, var1, pos) -> Component.translatable(
+with:
+        (entity, _, pos) -> Component.translatable(
+
+file: net/minecraft/server/commands/TeleportCommand.java
+method: net/minecraft/server/commands/TeleportCommand <clinit>()V
+replace:
+        (elementCount, var1, pos) -> Component.translatable(
+with:
+        (elementCount, _, pos) -> Component.translatable(
+
+file: net/minecraft/world/level/block/EyeblossomBlock.java
+method: net/minecraft/world/level/block/EyeblossomBlock tryChangingState(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)Z
+replace:
+        level.findBlocksIn(minPos, maxPos).filterState(nearbyState -> nearbyState == state).forEach((nearbyPos, var5x) -> {
+with:
+        level.findBlocksIn(minPos, maxPos).filterState(nearbyState -> nearbyState == state).forEach((nearbyPos, _) -> {

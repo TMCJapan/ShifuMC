@@ -100,7 +100,7 @@ final class DeathInventory {
             return false;
         }
 
-        final org.bukkit.inventory.ItemStack bukkit = CraftItemStack.asCraftMirror(item);
+        final org.bukkit.inventory.ItemStack bukkit = CraftItemStack.asBukkitMirror(item);
         final Iterator<org.bukkit.inventory.ItemStack> iterator = toKeep.iterator();
 
         while (iterator.hasNext()) {

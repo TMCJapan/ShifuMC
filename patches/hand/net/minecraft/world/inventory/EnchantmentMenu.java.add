@@ -1,0 +1,22 @@
+// 自前で書いた追加。vanilla の本体には触らない。
+
+// EnchantmentMenu.getEnchantmentList
+    // Paper 26.3 は vanilla の getEnchantmentList を static の版へ回し、乱数と種を引数で受ける。
+    // その static の版を呼ぶのは Paper の fillEnchantmentOffers(EnchantmentView の候補を作り直す API)だけ。
+    // vanilla の 4 引数の版はそのまま残し、static の版を足す。本体は vanilla の版の this.random と
+    // this.enchantmentSeed.get() を引数に置き換えたもの。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/world/inventory/EnchantmentMenu.java.patch(26.3 の @@ -185)
+    public static List<EnchantmentInstance> getEnchantmentList(final RegistryAccess access, final ItemStack itemStack, final int slot, final int enchantmentCost, final RandomSource random, final int seed) {
+        random.setSeed(seed + slot);
+        Optional<HolderSet.Named<Enchantment>> tag = access.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE);
+        if (tag.isEmpty()) {
+            return List.of();
+        }
+
+        List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(random, itemStack, enchantmentCost, tag.get().stream());
+        if (itemStack.is(Items.BOOK) && list.size() > 1) {
+            list.remove(random.nextInt(list.size()));
+        }
+
+        return list;
+    }

@@ -13,7 +13,7 @@
 // CommandSourceStack.withLocation
     // Paper の "Expose 'with' functions from the CommandSourceStack" と同じ。
     // vanilla の withPosition / withRotation / withLevel と同じ構築子で作り直す。
-    // 読んだ位置: patches/sources/net/minecraft/commands/CommandSourceStack.java.patch:23
+    // 読んだ位置: patches/sources/net/minecraft/commands/CommandSourceStack.java.patch:23(26.3 は名前を namesProvider で持つ)
     public CommandSourceStack withLocation(final org.bukkit.Location location) {
         // Paper は「同じ位置なら自分を返す」を getLocation() で見るが、それは API の
         // interface の default。Shifu の NMS は API を実装しないので、位置と向きで直に見る
@@ -28,8 +28,7 @@
             new Vec2(location.getPitch(), location.getYaw()),
             ((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).getHandle(),
             this.permissions,
-            this.textName,
-            this.displayName,
+            this.namesProvider,
             this.server,
             this.entity,
             this.silent,
@@ -45,3 +44,14 @@
     // 同じ source を何度包んでも同じオブジェクトになるように、ここに覚えておく。
     // 型を Object にしているのは、vanilla のクラスからアダプタ層の型を参照しないため。
     public Object shifuApiSource;
+
+// CommandSourceStack.sendFailure
+    // Paper 26.3 は vanilla の sendFailure(Component) をこの版へ回し、赤字にするかを引数で選ぶ。
+    // API の CommandSourceStack.sendFailure(ComponentLike) は withStyle を false で呼ぶ(プラグインの色をそのまま出す)。
+    // vanilla の 1 引数の版はそのまま残し、同じ判定でこの版を足す。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/commands/CommandSourceStack.java.patch(26.3、sendFailure)
+    public void sendFailure(final Component message, final boolean withStyle) {
+        if (this.source.acceptsFailure() && !this.silent) {
+            this.source.sendSystemMessage(withStyle ? Component.empty().append(message).withStyle(ChatFormatting.RED) : message);
+        }
+    }

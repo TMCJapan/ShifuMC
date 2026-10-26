@@ -943,7 +943,7 @@ public final class EntityEvents {
             return true;
         }
 
-        return new io.papermc.paper.event.entity.EntityEffectTickEvent(target.getBukkitLivingEntity(),
+        return new io.papermc.paper.event.entity.EntityEffectTickEvent(target.getBukkitEntity(),
                 org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftHolderToBukkit(instance.getEffect()),
                 instance.getAmplifier()).callEvent();
     }
@@ -1105,6 +1105,18 @@ public final class EntityEvents {
 
     private static EntityTransformEvent.TransformReason transformReason;
 
+    /**
+     * ConversionTracker が行う変身の理由(26.3)。Paper は Skeleton の tracker に FROZEN、
+     * Zombie の tracker に DROWNED を持たせる。tracker を持つのはこの 2 つだけ。
+     */
+    public static void conversionTrackerReason(final Mob mob) {
+        if (mob instanceof net.minecraft.world.entity.monster.skeleton.AbstractSkeleton) {
+            transformReason(EntityTransformEvent.TransformReason.FROZEN);
+        } else if (mob instanceof net.minecraft.world.entity.monster.zombie.Zombie) {
+            transformReason(EntityTransformEvent.TransformReason.DROWNED);
+        }
+    }
+
     /** 次の {@code convertTo} の理由を置く。登録が無ければ何もしない。 */
     public static void transformReason(final EntityTransformEvent.TransformReason reason) {
         if (!listening(EntityTransformEvent.getHandlerList())) {
@@ -1184,14 +1196,14 @@ public final class EntityEvents {
     }
 
     /**
-     * EndermanAttackPlayerEvent。{@code EnderMan.isBeingStaredBy} の先頭で、登録があるときだけ呼ばれる。
+     * EndermanAttackPlayerEvent。{@code Enderman.isBeingStaredBy} の先頭で、登録があるときだけ呼ばれる。
      * vanilla の判定(変装の頭を被っていない、かつ目が合っている)をここで同じように組み、取り消しの初期値にする。
      *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/EnderMan.java.patch(EndermanAttackPlayerEvent)
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Enderman.java.patch(EndermanAttackPlayerEvent)
      *
      * @return 見つめられているとして扱うか
      */
-    public static boolean endermanAttack(final net.minecraft.world.entity.monster.EnderMan enderman, final Player player) {
+    public static boolean endermanAttack(final net.minecraft.world.entity.monster.Enderman enderman, final Player player) {
         final boolean shouldAttack = LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player)
                 && enderman.isLookingAtMe(player, 0.025, true, false, enderman.getEyeY());
         final com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent event =
@@ -1585,8 +1597,9 @@ public final class EntityEvents {
     }
 
     /**
-     * WaterBottleSplashEvent。{@code AbstractThrownPotion.onHitAsWater} の本体を囲む。登録があれば
-     * vanilla と同じ範囲・同じ判定で相手を集めて発火し、イベントの結果で傷つける・消火する・潤す。
+     * WaterBottleSplashEvent。{@code AbstractThrownPotion.affectEntitiesAround} の頭で受ける。登録があれば
+     * vanilla と同じ範囲・同じ判定(ポーションの札)で相手を集めて発火し、イベントの結果で傷つける・消火する・潤す。
+     * Paper 26.3 と同じく、どのポーションでも発火する(相手が 0 でも)。
      *
      * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
      *
@@ -1594,7 +1607,8 @@ public final class EntityEvents {
      *
      * @return vanilla の本体へ進んでよいか
      */
-    public static boolean waterSplash(final AbstractThrownPotion potion, final ServerLevel level) {
+    public static boolean waterSplash(final AbstractThrownPotion potion, final ServerLevel level,
+                                      final net.minecraft.world.item.alchemy.PotionContents contents) {
         final HitResult hit = splashHit;
         splashHit = null;
 
@@ -1607,21 +1621,27 @@ public final class EntityEvents {
         final Set<org.bukkit.entity.LivingEntity> rehydrate = new HashSet<>();
         final Set<org.bukkit.entity.LivingEntity> extinguish = new HashSet<>();
 
-        for (LivingEntity entity : potion.level().getEntitiesOfClass(LivingEntity.class, aabb,
-                e -> AbstractThrownPotion.WATER_SENSITIVE_OR_ON_FIRE.test(e) || e instanceof Axolotl)) {
-            final org.bukkit.entity.LivingEntity bukkit = (org.bukkit.entity.LivingEntity) entity.getBukkitEntity();
+        final boolean hurts = contents.is(net.minecraft.tags.PotionTags.HURTS_WATER_SENSITIVE_ENTITIES);
+        final boolean extinguishes = contents.is(net.minecraft.tags.PotionTags.EXTINGUISHES_ENTITIES);
+        final boolean rehydrates = contents.is(net.minecraft.tags.PotionTags.REHYDRATES_AXOLOTLS);
 
-            if (entity instanceof Axolotl) {
-                rehydrate.add(bukkit);
-            }
+        if (hurts || extinguishes || rehydrates) {
+            for (LivingEntity entity : potion.level().getEntitiesOfClass(LivingEntity.class, aabb,
+                    e -> AbstractThrownPotion.WATER_SENSITIVE_OR_ON_FIRE.test(e) || e instanceof Axolotl)) {
+                final org.bukkit.entity.LivingEntity bukkit = (org.bukkit.entity.LivingEntity) entity.getBukkitEntity();
 
-            if (potion.distanceToSqr(entity) < 16.0) {
-                if (entity.isSensitiveToWater()) {
-                    affected.put(bukkit, 1.0);
+                if (rehydrates && entity instanceof Axolotl) {
+                    rehydrate.add(bukkit);
                 }
 
-                if (entity.isOnFire() && entity.isAlive()) {
-                    extinguish.add(bukkit);
+                if (potion.distanceToSqr(entity) < 16.0) {
+                    if (hurts && entity.isSensitiveToWater()) {
+                        affected.put(bukkit, 1.0);
+                    }
+
+                    if (extinguishes && entity.isOnFire() && entity.isAlive()) {
+                        extinguish.add(bukkit);
+                    }
                 }
             }
         }

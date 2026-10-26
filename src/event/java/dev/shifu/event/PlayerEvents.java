@@ -39,7 +39,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.end.EnderDragonFight;
-import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -177,46 +176,6 @@ public final class PlayerEvents {
         }
 
         return anyDeepSleep && counted >= needed;
-    }
-
-    /**
-     * AsyncPlayerSendSuggestionsEvent。補完候補をクライアントへ送る直前。
-     *
-     * 候補が空のときは既定で取り消し済みにして渡す(Paper と同じ)。登録が無ければ
-     * 発火せず true を返すので vanilla の送信になる。
-     *
-     * 差し替えられた候補はここで送る。呼ぶ側で局所変数に受けると、公式のラムダにも
-     * Suggestions があるので MixinExtras の {@code @Local Suggestions} の候補が増える。
-     *
-     * @return vanilla の行で送るか。取り消されたとき、差し替えた候補をここで送ったときは false
-     *
-     * 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(AsyncPlayerSendSuggestionsEvent)
-     */
-    public static boolean sendSuggestions(
-            final ServerGamePacketListenerImpl connection,
-            final net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet,
-            final com.mojang.brigadier.suggestion.Suggestions suggestions) {
-        if (!listening(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.getHandlerList())) {
-            return true;
-        }
-
-        final com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent event =
-                new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(
-                        connection.player.getBukkitEntity(), suggestions, packet.getCommand());
-        event.setCancelled(suggestions.isEmpty());
-
-        if (!event.callEvent()) {
-            return false;
-        }
-
-        if (event.getSuggestions() == suggestions) {
-            return true;
-        }
-
-        connection.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(
-                packet.getId(), event.getSuggestions()));
-
-        return false;
     }
 
     /**
@@ -421,7 +380,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        final long current = clockManager.getTotalTicks(clock);
+        final long current = clockManager.getInstance(clock).totalTicks();
         final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), ClockTimeSkipEvent.SkipReason.COMMAND, totalTicks - current);
 
         if (event.isCancelled()) {
@@ -454,7 +413,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        clockManager.setTotalTicks(clock, Math.max(clockManager.getTotalTicks(clock) + event.getSkipAmount(), 0L));
+        clockManager.setTotalTicks(clock, Math.max(clockManager.getInstance(clock).totalTicks() + event.getSkipAmount(), 0L));
 
         return false;
     }
@@ -465,28 +424,42 @@ public final class PlayerEvents {
             return 0L;
         }
 
-        return clockManager.getTotalTicks(clock);
+        return clockManager.getInstance(clock).totalTicks();
     }
 
     /**
      * TimeSkipEvent(/time set の時刻マーカー)。vanilla が動かしたあとに発火し、
      * 取り消されたら戻す。量が差し替えられていたら置き直す。マーカーの先を vanilla から
      * 先に読む手が無いので、この形。
+     *
+     * <p>Paper は取り消しと量 0 のときに NOT_MOVED を返し、マーカーが無いときは発火しない。
+     *
+     * @return コマンドに返す結果(登録が無ければ vanilla の結果のまま)
      */
-    public static void timeMarkerSkipped(final CommandSourceStack source, final ServerClockManager clockManager,
-                                         final Holder<WorldClock> clock, final long before) {
-        if (!timeListening()) {
-            return;
+    public static ServerClockManager.MoveResult timeMarkerSkipped(final CommandSourceStack source,
+                                                                 final ServerClockManager clockManager,
+                                                                 final Holder<WorldClock> clock, final long before,
+                                                                 final ServerClockManager.MoveResult result) {
+        if (!timeListening() || result == ServerClockManager.MoveResult.NO_TIME_MARKER_FOUND) {
+            return result;
         }
 
-        final long after = clockManager.getTotalTicks(clock);
+        final long after = clockManager.getInstance(clock).totalTicks();
         final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), ClockTimeSkipEvent.SkipReason.COMMAND, after - before);
 
-        if (event.isCancelled()) {
-            clockManager.setTotalTicks(clock, before);
-        } else if (before + event.getSkipAmount() != after) {
+        if (event.isCancelled() || event.getSkipAmount() == 0) {
+            if (after != before) {
+                clockManager.setTotalTicks(clock, before);
+            }
+
+            return ServerClockManager.MoveResult.NOT_MOVED;
+        }
+
+        if (before + event.getSkipAmount() != after) {
             clockManager.setTotalTicks(clock, before + event.getSkipAmount());
         }
+
+        return ServerClockManager.MoveResult.MOVED;
     }
 
     /** 夜を飛ばす前の時刻。登録が無ければ読まずに 0。 */
@@ -495,7 +468,7 @@ public final class PlayerEvents {
             return 0L;
         }
 
-        return level.getServer().clockManager().getTotalTicks(clock.get());
+        return level.getServer().clockManager().getInstance(clock.get()).totalTicks();
     }
 
     /**
@@ -509,7 +482,7 @@ public final class PlayerEvents {
         }
 
         final ServerClockManager clockManager = level.getServer().clockManager();
-        final long after = clockManager.getTotalTicks(clock);
+        final long after = clockManager.getInstance(clock).totalTicks();
         final TimeSkipEvent event = timeSkip(level.getWorld(), ClockTimeSkipEvent.SkipReason.NIGHT_SKIP, after - before);
 
         if (event.isCancelled()) {
@@ -658,13 +631,13 @@ public final class PlayerEvents {
     /** 壊す効果を、イベントの値で出す(vanilla の行の代わり)。 */
     public static void destroyEffect(final Level level, final BlockPos pos, final BlockState state,
                                      final com.destroystokyo.paper.event.block.BlockDestroyEvent event) {
-        if (!event.playEffect() || state.getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock) {
+        if (!event.playEffect()) {
             return;
         }
 
+        // 26.3 の vanilla はブロックの spawnDestroyParticles で出す。Paper 26.3 も効果のブロックのそれを呼ぶ
         final BlockState effect = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getEffectBlock()).getState();
-        level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, pos,
-                net.minecraft.world.level.block.Block.getId(effect));
+        effect.getBlock().spawnDestroyParticles(level, pos, effect);
     }
 
     /**
@@ -752,7 +725,7 @@ public final class PlayerEvents {
      * 2 回目以降は取り消し済みで出し、プラグインが戻せば置く。
      */
     public static void dragonEggForm(final EnderDragonFight fight, final ServerLevel level, final BlockPos origin, final boolean previouslyKilled) {
-        final BlockPos eggPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(origin));
+        final BlockPos eggPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EnderDragonFight.getPodiumLocation(origin));
         final CraftBlockState eggState = CraftBlockStates.getBlockState(level, eggPos);
         eggState.setBlock(Blocks.DRAGON_EGG.defaultBlockState());
         final io.papermc.paper.event.block.DragonEggFormEvent event = new io.papermc.paper.event.block.DragonEggFormEvent(
@@ -1099,8 +1072,8 @@ public final class PlayerEvents {
             return true;
         }
 
-        final CraftItemStack mainHand = CraftItemStack.asCraftMirror(swap);
-        final CraftItemStack offHand = CraftItemStack.asCraftMirror(player.getItemInHand(InteractionHand.MAIN_HAND));
+        final CraftItemStack mainHand = (org.bukkit.craftbukkit.inventory.CraftItemStack) CraftItemStack.asBukkitMirror(swap);
+        final CraftItemStack offHand = (org.bukkit.craftbukkit.inventory.CraftItemStack) CraftItemStack.asBukkitMirror(player.getItemInHand(InteractionHand.MAIN_HAND));
         final org.bukkit.event.player.PlayerSwapHandItemsEvent event = new org.bukkit.event.player.PlayerSwapHandItemsEvent(
                 player.getBukkitEntity(), mainHand.clone(), offHand.clone());
 
@@ -1433,7 +1406,7 @@ public final class PlayerEvents {
         }
 
         final io.papermc.paper.event.entity.EntityLungeEvent event = new io.papermc.paper.event.entity.EntityLungeEvent(
-                living.getBukkitLivingEntity(), level);
+                living.getBukkitEntity(), level);
 
         if (!event.callEvent()) {
             return false;

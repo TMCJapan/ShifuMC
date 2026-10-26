@@ -13,9 +13,9 @@ insert:
         // CraftBukkit end
         // Paper start - Add PlayerItemFrameChangeEvent
         if (source.getEntity() instanceof Player player) {
-            var event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), this.getItem().asBukkitCopy(), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE);
+            var event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(this.getItem()), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE);
             if (!event.callEvent()) return true; // return true here because you aren't cancelling the damage, just the change
-            this.setItem(ItemStack.fromBukkitCopy(event.getItemStack()), false);
+            this.setItem(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()), false);
         }
         // Paper end - Add PlayerItemFrameChangeEvent
     }
@@ -27,10 +27,10 @@ anchor:
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerItemFrameChangeEvent
-        io.papermc.paper.event.player.PlayerItemFrameChangeEvent event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), this.getItem().asBukkitCopy(), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.ROTATE);
+        io.papermc.paper.event.player.PlayerItemFrameChangeEvent event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(this.getItem()), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.ROTATE);
         if (!event.callEvent()) {
             return InteractionResult.FAIL;
         }
-        setItem(ItemStack.fromBukkitCopy(event.getItemStack()), false, false);
+        setItem(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()), false, false);
         // Paper end - Add PlayerItemFrameChangeEvent
     }

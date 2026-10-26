@@ -154,7 +154,7 @@ public final class ItemEvents {
         }
 
         final org.bukkit.event.inventory.InventoryDragEvent event = new org.bukkit.event.inventory.InventoryDragEvent(
-                view, CraftItemStack.asCraftMirror(menu.getCarried()), CraftItemStack.asBukkitCopy(oldCarried), greedy, items);
+                view, CraftItemStack.asBukkitMirror(menu.getCarried()), CraftItemStack.asBukkitCopy(oldCarried), greedy, items);
         event.callEvent();
 
         if (event.getResult() != Event.Result.DENY) {
@@ -473,7 +473,7 @@ public final class ItemEvents {
         }
 
         final org.bukkit.inventory.ItemStack original = view.getTopInventory().getItem(resultSlot);
-        final CraftItemStack result = original != null ? CraftItemStack.asCraftCopy(original) : null;
+        final CraftItemStack result = original != null ? (CraftItemStack) CraftItemStack.asBukkitMirror(CraftItemStack.asNMSCopy(original)) : null;
         final com.destroystokyo.paper.event.inventory.PrepareResultEvent event;
 
         if (menu instanceof AnvilMenu && view instanceof org.bukkit.inventory.view.AnvilView anvilView) {
@@ -571,7 +571,7 @@ public final class ItemEvents {
             return null;
         }
 
-        final CraftItemStack craftItem = CraftItemStack.asCraftMirror(item);
+        final CraftItemStack craftItem = (org.bukkit.craftbukkit.inventory.CraftItemStack) CraftItemStack.asBukkitMirror(item);
         final org.bukkit.event.enchantment.EnchantItemEvent event = new org.bukkit.event.enchantment.EnchantItemEvent(
                 (org.bukkit.entity.Player) player.getBukkitEntity(), menu.getBukkitView(), CraftBlock.at(level, pos),
                 craftItem, costs[buttonId], enchants,
@@ -811,7 +811,7 @@ public final class ItemEvents {
         }
 
         return new io.papermc.paper.event.entity.EntityLoadCrossbowEvent(
-                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), CraftItemStack.asCraftMirror(stack),
+                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), CraftItemStack.asBukkitMirror(stack),
                 CraftEquipmentSlot.getHand(entity.getUsedItemHand())).callEvent();
     }
 
@@ -859,7 +859,7 @@ public final class ItemEvents {
         final T projectile = creator.create(level, player, stack);
         projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), yOffset, pow, uncertainty);
         final com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent event = new com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(), CraftItemStack.asCraftMirror(stack),
+                (org.bukkit.entity.Player) player.getBukkitEntity(), CraftItemStack.asBukkitMirror(stack),
                 (org.bukkit.entity.Projectile) projectile.getBukkitEntity());
 
         if (!event.callEvent()) {
@@ -914,7 +914,7 @@ public final class ItemEvents {
         }
 
         final com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent event = new com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(), CraftItemStack.asCraftMirror(stack),
+                (org.bukkit.entity.Player) player.getBukkitEntity(), CraftItemStack.asBukkitMirror(stack),
                 (org.bukkit.entity.Firework) rocket.getBukkitEntity());
 
         if (!event.callEvent()) {
@@ -938,7 +938,7 @@ public final class ItemEvents {
                                    final InteractionHand hand, final ItemStack stack, final Item item) {
         final FireworkRocketEntity rocket = new FireworkRocketEntity(level, stack, player);
         final com.destroystokyo.paper.event.player.PlayerElytraBoostEvent event = new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(), CraftItemStack.asCraftMirror(stack),
+                (org.bukkit.entity.Player) player.getBukkitEntity(), CraftItemStack.asBukkitMirror(stack),
                 (org.bukkit.entity.Firework) rocket.getBukkitEntity(), CraftEquipmentSlot.getHand(hand));
 
         if (!event.callEvent()) {
@@ -1155,7 +1155,7 @@ public final class ItemEvents {
         }
 
         final org.bukkit.event.player.PlayerItemDamageEvent event = new org.bukkit.event.player.PlayerItemDamageEvent(
-                player.getBukkitEntity(), CraftItemStack.asCraftMirror(stack), damage, original);
+                player.getBukkitEntity(), CraftItemStack.asBukkitMirror(stack), damage, original);
 
         return event.callEvent() ? event.getDamage() : 0;
     }

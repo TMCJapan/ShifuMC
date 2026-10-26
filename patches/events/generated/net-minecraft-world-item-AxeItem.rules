@@ -1,14 +1,3 @@
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
-
-# callEntityChangeBlockEvent
-file: net/minecraft/world/item/AxeItem.java
-anchor:
-    if (player instanceof ServerPlayer serverPlayer) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start - EntityChangeBlockEvent
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, pos, newBlock.get())) {
-            return InteractionResult.PASS;
-        }
-        // Paper end
-    }
+# EntityChangeBlockEvent(斧で皮を剥ぐ・錆を落とす・蝋を剥がす)の規則は外した。26.3 に AxeItem は無く、
+# ブロックを変える処理はアイテムの部品 BlockTransformers に移った。Paper 26.3 は BlockTransformers を書き換えておらず、
+# ここで EntityChangeBlockEvent を出さない。

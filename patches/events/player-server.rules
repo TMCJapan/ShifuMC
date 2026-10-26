@@ -50,7 +50,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/commands/GameRuleCommand.java.patch
 file: net/minecraft/server/commands/GameRuleCommand.java
 anchor:
-    source.getLevel().getGameRules().set(gameRule, value, context.getSource().getServer());
+    gameRules.set(gameRule, value, context.getSource().getServer());
 insert:
     if (dev.shifu.event.PlayerEvents.gameRuleSet(gameRule, value, source)) {
 insert-after:
@@ -76,24 +76,23 @@ insert:
 insert-after:
     }
 
-# TimeSkipEvent(/time set <時刻マーカー>)。vanilla が動かしたあとに発火し、取り消されたら戻す
+# TimeSkipEvent(/time set <時刻マーカー>)。vanilla が動かしたあとに発火し、取り消されたら戻す。
+# 26.3 の moveToTimeMarker は MoveResult を返す。Paper は取り消しと量 0 のときに NOT_MOVED を返すので、
+# 結果も発火層が差し替える
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/commands/TimeCommand.java.patch(26.3 の moveToTimeMarker)
 file: net/minecraft/server/commands/TimeCommand.java
 anchor:
-    if (!clockManager.moveToTimeMarker(clock, timeMarkerId)) {
+    ServerClockManager.MoveResult moveResult = clockManager.moveToTimeMarker(clock, timeMarkerId);
 insert:
     final long shifuTime = dev.shifu.event.PlayerEvents.timeBefore(clockManager, clock);
-
-file: net/minecraft/server/commands/TimeCommand.java
-anchor:
-    throw ERROR_NO_TIME_MARKER_FOUND.create(clock.getRegisteredName(), timeMarkerId);
-    }
 insert-after:
-    dev.shifu.event.PlayerEvents.timeMarkerSkipped(source, clockManager, clock, shifuTime);
+    moveResult = dev.shifu.event.PlayerEvents.timeMarkerSkipped(source, clockManager, clock, shifuTime, moveResult);
 
 # PlayerSetSpawnEvent の理由(/spawnpoint)
 file: net/minecraft/server/commands/SetSpawnCommand.java
 anchor:
-    target.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(dimension, pos, yaw, pitch), true), false);
+    target.setRespawnPosition(respawnConfig, false);
 insert:
     dev.shifu.event.PlayerEvents.spawnCause(target, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.COMMAND);
 
@@ -246,13 +245,12 @@ insert:
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/Level.java.patch(BlockDestroyEvent)
 file: net/minecraft/world/level/Level.java
+# 26.3 は壊す効果をブロックの spawnDestroyParticles に任せる(火は何も出さない)
 anchor:
-    if (!(blockState.getBlock() instanceof BaseFireBlock)) {
-    this.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(blockState));
-    }
+    blockState.getBlock().spawnDestroyParticles(this, pos, blockState);
 insert:
     final com.destroystokyo.paper.event.block.BlockDestroyEvent shifuDestroy =
-            dev.shifu.event.PlayerEvents.blockDestroy(this, pos, blockState, fluidState, dropResources);
+            dev.shifu.event.PlayerEvents.blockDestroy(this, pos, blockState, this.getFluidState(pos), dropResources);
     if (shifuDestroy != null && shifuDestroy.isCancelled()) {
         return false;
     }
@@ -317,8 +315,7 @@ anchor:
     if (!this.hasPreviouslyKilledDragon) {
     this.level
     .setBlockAndUpdate(
-    this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.origin)),
-    Blocks.DRAGON_EGG.defaultBlockState()
+    this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, getPodiumLocation(this.origin)), Blocks.DRAGON_EGG.defaultBlockState()
     );
     }
 insert:

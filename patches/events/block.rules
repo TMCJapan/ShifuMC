@@ -35,15 +35,16 @@ insert-after:
 
 # TNTPrimeEvent
 #
-# 発火は TntBlock.prime の中(ゲームルールの判定を通ったあと、PrimedTnt を作る前)。
+# 発火は TntBlock.prime の中(ゲームルールと冒険モードの判定を通ったあと、PrimedTnt を作る前)。
 # 理由は Paper が prime の署名に足した Supplier で運ぶが、Shifu は呼ぶ直前に置く
 # (tntPrimeCause)。爆発による誘爆は vanilla が prime を通らないので、爆発の側で別に発火する。
+# 26.3 の prime は判定を否定の形で先に返し、PrimedTnt を作るのは最後の else の中。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/TntBlock.java.patch
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/TntBlock.java.patch(26.3 の @@ -81)
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    if (level instanceof ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.TNT_EXPLODES)) {
-insert-after:
+    PrimedTnt tnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, source);
+insert:
     if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos, source)) {
         return false;
     }
@@ -66,7 +67,7 @@ insert:
 # useItemOn(火打ち石・ファイヤーチャージ)
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    if (prime(level, pos, player)) {
+    if (prime(level, pos, player, itemStack)) {
 insert:
     dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER, player, null);
 
@@ -84,7 +85,7 @@ insert:
 # ディスペンサーの火打ち石
 file: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
 anchor:
-    if (TntBlock.prime(level, targetPos)) {
+    if (TntBlock.prime(level, targetPos, null, dispensed)) {
 insert:
     dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, null);
 

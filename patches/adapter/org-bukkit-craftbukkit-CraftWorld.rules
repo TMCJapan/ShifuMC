@@ -32,10 +32,11 @@ with:
             if (dev.shifu.event.ShifuEvents.explosionCancelled(explosion)) {
                 return false;
             }
+            // 26.3 の packet は最後に「音を鳴らすか」を取る。vanilla は発生源が無いか静かでないときに鳴らす
             final net.minecraft.core.particles.ParticleOptions particle = explosion.isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER;
             for (net.minecraft.server.level.ServerPlayer player : this.world.players()) {
                 if (player.distanceToSqr(center) < 4096.0) {
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, power, blockCount, java.util.Optional.ofNullable(explosion.getHitPlayers().get(player)), particle, SoundEvents.GENERIC_EXPLODE, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES));
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, power, blockCount, java.util.Optional.ofNullable(explosion.getHitPlayers().get(player)), particle, SoundEvents.GENERIC_EXPLODE, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES, entity == null || !entity.isSilent()));
                 }
             }
             return true;

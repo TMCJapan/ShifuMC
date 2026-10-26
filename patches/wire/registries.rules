@@ -30,9 +30,15 @@ anchor:
 insert-after:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(this.registry);
 
-# 読み直せるレジストリ(patches/sources/.../ReloadableServerRegistries.java.patch)
-file: net/minecraft/server/ReloadableServerRegistries.java
+# 読み直せるレジストリの規則は外した。26.3 は戦利品の表なども RegistryDataLoader(RELOADABLE_REGISTRIES)で読み、
+# 上の RegistryLoadTask の配線で登録される。Paper 26.3 も registerReloadableRegistry をどこからも呼ばない。
+
+# Paper の登録表の変更 API が、値の写しに使う Provider(patches/sources/.../RegistryDataLoader.java.patch @@ -278)。
+# Paper は createContext の中で作って無名クラスの外の局所変数に置く。Shifu は無名クラスが捕まえる値を増やさない
+# (公式の val$result を @Shadow する MOD が合わなくなる)ので、ここで作って発火層に預け、無名クラスの欄が受け取る
+file: net/minecraft/resources/RegistryDataLoader.java
 anchor:
-    Map<Identifier, T> elements = new HashMap<>();
+    newRegistriesAndLoaders.forEach(e -> result.put(e.registryKey(), e.concurrentRegistrationGetter));
+    return new RegistryOps.RegistryInfoLookup() {
 insert:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(registry);
+    dev.shifu.event.ShifuEvents.registryProviderForBuilders(contextRegistries, newRegistriesAndLoaders);
