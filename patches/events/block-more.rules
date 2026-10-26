@@ -685,7 +685,7 @@ anchor:
 insert:
     i = dev.shifu.event.BlockEvents.redstoneWire(level, pos, state, i);
 
-# TargetHitEvent と BlockRedstoneEvent(的ブロック)
+# TargetHitEvent(的ブロック。1.21.10 の Paper は的の出力で BlockRedstoneEvent を出さない。足されたのは 26.2)
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
     if (!level.getBlockTicks().hasScheduledTick(hit.getBlockPos(), state.getBlock())) {
@@ -695,22 +695,6 @@ insert:
             return redstoneStrength;
         }
         redstoneStrength = dev.shifu.event.BlockEvents.targetHitStrength();
-    }
-
-file: net/minecraft/world/level/block/TargetBlock.java
-anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, power), Block.UPDATE_ALL);
-insert:
-    if (!dev.shifu.event.BlockEvents.targetPower(level, pos, state, power, waitTime)) {
-        return;
-    }
-
-file: net/minecraft/world/level/block/TargetBlock.java
-anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, 0), Block.UPDATE_ALL);
-insert:
-    if (dev.shifu.event.BlockEvents.redstoneChange(level, pos, state.getValue(OUTPUT_POWER), 0) > 0) {
-        return;
     }
 
 # ------------------------------------------------------------ 流体・振動

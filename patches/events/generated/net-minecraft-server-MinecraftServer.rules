@@ -5,6 +5,11 @@ file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.tickCount++;
 insert:
+    // Shifu - ServerTickEndEvent が読む。Paper は run の中で入れる欄(shim)。登録が無いときは時刻も取らない
+    // (tick の途中で登録されると、その tick の長さだけ 0 からの差になる)
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.server.ServerTickEndEvent.class)) {
+        this.currentTickStart = System.nanoTime();
+    }
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.server.ServerTickStartEvent.class)) { // Shifu - 登録が無ければ組み立てない
         new com.destroystokyo.paper.event.server.ServerTickStartEvent(this.tickCount+1).callEvent(); // Paper - Server Tick Events
     }
