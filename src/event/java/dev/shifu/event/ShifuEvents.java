@@ -1330,6 +1330,23 @@ public final class ShifuEvents {
         }
     }
 
+    /** いま {@code GiveCommand} が入りきらない分を落としている。 */
+    private static boolean givingDrops;
+
+    /**
+     * {@code GiveCommand} の {@code drop} の直前。Paper はこの落とし物で PlayerDropItemEvent を出さない。
+     *
+     * <p>参照した位置: {@code paper-server patches/sources/net/minecraft/server/commands/GiveCommand.java.patch}
+     */
+    public static void giveDropsBegin() {
+        givingDrops = true;
+    }
+
+    /** {@code GiveCommand} の {@code drop} の直後。 */
+    public static void giveDropsEnd() {
+        givingDrops = false;
+    }
+
     /**
      * 手放し。{@code LivingEntity.drop} で {@link ItemEntity} を作ったあと、
      * 世界に入れる直前。プレイヤー以外と、死んで落とす分では発火しない。
@@ -1343,6 +1360,7 @@ public final class ShifuEvents {
      */
     public static boolean playerDropItem(final LivingEntity dropper, final ItemEntity entity, final boolean thrownFromHand) {
         if (!(dropper instanceof ServerPlayer player)
+                || givingDrops
                 || player.isDeadOrDying()
                 || !listening(org.bukkit.event.player.PlayerDropItemEvent.getHandlerList())) {
             return true;
