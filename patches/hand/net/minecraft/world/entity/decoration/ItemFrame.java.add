@@ -1,17 +1,15 @@
 // 自前で書いた追加。vanilla の本体には触らず、同じ計算を static で持つ。
 
 // ItemFrame.calculateBoundingBoxStatic
-    // vanilla の createBoundingBox(ItemFrame.java:113) と同じ式。インスタンスの状態を
+    // vanilla の calculateBoundingBox(ItemFrame.java:104) と同じ式。インスタンスの状態を
     // 読まないので、そのまま static にできる。vanilla の版は触らない。
-    // 1.21.10 の Paper はこの名前(1.21.11 で createBoundingBoxStatic に改名された)。CraftEntityTypes が呼ぶ
-    public static AABB calculateBoundingBoxStatic(final BlockPos pos, final Direction direction, final boolean hasFramedMap) {
+    // 1.21.8 の Paper は (pos, direction) の 2 引数(地図の大きさは 1.21.9 から)。CraftEntityTypes が呼ぶ
+    public static AABB calculateBoundingBoxStatic(final BlockPos pos, final Direction direction) {
         Vec3 vec3 = Vec3.atCenterOf(pos).relative(direction, -0.46875);
-        float f1 = hasFramedMap ? 1.0F : 0.75F;
-        float f2 = hasFramedMap ? 1.0F : 0.75F;
         Direction.Axis axis = direction.getAxis();
-        double d = axis == Direction.Axis.X ? 0.0625 : f1;
-        double d1 = axis == Direction.Axis.Y ? 0.0625 : f2;
-        double d2 = axis == Direction.Axis.Z ? 0.0625 : f1;
+        double d = axis == Direction.Axis.X ? 0.0625 : 0.75;
+        double d1 = axis == Direction.Axis.Y ? 0.0625 : 0.75;
+        double d2 = axis == Direction.Axis.Z ? 0.0625 : 0.75;
         return AABB.ofSize(vec3, d, d1, d2);
     }
 

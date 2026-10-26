@@ -92,7 +92,7 @@
     // Paper は世界ごとに別のフォルダを持つので uid.dat から作る。vanilla は 3 つの次元で
     // 1 つのフォルダを使うので、主世界の uid.dat から次元ごとに導く(配線で入れる)。
     // CraftWorld.getUID() が直に読む。
-    public UUID uuid;
+    public java.util.UUID uuid;
 
 // ServerLevel.bukkitName
     // Bukkit から見た世界の名前。vanilla の PrimaryLevelData は 3 つの次元で 1 つなので、
@@ -104,13 +104,9 @@
     // Paper が構築子で入れる。CraftWorld と CraftServer が直に読む。
     public LevelStorageSource.LevelStorageAccess levelStorageAccess;
 
-// ServerLevel.levelLoadListener
-    // Paper が構築子で入れる。世界の読み込みの進み具合を出す。
-    public net.minecraft.server.level.progress.LevelLoadListener levelLoadListener;
-
 // ServerLevel.ServerLevel
     // Paper が増やした 3 引数を受ける版。CraftServer.createWorld から呼ばれる。
-    // vanilla の 11 引数の版へ this(...) で渡してから、増えた分を欄へ入れる。
+    // vanilla の 12 引数の版へ this(...) で渡してから、増えた分を欄へ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // environment と biomeProvider は使わない。入れ先は Level の world (CraftWorld) だが、
@@ -122,6 +118,7 @@
                        final ServerLevelData serverLevelData,
                        final ResourceKey<Level> dimension,
                        final LevelStem levelStem,
+                       final net.minecraft.server.level.progress.ChunkProgressListener progressListener,
                        final boolean isDebug,
                        final long biomeZoomSeed,
                        final List<CustomSpawner> customSpawners,
@@ -130,7 +127,7 @@
                        final org.bukkit.World.Environment environment,
                        final @javax.annotation.Nullable org.bukkit.generator.ChunkGenerator generator,
                        final @javax.annotation.Nullable org.bukkit.generator.BiomeProvider biomeProvider) {
-        this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem,
+        this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem, progressListener,
                 isDebug, biomeZoomSeed, customSpawners, tickTime, randomSequences);
         this.generator = generator;
     }
@@ -159,10 +156,13 @@
 
 // ServerLevel.shifuSpawn
     // Bukkit の世界ごとのスポーン。vanilla の nether / end の LevelData は主世界のものを包んでいる(DerivedLevelData)ので、
-    // そのまま書くと主世界のスポーンが次元ごと変わり、新しいプレイヤーが nether に参加する
-    // (Multiverse が世界ごとに setSpawnLocation する)。主世界以外は CraftWorld がここに置いて読む(patches/adapter)。
+    // そのまま書くと主世界のスポーンが変わる(Multiverse が世界ごとに setSpawnLocation する)。
+    // 主世界以外は CraftWorld.setSpawnLocation がここに置き、getSpawnLocation がここから読む(patches/adapter)。
     // 次元フォルダの shifu-spawn.properties に保存する。読み書きは shifuSpawnLock の中。
-    public net.minecraft.world.level.storage.LevelData.RespawnData shifuSpawn;
+    public BlockPos shifuSpawn;
+
+// ServerLevel.shifuSpawnAngle
+    public float shifuSpawnAngle;
 
 // ServerLevel.shifuSpawnLoaded
     // ファイルを読み終えたか(ファイルが無い場合を含む)。読めなかったときは立てず、次の呼び出しで読み直す。
@@ -240,17 +240,28 @@
     }
 
 // ServerLevel.shifuGetSpawn
-    public net.minecraft.world.level.storage.LevelData.RespawnData shifuGetSpawn() {
+    // vanilla の DerivedLevelData は次元ごとのスポーンを保存できないため、次元フォルダの
+    // Shifu 専用ファイルから遅延読み込みする。主世界ではこの経路を使わない。
+    public BlockPos shifuGetSpawn() {
         synchronized (this.shifuSpawnLock) {
             this.shifuLoadSpawn();
             return this.shifuSpawn;
         }
     }
 
+// ServerLevel.shifuGetSpawnAngle
+    public float shifuGetSpawnAngle() {
+        synchronized (this.shifuSpawnLock) {
+            this.shifuLoadSpawn();
+            return this.shifuSpawnAngle;
+        }
+    }
+
 // ServerLevel.shifuSetSpawn
-    public void shifuSetSpawn(final net.minecraft.world.level.storage.LevelData.RespawnData spawn) {
+    public void shifuSetSpawn(final BlockPos spawn, final float angle) {
         synchronized (this.shifuSpawnLock) {
             this.shifuSpawn = spawn;
+            this.shifuSpawnAngle = angle;
             this.shifuSpawnLoaded = true;
             this.shifuSpawnDirty = true;
         }
@@ -266,7 +277,7 @@
 
             try {
                 shifuWriteSpawnFile(this.shifuSpawnFile(), shifuSpawnProperties(
-                        this.shifuSpawn.pos().getX(), this.shifuSpawn.pos().getY(), this.shifuSpawn.pos().getZ(), this.shifuSpawn.yaw(), this.shifuSpawn.pitch()));
+                        this.shifuSpawn.getX(), this.shifuSpawn.getY(), this.shifuSpawn.getZ(), this.shifuSpawnAngle, 0.0F));
                 this.shifuSpawnDirty = false;
             } catch (java.io.IOException exception) {
                 MinecraftServer.LOGGER.error("Could not save Shifu spawn for {}", this.dimension().location(), exception);
@@ -290,8 +301,8 @@
                 if (spawn == null) {
                     MinecraftServer.LOGGER.warn("Ignored incomplete Shifu spawn file {}", file);
                 } else {
-                    this.shifuSpawn = net.minecraft.world.level.storage.LevelData.RespawnData.of(
-                            this.dimension(), new BlockPos((int) spawn[0], (int) spawn[1], (int) spawn[2]), (float) spawn[3], (float) spawn[4]);
+                    this.shifuSpawn = new BlockPos((int) spawn[0], (int) spawn[1], (int) spawn[2]);
+                    this.shifuSpawnAngle = (float) spawn[3];
                 }
             }
 

@@ -816,7 +816,7 @@ public final class ShifuEvents {
             cancelled = event.isCancelled();
             result = event.blockList();
         } else {
-            org.bukkit.block.Block block = CraftLocation.toBukkit(explosion.center(), level).getBlock();
+            org.bukkit.block.Block block = CraftLocation.toBukkit(explosion.center(), level.getWorld()).getBlock();
             org.bukkit.event.block.BlockExplodeEvent event = CraftEventFactory
                     .callBlockExplodeEvent(block, block.getState(), blockList, yield, explosion.getBlockInteraction());
             cancelled = event.isCancelled();
@@ -1123,7 +1123,7 @@ public final class ShifuEvents {
         final PositionMoveRotation absolute = PositionMoveRotation.calculateAbsolute(
                 PositionMoveRotation.of(player), PositionMoveRotation.of(transition), transition.relatives());
         final Location exit = CraftLocation.toBukkit(
-                absolute.position(), transition.newLevel(), absolute.yRot(), absolute.xRot());
+                absolute.position(), transition.newLevel().getWorld(), absolute.yRot(), absolute.xRot());
         final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), enter, exit.clone(), reason);
         event.callEvent();
         redirectTransition = null;
@@ -1571,18 +1571,18 @@ public final class ShifuEvents {
             final ServerPlayer.RespawnConfig config = player.getRespawnConfig();
             final ServerLevel level = config == null
                     ? null
-                    : player.level().getServer().getLevel(config.respawnData().dimension());
+                    : player.level().getServer().getLevel(config.dimension());
 
             if (level != null) {
                 final net.minecraft.world.level.block.Block block =
-                        level.getBlockState(config.respawnData().pos()).getBlock();
+                        level.getBlockState(config.pos()).getBlock();
                 bed = block instanceof net.minecraft.world.level.block.BedBlock;
                 anchor = block instanceof net.minecraft.world.level.block.RespawnAnchorBlock;
             }
         }
 
         final Location location = CraftLocation.toBukkit(
-                vanilla.position(), vanilla.newLevel(), vanilla.yRot(), vanilla.xRot());
+                vanilla.position(), vanilla.newLevel().getWorld(), vanilla.yRot(), vanilla.xRot());
         final org.bukkit.event.player.PlayerRespawnEvent event = new org.bukkit.event.player.PlayerRespawnEvent(
                 player.getBukkitEntity(),
                 location,
@@ -1919,7 +1919,7 @@ public final class ShifuEvents {
                     }
                 } catch (final Exception e) {
                     listener.disconnect(Component.literal("Failed to verify username!"));
-                    org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + profile.name(), e);
+                    org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + profile.getName(), e);
                 }
             }
         };
@@ -1940,7 +1940,7 @@ public final class ShifuEvents {
 
         com.destroystokyo.paper.profile.PlayerProfile profile = com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(original);
         final org.bukkit.event.player.AsyncPlayerPreLoginEvent asyncEvent = new org.bukkit.event.player.AsyncPlayerPreLoginEvent(
-                original.name(), address, rawAddress, original.id(), listener.transferred, profile,
+                original.getName(), address, rawAddress, original.getId(), listener.transferred, profile,
                 connection.hostname, listener.paperLoginConnection);
         server.getPluginManager().callEvent(asyncEvent);
         profile = asyncEvent.getPlayerProfile();
@@ -1950,7 +1950,7 @@ public final class ShifuEvents {
 
         if (listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent event =
-                    new org.bukkit.event.player.PlayerPreLoginEvent(accepted.name(), address, accepted.id());
+                    new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
 
             if (asyncEvent.getResult() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
                 event.disallow(asyncEvent.getResult(), asyncEvent.kickMessage());

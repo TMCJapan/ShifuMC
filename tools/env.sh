@@ -93,8 +93,22 @@ if [ "$LAYOUT" = classic ]; then
 
     unset _mc
 else
-    JDK_MIN=25
-    JDK_MAX=99
+    # 1.21.4〜1.21.8 の Paper は gradle 8.12〜8.14.3 で、動くのは Java 24 まで(25 だと設定の段で落ちる)。
+    # vanilla も class file 65 なので 21 で組む。1.21.9 からは gradle 9.1.0 で 25 が使える
+    _mc=$(sed -n 's/^mcVersion=//p' "$PW/gradle.properties" 2>/dev/null | head -1)
+
+    case "$_mc" in
+        1.21.[4-8])
+            JDK_MIN=21
+            JDK_MAX=21
+            ;;
+        *)
+            JDK_MIN=25
+            JDK_MAX=99
+            ;;
+    esac
+
+    unset _mc
 fi
 
 if [ -z "${JAVA_HOME:-}" ]; then

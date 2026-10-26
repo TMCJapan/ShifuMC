@@ -7,8 +7,8 @@
     // 同じ分け方をここで行って vanilla の送信(sendPlayerChatMessage / sendDisguisedChatMessage)へ渡す。
     // unsigned が null なら vanilla の 3 引数版のまま。
     // 以前は unsigned を捨てていたので、本文を変えて既定の描き方のまま viewer を指定したプラグインでも元の本文が届いていた。
-    // 読んだ位置: D:/.pw11/paper-server/patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:1332
-    //             D:/.pw11/paper-server/patches/sources/net/minecraft/network/chat/OutgoingChatMessage.java.patch:25,39
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:1332
+    //             paper-server/patches/sources/net/minecraft/network/chat/OutgoingChatMessage.java.patch:25,39
     public void sendChatMessage(final OutgoingChatMessage message, final boolean filtered,
                                 final ChatType.Bound chatType, final Component unsigned) {
         if (unsigned == null) {
@@ -62,56 +62,6 @@
                             final net.kyori.adventure.text.Component message) {
         dev.shifu.event.ShifuEvents.gameModeCause(this, cause);
         this.setGameMode(mode);
-    }
-
-// ServerPlayer.releaseShoulderEntity
-    // vanilla の respawnEntityOnShoulder(ServerPlayer.java:823)と同じ手順を 1 度だけ書いたもの。
-    // 湧かせた Entity を返す口が要るが、vanilla の版は private void で返り値が取れず、
-    // 呼んだうえで別に湧かせると二重に湧く。vanilla の版は呼ばない。
-    private @Nullable Entity releaseShoulderEntity(final CompoundTag tag) {
-        ServerLevel serverLevel = this.level();
-        if (!tag.isEmpty()) {
-            try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
-                return EntityType.create(
-                        TagValueInput.create(reporter.forChild(() -> ".shoulder"), serverLevel.registryAccess(), tag),
-                        serverLevel,
-                        EntitySpawnReason.LOAD
-                    )
-                    .map(entity -> {
-                        if (entity instanceof TamableAnimal tamed) {
-                            tamed.setOwner(this);
-                        }
-
-                        entity.setPos(this.getX(), this.getY() + 0.7F, this.getZ());
-                        return serverLevel.addWithUUID(entity) ? entity : null;
-                    })
-                    .orElse(null);
-            }
-        }
-
-        return null;
-    }
-
-// ServerPlayer.releaseLeftShoulderEntity
-    // Paper の release entity api。左肩の中身を湧かせて、湧いたら肩を空にする。
-    public @Nullable Entity releaseLeftShoulderEntity() {
-        Entity entity = this.releaseShoulderEntity(this.getShoulderEntityLeft());
-        if (entity != null) {
-            this.setShoulderEntityLeft(new CompoundTag());
-        }
-
-        return entity;
-    }
-
-// ServerPlayer.releaseRightShoulderEntity
-    // 右肩の版。
-    public @Nullable Entity releaseRightShoulderEntity() {
-        Entity entity = this.releaseShoulderEntity(this.getShoulderEntityRight());
-        if (entity != null) {
-            this.setShoulderEntityRight(new CompoundTag());
-        }
-
-        return entity;
     }
 
 // ServerPlayer.shifuDeathEvent

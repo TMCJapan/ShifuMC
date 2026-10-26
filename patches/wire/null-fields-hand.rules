@@ -15,7 +15,8 @@ insert-after:
 # 読んだ位置: patches/sources/net/minecraft/server/players/PlayerList.java.patch(Replace OfflinePlayer#getLastPlayed)
 file: net/minecraft/server/players/PlayerList.java
 anchor:
-    NameAndId nameAndId = player.nameAndId();
+    GameProfile gameProfile = player.getGameProfile();
+    GameProfileCache profileCache = this.server.getProfileCache();
 insert:
     player.loginTime = System.currentTimeMillis();
 
@@ -27,7 +28,7 @@ anchor:
 insert:
     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket shifuSpawn
             && this instanceof ServerGamePacketListenerImpl shifuGame) {
-        shifuGame.player.compassTarget = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(shifuSpawn.respawnData().pos(), shifuGame.getPlayer().level());
+        shifuGame.player.compassTarget = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(shifuSpawn.getPos(), shifuGame.player.level());
     }
 
 # MapItemSavedData.id。Paper は getMapData / setMapData で入れる。ここでは setMapData でだけ入れる。

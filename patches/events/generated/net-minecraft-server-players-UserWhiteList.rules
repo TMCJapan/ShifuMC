@@ -1,27 +1,32 @@
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# Paper のパッチから作った発火を 1.21.8 の形に直したもの。
+#
+# 1.21.8 の Paper は UserWhiteList に add / remove の上書きを足して発火する。Shifu は上書きを足さず、
+# StoredUserList の本体の頭で相手が UserWhiteList のときだけ発火する。remove(StoredUserEntry) は
+# remove(K) を呼ぶので、Paper と同じく両方で発火する。
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/players/UserWhiteList.java.patch(1.21.8)
 
 # WhitelistStateUpdateEvent
-file: net/minecraft/server/players/UserWhiteList.java
+file: net/minecraft/server/players/StoredUserList.java
 anchor:
-    if (super.add(entry)) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+    public void add(V entry) {
+insert-after:
+    if (this instanceof UserWhiteList && dev.shifu.event.EventGuard.listening(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add whitelist events
-        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(entry.getUser().toUncompletedGameProfile()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.ADDED).callEvent()) {
-            return false;
+        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy((com.mojang.authlib.GameProfile) entry.getUser()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.ADDED).callEvent()) {
+            return;
         }
         // Paper end - Add whitelist events
     }
 
 # WhitelistStateUpdateEvent
-file: net/minecraft/server/players/UserWhiteList.java
+file: net/minecraft/server/players/StoredUserList.java
 anchor:
-    if (super.remove(key)) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+    public void remove(K user) {
+insert-after:
+    if (this instanceof UserWhiteList && dev.shifu.event.EventGuard.listening(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add whitelist events
-        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(key.toUncompletedGameProfile()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.REMOVED).callEvent()) {
-            return false;
+        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy((com.mojang.authlib.GameProfile) user), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.REMOVED).callEvent()) {
+            return;
         }
         // Paper end - Add whitelist events
     }

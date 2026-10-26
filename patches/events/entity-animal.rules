@@ -187,17 +187,6 @@ insert:
         return Optional.empty();
     }
 
-# ItemTransportingEntityValidateTargetEvent。vanilla の判定が通ったときだけ発火する(短絡)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java.patch
-file: net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java
-anchor:
-    boolean flag1 = this.isWantedBlock(mob, transportItemTarget.state)
-    && !this.isPositionAlreadyVisited(visited, unreachable, transportItemTarget, level)
-    && !this.isContainerLocked(transportItemTarget);
-insert-after:
-    flag1 = flag1 && dev.shifu.event.AnimalEvents.transporterValidateTarget(mob, level, transportItemTarget.pos);
-
 # ============================================================ 手懐け(EntityTameEvent)
 #
 # Paper は乱数の if の条件に足している。Shifu は if の中の先頭で見て、取り消されたら
@@ -245,7 +234,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/feline/Ocelot.java.patch
 file: net/minecraft/world/entity/animal/Ocelot.java
 anchor:
-    if (!this.level().isClientSide()) {
+    if (!this.level().isClientSide) {
         if (this.random.nextInt(3) == 0) {
 insert-after:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
@@ -257,7 +246,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/parrot/Parrot.java.patch
 file: net/minecraft/world/entity/animal/Parrot.java
 anchor:
-    if (!this.level().isClientSide()) {
+    if (!this.level().isClientSide) {
         if (this.random.nextInt(10) == 0) {
 insert-after:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
@@ -414,15 +403,6 @@ insert:
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/golem/SnowGolem.java.patch(handlePlayerShearEntityEvent)
 file: net/minecraft/world/entity/animal/SnowGolem.java
-anchor:
-    this.shear(serverLevel, SoundSource.PLAYERS, itemInHand);
-insert:
-    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
-        return InteractionResult.PASS;
-    }
-
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/golem/CopperGolem.java.patch(handlePlayerShearEntityEvent)
-file: net/minecraft/world/entity/animal/coppergolem/CopperGolem.java
 anchor:
     this.shear(serverLevel, SoundSource.PLAYERS, itemInHand);
 insert:

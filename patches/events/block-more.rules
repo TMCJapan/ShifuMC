@@ -296,7 +296,7 @@ insert:
 # EntityInsideBlockEvent(火)
 file: net/minecraft/world/level/block/BaseFireBlock.java
 anchor:
-    effectApplier.apply(InsideBlockEffectType.CLEAR_FREEZE);
+    effectApplier.apply(InsideBlockEffectType.FIRE_IGNITE);
 insert:
     if (!dev.shifu.event.BlockEvents.insideBlock(entity, level, pos)) {
         return;
@@ -323,7 +323,7 @@ insert:
 # EntityInsideBlockEvent(大きなドリップリーフ)と PlayerInteractEvent(PHYSICAL)
 file: net/minecraft/world/level/block/BigDripleafBlock.java
 anchor:
-    if (!level.isClientSide()) {
+    if (!level.isClientSide) {
         if (state.getValue(TILT) == Tilt.NONE && canEntityTilt(pos, entity) && !level.hasNeighborSignal(pos)) {
 insert:
     if (!dev.shifu.event.BlockEvents.insideBlock(entity, level, pos)) {
@@ -607,7 +607,7 @@ insert-after:
 # PlayerShearBlockEvent(蜂の巣をハサミで刈る)
 file: net/minecraft/world/level/block/BeehiveBlock.java
 anchor:
-    dropHoneycomb(serverLevel, stack, state, level.getBlockEntity(pos), player, pos);
+    dropHoneycomb(level, pos);
 insert:
     if (!dev.shifu.event.BlockEvents.shearBlock(player, level, pos, stack, hand)) {
         return InteractionResult.PASS;
@@ -626,13 +626,15 @@ insert:
 # ------------------------------------------------------------ レッドストーン
 
 # BlockRedstoneEvent(トラップドア)
+#
+# 1.21.8 の Paper は開いているかから古い強さ(15 か 0)を、ブロックの受ける強さから新しい強さを作り、
+# 0 かどうかが変わるときか隣が信号源のときに発火して、プラグインの決めた強さで開け閉めを決める。
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/TrapDoorBlock.java.patch(1.21.8)
 file: net/minecraft/world/level/block/TrapDoorBlock.java
 anchor:
     if (state.getValue(OPEN) != hasNeighborSignal) {
 insert:
-    if (!dev.shifu.event.BlockEvents.binaryRedstone(level, pos, hasNeighborSignal)) {
-        return;
-    }
+    hasNeighborSignal = dev.shifu.event.BlockEvents.trapDoorRedstone(level, pos, state.getValue(OPEN), neighborBlock, hasNeighborSignal);
 
 # BlockRedstoneEvent(トリップワイヤーフック。受け側と出し側)
 file: net/minecraft/world/level/block/TripWireHookBlock.java
@@ -685,7 +687,7 @@ anchor:
 insert:
     i = dev.shifu.event.BlockEvents.redstoneWire(level, pos, state, i);
 
-# TargetHitEvent と BlockRedstoneEvent(的ブロック)
+# TargetHitEvent(的ブロック。1.21.8 の Paper は的の出力で BlockRedstoneEvent を出さない)
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
     if (!level.getBlockTicks().hasScheduledTick(hit.getBlockPos(), state.getBlock())) {
@@ -695,22 +697,6 @@ insert:
             return redstoneStrength;
         }
         redstoneStrength = dev.shifu.event.BlockEvents.targetHitStrength();
-    }
-
-file: net/minecraft/world/level/block/TargetBlock.java
-anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, power), 3);
-insert:
-    if (!dev.shifu.event.BlockEvents.targetPower(level, pos, state, power, waitTime)) {
-        return;
-    }
-
-file: net/minecraft/world/level/block/TargetBlock.java
-anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, 0), 3);
-insert:
-    if (dev.shifu.event.BlockEvents.redstoneChange(level, pos, state.getValue(OUTPUT_POWER), 0) > 0) {
-        return;
     }
 
 # ------------------------------------------------------------ 流体・振動
@@ -1169,9 +1155,9 @@ insert:
 
 file: net/minecraft/world/entity/LightningBolt.java
 anchor:
-    level.setBlockAndUpdate(pos, WeatheringCopper.getFirst(level.getBlockState(pos)));
+    level.setBlockAndUpdate(blockPos, WeatheringCopper.getFirst(level.getBlockState(blockPos)));
 insert:
-    if (dev.shifu.event.BlockEvents.lightningClearsCopper(level, pos, WeatheringCopper.getFirst(level.getBlockState(pos)))) {
+    if (dev.shifu.event.BlockEvents.lightningClearsCopper(level, blockPos, WeatheringCopper.getFirst(level.getBlockState(blockPos)))) {
 insert-after:
     }
 

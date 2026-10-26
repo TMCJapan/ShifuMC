@@ -8,7 +8,8 @@
     // 読むだけで状態は変えない。
     // /execute at などで位置を動かした stack では別のブロックを見ることになる。
     // BaseCommandBlock から持ち主のブロックへ戻る道が無いので、追加だけではここまで。
-    protected org.bukkit.command.CommandSender getBukkitSender(final CommandSourceStack wrapper) {
+    // 1.21.8 は BaseCommandBlock 自身が CommandSource なので、インターフェースの版を実装する public にする
+    public org.bukkit.command.CommandSender getBukkitSender(final CommandSourceStack wrapper) {
         final net.minecraft.world.entity.Entity entity = wrapper.getEntity();
 
         if (entity != null) {
@@ -21,11 +22,3 @@
             ? new org.bukkit.craftbukkit.command.CraftBlockCommandSender(wrapper, blockEntity)
             : io.papermc.paper.brigadier.NullCommandSender.INSTANCE;
     }
-
-// CloseableCommandBlockSource.getBukkitSender
-        // @Override は書かない。apply_shim_adds は塊の先頭の非註釈行 (head) が
-        // ファイル内に既にあると塊ごと捨てるので、@Override を先頭にすると
-        // このファイルに既にある @Override と一致して何も入らない。
-        public org.bukkit.command.CommandSender getBukkitSender(final CommandSourceStack wrapper) {
-            return BaseCommandBlock.this.getBukkitSender(wrapper);
-        }

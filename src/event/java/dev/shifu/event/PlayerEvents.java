@@ -18,7 +18,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.server.rcon.RconConsoleSource;
 import net.minecraft.world.Difficulty;
@@ -41,7 +40,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
-import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.block.CraftBlock;
@@ -97,7 +95,7 @@ public final class PlayerEvents {
         }
 
         final org.bukkit.event.command.UnknownCommandEvent event = new org.bukkit.event.command.UnknownCommandEvent(
-                dev.shifu.command.ApiSource.wrap(sender), commandString,
+                sender.getBukkitSender(), commandString,
                 org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty() ? null : message);
         org.bukkit.Bukkit.getServer().getPluginManager().callEvent(event);
 
@@ -308,6 +306,32 @@ public final class PlayerEvents {
         });
 
         return allowed[0];
+    }
+
+    /**
+     * PlayerSpawnLocationEvent。参加で出る場所が決まった直後。プラグインが直した場所へ移す。
+     *
+     * <p>世界をまたぐ差し替えには対応していない。vanilla の {@code setServerLevel} はもう済んでいて、
+     * そこを戻すと木の中の並びが変わる(1.20.6 の枝と同じ)。
+     */
+    public static void spawnLocation(final ServerPlayer player) {
+        if (!listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
+            return;
+        }
+
+        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+        final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
+                new org.spigotmc.event.player.PlayerSpawnLocationEvent(bukkit, bukkit.getLocation());
+        event.callEvent();
+
+        final Location to = event.getSpawnLocation();
+
+        if (to == null || to.getWorld() != bukkit.getWorld()) {
+            return;
+        }
+
+        player.setPosRaw(to.getX(), to.getY(), to.getZ());
+        player.setRot(to.getYaw(), to.getPitch());
     }
 
     /** WhitelistToggleEvent。設定を書く前。取り消しは無い。 */
@@ -685,7 +709,7 @@ public final class PlayerEvents {
         }
 
         final com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent event = new com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent(
-                CraftLocation.toBukkit(spawnPos, level),
+                CraftLocation.toBukkit(spawnPos, level.getWorld()),
                 org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type),
                 CraftLocation.toBukkit(pos, level));
 
@@ -845,8 +869,9 @@ public final class PlayerEvents {
     }
 
     /** WorldBorderBoundsChangeFinishEvent。動きが終わった tick。 */
-    public static void borderFinish(final WorldBorder border, final double from, final double to, final double duration) {
-        if (border.world == null || !listening(io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.getHandlerList())) {
+    public static void borderFinish(final WorldBorder border, final double from, final double to, final double duration, final long remaining) {
+        // 1.21.8 の Paper は update の中で残り時間が 0 以下のときに出す(1.21.9 は終わりの枝の中)
+        if (remaining > 0L || border.world == null || !listening(io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.getHandlerList())) {
             return;
         }
 
@@ -886,9 +911,9 @@ public final class PlayerEvents {
      * @param full vanilla の判定(満員で、上限を超えて入れる相手でもない)
      * @return 弾く文。入れてよければ null
      */
-    public static Component serverFull(final NameAndId nameAndId, final boolean full) {
+    public static Component serverFull(final com.mojang.authlib.GameProfile profile, final boolean full) {
         final io.papermc.paper.event.player.PlayerServerFullCheckEvent event = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
-                new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
+                new com.destroystokyo.paper.profile.CraftPlayerProfile(profile),
                 PaperAdventure.asAdventure(Component.translatable("multiplayer.disconnect.server_full")), full);
         event.callEvent();
 
@@ -905,10 +930,10 @@ public final class PlayerEvents {
      * 効かない(vanilla の文を使う)。{@code isWhiteListed} を呼ぶ経路すべてで発火する
      * (ログインのほか、ホワイトリストの読み直しで追い出すときも)。
      */
-    public static boolean whitelistVerify(final PlayerList list, final NameAndId nameAndId,
+    public static boolean whitelistVerify(final PlayerList list, final com.mojang.authlib.GameProfile profile,
                                           final boolean whitelisted, final boolean isOp) {
         final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event = new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(
-                new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), list.isUsingWhitelist(), whitelisted, isOp,
+                new com.destroystokyo.paper.profile.CraftPlayerProfile(profile), list.isUsingWhitelist(), whitelisted, isOp,
                 net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.whitelistMessage));
         whitelistKick = null;
         event.callEvent();
@@ -1171,9 +1196,8 @@ public final class PlayerEvents {
 
         if (config != null) {
             notify = showMessage && !config.isSamePosition(player.getRespawnConfig());
-            location = CraftLocation.toBukkit(config.respawnData().pos(), player.level().getServer().getLevel(config.respawnData().dimension()));
-            location.setYaw(config.respawnData().yaw());
-            location.setPitch(config.respawnData().pitch());
+            location = CraftLocation.toBukkit(config.pos(), player.level().getServer().getLevel(config.dimension()));
+            location.setYaw(config.angle());
         }
 
         final org.bukkit.event.player.PlayerSpawnChangeEvent first = new org.bukkit.event.player.PlayerSpawnChangeEvent(
@@ -1205,10 +1229,8 @@ public final class PlayerEvents {
 
         if (!sameLocation) {
             replaced = event.getLocation() == null ? null : new ServerPlayer.RespawnConfig(
-                    LevelData.RespawnData.of(
-                            ((org.bukkit.craftbukkit.CraftWorld) event.getLocation().getWorld()).getHandle().dimension(),
-                            CraftLocation.toBlockPosition(event.getLocation()), event.getLocation().getYaw(), event.getLocation().getPitch()),
-                    event.isForced());
+                    ((org.bukkit.craftbukkit.CraftWorld) event.getLocation().getWorld()).getHandle().dimension(),
+                    CraftLocation.toBlockPosition(event.getLocation()), event.getLocation().getYaw(), event.isForced());
         }
 
         if (event.willNotifyPlayer() && event.getNotification() != null) {

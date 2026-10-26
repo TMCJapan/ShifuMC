@@ -31,7 +31,7 @@ insert:
                 return item;
             }
             // Paper start - track changed items in the dispense event
-            type = ((SpawnEggItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem()).getType(org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem())); // unwrap is safe because the stack won't be modified
+            type = ((SpawnEggItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem()).getType(blockSource.level().registryAccess(), org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem())); // unwrap is safe because the stack won't be modified
             // Paper end - track changed item from dispense event
         }
     }
@@ -160,7 +160,7 @@ insert:
 # handleBlockDispenseEvent
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    if (!serverLevel.isClientSide()) {
+    if (!serverLevel.isClientSide) {
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent

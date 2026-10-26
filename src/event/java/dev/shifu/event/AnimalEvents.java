@@ -225,20 +225,6 @@ public final class AnimalEvents {
                 (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit()).callEvent();
     }
 
-    /**
-     * ItemTransportingEntityValidateTargetEvent。{@code TransportItemsBetweenContainers.isTargetValidToPick}
-     * で vanilla の判定が通ったあと。
-     *
-     * @return その容器を目標にしてよいか
-     */
-    public static boolean transporterValidateTarget(final PathfinderMob body, final Level level, final BlockPos pos) {
-        if (!listening(io.papermc.paper.event.entity.ItemTransportingEntityValidateTargetEvent.getHandlerList())) {
-            return true;
-        }
-
-        return CraftEventFactory.callTransporterValidateTarget(body, level, pos);
-    }
-
     // ------------------------------------------------------------ 繁殖・手懐け
 
     /** EntityBreedEvent に登録があるか。{@code VillagerMakeLove} が年齢の控えを取るかどうかに使う。 */

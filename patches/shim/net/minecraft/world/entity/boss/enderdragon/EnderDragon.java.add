@@ -2,8 +2,13 @@
 
 // LivingEntity.getExpReward
     public int getExpReward(ServerLevel level, Entity entity) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-            return 0;
+        // CraftBukkit - Moved from #tickDeath method
+        boolean flag = level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT);
+        int i = 500;
+
+        if (this.dragonFight != null && !this.dragonFight.hasPreviouslyKilledDragon()) {
+            i = 12000;
         }
-        return this.getDefaultExpToDrop();
+
+        return flag ? i : 0;
     }

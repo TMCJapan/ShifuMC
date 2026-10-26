@@ -22,6 +22,11 @@
         this.setDifficulty(difficulty, ignoreLock);
     }
 
+// MinecraftServer.currentTickStart
+    // ServerTickEndEvent が 1 tick の長さを出すのに要る。tick の頭で入れる(patches/events)。
+    // 1.21.8 の Paper は run の中の lastTick で測るが、Shifu は vanilla の run を変えないので tick の頭で取る
+    public long currentTickStart;
+
 // MinecraftServer.motd
     // vanilla の motd は String で、フィールドの型は変えられない。値は vanilla の motd だけに置いて、
     // Paper が使う Component 版は出入り口で変換する。追加のフィールドは持たない。
@@ -40,13 +45,14 @@
     // vanilla の createLevels() のうち、レベル 1 つ分の初期化。
     // Shifu の起動経路は DedicatedServer.initServer -> vanilla の loadLevel() -> createLevels() なので、
     // ここを通るのは CraftServer.createWorld で作った世界だけ。起動時の世界は vanilla のまま通る。
-    // Paper の版 (MinecraftServer.java.patch:371) から、Shifu に無いものだけ落とした:
-    // initWorldBorder は Paper の追加なので、中でやっていることをそのまま書く。
-    // setupDebugLevel はゲームルールがサーバーに 1 つなので vanilla の 1 引数の版を呼ぶ。
+    // Paper の版 (MinecraftServer.java.patch、1.21.8 の initWorld) から、Shifu に無いものだけ落とした:
+    // 生成器の決めたスポーン(CraftBukkit が setInitialSpawn に足したもの)は使わず、vanilla の setInitialSpawn を呼ぶ。
+    // 境界の設定は Paper と同じく WorldInitEvent の前に当てる。
     public void initWorld(final ServerLevel level,
-                          final net.minecraft.world.level.storage.PrimaryLevelData levelData,
+                          final ServerLevelData levelData,
+                          final WorldData saveData,
                           final WorldOptions worldOptions) {
-        final boolean isDebug = this.worldData.isDebugWorld();
+        final boolean isDebug = saveData.isDebugWorld();
 
         if (level.generator != null) {
             level.getWorld().getPopulators().addAll(level.generator.getDefaultPopulators(level.getWorld()));
@@ -54,12 +60,13 @@
 
         level.getWorldBorder().world = level;
         level.getWorldBorder().setAbsoluteMaxSize(this.getAbsoluteMaxWorldSize());
+        level.getWorldBorder().applySettings(levelData.getWorldBorder());
         this.getPlayerList().addWorldborderListener(level);
         new org.bukkit.event.world.WorldInitEvent(level.getWorld()).callEvent();
 
         if (!levelData.isInitialized()) {
             try {
-                setInitialSpawn(level, levelData, worldOptions.generateBonusChest(), isDebug, level.levelLoadListener);
+                setInitialSpawn(level, levelData, worldOptions.generateBonusChest(), isDebug);
                 levelData.setInitialized(true);
 
                 if (isDebug) {
@@ -78,37 +85,38 @@
 
             levelData.setInitialized(true);
         }
-
-        GlobalPos focusPos = this.selectLevelLoadFocusPos();
-        level.levelLoadListener.updateFocus(focusPos.dimension(), new ChunkPos(focusPos.pos()));
     }
 
-// MinecraftServer.prepareLevel
-    // vanilla の prepareLevels() を 1 レベル分に絞ったもの。中身はレベルの繰り返しを外しただけで、
+// MinecraftServer.prepareLevels
+    // vanilla の prepareLevels(listener) を 1 レベル分に絞ったもの。中身はレベルの繰り返しを外しただけで、
     // 順番も待ち方も vanilla と同じ。updateMobSpawningFlags() は全レベルに
     // setSpawnSettings(isSpawningMonsters()) を掛けるだけなので、そのレベル 1 つに書いた。
-    // Shifu の起動経路は vanilla の loadLevel() -> prepareLevels() なので、
-    // ここを通るのは CraftServer.createWorld で作った世界と、
-    // PaperWorldLoader.loadInitialWorlds() (Shifu では誰も呼ばない) だけ。
-    public void prepareLevel(final ServerLevel level) {
-        ChunkLoadCounter chunkLoadCounter = new ChunkLoadCounter();
-        chunkLoadCounter.track(level, () -> {
-            TicketStorage savedTickets = level.getDataStorage().get(TicketStorage.TYPE);
-            if (savedTickets != null) {
-                savedTickets.activateAllDeactivatedTickets();
-            }
-        });
-        this.levelLoadListener.start(LevelLoadListener.Stage.LOAD_INITIAL_CHUNKS, chunkLoadCounter.totalChunks());
+    // ここを通るのは CraftServer.createWorld で作った世界だけ。WorldLoadEvent と実体の読み込みは
+    // 1.21.8 の CraftServer.createWorld が呼んだあとで行う。
+    public void prepareLevels(final net.minecraft.server.level.progress.ChunkProgressListener listener, final ServerLevel level) {
+        LOGGER.info("Preparing start region for dimension {}", level.dimension().location());
+        BlockPos sharedSpawnPos = level.getSharedSpawnPos();
+        listener.updateSpawnPos(new ChunkPos(sharedSpawnPos));
+        ServerChunkCache chunkSource = level.getChunkSource();
+        this.nextTickTimeNanos = Util.getNanos();
+        level.setDefaultSpawnPos(sharedSpawnPos, level.getSharedSpawnAngle());
+        int _int = this.getGameRules().getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS);
+        int i = _int > 0 ? Mth.square(net.minecraft.server.level.progress.ChunkProgressListener.calculateDiameter(_int)) : 0;
 
-        do {
-            this.levelLoadListener.update(LevelLoadListener.Stage.LOAD_INITIAL_CHUNKS, chunkLoadCounter.readyChunks(), chunkLoadCounter.totalChunks());
+        while (chunkSource.getTickingGenerated() < i) {
             this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
             this.waitUntilNextTick();
-        } while (chunkLoadCounter.pendingChunks() > 0);
+        }
 
-        this.levelLoadListener.finish(LevelLoadListener.Stage.LOAD_INITIAL_CHUNKS);
-        level.setSpawnSettings(level.isSpawningMonsters());
-        this.updateEffectiveRespawnData();
-        level.entityManager.tick();
-        new org.bukkit.event.world.WorldLoadEvent(level.getWorld()).callEvent();
+        this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
+        this.waitUntilNextTick();
+        TicketStorage ticketStorage = level.getDataStorage().get(TicketStorage.TYPE);
+        if (ticketStorage != null) {
+            ticketStorage.activateAllDeactivatedTickets();
+        }
+
+        this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
+        this.waitUntilNextTick();
+        listener.stop();
+        level.setSpawnSettings(this.isSpawningMonsters());
     }

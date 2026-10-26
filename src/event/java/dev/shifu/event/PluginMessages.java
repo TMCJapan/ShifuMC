@@ -178,7 +178,7 @@ public final class PluginMessages {
 
         // vanilla は捨てる packet なので、ここから先はサーバースレッドで行う。
         // 控えを取り出すのは待ち行列へ回したあと(先に取り出すと、回された 2 回目で列がずれる)。
-        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener, net.minecraft.server.MinecraftServer.getServer().packetProcessor());
+        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener, net.minecraft.server.MinecraftServer.getServer());
 
         final byte[] data = take(listener.connection, packet);
 

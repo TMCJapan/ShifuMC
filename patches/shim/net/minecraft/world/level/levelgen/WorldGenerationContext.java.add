@@ -1,4 +1,9 @@
 // Paper のパッチから宣言だけを取ったもの。追加のみで、元の行は触らない。
 
 // WorldGenerationContext.level
-    private final net.minecraft.world.level.@org.jspecify.annotations.Nullable Level level;
+    public net.minecraft.world.level.Level level() {
+        if (this.serverLevel == null) {
+            throw new NullPointerException("WorldGenerationContext was initialized without a Level, but WorldGenerationContext#level was called");
+        }
+        return this.serverLevel;
+    }

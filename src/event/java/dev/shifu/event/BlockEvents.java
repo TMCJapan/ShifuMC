@@ -686,24 +686,55 @@ public final class BlockEvents {
     // ------------------------------------------------------------ レッドストーン
 
     /**
-     * BlockRedstoneEvent(0 か 15 の二値)。
+     * BlockRedstoneEvent(トラップドア)。開け閉めを決める直前。1.21.8 の Paper と同じく、
+     * 開いていれば 15、閉じていれば 0 を古い強さ、ブロックの受ける強さを新しい強さにして、
+     * 0 かどうかが変わるときか隣が信号源のときだけ発火する。
+     *
+     * @return 開けるか(プラグインの決めた強さが 0 より大きいか)。発火しなければ vanilla の値
+     */
+    public static boolean trapDoorRedstone(final Level level, final BlockPos pos, final boolean open,
+                                           final net.minecraft.world.level.block.Block neighborBlock, final boolean signal) {
+        if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
+            return signal;
+        }
+
+        final org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        final int power = block.getBlockPower();
+        final int oldPower = open ? 15 : 0;
+
+        if (oldPower == 0 ^ power == 0 || neighborBlock.defaultBlockState().isSignalSource()) {
+            final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(block, oldPower, power);
+            event.callEvent();
+
+            return event.getNewCurrent() > 0;
+        }
+
+        return signal;
+    }
+
+    /**
+     * BlockRedstoneEvent(入り切り)。古い強さと新しい強さを 0 と 15 にして発火する。
+     * 1.21.8 の CraftEventFactory には 2 値の版が無いので、1.21.9 の callBinaryRedstoneChange と同じ形をここで組む。
      *
      * @return 変えてよいか(プラグインが値を元に戻していないか)
      */
-    public static boolean binaryRedstone(final LevelAccessor level, final BlockPos pos, final boolean willBePowered) {
+    public static boolean binaryRedstone(final Level level, final BlockPos pos, final boolean willBePowered) {
         if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
             return true;
         }
 
-        return CraftEventFactory.callBinaryRedstoneChange(level, pos, willBePowered);
+        final int oldCurrent = willBePowered ? 0 : 15;
+        final int newCurrent = willBePowered ? 15 : 0;
+
+        return CraftEventFactory.callRedstoneChange(level, pos, oldCurrent, newCurrent).getNewCurrent() == newCurrent;
     }
 
     /**
-     * BlockRedstoneEvent(強さ)。レッドストーンダストの評価と的ブロック。
+     * BlockRedstoneEvent(強さ)。レッドストーンダストの評価。
      *
      * @return プラグインが決めた強さ。登録が無ければそのまま
      */
-    public static int redstoneChange(final LevelAccessor level, final BlockPos pos, final int oldCurrent, final int newCurrent) {
+    public static int redstoneChange(final Level level, final BlockPos pos, final int oldCurrent, final int newCurrent) {
         if (oldCurrent == newCurrent || !listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
             return newCurrent;
         }
@@ -764,33 +795,6 @@ public final class BlockEvents {
     /** {@link #targetHit} が false を返したときの強さ。取り消しなら -1。 */
     public static int targetHitStrength() {
         return targetStrength;
-    }
-
-    /**
-     * BlockRedstoneEvent(的の出力)。{@code TargetBlock.setOutputPower} の書き込みの前。
-     * 強さが変えられたら、ここで変えた強さを書いて tick を予約し、false を返す
-     * (強さを呼ぶ側の局所変数に受けると、公式にもある int の {@code @Local} の候補が増える)。
-     *
-     * @return vanilla の行で書いてよいか
-     */
-    public static boolean targetPower(final LevelAccessor level, final BlockPos pos, final BlockState state,
-                                      final int strength, final int duration) {
-        if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
-            return true;
-        }
-
-        final int power = redstoneChange(level, pos,
-                state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER), strength);
-
-        if (power == strength) {
-            return true;
-        }
-
-        level.setBlock(pos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER, power),
-                net.minecraft.world.level.block.Block.UPDATE_ALL);
-        level.scheduleTick(pos, state.getBlock(), duration);
-
-        return false;
     }
 
     // ------------------------------------------------------------ トリップワイヤーフック

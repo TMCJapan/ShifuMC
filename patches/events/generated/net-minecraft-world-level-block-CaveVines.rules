@@ -1,9 +1,12 @@
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# Paper のパッチから作った発火を 1.21.8 の形に直したもの。
 
-# callEntityChangeBlockEvent
+# callEntityChangeBlockEvent / callPlayerHarvestBlockEvent
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/CaveVines.java.patch(1.21.8)
+# 落とす物は vanilla の行が決めるので、getItemsHarvested の書き換えは使っていない。
 file: net/minecraft/world/level/block/CaveVines.java
 anchor:
-    Block.dropFromBlockInteractLootTable(
+    Block.popResource(level, pos, new ItemStack(Items.GLOW_BERRIES, 1));
 insert:
     // CraftBukkit start - call entity change block event
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
@@ -11,26 +14,14 @@ insert:
         return InteractionResult.SUCCESS;
     }
     // CraftBukkit end - call entity change block event
-
-# callPlayerHarvestBlockEvent
-# Paper はルートテーブルの落とし物を drops に集めてからイベントに渡す。Shifu は vanilla の
-# dropFromBlockInteractLootTable のラムダがそのまま落とすので、渡す drops は空で、集めた先の局所変数も置かない
-# (置くと登録が無くても List.of() が走る)。
-file: net/minecraft/world/level/block/CaveVines.java
-anchor:
-    float f = Mth.randomBetween(serverLevel.random, 0.8F, 1.2F);
-insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerHarvestBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - call player harvest block event
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             org.bukkit.event.player.PlayerHarvestBlockEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerHarvestBlockEvent(
-                level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, java.util.List.of()
+                level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, java.util.Collections.singletonList(new ItemStack(Items.GLOW_BERRIES, 1))
             );
             if (event.isCancelled()) {
                 return InteractionResult.SUCCESS; // We need to return a success either way, because making it PASS or FAIL will result in a bug where cancelling while harvesting w/ block in hand places block
-            }
-            for (org.bukkit.inventory.ItemStack itemStack : event.getItemsHarvested()) {
-                Block.popResource(level, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(itemStack));
             }
         }
         // Paper end - call player harvest block event
