@@ -32,14 +32,14 @@ insert-after:
 
 # PlayerMoveEvent
 #
-# vanilla が位置を確定させる absSnapTo(target...) の直前。Paper と同じ位置。
+# vanilla が位置を確定させる absMoveTo(target...) の直前。Paper と同じ位置。
 # 登録が無ければ真偽値 1 つで抜ける。取り消しか行き先の変更があれば、
 # 以降(位置の確定・落下判定・統計)を飛ばす。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:889
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.player.absSnapTo(d, d1, d2, f, f1);
+    this.player.absMoveTo(d, d1, d2, f, f1);
 insert:
     if (!dev.shifu.event.ShifuEvents.playerMove(this, x, y, z, d, d1, d2, f, f1)) {
         return;
@@ -146,7 +146,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1989
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.player.containerMenu.clicked(slotNum, packet.buttonNum(), packet.clickType(), this.player);
+    this.player.containerMenu.clicked(slotNum, packet.getButtonNum(), packet.getClickType(), this.player);
 insert:
     final org.bukkit.event.inventory.InventoryClickEvent shifuClick =
             dev.shifu.event.ShifuEvents.inventoryClick(this.player, packet, slotNum);
@@ -162,18 +162,16 @@ insert-after:
 
 # PlayerDropItemEvent
 #
-# LivingEntity.drop で ItemEntity を作ったあと、世界に入れる直前。
-# プレイヤー以外と、死んで落とす分(vanilla の dropAll から来るもの)では発火しない。
+# ServerPlayer.drop で ItemEntity を作ったあと、世界に入れる直前(1.21.4 は LivingEntity に drop が無い)。
+# 死んで落とす分(vanilla の dropAll から来るもの)では発火しない。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:148
-file: net/minecraft/world/entity/LivingEntity.java
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:1350(1.21.4)
+file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     this.level().addFreshEntity(itemEntity);
-    }
-
-    return itemEntity;
+    ItemStack item = itemEntity.getItem();
 insert:
-    if (!dev.shifu.event.ShifuEvents.playerDropItem(this, itemEntity, includeThrower)) {
+    if (!dev.shifu.event.ShifuEvents.playerDropItem(this, itemEntity, traceItem)) {
         return null;
     }
 
@@ -280,7 +278,8 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayerGameMode.java.patch:172
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    if (this.player.getAbilities().instabuild) {
+    if (this.isCreative()) {
+    this.destroyAndAck(pos, sequence, "creative destroy");
 insert:
     if (!dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, pos, face)) {
         this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));

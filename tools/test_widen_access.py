@@ -46,6 +46,36 @@ def rule(target, line):
     return wa.Rule(target, line, "<test>", 1)
 
 
+def test_count():
+    source = [
+        "public class Rules {",
+        "    static class A {",
+        "        protected void deserialize(String value) {",
+        "        }",
+        "    }",
+        "    static class B {",
+        "        protected void deserialize(String value) {",
+        "        }",
+        "    }",
+        "}",
+    ]
+    two = rule("Rules.java", "        protected void deserialize(String value) {")
+    two.count = 2
+    lines = wa.widen(list(source), two)
+    check("count: 2 箇所とも広げる", [lines[2], lines[6]],
+          ["        public void deserialize(String value) {"] * 2)
+    fails("count: 1 のままだと 2 箇所で止まる",
+          lambda: wa.widen(list(source), rule("Rules.java", "        protected void deserialize(String value) {")))
+    parsed = wa.parse("\n".join([
+        "file: Rules.java",
+        "line:",
+        "        protected void deserialize(String value) {",
+        "count: 2",
+        "",
+    ]))
+    check("count: を読む", parsed[0].count, 2)
+
+
 def test_widen():
     lines = list(SOURCE)
     wa.widen(lines, rule("Listener.java", "    protected final Connection connection;"))

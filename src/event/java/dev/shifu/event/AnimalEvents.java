@@ -9,7 +9,6 @@ import java.util.List;
 import io.papermc.paper.adventure.PaperAdventure;
 import net.kyori.adventure.text.Component;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -160,8 +159,8 @@ public final class AnimalEvents {
     /**
      * EntityTeleportEvent。{@code TamableAnimal.maybeTeleportTo} で飼い主のそばへ飛ぶ直前。
      *
-     * @return null なら取り消し(vanilla は false を返す)。TRUE なら vanilla の snapTo へ。
-     *         FALSE なら差し替え先へ飛ばし済み(vanilla の snapTo は飛ばす)
+     * @return null なら取り消し(vanilla は false を返す)。TRUE なら vanilla の moveTo へ。
+     *         FALSE なら差し替え先へ飛ばし済み(vanilla の moveTo は飛ばす)
      */
     public static Boolean teleport(final Entity entity, final double x, final double y, final double z) {
         if (!listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
@@ -181,7 +180,7 @@ public final class AnimalEvents {
             return Boolean.TRUE;
         }
 
-        entity.snapTo(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
+        entity.moveTo(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
 
         return Boolean.FALSE;
     }
@@ -189,25 +188,47 @@ public final class AnimalEvents {
     // ------------------------------------------------------------ 村人
 
     /**
+     * VillagerCareerChangeEvent(EMPLOYED)。{@code AssignProfessionFromJobSite} のラムダで職業を書き換える直前。
+     * 取り消されたら false。別の職業にされたら、ここで書き込んで vanilla と同じく refreshBrain して false。
+     *
+     * @return vanilla の書き込みへ進んでよいか
+     */
+    public static boolean careerChangeGoesOn(final Villager villager, final VillagerProfession profession,
+                                             final VillagerCareerChangeEvent.ChangeReason reason, final ServerLevel level) {
+        final VillagerProfession chosen = careerChange(villager, profession, reason);
+
+        if (chosen == profession) {
+            return true;
+        }
+
+        if (chosen != null) {
+            villager.setVillagerData(villager.getVillagerData().setProfession(chosen));
+            villager.refreshBrain(level);
+        }
+
+        return false;
+    }
+
+    /**
      * VillagerCareerChangeEvent。{@code AssignProfessionFromJobSite}(EMPLOYED)と
      * {@code ResetProfession}(LOSING_JOB)で職業を書き換える直前。
      *
      * @return 書き込む職業。取り消されたら null
      */
-    public static Holder<VillagerProfession> careerChange(final Villager villager, final Holder<VillagerProfession> profession,
-                                                         final VillagerCareerChangeEvent.ChangeReason reason) {
+    public static VillagerProfession careerChange(final Villager villager, final VillagerProfession profession,
+                                                 final VillagerCareerChangeEvent.ChangeReason reason) {
         if (!listening(VillagerCareerChangeEvent.getHandlerList())) {
             return profession;
         }
 
         final VillagerCareerChangeEvent event = CraftEventFactory.callVillagerCareerChangeEvent(
-                villager, CraftVillager.CraftProfession.minecraftHolderToBukkit(profession), reason);
+                villager, CraftVillager.CraftProfession.minecraftToBukkit(profession), reason);
 
         if (event.isCancelled()) {
             return null;
         }
 
-        return CraftVillager.CraftProfession.bukkitToMinecraftHolder(event.getProfession());
+        return CraftVillager.CraftProfession.bukkitToMinecraft(event.getProfession());
     }
 
     /**
@@ -494,7 +515,7 @@ public final class AnimalEvents {
                     (org.bukkit.entity.ElderGuardian) guardian.getBukkitEntity(), player.getBukkitEntity());
 
             if (!event.callEvent()) {
-                player.removeEffect(MobEffects.MINING_FATIGUE);
+                player.removeEffect(MobEffects.DIG_SLOWDOWN);
                 it.remove();
             }
         }
@@ -540,7 +561,8 @@ public final class AnimalEvents {
      * @return 怒りの長さ。取り消されたら -1(呼ぶ側が怒りの相手を消す)
      */
     public static int pigZombieAnger(final ZombifiedPiglin piglin, final int anger) {
-        final Entity target = piglin.level().getEntity(piglin.getPersistentAngerTarget());
+        // 1.21.4 の怒りの相手は UUID。Paper と同じく ServerLevel から引く
+        final Entity target = ((ServerLevel) piglin.level()).getEntity(piglin.getPersistentAngerTarget());
         final org.bukkit.event.entity.PigZombieAngerEvent event = new org.bukkit.event.entity.PigZombieAngerEvent(
                 (org.bukkit.entity.PigZombie) piglin.getBukkitEntity(), target == null ? null : target.getBukkitEntity(), anger);
 
@@ -587,7 +609,7 @@ public final class AnimalEvents {
             return true;
         }
 
-        if (CraftEventFactory.callRaidTriggerEvent(level, raid, player)) {
+        if (CraftEventFactory.callRaidTriggerEvent(raid, player)) {
             raidNew = false;
 
             return true;

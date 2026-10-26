@@ -27,13 +27,6 @@ with:
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 replace:
-    if (this.player.level().getBlockEntity(blockPos) instanceof TestBlockEntity testBlockEntity) {
-with:
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level().getBlockEntity(blockPos);
-    if (blockEntity instanceof TestBlockEntity testBlockEntity) {
-
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-replace:
     BlockState blockState = this.player.level().getBlockState(pos);
     if (this.player.level().getBlockEntity(pos) instanceof JigsawBlockEntity jigsawBlockEntity) {
 with:
@@ -142,14 +135,14 @@ with:
     java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
     for (LivingEntity livingEntity : entitiesOfClass) {
 
-file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
 replace:
     for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
 with:
     java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE);
     for (LivingEntity livingEntity : entitiesOfClass) {
 
-file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
 replace:
     for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, aabb)) {
 with:
@@ -241,7 +234,9 @@ with:
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
     if (blockEntity instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
 
+# 1.21.4 は placeBook と popBook の 2 つで、どちらも公式に blockEntity がある
 file: net/minecraft/world/level/block/LecternBlock.java
+count: 2
 replace:
     if (level.getBlockEntity(pos) instanceof LecternBlockEntity lecternBlockEntity) {
 with:

@@ -23,7 +23,7 @@
 
 // MinecraftServer.currentTickStart
     // ServerTickEndEvent が 1 tick の長さを出すのに要る。tick の頭で入れる(patches/events)。
-    // 1.21.8 の Paper は run の中の lastTick で測るが、Shifu は vanilla の run を変えないので tick の頭で取る
+    // Paper は run の中の lastTick で測るが、Shifu は vanilla の run を変えないので tick の頭で取る
     public long currentTickStart;
 
 // MinecraftServer.motd
@@ -109,9 +109,16 @@
 
         this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
         this.waitUntilNextTick();
-        TicketStorage ticketStorage = level.getDataStorage().get(TicketStorage.TYPE);
-        if (ticketStorage != null) {
-            ticketStorage.activateAllDeactivatedTickets();
+        // 1.21.4 は強制読み込みのチャンクを ForcedChunksSavedData で持つ
+        net.minecraft.world.level.ForcedChunksSavedData forcedChunksSavedData = level.getDataStorage().get(net.minecraft.world.level.ForcedChunksSavedData.factory(), "chunks");
+        if (forcedChunksSavedData != null) {
+            it.unimi.dsi.fastutil.longs.LongIterator longIterator = forcedChunksSavedData.getChunks().iterator();
+
+            while (longIterator.hasNext()) {
+                long l = longIterator.nextLong();
+                ChunkPos chunkPos = new ChunkPos(l);
+                level.getChunkSource().updateChunkForced(chunkPos, true);
+            }
         }
 
         this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;

@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.shifu.event;
 
-import java.util.EnumMap;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.core.NonNullList;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -21,39 +19,38 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
  * 持ち物は既に空になっている。{@code setKeepInventory} や {@code getItemsToKeep} を
  * 効かせるために、落とす前の中身をここに写しておき、イベントのあとで戻す。
  *
+ * <p>1.21.4 の {@code Inventory} は持ち物・防具・利き手でない側の 3 つの区画を
+ * {@code compartments} で並べている(1.21.5 からの {@code equipment} は無い)。
+ * 区画ごとにそのまま写す。
+ *
  * <p>参照した位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:405,520}
  * ({@code shouldKeepDeathEventItem} と、持ち物を空にする手順)
  */
 final class DeathInventory {
-    private final NonNullList<ItemStack> items;
-    private final Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
+    private final List<NonNullList<ItemStack>> compartments = new ArrayList<>();
 
     DeathInventory(final Inventory inventory) {
-        final NonNullList<ItemStack> source = inventory.getNonEquipmentItems();
-        this.items = NonNullList.withSize(source.size(), ItemStack.EMPTY);
+        for (NonNullList<ItemStack> source : inventory.compartments) {
+            final NonNullList<ItemStack> saved = NonNullList.withSize(source.size(), ItemStack.EMPTY);
 
-        for (int i = 0; i < source.size(); i++) {
-            this.items.set(i, source.get(i).copy());
-        }
-
-        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
-            final ItemStack stack = inventory.equipment.get(slot);
-
-            if (!stack.isEmpty()) {
-                this.equipment.put(slot, stack.copy());
+            for (int i = 0; i < source.size(); i++) {
+                saved.set(i, source.get(i).copy());
             }
+
+            this.compartments.add(saved);
         }
     }
 
     /** 控えた中身を丸ごと戻す。 */
     void restore(final Inventory inventory) {
-        for (int i = 0; i < this.items.size(); i++) {
-            inventory.getNonEquipmentItems().set(i, this.items.get(i).copy());
-        }
+        for (int c = 0; c < this.compartments.size(); c++) {
+            final NonNullList<ItemStack> saved = this.compartments.get(c);
+            final NonNullList<ItemStack> live = inventory.compartments.get(c);
 
-        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
-            inventory.equipment.set(slot, this.equipment.getOrDefault(slot, ItemStack.EMPTY).copy());
+            for (int i = 0; i < saved.size(); i++) {
+                live.set(i, saved.get(i).copy());
+            }
         }
     }
 
@@ -63,32 +60,25 @@ final class DeathInventory {
             return;
         }
 
-        for (int i = 0; i < this.items.size(); i++) {
-            if (shouldKeep(toKeep, this.items.get(i))) {
-                inventory.getNonEquipmentItems().set(i, this.items.get(i).copy());
-            }
-        }
+        for (int c = 0; c < this.compartments.size(); c++) {
+            final NonNullList<ItemStack> saved = this.compartments.get(c);
+            final NonNullList<ItemStack> live = inventory.compartments.get(c);
 
-        for (Map.Entry<EquipmentSlot, ItemStack> entry : this.equipment.entrySet()) {
-            if (shouldKeep(toKeep, entry.getValue())) {
-                inventory.equipment.set(entry.getKey(), entry.getValue().copy());
+            for (int i = 0; i < saved.size(); i++) {
+                if (shouldKeep(toKeep, saved.get(i))) {
+                    live.set(i, saved.get(i).copy());
+                }
             }
         }
     }
 
     /** 残す指定に合う物を除いて空にする。vanilla が残した(keepInventory の)持ち物に使う。 */
     void clear(final Inventory inventory, final List<org.bukkit.inventory.ItemStack> toKeep) {
-        final NonNullList<ItemStack> live = inventory.getNonEquipmentItems();
-
-        for (int i = 0; i < live.size(); i++) {
-            if (!shouldKeep(toKeep, live.get(i))) {
-                live.set(i, ItemStack.EMPTY);
-            }
-        }
-
-        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
-            if (!shouldKeep(toKeep, inventory.equipment.get(slot))) {
-                inventory.equipment.set(slot, ItemStack.EMPTY);
+        for (NonNullList<ItemStack> live : inventory.compartments) {
+            for (int i = 0; i < live.size(); i++) {
+                if (!shouldKeep(toKeep, live.get(i))) {
+                    live.set(i, ItemStack.EMPTY);
+                }
             }
         }
     }

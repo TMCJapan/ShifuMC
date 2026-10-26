@@ -3,7 +3,8 @@
 // ClientboundSystemChatPacket.ClientboundSystemChatPacket
     // Spigot と Paper が足している構築子。どちらも Component に直してから正式な構築子へ渡すだけ。
     public ClientboundSystemChatPacket(final net.md_5.bungee.api.chat.BaseComponent[] content, final boolean overlay) {
-        this(org.bukkit.craftbukkit.util.CraftChatMessage.bungeeToVanilla(content), overlay);
+        // 1.21.4 の Spigot は JSON に直してから読む
+        this(org.bukkit.craftbukkit.util.CraftChatMessage.fromJSON(net.md_5.bungee.chat.ComponentSerializer.toString(content)), overlay);
     }
 
     public ClientboundSystemChatPacket(final net.kyori.adventure.text.Component content, final boolean overlay) {

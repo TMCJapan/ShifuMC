@@ -3,10 +3,18 @@
 // Mob.setTarget
     // 理由を発火層に置いてから vanilla の setTarget(LivingEntity) へ渡す。
     // EntityTargetLivingEntityEvent は vanilla の中で出る(patches/events/entity-core.rules)。
+    // 1.21.4 の Paper は fireEvent が false なら発火せずに入れるので、発火層に出さないように頼む。
     // 返り値は「取り消されなかったか」だが、vanilla の版は返さないので常に true。
     // 下位クラスの上書きにはここからの呼び出しで届く。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Mob.java.patch:59(1.21.4)
     public boolean setTarget(final LivingEntity target,
-                             final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
+                             final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason,
+                             final boolean fireEvent) {
+        if (!fireEvent) {
+            dev.shifu.event.EntityEvents.setTargetQuietly(this, target);
+            return true;
+        }
+
         dev.shifu.event.EntityEvents.targetReason(reason);
         this.setTarget(target);
         return true;

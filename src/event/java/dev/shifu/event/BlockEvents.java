@@ -38,7 +38,7 @@ import org.bukkit.craftbukkit.util.CraftVector;
  *
  * <p>Paper が呼び出し側からメソッドの署名を変えて渡している値(ディスペンサーの
  * {@code BlockSource}、かまどの位置など)は、呼ぶ直前に置いて中で取り出す
- * ({@link ShifuEvents#tntPrimeCause} と同じ方式)。
+ * (火の {@link #fireSource} など)。
  */
 public final class BlockEvents {
     private BlockEvents() {
@@ -149,7 +149,7 @@ public final class BlockEvents {
         }
 
         itemEntity.setItem(CraftItemStack.asNMSCopy(event.getItem()));
-        itemEntity.setDeltaMovement(CraftVector.toVec3(event.getVelocity()));
+        itemEntity.setDeltaMovement(CraftVector.toNMS(event.getVelocity()));
 
         return true;
     }
@@ -524,7 +524,8 @@ public final class BlockEvents {
 
     /** 火の tick で、燃やす側の位置を置く(BlockBurnEvent の igniting block)。 */
     public static void fireSource(final BlockPos pos) {
-        if (!listening(org.bukkit.event.block.BlockBurnEvent.getHandlerList())) {
+        if (!listening(org.bukkit.event.block.BlockBurnEvent.getHandlerList())
+                && !listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
             return;
         }
 
@@ -544,6 +545,23 @@ public final class BlockEvents {
         final BlockPos source = fireSource;
 
         return new org.bukkit.event.block.BlockBurnEvent(bukkit(level, pos), source == null ? null : bukkit(level, source)).callEvent();
+    }
+
+    /**
+     * 火が TNT に燃え移った(TNTPrimeEvent の FIRE)。Paper と同じく BlockBurnEvent のあと、
+     * 燃え残りを決める前。点けたブロックは燃やした火({@link #fireSource})。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/FireBlock.java.patch(1.21.4)
+     *
+     * @return 燃え移りを続けてよいか
+     */
+    public static boolean tntFire(final Level level, final BlockPos pos, final net.minecraft.world.level.block.state.BlockState state) {
+        if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())
+                || !(state.getBlock() instanceof net.minecraft.world.level.block.TntBlock)) {
+            return true;
+        }
+
+        return ShifuEvents.tntPrime(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, fireSource);
     }
 
     // EntityConstructEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
@@ -855,7 +873,7 @@ public final class BlockEvents {
         }
 
         for (int i = before.size() - 1; i >= 0; i--) {
-            before.get(i).place(Block.UPDATE_ALL);
+            ShifuEvents.placeState(before.get(i), Block.UPDATE_ALL);
         }
 
         return false;
@@ -1035,21 +1053,6 @@ public final class BlockEvents {
         signFront = front;
     }
 
-    /**
-     * UncheckedSignChangeEvent に渡す行(濾す前の文)。
-     *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(Add API for client-side signs)
-     */
-    public static List<net.kyori.adventure.text.Component> rawSignLines(final List<net.minecraft.server.network.FilteredText> lines) {
-        final List<net.kyori.adventure.text.Component> components = new ArrayList<>(lines.size());
-
-        for (final net.minecraft.server.network.FilteredText line : lines) {
-            components.add(net.kyori.adventure.text.Component.text(line.raw()));
-        }
-
-        return components;
-    }
-
     /** SignChangeEvent を聞いている登録があるか。{@link #signChange} の代入を囲む。 */
     public static boolean signListening() {
         return listening(org.bukkit.event.block.SignChangeEvent.getHandlerList());
@@ -1107,12 +1110,15 @@ public final class BlockEvents {
      * @return 実行してよいか
      */
     public static boolean signCommand(final net.minecraft.world.level.block.entity.SignBlockEntity sign, final Level level,
-                                      final net.minecraft.world.entity.player.Player player, final String command, final boolean isFrontText) {
+                                      final net.minecraft.world.entity.player.Player player,
+                                      final net.minecraft.network.chat.ClickEvent clickEvent, final boolean isFrontText) {
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !listening(io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent.getHandlerList())) {
             return true;
         }
 
+        // 1.21.4 の ClickEvent はコマンドを getValue() で持つ
+        final String command = clickEvent.getValue();
         final String commandLine = command.startsWith("/") ? command : "/" + command;
 
         return new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(serverPlayer.getBukkitEntity(), commandLine,
@@ -1574,37 +1580,6 @@ public final class BlockEvents {
         }
 
         return event.getDispensedLoot().stream().map(CraftItemStack::asNMSCopy).toList();
-    }
-
-    /**
-     * VaultChangeStateEvent。状態を書く直前。
-     *
-     * <p>効かないもの: 鍵を入れたプレイヤーの紐付け(vanilla の setVaultState には渡らない)。
-     * ACTIVE になるときだけ、繋がっているプレイヤーの 1 人を入れる(Paper と同じ)。
-     *
-     * @return 書いてよいか
-     */
-    public static boolean vaultState(final ServerLevel level, final BlockPos pos,
-                                     final net.minecraft.world.level.block.entity.vault.VaultState from,
-                                     final net.minecraft.world.level.block.entity.vault.VaultState to,
-                                     final net.minecraft.world.level.block.entity.vault.VaultSharedData sharedData) {
-        if (!listening(io.papermc.paper.event.block.VaultChangeStateEvent.getHandlerList())) {
-            return true;
-        }
-
-        org.bukkit.entity.Player associated = null;
-
-        if (to == net.minecraft.world.level.block.entity.vault.VaultState.ACTIVE) {
-            final java.util.Set<java.util.UUID> connected = sharedData.getConnectedPlayers();
-
-            if (!connected.isEmpty()) {
-                associated = level.getCraftServer().getPlayer(connected.iterator().next());
-            }
-        }
-
-        return new io.papermc.paper.event.block.VaultChangeStateEvent(bukkit(level, pos), associated,
-                org.bukkit.craftbukkit.block.data.CraftBlockData.toBukkit(from, org.bukkit.block.data.type.Vault.State.class),
-                org.bukkit.craftbukkit.block.data.CraftBlockData.toBukkit(to, org.bukkit.block.data.type.Vault.State.class)).callEvent();
     }
 
     /**

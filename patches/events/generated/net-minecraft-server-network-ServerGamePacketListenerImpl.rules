@@ -44,7 +44,7 @@ anchor:
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.TradeSelectEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        final org.bukkit.event.inventory.TradeSelectEvent tradeSelectEvent = CraftEventFactory.callTradeSelectEvent(item, merchantMenu);
+        final org.bukkit.event.inventory.TradeSelectEvent tradeSelectEvent = CraftEventFactory.callTradeSelectEvent(this.player, item, merchantMenu);
         if (tradeSelectEvent.isCancelled()) {
             this.player.containerMenu.sendAllDataToRemote();
             return;
@@ -104,14 +104,14 @@ insert:
 # PlayerItemHeldEvent
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    if (this.player.getInventory().getSelectedSlot() != packet.getSlot() && this.player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
+    if (this.player.getInventory().selected != packet.getSlot() && this.player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemHeldEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (packet.getSlot() == this.player.getInventory().getSelectedSlot()) { return; } // Paper - don't fire itemheldevent when there wasn't a slot change
-        PlayerItemHeldEvent event = new PlayerItemHeldEvent(this.getCraftPlayer(), this.player.getInventory().getSelectedSlot(), packet.getSlot());
+        if (packet.getSlot() == this.player.getInventory().selected) { return; } // Paper - don't fire itemheldevent when there wasn't a slot change
+        PlayerItemHeldEvent event = new PlayerItemHeldEvent(this.getCraftPlayer(), this.player.getInventory().selected, packet.getSlot());
         this.cserver.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
-            this.send(new ClientboundSetHeldSlotPacket(this.player.getInventory().getSelectedSlot()));
+            this.send(new ClientboundSetHeldSlotPacket(this.player.getInventory().selected));
             this.player.resetLastActionTime();
             return;
         }
@@ -140,13 +140,13 @@ insert:
             return entity != this.player.getBukkitEntity() && this.player.getBukkitEntity().canSee(entity) && !handle.isSpectator() && handle.isPickable() && !handle.isPassengerOfSameVehicle(this.player);
         });
         if (result == null) {
-            CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_AIR, this.player.getInventory().getSelectedItem(), InteractionHand.MAIN_HAND);
+            CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_AIR, this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
         } else { // Paper start - Call interact event
             GameType gameType = this.player.gameMode.getGameModeForPlayer();
             if (gameType == GameType.ADVENTURE && result.getHitBlock() != null) {
-                CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_BLOCK, ((org.bukkit.craftbukkit.block.CraftBlock) result.getHitBlock()).getPosition(), org.bukkit.craftbukkit.block.CraftBlock.blockFaceToNotch(result.getHitBlockFace()), this.player.getInventory().getSelectedItem(), InteractionHand.MAIN_HAND);
+                CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_BLOCK, ((org.bukkit.craftbukkit.block.CraftBlock) result.getHitBlock()).getPosition(), org.bukkit.craftbukkit.block.CraftBlock.blockFaceToNotch(result.getHitBlockFace()), this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
             } else if (gameType != GameType.CREATIVE && result.getHitEntity() != null && origin.toVector().distanceSquared(result.getHitPosition()) > this.player.entityInteractionRange() * this.player.entityInteractionRange()) {
-                CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_AIR, this.player.getInventory().getSelectedItem(), InteractionHand.MAIN_HAND);
+                CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_AIR, this.player.getInventory().getSelected(), InteractionHand.MAIN_HAND);
             }
         } // Paper end - Call interact event
 
@@ -199,27 +199,6 @@ insert:
         if (recipeHolder == null) {
             return;
         }
-    }
-
-# UncheckedSignChangeEvent
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-    if (!(serverLevel.getBlockEntity(pos) instanceof SignBlockEntity signBlockEntity)) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.packet.UncheckedSignChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start - Add API for client-side signs
-        // Paper は Stream.map のラムダで書いているが、ここに足すと
-        // ServerGamePacketListenerImpl の vanilla のラムダの番号が繰り下がる。
-        // 並びを局所変数に置くと、公式にもある List の @Local の候補が増える。発火層で作る。
-        if (!new io.papermc.paper.event.packet.UncheckedSignChangeEvent(
-            this.player.getBukkitEntity(),
-            io.papermc.paper.util.MCUtil.toPosition(pos),
-            packet.isFrontText() ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK,
-            dev.shifu.event.BlockEvents.rawSignLines(filteredText))
-            .callEvent()) {
-            return;
-        }
-        // Paper end - Add API for client-side signs
     }
 
 # 

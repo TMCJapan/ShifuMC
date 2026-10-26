@@ -28,7 +28,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -562,7 +562,7 @@ public final class ItemEvents {
         final Map<org.bukkit.enchantments.Enchantment, Integer> enchants = new HashMap<>();
 
         for (final EnchantmentInstance instance : enchantments) {
-            enchants.put(CraftEnchantment.minecraftHolderToBukkit(instance.enchantment()), instance.level());
+            enchants.put(CraftEnchantment.minecraftHolderToBukkit(instance.enchantment), instance.level);
         }
 
         final Holder<Enchantment> holder = registry.byId(enchantClue[buttonId]);

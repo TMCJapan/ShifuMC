@@ -35,14 +35,66 @@
     }
 
 // ServerPlayer.setRespawnPosition
-    // 理由(cause)を発火層に置いてから vanilla の版へ渡す。発火は vanilla の版の頭
-    // (PlayerEvents.setSpawn)。返り値は「取り消されなかったか」。
-    public boolean setRespawnPosition(final ServerPlayer.RespawnConfig respawnConfig, final boolean showMessage,
-                                      final com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
-        dev.shifu.event.PlayerEvents.spawnCause(this, cause);
-        final ServerPlayer.RespawnConfig before = this.respawnConfig;
-        this.setRespawnPosition(respawnConfig, showMessage);
-        return before != this.respawnConfig || respawnConfig == before;
+    // Paper の理由付きの版。Paper は vanilla の 5 引数の版をこちらへ向け替えて、発火から書き込みまでここで行う。
+    // Shifu は vanilla の 5 引数の版を触らず、その頭(PlayerEvents.setSpawn)から登録があるときだけここへ渡す。
+    // Paper のパッチは vanilla の行と混ぜているので make_shim が取れない。本体は 1.21.4 の Paper の写しで、
+    // 書き込む欄は vanilla の 5 引数の版と同じ。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:1292(1.21.4)
+    public boolean setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos position, float angle, boolean forced,
+                                      boolean sendMessage, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
+        org.bukkit.Location spawnLoc = null;
+        boolean willNotify = false;
+        if (position != null) {
+            boolean flag = position.equals(this.respawnPosition) && dimension.equals(this.respawnDimension);
+            spawnLoc = io.papermc.paper.util.MCUtil.toLocation(this.getServer().getLevel(dimension), position);
+            spawnLoc.setYaw(angle);
+            willNotify = sendMessage && !flag;
+        }
+
+        org.bukkit.event.player.PlayerSpawnChangeEvent dumbEvent = new org.bukkit.event.player.PlayerSpawnChangeEvent(
+            this.getBukkitEntity(),
+            spawnLoc,
+            forced,
+            cause == com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN
+                ? org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.RESET
+                : org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.valueOf(cause.name())
+        );
+        dumbEvent.callEvent();
+
+        com.destroystokyo.paper.event.player.PlayerSetSpawnEvent event = new com.destroystokyo.paper.event.player.PlayerSetSpawnEvent(
+            this.getBukkitEntity(),
+            cause,
+            dumbEvent.getNewSpawn(),
+            dumbEvent.isForced(),
+            willNotify,
+            willNotify ? net.kyori.adventure.text.Component.translatable("block.minecraft.set_spawn") : null
+        );
+        event.setCancelled(dumbEvent.isCancelled());
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (event.getLocation() != null) {
+            dimension = event.getLocation().getWorld() != null ? ((org.bukkit.craftbukkit.CraftWorld) event.getLocation().getWorld()).getHandle().dimension() : dimension;
+            position = io.papermc.paper.util.MCUtil.toBlockPosition(event.getLocation());
+            angle = event.getLocation().getYaw();
+            forced = event.isForced();
+            if (event.willNotifyPlayer() && event.getNotification() != null) {
+                this.sendSystemMessage(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.getNotification()));
+            }
+
+            this.respawnPosition = position;
+            this.respawnDimension = dimension;
+            this.respawnAngle = angle;
+            this.respawnForced = forced;
+        } else {
+            this.respawnPosition = null;
+            this.respawnDimension = Level.OVERWORLD;
+            this.respawnAngle = 0.0F;
+            this.respawnForced = false;
+        }
+
+        return true;
     }
 
 // ServerPlayer.shifuNextContainerCounter

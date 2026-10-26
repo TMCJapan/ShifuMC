@@ -38,7 +38,7 @@ final class InventoryClicks {
     static InventoryClickEvent build(final ServerPlayer player, final ServerboundContainerClickPacket packet, final int slotIndex) {
         final AbstractContainerMenu menu = player.containerMenu;
 
-        if (packet.clickType() == net.minecraft.world.inventory.ClickType.QUICK_CRAFT) {
+        if (packet.getClickType() == net.minecraft.world.inventory.ClickType.QUICK_CRAFT) {
             return null;
         }
 
@@ -53,11 +53,11 @@ final class InventoryClicks {
         }
 
         final SlotType type = view.getSlotType(slotIndex);
-        final int button = packet.buttonNum();
+        final int button = packet.getButtonNum();
         ClickType click = ClickType.UNKNOWN;
         InventoryAction action = InventoryAction.UNKNOWN;
 
-        switch (packet.clickType()) {
+        switch (packet.getClickType()) {
             case PICKUP:
                 if (button == 0) {
                     click = ClickType.LEFT;

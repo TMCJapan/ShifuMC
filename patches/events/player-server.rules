@@ -81,7 +81,7 @@ insert-after:
 # PlayerSetSpawnEvent の理由(/spawnpoint)
 file: net/minecraft/server/commands/SetSpawnCommand.java
 anchor:
-    serverPlayer.setRespawnPosition(new ServerPlayer.RespawnConfig(resourceKey, pos, angle, true), false);
+    serverPlayer.setRespawnPosition(resourceKey, pos, angle, true, false);
 insert:
     dev.shifu.event.PlayerEvents.spawnCause(serverPlayer, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.COMMAND);
 
@@ -196,9 +196,9 @@ insert-after:
 # MapInitializeEvent。置く前
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    this.getServer().overworld().getDataStorage().set(MapItemSavedData.type(mapId), data);
+    this.getServer().overworld().getDataStorage().set(mapId.key(), mapData);
 insert:
-    dev.shifu.event.PlayerEvents.mapInitialize(mapId, data);
+    dev.shifu.event.PlayerEvents.mapInitialize(mapId, mapData);
 
 # SpawnChangeEvent。書いたあと(位置が同じなら出さない)
 file: net/minecraft/server/level/ServerLevel.java
@@ -272,7 +272,7 @@ file: net/minecraft/world/level/BaseSpawner.java
 anchor:
     Entity entity = EntityType.loadEntityRecursive(entityToSpawn, serverLevel, EntitySpawnReason.SPAWNER, entity1 -> {
 insert:
-    if (!dev.shifu.event.PlayerEvents.preSpawnerSpawn(serverLevel, vec3, optional.get(), pos)) {
+    if (!dev.shifu.event.PlayerEvents.preSpawnerSpawn(serverLevel, d, d1, d2, optional.get(), pos)) {
         flag = true;
         if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
             break;
@@ -377,7 +377,7 @@ insert-after:
 # MapInitializeEvent。読み込んだとき(Paper は getMapData でも出す)
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    return this.getServer().overworld().getDataStorage().get(MapItemSavedData.type(mapId));
+    return this.getServer().overworld().getDataStorage().get(MapItemSavedData.factory(), mapId.key());
 insert:
     dev.shifu.event.PlayerEvents.mapLoaded(this, mapId);
 
@@ -399,30 +399,26 @@ insert-after:
 
 # ============================================================ プレイヤー
 
-# PlayerSpawnChangeEvent / PlayerSetSpawnEvent。setRespawnPosition の頭
+# PlayerSpawnChangeEvent / PlayerSetSpawnEvent。setRespawnPosition の頭。登録があれば shim の
+# 理由付きの版(Paper の本体)へ渡して、vanilla の本体を飛ばす。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(PlayerSetSpawnEvent)
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:1283(1.21.4)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    if (displayInChat && respawnConfig != null && !respawnConfig.isSamePosition(this.respawnConfig)) {
-insert:
-    if (!dev.shifu.event.PlayerEvents.setSpawn(this, respawnConfig, displayInChat)) {
+    public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos position, float angle, boolean forced, boolean sendMessage) {
+insert-after:
+    if (!dev.shifu.event.PlayerEvents.setSpawn(this, dimension, position, angle, forced, sendMessage)) {
         return;
     }
 
 # 理由(ベッド)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    this.setRespawnPosition(new ServerPlayer.RespawnConfig(this.level().dimension(), at, this.getYRot(), false), true);
+    this.setRespawnPosition(this.level().dimension(), at, this.getYRot(), false, true);
 insert:
     dev.shifu.event.PlayerEvents.spawnCause(this, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.BED);
 
-# 理由(リスポーンで引き継ぐ)
-file: net/minecraft/server/level/ServerPlayer.java
-anchor:
-    this.setRespawnPosition(player.respawnConfig, false);
-insert:
-    dev.shifu.event.PlayerEvents.spawnCause(this, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN);
+# リスポーンで引き継ぐ分(restoreFrom)は、1.21.4 の Paper も理由を付けない(UNKNOWN)
 
 # PlayerInteractEvent(左クリック、触れない場所)。Paper と同じく結果は見ない
 file: net/minecraft/server/level/ServerPlayerGameMode.java
@@ -480,7 +476,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(handleMoveVehicle)
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    rootVehicle.absSnapTo(d, d1, d2, f, f1);
+    rootVehicle.absMoveTo(d, d1, d2, f, f1);
 insert-after:
     if (!dev.shifu.event.PlayerEvents.vehicleMove(this, d, d1, d2, f, f1)) {
         return;
@@ -546,14 +542,15 @@ insert:
 insert-after:
     }
 
-# PlayerShieldDisableEvent。クールダウンを付ける前。攻撃者は Player.blockUsingItem で置く(担当範囲外)
+# PlayerShieldDisableEvent。Player.disableShield でクールダウンを付ける前。攻撃者は Player.blockUsingShield で置く
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/component/BlocksAttacks.java.patch
-file: net/minecraft/world/item/component/BlocksAttacks.java
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch:444(1.21.4)
+file: net/minecraft/world/entity/player/Player.java
 anchor:
-    player.getCooldowns().addCooldown(stack, i);
+    this.getCooldowns().addCooldown(stack, 100);
+    this.stopUsingItem();
 insert:
-    if (!dev.shifu.event.PlayerEvents.shieldDisable(player, i, stack)) {
+    if (!dev.shifu.event.PlayerEvents.shieldDisable(this, 100, stack)) {
         if (!dev.shifu.event.PlayerEvents.shieldDisableGoesOn()) {
             return;
         }
@@ -596,11 +593,11 @@ insert:
 insert-after:
     }
 
-# PlayerShieldDisableEvent の攻撃者を置く。発火は BlocksAttacks.disable の中。
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch(PlayerShieldDisableEvent)
+# PlayerShieldDisableEvent の攻撃者を置く。発火は Player.disableShield の中。
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch:168(1.21.4)
 file: net/minecraft/world/entity/player/Player.java
 anchor:
-            blocksAttacks.disable(level, this, secondsToDisableBlocking, itemBlockingWith);
+    this.disableShield(itemBlockingWith);
 insert:
     dev.shifu.event.PlayerEvents.shieldAttacker(entity);
 

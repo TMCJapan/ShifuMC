@@ -26,6 +26,10 @@ Minecraft の更新で宣言が変わったら、黙って通さずに止める�
 `--report` は当たらなかった規則で止まらずに、全部を並べてから続ける。
 版を移すときに、1 件ずつ潰すのではなく直す量を先に見るために使う。
 
+同じ行が N 箇所にあって、その全部を広げるときだけ `count: N` を line: の後ろに書く
+(1.21.4 の GameRules は BooleanValue と IntegerValue の deserialize の行が同じ。抽象の側だけを
+public にすると、上書きの側が狭いと javac が止める)。
+
 型の宣言に interface を 1 つ足す規則もここに置く(`implements:`)。
 これも可視性と同じくコンパイル時の性質だけで、vanilla のメソッドの命令列は変わらない。
 足す interface の実装は `patches/hand` に書く。
@@ -60,6 +64,8 @@ class Rule:
         self.where = f"{source}:{number}"
         # 入っていれば「可視性を広げる」ではなく「interface を 1 つ足す」
         self.interface = interface
+        # 同じ行が N 箇所にあって、その全部を広げるときだけ書く。既定は 1
+        self.count = 1
 
 
 def parse(text, source="<rules>"):
@@ -100,6 +106,13 @@ def parse(text, source="<rules>"):
                 raise SystemExit(f"{source}:{number}: file: が先に要る")
 
             pending = True
+            continue
+
+        if stripped.startswith("count:"):
+            if not rules or rules[-1].interface is not None:
+                raise SystemExit(f"{source}:{number}: count: の前に line: が要る")
+
+            rules[-1].count = int(stripped[len("count:"):].strip())
             continue
 
         if stripped == "implements:":
@@ -165,12 +178,19 @@ def widen(lines, rule):
 
     hits = locate(lines, rule)
 
-    if len(hits) != 1:
+    if len(hits) != rule.count:
         raise SystemExit(
-            f"{rule.where}: {rule.target} で {len(hits)} 件見つかった: {rule.line.strip()}")
+            f"{rule.where}: {rule.target} で {len(hits)} 件見つかった"
+            + (f"({rule.count} 件のはず)" if rule.count != 1 else "") + f": {rule.line.strip()}")
 
-    number = hits[0]
+    for number in hits:
+        lines = widen_at(lines, number, rule)
 
+    return lines
+
+
+def widen_at(lines, number, rule):
+    """number 行目の宣言を public にする。"""
     if NARROW.match(lines[number]):
         lines[number] = NARROW.sub(r"\1public\3", lines[number], count=1)
         return lines

@@ -47,7 +47,7 @@ public final class ShifuBootstrap {
      * Bukkit から見た世界の UUID。
      *
      * <p>CraftBukkit は世界ごとにフォルダを分け、その中の {@code uid.dat} を使う
-     * ({@code WorldUUID.getOrCreate})。vanilla は 3 つの次元で 1 つのフォルダなので、
+     * ({@code WorldUUID.getUUID})。vanilla は 3 つの次元で 1 つのフォルダなので、
      * そのままでは 3 つとも同じ UUID になり、{@code CraftServer.addWorld} が
      * 2 つめ以降を「重複」として弾く。
      *
@@ -56,7 +56,7 @@ public final class ShifuBootstrap {
      */
     public static java.util.UUID worldUuid(final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access,
                                            final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
-        final java.util.UUID root = org.bukkit.craftbukkit.util.WorldUUID.getOrCreate(access.levelDirectory.path().toFile());
+        final java.util.UUID root = org.bukkit.craftbukkit.util.WorldUUID.getUUID(access.levelDirectory.path().toFile());
 
         if (dimension == net.minecraft.world.level.Level.OVERWORLD) {
             return root;

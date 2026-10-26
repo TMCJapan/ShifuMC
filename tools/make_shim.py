@@ -871,6 +871,13 @@ def imports_in(hunks):
     return found
 
 
+def simple_name(text):
+    """import の行が持ち込む単純名。static と * は None。"""
+    match = re.match(r"^import\s+([\w.]+);", text)
+
+    return match.group(1).rsplit(".", 1)[-1] if match else None
+
+
 def import_spot(lines):
     """import を足す行。最後の import の次。import が無ければ package の次。"""
     spot = None
@@ -1040,7 +1047,12 @@ def main():
             continue
 
         here = {line.strip() for line in original}
-        extra = [text for text in imports_in(hunks) if text not in here]
+        # 同じパッケージの型と同じ単純名の import は、vanilla の行が指していた型を隠す
+        # (1.21.4 の Paper の WanderingTrader は org.bukkit.entity.AbstractVillager を import し、
+        # extends の側を net.minecraft.world.entity.npc.AbstractVillager と書き直している)
+        same = {name[:-len(".java")] for name in os.listdir(os.path.dirname(path)) if name.endswith(".java")}
+        extra = [text for text in imports_in(hunks)
+                 if text not in here and simple_name(text) not in same]
 
         if extra:
             taken.setdefault(import_spot(original), []).extend(extra)

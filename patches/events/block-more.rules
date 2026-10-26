@@ -134,7 +134,7 @@ insert:
 # BlockDispenseEvent(TNT)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    PrimedTnt primedTnt = new PrimedTnt(serverLevel, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, null);
+    PrimedTnt primedTnt = new PrimedTnt(level, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, null);
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(blockSource, item, blockPos)) {
         return item;
@@ -296,7 +296,7 @@ insert:
 # EntityInsideBlockEvent(火)
 file: net/minecraft/world/level/block/BaseFireBlock.java
 anchor:
-    effectApplier.apply(InsideBlockEffectType.FIRE_IGNITE);
+    if (!entity.fireImmune()) {
 insert:
     if (!dev.shifu.event.BlockEvents.insideBlock(entity, level, pos)) {
         return;
@@ -425,7 +425,7 @@ insert-after:
 
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(LIT, true), 3);
+    level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(true)), 3);
 insert:
     if (!dev.shifu.event.BlockEvents.oreLight(level, pos, state.setValue(LIT, true))) {
         return;
@@ -434,7 +434,7 @@ insert:
 # BlockFadeEvent(光っていたレッドストーン鉱石が戻る)
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(LIT, false), 3);
+    level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(false)), 3);
 insert:
     if (!dev.shifu.event.BlockEvents.fade(level, pos, state.setValue(LIT, false))) {
         return;
@@ -517,7 +517,7 @@ insert:
     }
 
 # BlockPhysicsEvent(草花が支えを失う)
-file: net/minecraft/world/level/block/VegetationBlock.java
+file: net/minecraft/world/level/block/BushBlock.java
 anchor:
     return !state.canSurvive(level, pos)
 insert:
@@ -580,7 +580,7 @@ insert-after:
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
     int i = levelValue + 1;
-    BlockState blockState = state.setValue(LEVEL, i);
+    BlockState blockState = state.setValue(LEVEL, Integer.valueOf(i));
     level.setBlock(pos, blockState, 3);
 insert:
     if (!dev.shifu.event.BlockEvents.compostItem(entity, level, pos, stack, state, true)) {
@@ -665,7 +665,7 @@ insert-after:
 # BlockRedstoneEvent(書見台のページ送り)
 file: net/minecraft/world/level/block/LecternBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(POWERED, powered), 3);
+    level.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(powered)), 3);
 insert:
     if (!dev.shifu.event.BlockEvents.lecternPowered(level, pos, state, powered)) {
         return;
@@ -808,7 +808,7 @@ insert-after:
 # BlockExpEvent(かまどの経験値)
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    createExperience(level, popVec, entry.getIntValue(), ((AbstractCookingRecipe)recipeHolder.value()).experience());
+    createExperience(level, popVec, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).experience());
 insert:
     dev.shifu.event.BlockEvents.furnaceExpAt(this.worldPosition);
 
@@ -899,9 +899,9 @@ insert:
 # PlayerSignCommandPreprocessEvent
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 anchor:
-    player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), var14);
+    player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), clickEvent.getValue());
 insert:
-    if (!dev.shifu.event.BlockEvents.signCommand(this, level, player, var14, frontText)) {
+    if (!dev.shifu.event.BlockEvents.signCommand(this, level, player, clickEvent, frontText)) {
         return false;
     }
 
@@ -959,7 +959,7 @@ file: net/minecraft/world/level/block/entity/BrushableBlockEntity.java
 anchor:
     level.setBlock(this.getBlockPos(), blockState1, 3);
 insert:
-    if (!dev.shifu.event.BlockEvents.brush(this, brusher, blockState1)) {
+    if (!dev.shifu.event.BlockEvents.brush(this, player, blockState1)) {
         return false;
     }
 
@@ -968,7 +968,7 @@ file: net/minecraft/world/level/block/entity/BrushableBlockEntity.java
 anchor:
     level.addFreshEntity(itemEntity);
 insert:
-    if (dev.shifu.event.BlockEvents.brushDrop(this, level, brusher, itemEntity)) {
+    if (dev.shifu.event.BlockEvents.brushDrop(this, level, player, itemEntity)) {
 insert-after:
     }
 
@@ -1001,15 +1001,6 @@ anchor:
 insert:
     list = dev.shifu.event.BlockEvents.dispenseLoot(level, pos, player, list);
     if (list == null) {
-        return;
-    }
-
-# VaultChangeStateEvent
-file: net/minecraft/world/level/block/entity/vault/VaultBlockEntity.java
-anchor:
-    level.setBlock(pos, newState, 3);
-insert:
-    if (!dev.shifu.event.BlockEvents.vaultState(level, pos, vaultState, vaultState1, sharedData)) {
         return;
     }
 
@@ -1072,7 +1063,7 @@ insert:
 
 file: net/minecraft/world/level/block/LayeredCauldronBlock.java
 anchor:
-    BlockState blockState = i == 0 ? Blocks.CAULDRON.defaultBlockState() : state.setValue(LEVEL, i);
+    BlockState blockState = i == 0 ? Blocks.CAULDRON.defaultBlockState() : state.setValue(LEVEL, Integer.valueOf(i));
     level.setBlockAndUpdate(pos, blockState);
 insert:
     final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron = dev.shifu.event.BlockEvents.cauldronBefore(level, pos);
@@ -1179,7 +1170,9 @@ insert-after:
 # (取り消しても葉の付け替えは済んでいる)。
 file: net/minecraft/world/level/block/BambooStalkBlock.java
 anchor:
-    level.setBlock(pos.above(), this.defaultBlockState().setValue(AGE, i).setValue(LEAVES, bambooLeaves).setValue(STAGE, i1), 3);
+    level.setBlock(
+    pos.above(), this.defaultBlockState().setValue(AGE, Integer.valueOf(i)).setValue(LEAVES, bambooLeaves).setValue(STAGE, Integer.valueOf(i1)), 3
+    );
 insert:
     if (dev.shifu.event.BlockEvents.silentSpread()
             || dev.shifu.event.BlockEvents.spreadTo(level, pos, pos.above(), this.defaultBlockState().setValue(AGE, i).setValue(LEAVES, bambooLeaves).setValue(STAGE, i1))) {
@@ -1232,14 +1225,14 @@ insert:
 
 file: net/minecraft/world/entity/animal/Rabbit.java
 anchor:
-    level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, ageValue - 1), 2);
+    level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, Integer.valueOf(ageValue - 1)), 2);
 insert:
     if (!dev.shifu.event.BlockEvents.entityChangeBlock(this.rabbit, blockPos, blockState.setValue(CarrotBlock.AGE, ageValue - 1))) {
         return;
     }
 
 # ------------------------------------------------------------ 水入り瓶が火を消す
-file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
     this.level().destroyBlock(pos, false, this);
 insert:
@@ -1247,7 +1240,7 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
     AbstractCandleBlock.extinguish(null, blockState, this.level(), pos);
 insert:
@@ -1255,11 +1248,11 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
     this.level().levelEvent(null, 1009, pos, 0);
     CampfireBlock.dowse(this.getOwner(), this.level(), pos, blockState);
-    this.level().setBlockAndUpdate(pos, blockState.setValue(CampfireBlock.LIT, false));
+    this.level().setBlockAndUpdate(pos, blockState.setValue(CampfireBlock.LIT, Boolean.valueOf(false)));
 insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this, pos, blockState.setValue(CampfireBlock.LIT, false))) {
 insert-after:

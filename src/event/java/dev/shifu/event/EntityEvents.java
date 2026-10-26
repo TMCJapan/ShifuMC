@@ -35,8 +35,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.AbstractThrownPotion;
-import net.minecraft.world.entity.projectile.ThrownSplashPotion;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -1061,25 +1060,18 @@ public final class EntityEvents {
     }
 
     /**
-     * 標的を忘れた理由。1.21.11 の {@code CraftEventFactory} には無いので同じ判定をここに置く
-     * (26.2 では {@code getForgotTargetReason})。
+     * 発火せずに標的を入れる(hand の {@code setTarget(target, reason, false)})。
+     * 1.21.4 の Paper は fireEvent が false のとき、同じ相手でなければそのまま入れる。
      */
-    private static EntityTargetEvent.TargetReason forgotTargetReason(final Mob mob, final LivingEntity previous) {
-        if (previous != null && !previous.isAlive()) {
-            return EntityTargetEvent.TargetReason.TARGET_DIED;
-        }
-
-        if (previous != null && !mob.canAttack(previous)) {
-            return EntityTargetEvent.TargetReason.TARGET_INVALID;
-        }
-
-        return EntityTargetEvent.TargetReason.FORGOT_TARGET;
+    public static void setTargetQuietly(final Mob mob, final LivingEntity target) {
+        settingTarget = true;
+        mob.setTarget(target);
+        settingTarget = false;
     }
 
     /**
      * EntityTargetLivingEntityEvent。{@code Mob.setTarget} の代入を囲む。
-     * 同じ相手なら出さない(Paper と同じ)。理由が置かれていなければ、外すときは
-     * {@code getForgotTargetReason}、それ以外は UNKNOWN。
+     * 同じ相手なら出さない(Paper と同じ)。理由が置かれていなければ UNKNOWN(外すときは上の判定)。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Mob.java.patch(setTarget)
      *
@@ -1104,9 +1096,9 @@ public final class EntityEvents {
 
         EntityTargetEvent.TargetReason reason = stashed;
 
-        if (target == null && (reason == null || reason == EntityTargetEvent.TargetReason.FORGOT_TARGET
-                || reason == EntityTargetEvent.TargetReason.UNKNOWN)) {
-            reason = forgotTargetReason(mob, current);
+        // 1.21.4 の Paper は理由が UNKNOWN で外すときだけ、生きていれば FORGOT_TARGET、死んでいれば TARGET_DIED にする
+        if (target == null && current != null && (reason == null || reason == EntityTargetEvent.TargetReason.UNKNOWN)) {
+            reason = current.isAlive() ? EntityTargetEvent.TargetReason.FORGOT_TARGET : EntityTargetEvent.TargetReason.TARGET_DIED;
         } else if (reason == null) {
             reason = EntityTargetEvent.TargetReason.UNKNOWN;
         }
@@ -1621,27 +1613,28 @@ public final class EntityEvents {
     private static HitResult splashHit;
 
     /**
-     * 割れた位置を置く({@code onHit} から。水の飛沫とポーションの飛沫のイベントに載せる)。
-     * 1.21.5 の vanilla の {@code onHitAsPotion} は割れた位置を受けないので、ここで控える。
+     * 割れた位置を置く({@code onHit} から。水・飛沫・残留のイベントに載せる)。
+     * 1.21.4 の vanilla の {@code applySplash} と {@code makeAreaOfEffectCloud} は割れた位置を受けないので、ここで控える。
      */
     public static void splashHit(final HitResult hitResult) {
         if (listening(io.papermc.paper.event.entity.WaterBottleSplashEvent.getHandlerList())
-                || listening(org.bukkit.event.entity.PotionSplashEvent.getHandlerList())) {
+                || listening(org.bukkit.event.entity.PotionSplashEvent.getHandlerList())
+                || listening(org.bukkit.event.entity.LingeringPotionSplashEvent.getHandlerList())) {
             splashHit = hitResult;
         }
     }
 
     /**
-     * WaterBottleSplashEvent。{@code AbstractThrownPotion.onHitAsWater} の本体を囲む。登録があれば
+     * WaterBottleSplashEvent。{@code ThrownPotion.applyWater} の本体を囲む。登録があれば
      * vanilla と同じ範囲・同じ判定で相手を集めて発火し、イベントの結果で傷つける・消火する・潤す。
      *
      * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
      *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java.patch
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/ThrownPotion.java.patch(1.21.4)
      *
      * @return vanilla の本体へ進んでよいか
      */
-    public static boolean waterSplash(final AbstractThrownPotion potion, final ServerLevel level) {
+    public static boolean waterSplash(final ThrownPotion potion, final ServerLevel level) {
         final HitResult hit = splashHit;
         splashHit = null;
 
@@ -1655,7 +1648,7 @@ public final class EntityEvents {
         final Set<org.bukkit.entity.LivingEntity> extinguish = new HashSet<>();
 
         for (LivingEntity entity : potion.level().getEntitiesOfClass(LivingEntity.class, aabb,
-                e -> AbstractThrownPotion.WATER_SENSITIVE_OR_ON_FIRE.test(e) || e instanceof Axolotl)) {
+                e -> ThrownPotion.WATER_SENSITIVE_OR_ON_FIRE.test(e) || e instanceof Axolotl)) {
             final org.bukkit.entity.LivingEntity bukkit = (org.bukkit.entity.LivingEntity) entity.getBukkitEntity();
 
             if (entity instanceof Axolotl) {
@@ -1702,23 +1695,23 @@ public final class EntityEvents {
     }
 
     /**
-     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code onHitAsPotion} を呼ばない)。
      *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java.patch
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/ThrownPotion.java.patch(1.21.4)
      *
      * @return vanilla の塊へ進んでよいか(登録があれば常に false)
      */
-    public static boolean potionSplash(final ThrownSplashPotion potion, final ServerLevel level,
-                                       final Iterable<MobEffectInstance> mobEffects, final float durationScale,
+    public static boolean potionSplash(final ThrownPotion potion, final ServerLevel level,
+                                       final Iterable<MobEffectInstance> mobEffects,
                                        final List<LivingEntity> entities, final Entity directHit, final Entity effectSource) {
         final HitResult hitResult = splashHit;
         splashHit = null;
         final Map<org.bukkit.entity.LivingEntity, Double> affected = new HashMap<>();
 
-        // 強さは 1.21.5 の vanilla と同じ(投げた物との距離、当たった相手は 1.0)
+        // 強さは 1.21.4 の vanilla と同じ(投げた物との距離、当たった相手は 1.0)
         for (LivingEntity entity : entities) {
             if (entity.isAffectedByPotions()) {
                 final double dist = potion.distanceToSqr(entity);
@@ -1749,7 +1742,7 @@ public final class EntityEvents {
                 if (effect.value().isInstantenous()) {
                     effect.value().applyInstantenousEffect(level, potion, potion.getOwner(), entity, effectInstance.getAmplifier(), scale);
                 } else {
-                    final int duration = effectInstance.mapDuration(d -> (int) (scale * d * durationScale + 0.5));
+                    final int duration = effectInstance.mapDuration(d -> (int) (scale * d + 0.5));
                     final MobEffectInstance newEffect = new MobEffectInstance(
                             effect, duration, effectInstance.getAmplifier(), effectInstance.isAmbient(), effectInstance.isVisible());
 
@@ -1759,6 +1752,39 @@ public final class EntityEvents {
                 }
             }
         }
+
+        return false;
+    }
+
+    /**
+     * LingeringPotionSplashEvent。{@code ThrownPotion.makeAreaOfEffectCloud} の、雲を世界に入れる行を囲む。
+     * Paper と同じく、取り消されたとき・雲が消されたとき・効果が空になったとき(空を許していなければ)は入れない。
+     *
+     * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/ThrownPotion.java.patch:161(1.21.4)
+     *
+     * @return vanilla のとおり雲を世界に入れてよいか
+     */
+    public static boolean lingeringSplash(final ThrownPotion potion, final net.minecraft.world.entity.AreaEffectCloud cloud,
+                                          final net.minecraft.world.item.alchemy.PotionContents contents) {
+        final HitResult hit = splashHit;
+        splashHit = null;
+
+        if (!listening(org.bukkit.event.entity.LingeringPotionSplashEvent.getHandlerList())) {
+            return true;
+        }
+
+        // Paper の名前は noEffects だが、中身は「効果があったか」
+        final boolean hadEffects = contents.hasEffects();
+        final org.bukkit.event.entity.LingeringPotionSplashEvent event = CraftEventFactory.callLingeringPotionSplashEvent(potion, hit, cloud);
+
+        if (!(event.isCancelled() || cloud.isRemoved()
+                || (!event.allowsEmptyCreation() && hadEffects && !cloud.potionContents.hasEffects()))) {
+            return true;
+        }
+
+        cloud.discard(null);
 
         return false;
     }

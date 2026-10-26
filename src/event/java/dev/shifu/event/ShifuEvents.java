@@ -273,12 +273,14 @@ public final class ShifuEvents {
         final org.bukkit.event.block.BlockPlaceEvent event;
 
         if (multiPlaced.isEmpty()) {
-            event = CraftEventFactory.callBlockPlaceEvent(level, player, hand, replaced, clickedPos);
+            event = CraftEventFactory.callBlockPlaceEvent(
+                    level, player, hand, replaced, clickedPos.getX(), clickedPos.getY(), clickedPos.getZ());
         } else {
             final List<org.bukkit.block.BlockState> all = new ArrayList<>();
             all.add(replaced);
             all.addAll(multiPlaced);
-            event = CraftEventFactory.callBlockMultiPlaceEvent(level, player, hand, all, clickedPos);
+            event = CraftEventFactory.callBlockMultiPlaceEvent(
+                    level, player, hand, all, clickedPos.getX(), clickedPos.getY(), clickedPos.getZ());
         }
 
         if (event.isCancelled() || !event.canBuild()) {
@@ -328,9 +330,9 @@ public final class ShifuEvents {
         for (final org.bukkit.block.BlockState one : multiPlaced) {
             level.setBlock(((org.bukkit.craftbukkit.block.CraftBlockState) one).getPosition(),
                     ((org.bukkit.craftbukkit.block.CraftBlockState) one).getHandle(),
+                    // 1.21.4 に UPDATE_SKIP_ON_PLACE は無い(Paper の 1024 は vanilla が読まない)
                     net.minecraft.world.level.block.Block.UPDATE_CLIENTS
-                            | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE
-                            | net.minecraft.world.level.block.Block.UPDATE_SKIP_ON_PLACE);
+                            | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
         }
 
         multiPlaced.clear();
@@ -681,48 +683,14 @@ public final class ShifuEvents {
     }
 
     /**
-     * {@code applyItemBlocking} のうち、防いだ量を求める部分だけ。盾の耐久と攻撃者への反動
-     * ({@code hurtBlockingItem}、{@code blockUsingItem})は通さない。Paper の dryRun と同じ。
+     * 盾で防いだ量。1.21.4 の盾は全部防ぐか防がないかで、判定は {@code isDamageSourceBlocked}。
+     * 盾の耐久({@code hurtCurrentlyUsedShield})は通さない。
      *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(applyItemBlocking)
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(hurtServer、1.21.4)
      */
     private static float blockedDamage(final LivingEntity entity, final net.minecraft.world.damagesource.DamageSource source,
                                        final float damage) {
-        if (damage <= 0.0F) {
-            return 0.0F;
-        }
-
-        final net.minecraft.world.item.ItemStack blockingWith = entity.getItemBlockingWith();
-
-        if (blockingWith == null) {
-            return 0.0F;
-        }
-
-        final net.minecraft.world.item.component.BlocksAttacks blocksAttacks =
-                blockingWith.get(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS);
-
-        if (blocksAttacks == null || blocksAttacks.bypassedBy().map(source::is).orElse(false)) {
-            return 0.0F;
-        }
-
-        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
-                && arrow.getPierceLevel() > 0) {
-            return 0.0F;
-        }
-
-        final net.minecraft.world.phys.Vec3 sourcePosition = source.getSourcePosition();
-        final double angle;
-
-        if (sourcePosition != null) {
-            final net.minecraft.world.phys.Vec3 viewVector = entity.calculateViewVector(0.0F, entity.getYHeadRot());
-            net.minecraft.world.phys.Vec3 vectorTo = sourcePosition.subtract(entity.position());
-            vectorTo = new net.minecraft.world.phys.Vec3(vectorTo.x, 0.0, vectorTo.z).normalize();
-            angle = Math.acos(vectorTo.dot(viewVector));
-        } else {
-            angle = (float) Math.PI;
-        }
-
-        return blocksAttacks.resolveBlockedDamage(source, damage, angle);
+        return damage > 0.0F && entity.isDamageSourceBlocked(source) ? damage : 0.0F;
     }
 
     /**
@@ -916,7 +884,7 @@ public final class ShifuEvents {
      * 移動。
      *
      * <p>{@code handleMovePlayer} の中で、vanilla が
-     * {@code player.absSnapTo(target...)} で位置を確定させる直前。
+     * {@code player.absMoveTo(target...)} で位置を確定させる直前。
      * その時点で位置は {@code move()} で動いたあと、回転は動く前のまま。
      *
      * <p>Paper と同じく、発火の前に位置を packet を受ける前の場所へ戻し、
@@ -971,7 +939,7 @@ public final class ShifuEvents {
         }
 
         // 発火の前に packet を受ける前の場所へ戻す(Paper と同じ)
-        player.absSnapTo(startX, startY, startZ, startYRot, startXRot);
+        player.absMoveTo(startX, startY, startZ, startYRot, startXRot);
 
         final Location oldTo = to.clone();
         final PlayerMoveEvent event = new PlayerMoveEvent(player.getBukkitEntity(), from, to);
@@ -1143,7 +1111,7 @@ public final class ShifuEvents {
         suppressTransition = player;
         redirectTransition = new TeleportTransition(
                 ((CraftWorld) to.getWorld()).getHandle(),
-                CraftLocation.toVec3(to),
+                CraftLocation.toVec3D(to),
                 Vec3.ZERO,
                 to.getYaw(),
                 to.getPitch(),
@@ -1439,8 +1407,7 @@ public final class ShifuEvents {
                         drops, Entity.DefaultDrop::stack, CraftEventFactory.FROM_FUNCTION),
                 experience,
                 0,
-                PaperAdventure.asAdventure(defaultMessage),
-                showDeathMessage);
+                PaperAdventure.asAdventure(defaultMessage));
         event.setKeepInventory(keepInventory);
         event.setKeepLevel(player.keepLevel);
         CraftEventFactory.populateFields(player, event);
@@ -1482,38 +1449,38 @@ public final class ShifuEvents {
 
         dropAllItems(drops, item -> player.drop(item, true, false));
         releaseExperience(player, current, event.getDroppedExp());
-        announceDeath(player, event);
+        announceDeath(player, event, showDeathMessage);
 
         return true;
     }
 
     /**
      * 死亡メッセージを送る。vanilla の {@code ServerPlayer.die} の前半と同じ手順で、
-     * 文だけをイベントのものにする。
+     * 文だけをイベントのものにする。1.21.4 の PlayerDeathEvent には死亡画面の文の差し替えと
+     * 告知の旗が無いので、告知するかはゲームルールのまま(1.20.6 の枝と同じ)。
      */
-    private static void announceDeath(final ServerPlayer player, final org.bukkit.event.entity.PlayerDeathEvent event) {
+    private static void announceDeath(final ServerPlayer player, final org.bukkit.event.entity.PlayerDeathEvent event,
+                                      final boolean showDeathMessage) {
         final net.kyori.adventure.text.Component apiMessage = event.deathMessage() != null
                 ? event.deathMessage()
                 : net.kyori.adventure.text.Component.empty();
-        final Component screenMessage = PaperAdventure.asVanilla(
-                event.deathScreenMessageOverride() != null ? event.deathScreenMessageOverride() : apiMessage);
+        final Component message = PaperAdventure.asVanilla(apiMessage);
 
-        if (apiMessage != net.kyori.adventure.text.Component.empty() && event.getShowDeathMessages()) {
-            final Component deathMessage = PaperAdventure.asVanilla(apiMessage);
-            sendCombatKill(player, true, screenMessage);
+        if (apiMessage != net.kyori.adventure.text.Component.empty() && showDeathMessage) {
+            sendCombatKill(player, true, message);
 
             final net.minecraft.world.scores.Team team = player.getTeam();
             final net.minecraft.server.players.PlayerList list = player.level().getServer().getPlayerList();
 
             if (team == null || team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.ALWAYS) {
-                list.broadcastSystemMessage(deathMessage, false);
+                list.broadcastSystemMessage(message, false);
             } else if (team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.HIDE_FOR_OTHER_TEAMS) {
-                list.broadcastSystemToTeam(player, deathMessage);
+                list.broadcastSystemToTeam(player, message);
             } else if (team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.HIDE_FOR_OWN_TEAM) {
-                list.broadcastSystemToAllExceptTeam(player, deathMessage);
+                list.broadcastSystemToAllExceptTeam(player, message);
             }
         } else {
-            sendCombatKill(player, event.getShowDeathMessages(), screenMessage);
+            sendCombatKill(player, showDeathMessage, message);
         }
     }
 
@@ -1535,7 +1502,7 @@ public final class ShifuEvents {
                             Component.literal(truncated).withStyle(net.minecraft.ChatFormatting.YELLOW));
                     Component fake = Component.translatable("death.attack.even_more_magic", player.getDisplayName())
                             .withStyle(style -> style.withHoverEvent(
-                                    new net.minecraft.network.chat.HoverEvent.ShowText(explanation)));
+                                    new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, explanation)));
 
                     return new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(player.getId(), fake);
                 }));
@@ -1568,14 +1535,15 @@ public final class ShifuEvents {
         boolean anchor = false;
 
         if (!vanilla.missingRespawnBlock()) {
-            final ServerPlayer.RespawnConfig config = player.getRespawnConfig();
-            final ServerLevel level = config == null
+            // 1.21.4 は RespawnConfig が無く、次元と位置を別に持つ
+            final BlockPos respawnPos = player.getRespawnPosition();
+            final ServerLevel level = respawnPos == null
                     ? null
-                    : player.level().getServer().getLevel(config.dimension());
+                    : player.level().getServer().getLevel(player.getRespawnDimension());
 
             if (level != null) {
                 final net.minecraft.world.level.block.Block block =
-                        level.getBlockState(config.pos()).getBlock();
+                        level.getBlockState(respawnPos).getBlock();
                 bed = block instanceof net.minecraft.world.level.block.BedBlock;
                 anchor = block instanceof net.minecraft.world.level.block.RespawnAnchorBlock;
             }
@@ -1591,7 +1559,12 @@ public final class ShifuEvents {
                 vanilla.missingRespawnBlock(),
                 keepAllPlayerData
                         ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
-                        : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH);
+                        : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH,
+                // 1.21.4 の API は旗の組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
+                keepAllPlayerData
+                        ? com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder()
+                                .add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL)
+                        : com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder());
         event.callEvent();
 
         final Location changed = event.getRespawnLocation();
@@ -1602,7 +1575,7 @@ public final class ShifuEvents {
 
         changedRespawn = new TeleportTransition(
                 ((CraftWorld) changed.getWorld()).getHandle(),
-                CraftLocation.toVec3(changed),
+                CraftLocation.toVec3D(changed),
                 vanilla.deltaMovement(),
                 changed.getYaw(),
                 changed.getPitch(),
@@ -1661,7 +1634,7 @@ public final class ShifuEvents {
         // getItemsToKeep に足した物は古い ServerPlayer と一緒に消えていた。何も残っていなければ
         // 古い方も空なので、写しても新しい方は空のまま。
         fresh.getInventory().replaceWith(old.getInventory());
-        fresh.getInventory().setSelectedSlot(old.getInventory().getSelectedSlot());
+        fresh.getInventory().selected = old.getInventory().selected;
 
         if (old.keepLevel) {
             fresh.experienceLevel = old.experienceLevel;
@@ -1697,6 +1670,14 @@ public final class ShifuEvents {
     }
 
     /**
+     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * (1.21.4 の CraftBlockState には無い)。
+     */
+    static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
+        return state.isPlaced() && state.getWorldHandle().setBlock(state.getPosition(), state.getHandle(), flags);
+    }
+
+    /**
      * 発火のあと。取り消されたら控えに戻す。プラグインが {@code getNewState()} を
      * 書き換えていたら、その状態で置き直す(Paper はイベント後の snapshot を置く)。
      */
@@ -1705,13 +1686,13 @@ public final class ShifuEvents {
                                           final org.bukkit.craftbukkit.block.CraftBlockState placed,
                                           final boolean allowed, final int flags) {
         if (!allowed) {
-            before.place(flags);
+            placeState(before, flags);
 
             return;
         }
 
         if (placed.getHandle() != level.getBlockState(pos)) {
-            placed.place(flags);
+            placeState(placed, flags);
         }
     }
 
@@ -1882,7 +1863,7 @@ public final class ShifuEvents {
 
         return !CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction,
-                player.getInventory().getSelectedItem(), net.minecraft.world.InteractionHand.MAIN_HAND).isCancelled();
+                player.getInventory().getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND).isCancelled();
     }
 
     // ------------------------------------------------------------ ログイン
@@ -2034,52 +2015,72 @@ public final class ShifuEvents {
 
     // ------------------------------------------------------------ TNT
 
-    private static org.bukkit.event.block.TNTPrimeEvent.PrimeCause primeCause;
-    private static Entity primeEntity;
-    private static BlockPos primeBlock;
-
     /**
-     * 次の {@code TntBlock.prime} の理由を置く。Paper は prime の署名に発火の Supplier を
-     * 足して呼び出し側から渡しているが、Shifu は呼ぶ直前に置く。登録が無ければ何もしない。
-     */
-    public static void tntPrimeCause(final org.bukkit.event.block.TNTPrimeEvent.PrimeCause cause,
-                                     final Entity entity, final BlockPos block) {
-        if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
-            return;
-        }
-
-        primeCause = cause;
-        primeEntity = entity;
-        primeBlock = block;
-    }
-
-    /**
-     * TNTPrimeEvent。{@code TntBlock.prime} の中で、ゲームルールの判定を通ったあと、
-     * {@code PrimedTnt} を作る前。Paper と同じ位置。
+     * TNTPrimeEvent。差し込みは {@code TntBlock.explode} を呼ぶ側ごとに置いてある。
      *
+     * <p>1.21.4 の {@code explode} は真偽値を返さないので、その中で発火して取り消すと、
+     * 呼び手の {@code removeBlock} / {@code setBlock(AIR)} が後から走って
+     * TNT が何も残さずに消える。呼び手の側なら、点かなかったときと同じところへ抜けられる。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/TntBlock.java.patch(1.21.4)
+     *
+     * @param block 点けたブロック(ディスペンサー・火)。無ければ null
      * @return 点火してよいか
      */
-    public static boolean tntPrime(final net.minecraft.world.level.Level level, final BlockPos pos, final LivingEntity source) {
+    public static boolean tntPrime(final net.minecraft.world.level.Level level, final BlockPos pos,
+                                   final org.bukkit.event.block.TNTPrimeEvent.PrimeCause cause,
+                                   final Entity entity, final BlockPos block) {
         if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
         }
 
-        org.bukkit.event.block.TNTPrimeEvent.PrimeCause cause = primeCause;
-        Entity entity = primeEntity;
-        final BlockPos block = primeBlock;
-        primeCause = null;
-        primeEntity = null;
-        primeBlock = null;
+        return CraftEventFactory.callTNTPrimeEvent(level, pos, cause, entity, block);
+    }
 
-        if (cause == null) {
-            // 理由を置いていない呼び出し。点火した生き物がいればそれを主とみなす
-            cause = source instanceof net.minecraft.world.entity.player.Player
-                    ? org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER
-                    : org.bukkit.event.block.TNTPrimeEvent.PrimeCause.REDSTONE;
-            entity = source;
+    /**
+     * Paper の古い TNTPrimeEvent({@code com.destroystokyo.paper.event.block})。1.21.4 の Paper は
+     * Bukkit の TNTPrimeEvent のあとで同じ場所にもう 1 つ出す(1.21.5 で外れた)。
+     *
+     * @return 点火してよいか
+     */
+    public static boolean tntPrimeLegacy(final net.minecraft.world.level.Level level, final BlockPos pos,
+                                         final com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason reason,
+                                         final Entity entity) {
+        if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
+            return true;
         }
 
-        return CraftEventFactory.callTNTPrimeEvent(level, pos, cause, entity, block);
+        return new com.destroystokyo.paper.event.block.TNTPrimeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+                reason, entity == null ? null : entity.getBukkitEntity()).callEvent();
+    }
+
+    /** 誘爆の古い TNTPrimeEvent。{@code wasExploded} の頭。主は爆発の直の源。 */
+    public static boolean tntPrimeLegacy(final net.minecraft.world.level.Level level, final BlockPos pos,
+                                         final net.minecraft.world.level.Explosion explosion) {
+        if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
+            return true;
+        }
+
+        return tntPrimeLegacy(level, pos, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION,
+                explosion.getDirectSourceEntity());
+    }
+
+    /**
+     * 燃えている投射物が TNT に当たった。Paper と同じく EntityChangeBlockEvent(TNT を流体の
+     * ブロックに変える)、TNTPrimeEvent、古い TNTPrimeEvent の順に出し、どれかが取り消されたら点けない。
+     *
+     * @return 点火してよいか
+     */
+    public static boolean tntPrimeByProjectile(final net.minecraft.world.level.Level level, final BlockPos pos,
+                                               final net.minecraft.world.level.block.state.BlockState state,
+                                               final net.minecraft.world.entity.projectile.Projectile projectile) {
+        if (listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                && !CraftEventFactory.callEntityChangeBlockEvent(projectile, pos, state.getFluidState().createLegacyBlock())) {
+            return false;
+        }
+
+        return tntPrime(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PROJECTILE, projectile, null)
+                && tntPrimeLegacy(level, pos, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.PROJECTILE, projectile);
     }
 
     /**
@@ -2094,7 +2095,7 @@ public final class ShifuEvents {
      * Paper の行をそのまま写しているので登録を見ていない(プラグイン 0 個でも
      * 壊れる位置ごとに {@code getBlockState} とゲームルールを引く)。
      * そこから呼び替えるための形にしてある。爆発で壊れる位置ごとに通るので、
-     * 登録を見てからゲームルールとブロックを見る。
+     * 登録を見てからブロックを見る(1.21.4 には TNT のゲームルールが無い)。
      *
      * <p>読んだ位置: paper-server
      * patches/sources/net/minecraft/world/level/ServerExplosion.java.patch:167-178
@@ -2108,8 +2109,7 @@ public final class ShifuEvents {
 
         final net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
 
-        if (!level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_TNT_EXPLODES)
-                || !(state.getBlock() instanceof net.minecraft.world.level.block.TntBlock)) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.TntBlock)) {
             return true;
         }
 

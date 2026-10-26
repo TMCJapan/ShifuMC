@@ -77,3 +77,29 @@ line:
 file: net/neoforged/art/internal/RenamerImpl.java
 line:
 class RenamerImpl implements Renamer {
+
+# 1.21.4 の Paper は次の宣言を本体の書き換えで広げている(1.21.5 からは AT)。
+# moonrise の BaseChunkSystemHooks / FeatureHooks が直に触る
+file: net/minecraft/server/level/ChunkMap.java
+line:
+    class DistanceManager extends net.minecraft.server.level.DistanceManager {
+
+file: net/minecraft/server/level/ServerChunkCache.java
+line:
+    boolean runDistanceManagerUpdates() {
+
+# Entity の手書きが EntityDataAccessor から値を読む
+file: net/minecraft/network/syncher/SynchedEntityData.java
+line:
+    private <T> SynchedEntityData.DataItem<T> getItem(EntityDataAccessor<T> key) {
+
+# CraftWorld が gamerule の値を直に入れる。上書きしている 2 つ(BooleanValue と IntegerValue)は
+# 行が同じなので count で両方を広げる(抽象の側だけを広げると javac が止める)
+file: net/minecraft/world/level/GameRules.java
+line:
+        protected abstract void deserialize(String value);
+
+file: net/minecraft/world/level/GameRules.java
+line:
+        protected void deserialize(String value) {
+count: 2

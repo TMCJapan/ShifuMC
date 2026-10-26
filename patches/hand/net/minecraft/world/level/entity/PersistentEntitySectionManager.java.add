@@ -2,6 +2,13 @@
 
 // PersistentEntitySectionManager.close
     // save=false は保存せずに閉じる Paper の経路。vanilla は必ず保存するので渡さない。
-    public void close(final boolean save) throws java.io.IOException {
-        this.close();
+    // 1.21.4 の Paper の FeatureHooks.closeEntityManager は IOException を受けない(機能パッチで本体ごと
+    // 消える前の形で、そのままではコンパイルが通らない)。呼ぶ側の CraftServer.unloadWorld は Exception を
+    // 受けるので、包んで投げる。
+    public void close(final boolean save) {
+        try {
+            this.close();
+        } catch (final java.io.IOException exception) {
+            throw new java.io.UncheckedIOException(exception);
+        }
     }

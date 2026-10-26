@@ -16,16 +16,35 @@ insert:
     }
 
 # callToggleGlideEvent
+# 1.21.4 は stopFallFlying にも同じ setSharedFlag(7, true) があるので、startFallFlying の見出しの行で定める。
+# 1 つめの規則は見出しのすぐ後ろ(setSharedFlag の前)、2 つめは setSharedFlag の後ろに置く
 file: net/minecraft/world/entity/player/Player.java
 anchor:
-    this.setSharedFlag(7, true);
-insert:
+    public void startFallFlying() {
+insert-after:
     // CraftBukkit start
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, true).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    public void startFallFlying() {
+    this.setSharedFlag(7, true);
 insert-after:
     } else {
         // SPIGOT-5542: must toggle like below
         this.setSharedFlag(Entity.FLAG_FALL_FLYING, true);
         this.setSharedFlag(Entity.FLAG_FALL_FLYING, false);
+    }
+    // CraftBukkit end
+
+# callToggleGlideEvent(stopFallFlying。1.21.4 の Paper はここでも出す)
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    this.setSharedFlag(7, true);
+    this.setSharedFlag(7, false);
+insert:
+    // CraftBukkit start
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert-after:
     }
     // CraftBukkit end

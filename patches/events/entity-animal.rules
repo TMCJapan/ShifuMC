@@ -76,7 +76,7 @@ insert-after:
 
 file: net/minecraft/world/entity/animal/Fox.java
 anchor:
-    this.setSitting(compound.getBooleanOr("Sitting", false));
+    this.setSitting(compound.getBoolean("Sitting"));
 insert:
     dev.shifu.event.AnimalEvents.sitFromSave(true);
 insert-after:
@@ -100,7 +100,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/TamableAnimal.java.patch(callEntityTeleportEvent)
 file: net/minecraft/world/entity/TamableAnimal.java
 anchor:
-    this.snapTo(x + 0.5, y, z + 0.5, this.getYRot(), this.getXRot());
+    this.moveTo(x + 0.5, y, z + 0.5, this.getYRot(), this.getXRot());
 insert:
     final Boolean shifuTeleport = dev.shifu.event.AnimalEvents.teleport(this, x + 0.5, y, z + 0.5);
     if (shifuTeleport == null) {
@@ -116,38 +116,32 @@ insert-after:
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/AssignProfessionFromJobSite.java.patch
 file: net/minecraft/world/entity/ai/behavior/AssignProfessionFromJobSite.java
+# 職業を局所変数に受けると、公式のラムダにもある VillagerProfession の @Local の候補が 2 つになる。
+# 取り消し・差し替えは発火層で済ませ(差し替えなら書き込んで refreshBrain まで行う)、ここは抜けるだけ
 anchor:
-    villager.setVillagerData(villager.getVillagerData().withProfession(reference));
+    villager.setVillagerData(villager.getVillagerData().setProfession(profession));
 insert:
-    final Holder<VillagerProfession> shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
-            villager, reference, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED);
-    if (shifuProfession == null) {
+    if (!dev.shifu.event.AnimalEvents.careerChangeGoesOn(villager, profession,
+            org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED, level)) {
         return;
-    }
-    if (shifuProfession == reference) {
-insert-after:
-    } else {
-        villager.setVillagerData(villager.getVillagerData().withProfession(shifuProfession));
     }
 
 # VillagerCareerChangeEvent(LOSING_JOB)。
-# 渡す NONE の Holder を引く getOrThrow は vanilla のこの経路に無いので、登録があるときだけ引く。
 # イベントが別の職業にしたときは、ここで書き込んで vanilla と同じく refreshBrain して抜ける。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/ResetProfession.java.patch
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/ResetProfession.java.patch(1.21.4)
 file: net/minecraft/world/entity/ai/behavior/ResetProfession.java
 anchor:
-    villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.NONE));
+    villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.NONE));
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.VillagerCareerChangeEvent.class)) {
-        final net.minecraft.core.Holder<VillagerProfession> shifuNone = level.registryAccess().getOrThrow(VillagerProfession.NONE);
-        final net.minecraft.core.Holder<VillagerProfession> shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
-                villager, shifuNone, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
+        final VillagerProfession shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
+                villager, VillagerProfession.NONE, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
         if (shifuProfession == null) {
             return false;
         }
-        if (shifuProfession != shifuNone) {
-            villager.setVillagerData(villager.getVillagerData().withProfession(shifuProfession));
+        if (shifuProfession != VillagerProfession.NONE) {
+            villager.setVillagerData(villager.getVillagerData().setProfession(shifuProfession));
             villager.refreshBrain(level);
             return true;
         }
@@ -217,7 +211,7 @@ insert-after:
     }
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/wolf/Wolf.java.patch(callEntityTameEvent)
-file: net/minecraft/world/entity/animal/wolf/Wolf.java
+file: net/minecraft/world/entity/animal/Wolf.java
 anchor:
     private void tryToTame(Player player) {
     if (this.random.nextInt(3) == 0) {
@@ -384,7 +378,7 @@ insert:
 # 自分で引くので、空のリストを載せて、取り消しだけ効かせる。取り消しは PASS(Paper と同じ)。
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/sheep/Sheep.java.patch(handlePlayerShearEntityEvent)
-file: net/minecraft/world/entity/animal/sheep/Sheep.java
+file: net/minecraft/world/entity/animal/Sheep.java
 anchor:
     this.shear(serverLevel, SoundSource.PLAYERS, itemInHand);
 insert:
@@ -586,7 +580,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/raid/Raids.java.patch(callRaidTriggerEvent)
 file: net/minecraft/world/entity/raid/Raids.java
 anchor:
-    Raid raid = this.getOrCreateRaid(serverLevel, blockPos);
+    Raid raid = this.getOrCreateRaid(player.serverLevel(), blockPos);
 insert-after:
     if (dev.shifu.event.AnimalEvents.raidTriggerListening()) {
         dev.shifu.event.AnimalEvents.raidNew(!raid.isStarted() && !this.raidMap.containsValue(raid));
@@ -596,7 +590,7 @@ file: net/minecraft/world/entity/raid/Raids.java
 anchor:
     raid.absorbRaidOmen(player);
 insert:
-    if (!dev.shifu.event.AnimalEvents.raidTrigger(serverLevel, raid, player)) {
+    if (!dev.shifu.event.AnimalEvents.raidTrigger(player.serverLevel(), raid, player)) {
         if (dev.shifu.event.AnimalEvents.takeRaidNew()) {
             this.raidMap.values().remove(raid);
         }
@@ -627,7 +621,7 @@ insert:
 
 file: net/minecraft/world/entity/monster/Slime.java
 anchor:
-    mob.snapTo(this.getX() + f1, this.getY() + 0.5, this.getZ() + f2, this.random.nextFloat() * 360.0F, 0.0F);
+    mob.moveTo(this.getX() + f1, this.getY() + 0.5, this.getZ() + f2, this.random.nextFloat() * 360.0F, 0.0F);
 insert-after:
     dev.shifu.event.AnimalEvents.splitCube(this, mob);
 
@@ -688,7 +682,7 @@ insert:
 # キノコウシを刈る
 file: net/minecraft/world/entity/animal/MushroomCow.java
 anchor:
-    this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), cow -> {
+    this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), mob -> {
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED);
 
@@ -702,7 +696,7 @@ insert:
 # ホグリンがゾグリンになる
 file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
 anchor:
-    this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), mob -> mob.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0)));
+    this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), mob -> mob.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0)));
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.PIGLIN_ZOMBIFIED);
 
@@ -744,7 +738,7 @@ insert:
 # 村人が雷でウィッチになる
 file: net/minecraft/world/entity/npc/Villager.java
 anchor:
-    Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), witch1 -> {
+    Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), mob -> {
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING);
 
@@ -833,7 +827,7 @@ insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY);
 
 # 飼い主が座らせた(同じ行が別のメソッドにもあるので、前の 2 行まで含めて定める)
-file: net/minecraft/world/entity/animal/wolf/Wolf.java
+file: net/minecraft/world/entity/animal/Wolf.java
 anchor:
     this.jumping = false;
     this.navigation.stop();
@@ -918,7 +912,7 @@ insert-after:
 file: net/minecraft/world/entity/monster/ZombieVillager.java
 anchor:
     this.removeEffect(MobEffects.WEAKNESS);
-    this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, villagerConversionTime, Math.min(this.level().getDifficulty().getId() - 1, 0)));
+    this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, villagerConversionTime, Math.min(this.level().getDifficulty().getId() - 1, 0)));
 insert:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
 insert-after:
@@ -927,7 +921,7 @@ insert-after:
 # 治った村人の吐き気
 file: net/minecraft/world/entity/monster/ZombieVillager.java
 anchor:
-    villager.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0));
+    villager.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
 
@@ -961,12 +955,12 @@ insert:
 
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
-    player.removeEffect(MobEffects.MINING_FATIGUE);
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
 # スプラッシュポーション
-file: net/minecraft/world/entity/projectile/ThrownSplashPotion.java
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
     livingEntity.addEffect(mobEffectInstance1, effectSource);
 insert:
@@ -986,12 +980,20 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
 
-# 効果付きの矢。1 本に効果が複数あるので、文の間だけ置く
+# 効果付きの矢。1 本に効果が複数あり、1.21.4 はポーションの効果と追加の効果を 2 つの for で与えるので、
+# 1 つ目の for の前から 2 つ目の for のあとまで置く
 file: net/minecraft/world/entity/projectile/Arrow.java
 anchor:
-    potionContents.forEachEffect(mobEffectInstance -> living.addEffect(mobEffectInstance, effectSource), potionDurationScale);
-insert:
+    PotionContents potionContents = this.getPotionContents();
+    if (potionContents.potion().isPresent()) {
+insert-after:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+
+file: net/minecraft/world/entity/projectile/Arrow.java
+anchor:
+    for (MobEffectInstance mobEffectInstance : potionContents.customEffects()) {
+    living.addEffect(mobEffectInstance, effectSource);
+    }
 insert-after:
     dev.shifu.event.EntityEvents.effectCauseDone();
 
@@ -1019,7 +1021,7 @@ insert:
 # ウィッチがポーションを飲む。1 本に効果が複数あるので、文の間だけ置く
 file: net/minecraft/world/entity/monster/Witch.java
 anchor:
-    potionContents.forEachEffect(this::addEffect, mainHandItem.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F));
+    potionContents.forEachEffect(this::addEffect);
 insert:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 insert-after:
@@ -1069,7 +1071,7 @@ insert:
 # エリアの効果雲
 file: net/minecraft/world/entity/AreaEffectCloud.java
 anchor:
-    livingEntity.addEffect(new MobEffectInstance(mobEffectInstance), this);
+    livingEntity.addEffect(new MobEffectInstance(mobEffectInstance1), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
 

@@ -93,7 +93,7 @@ anchor:
     this.beaconData.set(1, encodeEffect(primaryEffect.orElse(null)));
 insert:
     final io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent shifuBeacon =
-            dev.shifu.event.ItemEvents.changeBeaconEffect(this.inventory.player, this.access,
+            dev.shifu.event.ItemEvents.changeBeaconEffect(this.player.player, this.access,
                     primaryEffect.orElse(null), secondaryEffect.orElse(null));
     if (shifuBeacon != null) {
         if (shifuBeacon.isCancelled()) {
@@ -209,7 +209,7 @@ insert:
     if (dev.shifu.event.ItemEvents.canBuildListening()) {
         return dev.shifu.event.ItemEvents.canBuild(context.getLevel(), context.getClickedPos(), player, state,
                 (!this.mustSurvive() || state.canSurvive(context.getLevel(), context.getClickedPos()))
-                        && context.getLevel().isUnobstructed(state, context.getClickedPos(), CollisionContext.placementContext(player)),
+                        && context.getLevel().isUnobstructed(state, context.getClickedPos(), collisionContext),
                 context.getHand());
     }
 
@@ -280,11 +280,11 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/CrossbowItem.java.patch
 file: net/minecraft/world/item/CrossbowItem.java
 anchor:
-    if (f >= 1.0F && !isCharged(stack) && tryLoadProjectiles(livingEntity, stack)) {
+    if (powerForTime >= 1.0F && !isCharged(stack) && tryLoadProjectiles(entity, stack)) {
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityLoadCrossbowEvent.class)
-            && f >= 1.0F && !isCharged(stack) && !dev.shifu.event.ItemEvents.loadCrossbow(livingEntity, stack)) {
-        return;
+            && powerForTime >= 1.0F && !isCharged(stack) && !dev.shifu.event.ItemEvents.loadCrossbow(entity, stack)) {
+        return false;
     }
 
 # ---------------------------------------------------------------- SheepDyeWoolEvent
@@ -369,10 +369,10 @@ insert-after:
 
 file: net/minecraft/world/item/EggItem.java
 anchor:
-    Projectile.spawnProjectileFromRotation(ThrownEgg::new, serverLevel, itemInHand, player, 0.0F, 1.5F, 1.0F);
+    Projectile.spawnProjectileFromRotation(ThrownEgg::new, serverLevel, itemInHand, player, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F);
 insert:
     if (dev.shifu.event.ItemEvents.launchListening()) {
-        if (!dev.shifu.event.ItemEvents.launch(ThrownEgg::new, serverLevel, itemInHand, player, hand, 0.0F, 1.5F, 1.0F,
+        if (!dev.shifu.event.ItemEvents.launch(ThrownEgg::new, serverLevel, itemInHand, player, hand, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F,
                 SoundEvents.EGG_THROW, SoundSource.PLAYERS, this)) {
             return InteractionResult.FAIL;
         }
@@ -470,10 +470,10 @@ insert-after:
 # 投げポーションに音は無い
 file: net/minecraft/world/item/ThrowablePotionItem.java
 anchor:
-    Projectile.spawnProjectileFromRotation(this::createPotion, serverLevel, itemInHand, player, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F);
+    Projectile.spawnProjectileFromRotation(ThrownPotion::new, serverLevel, itemInHand, player, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F);
 insert:
     if (dev.shifu.event.ItemEvents.launchListening()) {
-        if (!dev.shifu.event.ItemEvents.launch(this::createPotion, serverLevel, itemInHand, player, hand, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F,
+        if (!dev.shifu.event.ItemEvents.launch(ThrownPotion::new, serverLevel, itemInHand, player, hand, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F,
                 null, null, this)) {
             return InteractionResult.FAIL;
         }
@@ -651,7 +651,7 @@ anchor:
 insert:
     if (dev.shifu.event.ItemEvents.smashListening()
             && !dev.shifu.event.ItemEvents.smashAttack(stack, target, attacker, canSmashAttack(attacker))) {
-        return;
+        return true;
     }
 
 # ---------------------------------------------------------------- PlayerNameEntityEvent

@@ -40,7 +40,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
-import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.block.CraftBlockState;
@@ -533,7 +532,7 @@ public final class PlayerEvents {
             return;
         }
 
-        final MapItemSavedData data = level.getServer().overworld().getDataStorage().get(MapItemSavedData.type(id));
+        final MapItemSavedData data = level.getServer().overworld().getDataStorage().get(MapItemSavedData.factory(), id.key());
 
         if (data == null || !initializedMaps.add(id)) {
             return;
@@ -674,7 +673,8 @@ public final class PlayerEvents {
      *
      * @return 作ってよいか。false ならこの 1 体を飛ばす
      */
-    public static boolean preSpawnerSpawn(final ServerLevel level, final Vec3 spawnPos, final EntityType<?> type, final BlockPos pos) {
+    public static boolean preSpawnerSpawn(final ServerLevel level, final double x, final double y, final double z,
+                                          final EntityType<?> type, final BlockPos pos) {
         spawnAbort = false;
 
         if (!listening(com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent.getHandlerList())) {
@@ -682,7 +682,8 @@ public final class PlayerEvents {
         }
 
         final com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent event = new com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent(
-                CraftLocation.toBukkit(spawnPos, level.getWorld()),
+                // 1.21.4 の vanilla は湧く位置を 3 つの double で持つ
+                new org.bukkit.Location(level.getWorld(), x, y, z),
                 org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type),
                 CraftLocation.toBukkit(pos, level));
 
@@ -727,7 +728,7 @@ public final class PlayerEvents {
         }
 
         if (event.callEvent()) {
-            ((CraftBlockState) event.getNewState()).place(net.minecraft.world.level.block.Block.UPDATE_ALL);
+            ShifuEvents.placeState((CraftBlockState) event.getNewState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
         }
     }
 
@@ -1077,7 +1078,6 @@ public final class PlayerEvents {
 
     private static ServerPlayer spawnPlayer;
     private static com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause spawnCause;
-    private static boolean settingSpawn;
 
     /** 次の {@code setRespawnPosition} の理由を置く。 */
     public static void spawnCause(final ServerPlayer player, final com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
@@ -1091,16 +1091,21 @@ public final class PlayerEvents {
     }
 
     /**
-     * PlayerSpawnChangeEvent と PlayerSetSpawnEvent。{@code setRespawnPosition} の頭。
-     * 位置や通知が差し替えられていたら、その値で自分を呼び直して false(引数は final)。
+     * PlayerSpawnChangeEvent と PlayerSetSpawnEvent。vanilla の
+     * {@code setRespawnPosition(dimension, pos, angle, forced, sendMessage)} の先頭。
      *
-     * 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(PlayerSetSpawnEvent)
+     * <p>Paper はこの 5 引数の版を理由付きの版へ向け替えて、そちらで発火から書き込みまで行う。
+     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     *
+     * <p>リスポーンで作り直している途中の ServerPlayer(まだプレイヤーの一覧に無い)では発火しない。
+     * 発火すると、その ServerPlayer にまだ付け替わっていない CraftPlayer が新しく作られる。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:1283(1.21.4)
+     *
+     * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
      */
-    public static boolean setSpawn(final ServerPlayer player, final ServerPlayer.RespawnConfig config, final boolean showMessage) {
-        if (settingSpawn) {
-            return true;
-        }
-
+    public static boolean setSpawn(final ServerPlayer player, final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+                                   final BlockPos pos, final float angle, final boolean forced, final boolean sendMessage) {
         if (!listening(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.getHandlerList())
                 && !listening(org.bukkit.event.player.PlayerSpawnChangeEvent.getHandlerList())) {
             return true;
@@ -1111,59 +1116,11 @@ public final class PlayerEvents {
         spawnPlayer = null;
         spawnCause = null;
 
-        Location location = null;
-        boolean notify = false;
-
-        if (config != null) {
-            notify = showMessage && !config.isSamePosition(player.getRespawnConfig());
-            location = CraftLocation.toBukkit(config.pos(), player.level().getServer().getLevel(config.dimension()));
-            location.setYaw(config.angle());
-        }
-
-        final org.bukkit.event.player.PlayerSpawnChangeEvent first = new org.bukkit.event.player.PlayerSpawnChangeEvent(
-                player.getBukkitEntity(), location, config != null && config.forced(),
-                cause == com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN
-                        ? org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.RESET
-                        : org.bukkit.event.player.PlayerSpawnChangeEvent.Cause.valueOf(cause.name()));
-        first.callEvent();
-
-        final net.kyori.adventure.text.Component message = notify
-                ? PaperAdventure.asAdventure(Component.translatable("block.minecraft.set_spawn")) : null;
-        final com.destroystokyo.paper.event.player.PlayerSetSpawnEvent event = new com.destroystokyo.paper.event.player.PlayerSetSpawnEvent(
-                player.getBukkitEntity(), cause, first.getNewSpawn(), first.isForced(), notify, message);
-        event.setCancelled(first.isCancelled());
-
-        if (!event.callEvent()) {
-            return false;
-        }
-
-        final boolean sameLocation = (event.getLocation() == null) == (location == null)
-                && (location == null || (event.getLocation().equals(location) && event.isForced() == config.forced()));
-        final boolean sameNotice = event.willNotifyPlayer() == notify && (message == null || message.equals(event.getNotification()));
-
-        if (sameLocation && sameNotice) {
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) != player) {
             return true;
         }
 
-        ServerPlayer.RespawnConfig replaced = config;
-
-        if (!sameLocation) {
-            replaced = event.getLocation() == null ? null : new ServerPlayer.RespawnConfig(
-                    ((org.bukkit.craftbukkit.CraftWorld) event.getLocation().getWorld()).getHandle().dimension(),
-                    CraftLocation.toBlockPosition(event.getLocation()), event.getLocation().getYaw(), event.isForced());
-        }
-
-        if (event.willNotifyPlayer() && event.getNotification() != null) {
-            player.sendSystemMessage(PaperAdventure.asVanilla(event.getNotification()));
-        }
-
-        settingSpawn = true;
-
-        try {
-            player.setRespawnPosition(replaced, false);
-        } finally {
-            settingSpawn = false;
-        }
+        player.setRespawnPosition(dimension, pos, angle, forced, sendMessage, cause);
 
         return false;
     }
@@ -1181,7 +1138,7 @@ public final class PlayerEvents {
             return null;
         }
 
-        return CraftEventFactory.callBlockDamageEvent(player, pos, direction, player.getInventory().getSelectedItem(), instaBreak);
+        return CraftEventFactory.callBlockDamageEvent(player, pos, direction, player.getInventory().getSelected(), instaBreak);
     }
 
     /** BlockDamageAbortEvent。壊すのをやめたとき。 */
@@ -1190,7 +1147,7 @@ public final class PlayerEvents {
             return;
         }
 
-        CraftEventFactory.callBlockDamageAbortEvent(player, pos, player.getInventory().getSelectedItem());
+        CraftEventFactory.callBlockDamageAbortEvent(player, pos, player.getInventory().getSelected());
     }
 
     // ------------------------------------------------------------ 食事・盾・エンチャント

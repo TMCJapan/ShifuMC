@@ -9,9 +9,10 @@
         implicitComponents.add(DataComponents.BLOCK_ENTITY_DATA);
         implicitComponents.add(DataComponents.BLOCK_STATE);
         final DataComponentMap fullView = PatchedDataComponentMap.fromPatch(prototype, patch);
-        this.applyImplicitComponents(new DataComponentGetter() {
+        // 1.21.4 の受け口は BlockEntity.DataComponentInput(1.21.5 の DataComponentGetter は無い)
+        this.applyImplicitComponents(new BlockEntity.DataComponentInput() {
             @Override
-            public <T> @Nullable T get(final DataComponentType<? extends T> type) {
+            public <T> @Nullable T get(final DataComponentType<T> type) {
                 implicitComponents.add(type);
                 return fullView.get(type);
             }

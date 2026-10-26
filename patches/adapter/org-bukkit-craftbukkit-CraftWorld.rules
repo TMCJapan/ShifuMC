@@ -49,17 +49,17 @@ with:
 # 元案から 2 点直した
 replace:
             Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
-            HitResult hitResult = this.getHandle().clip(new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty()), canCollide); // Paper - Add predicate for blocks when raytracing
+            HitResult nmsHitResult = this.getHandle().clip(new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toNMS(fluidCollisionMode), CollisionContext.empty()), canCollide); // Paper - Add predicate for blocks when raytracing
 with:
             Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
             // canCollide を取る clip は Paper が BlockGetter に足したもの。vanilla の clip(ClipContext) の走査を写して述語だけ足す。
-            // 1.21.10 の Paper は通り抜けられるブロックを無視するかの旗から ClipContext.Block を選ぶ
-            final ClipContext clipContext = new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty());
-            final HitResult hitResult;
+            // 1.21.4 の Paper も通り抜けられるブロックを無視するかの旗から ClipContext.Block を選ぶ(局所変数は nmsHitResult)
+            final ClipContext clipContext = new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toNMS(fluidCollisionMode), CollisionContext.empty());
+            final HitResult nmsHitResult;
             if (canCollide == null) {
-                hitResult = this.getHandle().clip(clipContext);
+                nmsHitResult = this.getHandle().clip(clipContext);
             } else {
-                hitResult = net.minecraft.world.level.BlockGetter.<net.minecraft.world.phys.BlockHitResult, ClipContext>traverseBlocks(startPos, endPos, clipContext, (context, pos) -> {
+                nmsHitResult = net.minecraft.world.level.BlockGetter.<net.minecraft.world.phys.BlockHitResult, ClipContext>traverseBlocks(startPos, endPos, clipContext, (context, pos) -> {
                     if (!canCollide.test(org.bukkit.craftbukkit.block.CraftBlock.at(this.getHandle(), pos))) {
                         return null;
                     }
@@ -102,7 +102,7 @@ with:
 # vanilla の nether / end は DerivedLevelData を持つ(Multiverse-Core が canGenerateStructures で
 # ClassCastException)。PrimaryLevelData でなければサーバーの WorldData(3 次元で 1 つ)を読む。
 # Bukkit の createWorld で作った世界は CraftServer が PrimaryLevelData を持たせるのでそのまま。
-count: 2
+count: 1
 replace:
     this.world.serverLevelData.worldGenOptions()
 with:

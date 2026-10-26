@@ -8,7 +8,7 @@
     }
 
 // Player.releaseShoulderEntity
-    // vanilla の respawnEntityOnShoulder(Player.java:1725)と同じ手順を 1 度だけ書いたもの。
+    // vanilla の respawnEntityOnShoulder(Player.java:1793)と同じ手順を 1 度だけ書いたもの。
     // 湧かせた Entity を返す口が要るが、vanilla の版は private void で返り値が取れず、
     // 呼んだうえで別に湧かせると二重に湧く。vanilla の版は呼ばない。
     // 1.21.8 は肩の実体を Player が持つ(1.21.9 で ServerPlayer へ移った)。
@@ -17,7 +17,7 @@
             return EntityType.create(tag, this.level(), EntitySpawnReason.LOAD)
                 .map(entity -> {
                     if (entity instanceof TamableAnimal tamed) {
-                        tamed.setOwner(this);
+                        tamed.setOwnerUUID(this.uuid);
                     }
 
                     entity.setPos(this.getX(), this.getY() + 0.7F, this.getZ());
@@ -46,6 +46,29 @@
         Entity entity = this.releaseShoulderEntity(this.getShoulderEntityRight());
         if (entity != null) {
             this.setShoulderEntityRight(new CompoundTag());
+        }
+
+        return entity;
+    }
+
+// Player.drop
+    // Paper の Extend dropItem API(1.21.4 は Player と ServerPlayer に置く)。callEvent は
+    // PlayerDropItemEvent を出すための旗で、Shifu の PlayerDropItemEvent は ServerPlayer.drop の
+    // 差し込みで出るので使わない。entityOperation は落ちた ItemEntity に対する手続き。Paper は
+    // addFreshEntity の前に呼ぶが、vanilla の drop を二重に書かないため、vanilla の drop が返した後に呼ぶ。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch:124(1.21.4)
+    public @Nullable ItemEntity drop(final ItemStack droppedItem, final boolean dropAround, final boolean includeThrowerName,
+                                     final boolean callEvent) {
+        return this.drop(droppedItem, dropAround, includeThrowerName, callEvent, null);
+    }
+
+    public @Nullable ItemEntity drop(final ItemStack droppedItem, final boolean dropAround, final boolean includeThrowerName,
+                                     final boolean callEvent,
+                                     final @Nullable java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {
+        final ItemEntity entity = this.drop(droppedItem, dropAround, includeThrowerName);
+
+        if (entity != null && entityOperation != null) {
+            entityOperation.accept((org.bukkit.entity.Item) entity.getBukkitEntity());
         }
 
         return entity;

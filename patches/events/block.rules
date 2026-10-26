@@ -35,62 +35,113 @@ insert-after:
 
 # TNTPrimeEvent
 #
-# 発火は TntBlock.prime の中(ゲームルールの判定を通ったあと、PrimedTnt を作る前)。
-# 理由は Paper が prime の署名に足した Supplier で運ぶが、Shifu は呼ぶ直前に置く
-# (tntPrimeCause)。爆発による誘爆は vanilla が prime を通らないので、爆発の側で別に発火する。
+# 1.21.4 の TntBlock.explode は真偽値を返さず、ゲームルールの判定も無い。中で発火して取り消すと、
+# 呼び手の removeBlock / setBlock(AIR) はそのまま走って TNT が何も残さずに消える。
+# Paper と同じく呼び手ごとに、まだ止められる位置で発火する。原因も呼び手の側で渡す。
+# 1.21.4 の Paper は同じ場所で古い TNTPrimeEvent(com.destroystokyo.paper.event.block)も出す
+# (1.21.5 で外れた)。tntPrimeLegacy がそれ。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/TntBlock.java.patch
-file: net/minecraft/world/level/block/TntBlock.java
-anchor:
-    if (level instanceof ServerLevel serverLevel && serverLevel.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLODES)) {
-insert-after:
-    if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos, entity)) {
-        return false;
-    }
+# 誘爆の TNTPrimeEvent は generated/net-minecraft-world-level-ServerExplosion.rules(壊す手前)にあり、
+# 古い TNTPrimeEvent(EXPLOSION)は Paper と同じく wasExploded の頭で出す。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/TntBlock.java.patch(1.21.4)
 
-# onPlace と neighborChanged。同じ行が 2 箇所にあり、どちらもレッドストーン
+# onPlace と neighborChanged(レッドストーン)。同じ 2 行が 2 箇所にある
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    if (level.hasNeighborSignal(pos) && prime(level, pos)) {
+    explode(level, pos);
+    level.removeBlock(pos, false);
 count: 2
 insert:
-    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.REDSTONE, null, null);
+    if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.REDSTONE, null, null)
+        || !dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.REDSTONE, null)) {
+        return;
+    }
 
-# playerWillDestroy(不安定な TNT を壊した)
+# playerWillDestroy(不安定な TNT を壊した)。取り消しても壊す方は vanilla のまま通す
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    prime(level, pos);
-insert:
-    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.BLOCK_BREAK, player, null);
+    if (!level.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
+insert-after:
+    if (dev.shifu.event.ShifuEvents.tntPrime(level, pos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.BLOCK_BREAK, player, null)) {
 
-# useItemOn(火打ち石・ファイヤーチャージ)
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    if (prime(level, pos, player)) {
-insert:
-    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER, player, null);
+    if (!level.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
+    explode(level, pos);
+insert-after:
+    }
 
-# onProjectileHit(燃えている矢など)
+# wasExploded(誘爆)。古い TNTPrimeEvent だけ。取り消したら PrimedTnt を作らない
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    if (projectile.isOnFire()
+    PrimedTnt primedTnt = new PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, explosion.getIndirectSourceEntity());
 insert:
-    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PROJECTILE, projectile, null);
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos, explosion)) {
+        return;
+    }
 
-# 誘爆(EXPLOSION)の発火は generated/net-minecraft-world-level-ServerExplosion.rules にある。
-# vanilla は壊してから wasExploded を呼ぶので、そこで出すと取り消したときに TNT が消えたままになる。
-# 同じところで 2 度出さないように、こちらには置かない。
+# useItemOn(火打ち石・ファイヤーチャージ)。Paper は TNTPrimeEvent の取り消しで CONSUME、
+# 古い TNTPrimeEvent の取り消しで FAIL を返す
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    explode(level, pos, player);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER, player, null)) {
+        return InteractionResult.CONSUME;
+    }
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.ITEM, player)) {
+        return InteractionResult.FAIL;
+    }
 
-# ディスペンサーの火打ち石
+# onProjectileHit(燃えている矢など)。Paper は EntityChangeBlockEvent、TNTPrimeEvent、古い TNTPrimeEvent の順
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    explode(level, blockPos, owner instanceof LivingEntity ? (LivingEntity)owner : null);
+    level.removeBlock(blockPos, false);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrimeByProjectile(level, blockPos, state, projectile)) {
+        return;
+    }
+
+# ディスペンサーの火打ち石。点けたブロックはディスペンサー
+#
+# 効かないもの: 取り消したときの setSuccess(false)。Paper は失敗の側に落ちるが、Shifu は
+# 成功のまま(火打ち石が減り、成功の音)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    if (TntBlock.prime(serverLevel, blockPos)) {
+    TntBlock.explode(serverLevel, blockPos);
+    serverLevel.removeBlock(blockPos, false);
 insert:
-    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, null);
+    if (dev.shifu.event.ShifuEvents.tntPrime(serverLevel, blockPos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, blockSource.pos())) {
+insert-after:
+    }
 
-# 火が燃え移った
+# 火が燃え移った。TNTPrimeEvent は Paper と同じく BlockBurnEvent のあと、燃え残りを決める前に出す
+# (取り消すと TNT はそのまま残る)。点けたブロックは燃やした火(BlockEvents.fireSource)
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
-    TntBlock.prime(level, pos);
+    if (random.nextInt(age + 10) < 5 && !level.isRainingAt(pos)) {
 insert:
-    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, null);
+    if (!dev.shifu.event.BlockEvents.tntFire(level, pos, blockState)) {
+        return;
+    }
+
+# 古い TNTPrimeEvent(FIRE)は Paper と同じく爆発の直前。
+#
+# 効かないもの: 取り消したときに TNT を残すこと。Paper は燃え残りでない側の removeBlock を
+# このあとに回すが、Shifu は vanilla の順のままなので、TNT は消えて爆発だけが止まる
+file: net/minecraft/world/level/block/FireBlock.java
+anchor:
+    TntBlock.explode(level, pos);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null)) {
+        return;
+    }
