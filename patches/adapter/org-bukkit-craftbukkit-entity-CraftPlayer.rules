@@ -55,3 +55,15 @@ replace:
 with:
         this.invertedVisibilityEntities.put(entity.getUniqueId(), invertedPlugins);
         net.minecraft.server.players.PlayerList.shifuVisibilityChanged = true; // Shifu
+
+# 1.21.9 の CraftPlayer.teleport は PlayerTeleportEvent を自分で出し、別の世界へは
+# Paper の PlayerList.respawn(..., Location) で移す(同じ ServerPlayer を使い回す Paper の版)。
+# Shifu は vanilla の ServerPlayer.teleport(TeleportTransition) で移す。イベントは出し終えているので、
+# その中の PlayerTeleportEvent(patches/events/player.rules)は出さない。
+# 読んだ位置: paper-server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1429(1.21.9)
+replace:
+            this.server.getHandle().respawn(entity, true, Entity.RemovalReason.CHANGED_DIMENSION, null, to);
+with:
+            dev.shifu.event.ShifuEvents.silentTransition(entity); // Shifu
+            entity.teleport(new net.minecraft.world.level.portal.TeleportTransition(toWorld, org.bukkit.craftbukkit.util.CraftLocation.toVec3(to),
+                net.minecraft.world.phys.Vec3.ZERO, to.getYaw(), to.getPitch(), java.util.Set.of(), net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));

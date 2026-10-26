@@ -953,21 +953,38 @@ public final class BlockEvents {
     }
 
     /**
-     * EntityPortalEvent / PlayerPortalEvent。ネザーの出口を探す直前(Paper の handlePortalEvents)。
+     * EntityPortalEvent / PlayerPortalEvent。ネザーの出口を探す直前(Paper の Entity / ServerPlayer の callPortalEvent)。
      *
      * <p>効かないもの: 探す半径・作る半径の差し替え(vanilla の {@code getExitPortal} は自分の値を使う)。
      * 行き先の世界と位置の差し替えは効く。
      *
      * @return 行き先。取り消されたら null
      */
-    public static org.bukkit.craftbukkit.event.PortalEventResult portalDestination(final Entity entity, final ServerLevel newLevel, final BlockPos approximateExitPos) {
+    public static org.bukkit.craftbukkit.event.CraftPortalEvent portalDestination(final Entity entity, final ServerLevel newLevel, final BlockPos approximateExitPos) {
         if (!listening(org.bukkit.event.entity.EntityPortalEvent.getHandlerList())
                 && !listening(org.bukkit.event.player.PlayerPortalEvent.getHandlerList())) {
             return null;
         }
 
-        return CraftEventFactory.handlePortalEvents(entity, org.bukkit.craftbukkit.util.CraftLocation.toBukkit(approximateExitPos, newLevel),
-                org.bukkit.PortalType.NETHER, 128, 16);
+        final org.bukkit.Location exit = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(approximateExitPos, newLevel);
+        final org.bukkit.Location enter = entity.getBukkitEntity().getLocation();
+        if (entity instanceof ServerPlayer player) {
+            final org.bukkit.event.player.PlayerPortalEvent event = new org.bukkit.event.player.PlayerPortalEvent(player.getBukkitEntity(), enter, exit,
+                    org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL, 128, true, 16);
+            event.callEvent();
+            if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null) {
+                return null;
+            }
+            return new org.bukkit.craftbukkit.event.CraftPortalEvent(event);
+        }
+
+        final org.bukkit.event.entity.EntityPortalEvent event = new org.bukkit.event.entity.EntityPortalEvent(entity.getBukkitEntity(), enter, exit,
+                128, true, 16, org.bukkit.PortalType.NETHER);
+        event.callEvent();
+        if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null || !entity.isAlive()) {
+            return null;
+        }
+        return new org.bukkit.craftbukkit.event.CraftPortalEvent(event);
     }
 
     public static boolean listeningPortal() {

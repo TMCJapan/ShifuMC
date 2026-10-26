@@ -13,7 +13,7 @@ insert:
         final org.bukkit.World bukkitWorld = level.getWorld();
         final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
         if (structure.size() != 0) {
-            final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structure), radius, skipKnownStructures);
+            final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structure), searchRadius, skipKnownStructures);
             if (!event.callEvent()) {
                 return null;
             }
@@ -21,7 +21,7 @@ insert:
                 return Pair.of(io.papermc.paper.util.MCUtil.toBlockPos(event.getResult().pos()), dev.shifu.event.ShifuEvents.nmsStructure(level, event.getResult().structure()));
             }
             pos = org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(event.getOrigin());
-            radius = event.getRadius();
+            searchRadius = event.getRadius();
             skipKnownStructures = event.shouldFindUnexplored();
             structure = dev.shifu.event.ShifuEvents.nmsStructures(level, event.getStructures());
         }

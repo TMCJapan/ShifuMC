@@ -13,7 +13,7 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/DispenserBlock.java.patch
 file: net/minecraft/world/level/block/DispenserBlock.java
 anchor:
-    level.levelEvent(LevelEvent.SOUND_DISPENSER_FAIL, pos, 0);
+    level.levelEvent(1001, pos, 0);
     level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, GameEvent.Context.of(dispenserBlockEntity.getBlockState()));
 insert:
     if (dev.shifu.event.BlockEvents.failedDispense(level, pos)) {
@@ -216,7 +216,7 @@ insert-after:
 # BlockFailedDispenseEvent / BlockPreDispenseEvent / InventoryMoveItemEvent(ドロッパー)
 file: net/minecraft/world/level/block/DropperBlock.java
 anchor:
-    level.levelEvent(LevelEvent.SOUND_DISPENSER_FAIL, pos, 0);
+    level.levelEvent(1001, pos, 0);
 insert:
     if (dev.shifu.event.BlockEvents.failedDispense(level, pos)) {
 insert-after:
@@ -364,13 +364,13 @@ anchor:
     return this.getExitPortal(level1, entity, pos, blockPos, flag, worldBorder);
 insert:
     if (dev.shifu.event.BlockEvents.listeningPortal()) {
-        final org.bukkit.craftbukkit.event.PortalEventResult shifuPortal = dev.shifu.event.BlockEvents.portalDestination(entity, level1, blockPos);
+        final org.bukkit.craftbukkit.event.CraftPortalEvent shifuPortal = dev.shifu.event.BlockEvents.portalDestination(entity, level1, blockPos);
         if (shifuPortal == null) {
             return null;
         }
-        level1 = ((org.bukkit.craftbukkit.CraftWorld) shifuPortal.to().getWorld()).getHandle();
+        level1 = ((org.bukkit.craftbukkit.CraftWorld) shifuPortal.getTo().getWorld()).getHandle();
         worldBorder = level1.getWorldBorder();
-        blockPos = worldBorder.clampToBounds(shifuPortal.to().getX(), shifuPortal.to().getY(), shifuPortal.to().getZ());
+        blockPos = worldBorder.clampToBounds(shifuPortal.getTo().getX(), shifuPortal.getTo().getY(), shifuPortal.getTo().getZ());
     }
 
 # PlayerInteractEvent(PHYSICAL)/ EntityInteractEvent(感圧板)
@@ -425,7 +425,7 @@ insert-after:
 
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
+    level.setBlock(pos, state.setValue(LIT, true), 3);
 insert:
     if (!dev.shifu.event.BlockEvents.oreLight(level, pos, state.setValue(LIT, true))) {
         return;
@@ -434,7 +434,7 @@ insert:
 # BlockFadeEvent(光っていたレッドストーン鉱石が戻る)
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL);
+    level.setBlock(pos, state.setValue(LIT, false), 3);
 insert:
     if (!dev.shifu.event.BlockEvents.fade(level, pos, state.setValue(LIT, false))) {
         return;
@@ -474,7 +474,7 @@ insert:
 # BlockIgniteEvent(SPREAD)と BlockSpreadEvent(火が広がる)
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
-    level.setBlock(mutableBlockPos, this.getStateWithAge(level, mutableBlockPos, min1), Block.UPDATE_ALL);
+    level.setBlock(mutableBlockPos, this.getStateWithAge(level, mutableBlockPos, min1), 3);
 insert:
     if (dev.shifu.event.BlockEvents.listeningFireSpread()
             && !dev.shifu.event.BlockEvents.fireSpread(level, pos, mutableBlockPos, this.getStateWithAge(level, mutableBlockPos, min1))) {
@@ -536,14 +536,14 @@ insert:
 
 file: net/minecraft/world/level/block/SpongeBlock.java
 anchor:
-    level.setBlock(blockPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    level.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 3);
 count: 2
 insert:
     dev.shifu.event.BlockEvents.spongeBefore(level, blockPos);
 
 file: net/minecraft/world/level/block/SpongeBlock.java
 anchor:
-    level.setBlock(pos, Blocks.WET_SPONGE.defaultBlockState(), Block.UPDATE_CLIENTS);
+    level.setBlock(pos, Blocks.WET_SPONGE.defaultBlockState(), 2);
 insert:
     if (dev.shifu.event.BlockEvents.spongeAbsorb(level, pos)) {
 insert-after:
@@ -581,7 +581,7 @@ file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
     int i = levelValue + 1;
     BlockState blockState = state.setValue(LEVEL, i);
-    level.setBlock(pos, blockState, Block.UPDATE_ALL);
+    level.setBlock(pos, blockState, 3);
 insert:
     if (!dev.shifu.event.BlockEvents.compostItem(entity, level, pos, stack, state, true)) {
         return state;
@@ -638,7 +638,7 @@ insert:
 file: net/minecraft/world/level/block/TripWireHookBlock.java
 anchor:
     Direction opposite = direction.getOpposite();
-    level.setBlock(blockPosx, blockState1.setValue(FACING, opposite), Block.UPDATE_ALL);
+    level.setBlock(blockPosx, blockState1.setValue(FACING, opposite), 3);
     notifyNeighbors(block, level, blockPosx, opposite);
     emitState(level, blockPosx, flag2, flag3, flag, flag1);
 insert:
@@ -650,10 +650,10 @@ file: net/minecraft/world/level/block/TripWireHookBlock.java
 anchor:
     emitState(level, pos, flag2, flag3, flag, flag1);
     if (!attaching) {
-        level.setBlock(pos, blockState1.setValue(FACING, direction), Block.UPDATE_ALL);
-        if (shouldNotifyNeighbours) {
-            notifyNeighbors(block, level, pos, direction);
-        }
+    level.setBlock(pos, blockState1.setValue(FACING, direction), 3);
+    if (shouldNotifyNeighbours) {
+    notifyNeighbors(block, level, pos, direction);
+    }
     }
 insert:
     if (dev.shifu.event.BlockEvents.tripwireHook(level, pos, flag1, flag3)) {
@@ -663,7 +663,7 @@ insert-after:
 # BlockRedstoneEvent(書見台のページ送り)
 file: net/minecraft/world/level/block/LecternBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_ALL);
+    level.setBlock(pos, state.setValue(POWERED, powered), 3);
 insert:
     if (!dev.shifu.event.BlockEvents.lecternPowered(level, pos, state, powered)) {
         return;
@@ -699,7 +699,7 @@ insert:
 
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, power), Block.UPDATE_ALL);
+    level.setBlock(pos, state.setValue(OUTPUT_POWER, power), 3);
 insert:
     if (!dev.shifu.event.BlockEvents.targetPower(level, pos, state, power, waitTime)) {
         return;
@@ -707,7 +707,7 @@ insert:
 
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
-    level.setBlock(pos, state.setValue(OUTPUT_POWER, 0), Block.UPDATE_ALL);
+    level.setBlock(pos, state.setValue(OUTPUT_POWER, 0), 3);
 insert:
     if (dev.shifu.event.BlockEvents.redstoneChange(level, pos, state.getValue(OUTPUT_POWER), 0) > 0) {
         return;
@@ -718,7 +718,7 @@ insert:
 # BlockFromToEvent(下へ)
 file: net/minecraft/world/level/material/FlowingFluid.java
 anchor:
-    this.spreadTo(level, blockPos, blockState, Direction.DOWN, newLiquid);
+    this.spreadTo(level, blockPos, blockState1, Direction.DOWN, newLiquid);
 insert:
     if (!dev.shifu.event.BlockEvents.fromTo(level, pos, Direction.DOWN)) {
         return;
@@ -736,11 +736,11 @@ insert:
 # FluidLevelChangeEvent(段が変わる。2 箇所とも同じ形)
 file: net/minecraft/world/level/material/FlowingFluid.java
 anchor:
-    level.setBlock(pos, state, Block.UPDATE_ALL);
+    level.setBlock(pos, blockState, 3);
 count: 2
 insert:
-    state = dev.shifu.event.BlockEvents.fluidLevelChange(level, pos, state);
-    if (state == null) {
+    blockState = dev.shifu.event.BlockEvents.fluidLevelChange(level, pos, blockState);
+    if (blockState == null) {
         return;
     }
 
@@ -971,7 +971,7 @@ insert-after:
 # EntityChangeBlockEvent(ブラシで削る)
 file: net/minecraft/world/level/block/entity/BrushableBlockEntity.java
 anchor:
-    level.setBlock(this.getBlockPos(), blockState1, Block.UPDATE_ALL);
+    level.setBlock(this.getBlockPos(), blockState1, 3);
 insert:
     if (!dev.shifu.event.BlockEvents.brush(this, brusher, blockState1)) {
         return false;
@@ -1021,7 +1021,7 @@ insert:
 # VaultChangeStateEvent
 file: net/minecraft/world/level/block/entity/vault/VaultBlockEntity.java
 anchor:
-    level.setBlock(pos, newState, Block.UPDATE_ALL);
+    level.setBlock(pos, newState, 3);
 insert:
     if (!dev.shifu.event.BlockEvents.vaultState(level, pos, vaultState, vaultState1, sharedData)) {
         return;
@@ -1106,7 +1106,7 @@ insert:
 
 file: net/minecraft/world/level/block/MushroomBlock.java
 anchor:
-    level.setBlock(blockPos1, state, Block.UPDATE_CLIENTS);
+    level.setBlock(blockPos1, state, 2);
 insert:
     if (dev.shifu.event.BlockEvents.mushroomSpread(level, blockPos1, state)) {
 insert-after:
@@ -1123,7 +1123,7 @@ insert:
 
 file: net/minecraft/world/level/block/SculkVeinBlock.java
 anchor:
-    level.setBlock(blockPos, blockState2, Block.UPDATE_ALL);
+    level.setBlock(blockPos, blockState2, 3);
 insert:
     if (!dev.shifu.event.BlockEvents.spreadFromSource(level, blockPos, blockState2)) {
         return false;
@@ -1152,7 +1152,7 @@ insert:
 
 file: net/minecraft/world/level/block/PointedDripstoneBlock.java
 anchor:
-    level.setBlock(pos, blockState, Block.UPDATE_ALL);
+    level.setBlock(pos, blockState, 3);
 insert:
     if (dev.shifu.event.BlockEvents.spreadFromSource(level, pos, blockState)) {
 insert-after:
@@ -1193,7 +1193,7 @@ insert-after:
 # (取り消しても葉の付け替えは済んでいる)。
 file: net/minecraft/world/level/block/BambooStalkBlock.java
 anchor:
-    level.setBlock(pos.above(), this.defaultBlockState().setValue(AGE, i).setValue(LEAVES, bambooLeaves).setValue(STAGE, i1), Block.UPDATE_ALL);
+    level.setBlock(pos.above(), this.defaultBlockState().setValue(AGE, i).setValue(LEAVES, bambooLeaves).setValue(STAGE, i1), 3);
 insert:
     if (dev.shifu.event.BlockEvents.silentSpread()
             || dev.shifu.event.BlockEvents.spreadTo(level, pos, pos.above(), this.defaultBlockState().setValue(AGE, i).setValue(LEAVES, bambooLeaves).setValue(STAGE, i1))) {
@@ -1206,7 +1206,7 @@ insert-after:
 # Shifu は vanilla の中身をそのままにして、呼ぶ側を囲む。
 file: net/minecraft/world/level/block/ChorusFlowerBlock.java
 anchor:
-    level.setBlock(pos, ChorusPlantBlock.getStateWithConnections(level, pos, this.plant.defaultBlockState()), Block.UPDATE_CLIENTS);
+    level.setBlock(pos, ChorusPlantBlock.getStateWithConnections(level, pos, this.plant.defaultBlockState()), 2);
     this.placeGrownFlower(level, blockPos, ageValue);
 insert:
     if (dev.shifu.event.BlockEvents.silentSpread()
@@ -1238,7 +1238,7 @@ insert-after:
 # ------------------------------------------------------------ ウサギが畑を荒らす
 file: net/minecraft/world/entity/animal/Rabbit.java
 anchor:
-    level.setBlock(blockPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+    level.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 2);
 insert:
     if (!dev.shifu.event.BlockEvents.entityChangeBlock(this.rabbit, blockPos, blockState.getFluidState().createLegacyBlock())) {
         return;
@@ -1246,7 +1246,7 @@ insert:
 
 file: net/minecraft/world/entity/animal/Rabbit.java
 anchor:
-    level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, ageValue - 1), Block.UPDATE_CLIENTS);
+    level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, ageValue - 1), 2);
 insert:
     if (!dev.shifu.event.BlockEvents.entityChangeBlock(this.rabbit, blockPos, blockState.setValue(CarrotBlock.AGE, ageValue - 1))) {
         return;
@@ -1271,7 +1271,7 @@ insert-after:
 
 file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 anchor:
-    this.level().levelEvent(null, LevelEvent.SOUND_EXTINGUISH_FIRE, pos, 0);
+    this.level().levelEvent(null, 1009, pos, 0);
     CampfireBlock.dowse(this.getOwner(), this.level(), pos, blockState);
     this.level().setBlockAndUpdate(pos, blockState.setValue(CampfireBlock.LIT, false));
 insert:

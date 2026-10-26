@@ -193,7 +193,7 @@ insert:
 file: net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java
 anchor:
     boolean flag1 = this.isWantedBlock(mob, transportItemTarget.state)
-    && !this.isPositionAlreadyVisited(visitedPositions, unreachablePositions, transportItemTarget, level)
+    && !this.isPositionAlreadyVisited(visited, unreachable, transportItemTarget, level)
     && !this.isContainerLocked(transportItemTarget);
 insert-after:
     flag1 = flag1 && dev.shifu.event.AnimalEvents.transporterValidateTarget(mob, level, transportItemTarget.pos);
@@ -212,7 +212,7 @@ insert-after:
         this.horse.modifyTemper(5);
         this.horse.ejectPassengers();
         this.horse.makeMad();
-        this.horse.level().broadcastEntityEvent(this.horse, EntityEvent.TAMING_FAILED);
+        this.horse.level().broadcastEntityEvent(this.horse, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
         return;
     }
 
@@ -223,7 +223,7 @@ anchor:
     if (this.random.nextInt(3) == 0) {
 insert-after:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
-        this.level().broadcastEntityEvent(this, EntityEvent.TAMING_FAILED);
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
         return;
     }
 
@@ -234,7 +234,7 @@ anchor:
     if (this.random.nextInt(3) == 0) {
 insert-after:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
-        this.level().broadcastEntityEvent(this, EntityEvent.TAMING_FAILED);
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
         return;
     }
 
@@ -250,7 +250,7 @@ anchor:
 insert-after:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
         this.spawnTrustingParticles(false);
-        this.level().broadcastEntityEvent(this, EntityEvent.TRUSTING_FAILED);
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TRUSTING_FAILED);
         return InteractionResult.SUCCESS;
     }
 
@@ -261,7 +261,7 @@ anchor:
         if (this.random.nextInt(10) == 0) {
 insert-after:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
-        this.level().broadcastEntityEvent(this, EntityEvent.TAMING_FAILED);
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
         return InteractionResult.SUCCESS;
     }
 
@@ -342,11 +342,11 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/Animal.java.patch(callEntityBreedEvent)
 file: net/minecraft/world/entity/animal/Animal.java
 anchor:
-    this.finalizeSpawnChildFromBreeding(level, partner, breedOffspring);
+    this.finalizeSpawnChildFromBreeding(level, mate, breedOffspring);
 insert:
-    if (!dev.shifu.event.AnimalEvents.breed(this, partner, breedOffspring)) {
+    if (!dev.shifu.event.AnimalEvents.breed(this, mate, breedOffspring)) {
         this.resetLove();
-        partner.resetLove();
+        mate.resetLove();
         return;
     }
 
@@ -370,9 +370,9 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/frog/Frog.java.patch
 file: net/minecraft/world/entity/animal/frog/Frog.java
 anchor:
-    this.finalizeSpawnChildFromBreeding(level, partner, null);
+    this.finalizeSpawnChildFromBreeding(level, mate, null);
 insert:
-    if (!dev.shifu.event.AnimalEvents.fertilizeEgg(this, partner)) {
+    if (!dev.shifu.event.AnimalEvents.fertilizeEgg(this, mate)) {
         return;
     }
 
@@ -556,11 +556,11 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/zombie/Zombie.java.patch
 file: net/minecraft/world/entity/monster/Zombie.java
 anchor:
-    target.igniteForSeconds(2 * (int)effectiveDifficulty);
+    source.igniteForSeconds(2 * (int)effectiveDifficulty);
 insert:
     // 秒数が変わったときは発火層が点火する(秒数を局所変数に受けると、公式の doHurtTarget にも
     // float があるので @Local float の候補が増える)
-    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, 2 * (int)effectiveDifficulty)) {
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, source, 2 * (int)effectiveDifficulty)) {
 insert-after:
     }
 
@@ -1002,14 +1002,14 @@ insert:
 # 光の矢
 file: net/minecraft/world/entity/projectile/SpectralArrow.java
 anchor:
-    target.addEffect(mobEffectInstance, this.getEffectSource());
+    living.addEffect(mobEffectInstance, this.getEffectSource());
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
 
 # 効果付きの矢。1 本に効果が複数あるので、文の間だけ置く
 file: net/minecraft/world/entity/projectile/Arrow.java
 anchor:
-    potionContents.forEachEffect(mobEffectInstance -> target.addEffect(mobEffectInstance, effectSource), potionDurationScale);
+    potionContents.forEachEffect(mobEffectInstance -> living.addEffect(mobEffectInstance, effectSource), potionDurationScale);
 insert:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
 insert-after:
@@ -1032,7 +1032,7 @@ insert:
 # ハスク
 file: net/minecraft/world/entity/monster/Husk.java
 anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)effectiveDifficulty), this);
+    ((LivingEntity)source).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)effectiveDifficulty), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
@@ -1048,7 +1048,7 @@ insert-after:
 # 洞窟グモ
 file: net/minecraft/world/entity/monster/CaveSpider.java
 anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
+    ((LivingEntity)source).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
@@ -1062,7 +1062,7 @@ insert:
 # ウィザースケルトン
 file: net/minecraft/world/entity/monster/WitherSkeleton.java
 anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
+    ((LivingEntity)source).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 

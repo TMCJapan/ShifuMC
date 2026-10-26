@@ -1031,6 +1031,20 @@ public final class ShifuEvents {
     }
 
     /**
+     * 次の {@code teleport(transition)} と、その先の {@code connection.teleport} では発火しない。
+     *
+     * <p>1.21.9 の CraftPlayer.teleport は PlayerTeleportEvent を自分で出してから別の世界へ移す
+     * (patches/adapter の CraftPlayer)。
+     */
+    public static void silentTransition(final ServerPlayer player) {
+        if (!listening(PlayerTeleportEvent.getHandlerList())) {
+            return;
+        }
+
+        suppressTransition = player;
+    }
+
+    /**
      * 次の {@code connection.teleport} では発火しない。
      *
      * <p>Paper が {@code internalTeleport} を使っている場所

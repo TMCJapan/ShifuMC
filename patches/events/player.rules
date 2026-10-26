@@ -211,13 +211,13 @@ insert-after:
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     if (!this.isSpectator()) {
-    this.dropAllDeathLoot(this.level(), damageSource);
+    this.dropAllDeathLoot(this.level(), cause);
     }
 insert:
     final java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> shifuDeathDrops =
             shifuDeath ? dev.shifu.event.ShifuEvents.beginPlayerDeath(this) : null;
 insert-after:
-    if (!dev.shifu.event.ShifuEvents.playerDeath(this, damageSource, shifuDeathDrops,
+    if (!dev.shifu.event.ShifuEvents.playerDeath(this, cause, shifuDeathDrops,
             this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES))) {
         return;
     }
@@ -339,7 +339,7 @@ insert:
 
 file: net/minecraft/server/commands/GameModeCommand.java
 anchor:
-    if (setGameMode(context.getSource(), serverPlayer, gameType)) {
+    if (setGameMode(source.getSource(), serverPlayer, gameType)) {
 insert:
     dev.shifu.event.ShifuEvents.gameModeCause(serverPlayer, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.COMMAND);
 
@@ -363,9 +363,9 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(callPlayerBedEnterEvent)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    Either<Player.BedSleepingProblem, Unit> either = super.startSleepInBed(bedPos).ifRight(unit -> {
+    Either<Player.BedSleepingProblem, Unit> either = super.startSleepInBed(at).ifRight(unit -> {
 insert:
-    if (!dev.shifu.event.ShifuEvents.bedEnter(this, bedPos)) {
+    if (!dev.shifu.event.ShifuEvents.bedEnter(this, at)) {
         return Either.left(Player.BedSleepingProblem.OTHER_PROBLEM);
     }
 

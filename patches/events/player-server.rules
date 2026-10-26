@@ -52,9 +52,9 @@ insert:
 #            patches/sources/net/minecraft/world/level/GameRules.java.patch(updateFromArgument)
 file: net/minecraft/server/commands/GameRuleCommand.java
 anchor:
-    rule.setFromArgument(context, "value");
+    rule.setFromArgument(source, "value");
 insert:
-    if (dev.shifu.event.PlayerEvents.gameRuleSet(gameRule, rule, context)) {
+    if (dev.shifu.event.PlayerEvents.gameRuleSet(gameRule, rule, source)) {
 insert-after:
     }
 
@@ -236,7 +236,7 @@ insert:
 file: net/minecraft/world/level/Level.java
 anchor:
     if (!(blockState.getBlock() instanceof BaseFireBlock)) {
-    this.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(blockState));
+    this.levelEvent(2001, pos, Block.getId(blockState));
     }
 insert:
     final com.destroystokyo.paper.event.block.BlockDestroyEvent shifuDestroy =
@@ -277,9 +277,9 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/BaseSpawner.java.patch
 file: net/minecraft/world/level/BaseSpawner.java
 anchor:
-    Entity entity = EntityType.loadEntityRecursive(valueInput, level, EntitySpawnReason.SPAWNER, entity1 -> {
+    Entity entity = EntityType.loadEntityRecursive(valueInput, serverLevel, EntitySpawnReason.SPAWNER, entity1 -> {
 insert:
-    if (!dev.shifu.event.PlayerEvents.preSpawnerSpawn(level, vec3, optional.get(), pos)) {
+    if (!dev.shifu.event.PlayerEvents.preSpawnerSpawn(serverLevel, vec3, optional.get(), pos)) {
         flag = true;
         if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
             break;
@@ -290,7 +290,7 @@ insert:
 # SpawnerSpawnEvent。世界に入れる直前
 file: net/minecraft/world/level/BaseSpawner.java
 anchor:
-    if (!level.tryAddFreshEntityWithPassengers(entity)) {
+    if (!serverLevel.tryAddFreshEntityWithPassengers(entity)) {
 insert:
     if (!dev.shifu.event.PlayerEvents.spawnerSpawn(entity, pos)) {
         flag = true;
@@ -466,7 +466,7 @@ insert:
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     this.setRespawnPosition(
-    new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(this.level().dimension(), bedPos, this.getYRot(), this.getXRot()), false), true
+    new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(this.level().dimension(), at, this.getYRot(), this.getXRot()), false), true
 insert:
     dev.shifu.event.PlayerEvents.spawnCause(this, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.BED);
 

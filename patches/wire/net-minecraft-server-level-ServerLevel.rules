@@ -6,15 +6,15 @@ anchor:
             this.portalForcer = new PortalForcer(this);
             this.updateSkyBrightness();
 insert-after:
-    this.levelStorageAccess = levelStorageAccess;
-    this.bukkitName = dimension == Level.OVERWORLD ? levelStorageAccess.getLevelId()
-            : levelStorageAccess.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
+    this.levelStorageAccess = storageSource;
+    this.bukkitName = dimension == Level.OVERWORLD ? storageSource.getLevelId()
+            : storageSource.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
                     : dimension == Level.END ? "the_end"
                             : dimension.location().getNamespace() + "_" + dimension.location().getPath());
-    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(levelStorageAccess, dimension);
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(storageSource, dimension);
     // Paper は世界の名前をログに出すために ServerLevel を渡す版を足している。出る文字が変わるだけなので vanilla の版を使う
     this.levelLoadListener = new net.minecraft.server.level.progress.LoggingLevelLoadListener(false);
-    this.shifuCreateConfigs(levelStorageAccess);
+    this.shifuCreateConfigs(storageSource);
     this.getCraftServer().addWorld(this.getWorld());
 
 
