@@ -21,18 +21,8 @@ insert:
         // CraftBukkit end
     }
 
-# handleBlockGrowEvent
-file: net/minecraft/world/level/block/TurtleEggBlock.java
-anchor:
-    level.playSound(null, pos, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockGrowEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // CraftBukkit start - Call BlockGrowEvent
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, state.setValue(HATCH, hatch + 1), Block.UPDATE_CLIENTS)) {
-            return;
-        }
-        // CraftBukkit end
-    }
+# BlockGrowEvent は block-change.rules にある(vanilla の setBlock のあとで出す)。Paper の handleBlockGrowEvent を
+# そのまま差し込むと、取り消されなければ自分でも置くので、イベントが 2 回出ていた
 
 # callBlockFadeEvent
 file: net/minecraft/world/level/block/TurtleEggBlock.java

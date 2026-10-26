@@ -664,7 +664,7 @@ public final class BlockEvents {
     }
 
     /**
-     * BlockRedstoneEvent(強さ)。レッドストーンダストの評価と的ブロック。
+     * BlockRedstoneEvent(強さ)。レッドストーンダストの評価。
      *
      * @return プラグインが決めた強さ。登録が無ければそのまま
      */
@@ -729,33 +729,6 @@ public final class BlockEvents {
     /** {@link #targetHit} が false を返したときの強さ。取り消しなら -1。 */
     public static int targetHitStrength() {
         return targetStrength;
-    }
-
-    /**
-     * BlockRedstoneEvent(的の出力)。{@code TargetBlock.setOutputPower} の書き込みの前。
-     * 強さが変えられたら、ここで変えた強さを書いて tick を予約し、false を返す
-     * (強さを呼ぶ側の局所変数に受けると、公式にもある int の {@code @Local} の候補が増える)。
-     *
-     * @return vanilla の行で書いてよいか
-     */
-    public static boolean targetPower(final LevelAccessor level, final BlockPos pos, final BlockState state,
-                                      final int strength, final int duration) {
-        if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
-            return true;
-        }
-
-        final int power = redstoneChange(level, pos,
-                state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER), strength);
-
-        if (power == strength) {
-            return true;
-        }
-
-        level.setBlock(pos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER, power),
-                net.minecraft.world.level.block.Block.UPDATE_ALL);
-        level.scheduleTick(pos, state.getBlock(), duration);
-
-        return false;
     }
 
     // ------------------------------------------------------------ トリップワイヤーフック
