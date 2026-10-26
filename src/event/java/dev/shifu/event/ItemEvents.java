@@ -868,7 +868,7 @@ public final class ItemEvents {
                 serverPlayer.connection.send(new ClientboundCooldownPacket(player.getCooldowns().getCooldownGroup(stack), 0));
             }
 
-            player.containerMenu.forceHeldSlot(hand);
+            player.containerMenu.sendAllDataToRemote();
 
             return false;
         }
@@ -885,7 +885,7 @@ public final class ItemEvents {
         if (event.shouldConsume()) {
             stack.consume(1, player);
         } else {
-            player.containerMenu.forceHeldSlot(hand);
+            player.containerMenu.sendAllDataToRemote();
         }
 
         return true;
@@ -942,7 +942,7 @@ public final class ItemEvents {
                 (org.bukkit.entity.Firework) rocket.getBukkitEntity(), CraftEquipmentSlot.getHand(hand));
 
         if (!event.callEvent()) {
-            player.containerMenu.forceHeldSlot(hand);
+            player.containerMenu.sendAllDataToRemote();
 
             return;
         }
@@ -956,7 +956,7 @@ public final class ItemEvents {
         if (event.shouldConsume()) {
             stack.consume(1, player);
         } else {
-            player.containerMenu.forceHeldSlot(hand);
+            player.containerMenu.sendAllDataToRemote();
         }
 
         player.awardStat(Stats.ITEM_USED.get(item));

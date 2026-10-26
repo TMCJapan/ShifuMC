@@ -853,45 +853,6 @@ public final class PlayerEvents {
 
     // ------------------------------------------------------------ ログイン・設定フェーズ
 
-    /**
-     * PlayerConnectionValidateLoginEvent。vanilla の禁止・ホワイトリスト・満員の判定のあと。
-     * プラグインが弾く理由を変えたり、許したりできる。
-     *
-     * @return 弾く理由。許すなら null
-     */
-    public static Component validateLogin(final io.papermc.paper.connection.PlayerConnection connection, final Component error) {
-        if (!listening(io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent.getHandlerList())) {
-            return error;
-        }
-
-        final io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent event = new io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent(
-                connection, error == null ? null : PaperAdventure.asAdventure(error));
-        event.callEvent();
-
-        return event.getKickMessage() == null ? null : PaperAdventure.asVanilla(event.getKickMessage());
-    }
-
-    /** PlayerServerFullCheckEvent に登録が無いか。 */
-    public static boolean silentServerFull() {
-        return !listening(io.papermc.paper.event.player.PlayerServerFullCheckEvent.getHandlerList());
-    }
-
-    /**
-     * PlayerServerFullCheckEvent。入れるかを決める最後のところ。Paper と同じく満員でなくても
-     * 発火するので、プラグインは満員でない相手を弾くことも、満員の相手を入れることもできる。
-     *
-     * @param full vanilla の判定(満員で、上限を超えて入れる相手でもない)
-     * @return 弾く文。入れてよければ null
-     */
-    public static Component serverFull(final com.mojang.authlib.GameProfile profile, final boolean full) {
-        final io.papermc.paper.event.player.PlayerServerFullCheckEvent event = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
-                new com.destroystokyo.paper.profile.CraftPlayerProfile(profile),
-                PaperAdventure.asAdventure(Component.translatable("multiplayer.disconnect.server_full")), full);
-        event.callEvent();
-
-        return event.isAllowed() ? null : PaperAdventure.asVanilla(event.kickMessage());
-    }
-
     /** ProfileWhitelistVerifyEvent に登録が無いか。 */
     public static boolean silentWhitelist() {
         return !listening(com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent.getHandlerList());
@@ -956,20 +917,6 @@ public final class PlayerEvents {
         } catch (final InterruptedException | java.util.concurrent.ExecutionException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** PlayerLinksSendEvent。送る前。差し替えたリンクを返す。 */
-    public static ServerLinks linksSend(final ServerConfigurationPacketListenerImpl listener, final ServerLinks links) {
-        if (!listening(org.bukkit.event.player.PlayerLinksSendEvent.getHandlerList())) {
-            return links;
-        }
-
-        return onServerThread(() -> {
-            final org.bukkit.craftbukkit.CraftServerLinks bukkit = new org.bukkit.craftbukkit.CraftServerLinks(links);
-            new org.bukkit.event.player.PlayerLinksSendEvent(listener.paperConnection, bukkit).callEvent();
-
-            return bukkit.getServerLinks();
-        });
     }
 
     // PlayerCodeOfConductSendEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
@@ -1117,7 +1064,7 @@ public final class PlayerEvents {
 
         if (event.isCancelled()) {
             player.getInventory().setItem(slot, before);
-            player.containerMenu.forceSlot(player.getInventory(), slot);
+            player.containerMenu.sendAllDataToRemote();
 
             return;
         }

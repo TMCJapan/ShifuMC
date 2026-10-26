@@ -344,28 +344,6 @@ insert:
 
 # ============================================================ ログイン・設定フェーズ
 
-# PlayerConnectionValidateLoginEvent(ログインフェーズ、設定フェーズ)
-#
-# 読んだ位置: CraftEventFactory.handleLoginResult
-file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor:
-    Component component = playerList.canPlayerLogin(this.connection.getRemoteAddress(), profile);
-insert-after:
-    component = dev.shifu.event.PlayerEvents.validateLogin(this.paperLoginConnection, component);
-
-file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
-anchor:
-    Component component = playerList.canPlayerLogin(this.connection.getRemoteAddress(), this.gameProfile);
-insert-after:
-    component = dev.shifu.event.PlayerEvents.validateLogin(this.paperConnection, component);
-
-# PlayerLinksSendEvent。送る前
-file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
-anchor:
-    ServerLinks serverLinks = this.server.serverLinks();
-insert-after:
-    serverLinks = dev.shifu.event.PlayerEvents.linksSend(this, serverLinks);
-
 # ProfileWhitelistVerifyEvent。isWhiteListed の判定の代わり
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(isWhiteListedLogin)
@@ -377,21 +355,6 @@ insert:
         return dev.shifu.event.PlayerEvents.whitelistVerify(this, profile,
                 !this.doWhiteList || this.ops.contains(profile) || this.whitelist.contains(profile),
                 this.ops.contains(profile));
-    }
-
-# PlayerServerFullCheckEvent。入れるかを決める最後のところ。
-#
-# Paper と同じく満員でなくても発火する。vanilla の判定(満員かつ上限を超えて入れる相手でもない)を
-# 引数で渡し、返ってきた文をそのまま返す(入れてよければ null)。登録が無ければ vanilla の行へ進む。
-file: net/minecraft/server/players/PlayerList.java
-anchor:
-    return this.players.size() >= this.maxPlayers && !this.canBypassPlayerLimit(gameProfile)
-    ? Component.translatable("multiplayer.disconnect.server_full")
-    : null;
-insert:
-    if (!dev.shifu.event.PlayerEvents.silentServerFull()) {
-        return dev.shifu.event.PlayerEvents.serverFull(gameProfile,
-                this.players.size() >= this.maxPlayers && !this.canBypassPlayerLimit(gameProfile));
     }
 
 # ProfileWhitelistVerifyEvent の弾く文。isWhiteListed で控えたものがあればそれを返す

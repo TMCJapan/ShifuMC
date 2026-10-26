@@ -39,13 +39,11 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
  * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行される命令列は vanilla と同じ。
  */
 public final class PluginMessages {
-    private static final ResourceLocation REGISTER = ResourceLocation.withDefaultNamespace("register");
-    private static final ResourceLocation UNREGISTER = ResourceLocation.withDefaultNamespace("unregister");
 
     /** 復号したスレッドが、次の handler に渡すまでの間だけ持つ控え。 */
     private static final ThreadLocal<Deque<byte[]>> DECODED = ThreadLocal.withInitial(ArrayDeque::new);
 
-    /** 接続ごとの控えの列(packet と本文の組)と、登録しているチャンネル、クライアントの名乗り。 */
+    /** 接続ごとの控えの列(packet と本文の組)と、設定フェーズで受けたチャンネルの登録と名乗り。 */
     private static final Map<Connection, Deque<Pending>> PENDING = new ConcurrentHashMap<>();
     private static final Map<Connection, Set<String>> CHANNELS = new ConcurrentHashMap<>();
     private static final Map<Connection, String> BRANDS = new ConcurrentHashMap<>();
@@ -116,21 +114,45 @@ public final class PluginMessages {
         }
     }
 
-    /** その接続が登録しているチャンネル。設定フェーズと本編で同じものを使う。 */
+    /** 設定フェーズで登録されたチャンネル。本編の listener ができたところで {@link #joined} が CraftPlayer へ移す。 */
     public static Set<String> channelsFor(final Connection connection) {
         return CHANNELS.computeIfAbsent(connection, key -> java.util.concurrent.ConcurrentHashMap.newKeySet());
     }
 
     /**
-     * 設定フェーズで受けたクライアントの名乗り。設定フェーズの listener に入れた値は本編の listener に
-     * 移らないので、本編の {@code Player#getClientBrandName} が null になっていた。Paper は cookie に
-     * 成分を足して引き継ぐが、vanilla の CommonListenerCookie には無いので、接続ごとに持って構築子で入れる。
+     * 本編の listener ができたところ(構築子で {@code player.connection} を入れた直後)。
+     * 設定フェーズで受けたチャンネルの登録と名乗りを、プレイヤーに入れる。
+     *
+     * <p>Paper 1.21.6 も 1.20.6 と同じく設定フェーズの時点で ServerPlayer を作っていて、その CraftPlayer に直に
+     * {@code addChannel} し、{@code clientBrandName} を入れる。vanilla は設定フェーズの終わりに
+     * ServerPlayer を作るので、それまで接続ごとに持っておいてここで渡す。
+     * PlayerRegisterChannelEvent もここで出る(Paper は設定フェーズの中で出す)。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
-     * ({@code this.playerBrand = cookie.brandName()} と {@code createCookie})
+     * (1.21.6。{@code this.player.clientBrandName} と {@code addChannel})
      */
-    public static String brandFor(final Connection connection) {
-        return BRANDS.get(connection);
+    public static void joined(final net.minecraft.server.network.ServerGamePacketListenerImpl listener) {
+        final Set<String> channels = CHANNELS.remove(listener.connection);
+        final String brand = BRANDS.remove(listener.connection);
+
+        if (brand != null) {
+            listener.player.clientBrandName = brand;
+        }
+
+        if (channels == null || channels.isEmpty()) {
+            return;
+        }
+
+        final org.bukkit.craftbukkit.entity.CraftPlayer bukkit = listener.player.getBukkitEntity();
+
+        for (final String channel : channels) {
+            try {
+                bukkit.addChannel(channel);
+            } catch (final RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(PluginMessages.class)
+                        .error("チャンネル {} を登録できない", channel, e);
+            }
+        }
     }
 
     /** 接続を閉じたら忘れる。 */
@@ -151,6 +173,10 @@ public final class PluginMessages {
         });
     }
 
+
+    private static final ResourceLocation REGISTER = ResourceLocation.withDefaultNamespace("register");
+    private static final ResourceLocation UNREGISTER = ResourceLocation.withDefaultNamespace("unregister");
+
     /**
      * {@code handleCustomPayload}(vanilla は空)の中身。
      *
@@ -159,15 +185,26 @@ public final class PluginMessages {
      * Bukkit の Messenger へ渡す。
      *
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
+     *
+     * <p>vanilla の {@code ServerCommonPacketListenerImpl} は自分では人を持たない
+     * (欄は本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
+     * チャンネルの登録と名乗りは接続ごとに持っておき、{@link #joined} で入れる。
+     * それ以外のチャンネルは渡す先の Player が無いので捨てる。
      */
     public static void handle(final ServerCommonPacketListenerImpl listener, final ServerboundCustomPayloadPacket packet) {
         if (!enabled()) {
             return;
         }
 
+        final net.minecraft.server.level.ServerPlayer player =
+                listener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl game ? game.player : null;
+
         if (packet.payload() instanceof BrandPayload brand) {
-            listener.playerBrand = brand.brand();
-            BRANDS.put(listener.connection, brand.brand());
+            if (player != null) {
+                player.clientBrandName = brand.brand();
+            } else {
+                BRANDS.put(listener.connection, brand.brand());
+            }
 
             return;
         }
@@ -177,8 +214,13 @@ public final class PluginMessages {
         }
 
         // vanilla は捨てる packet なので、ここから先はサーバースレッドで行う。
-        // 控えを取り出すのは待ち行列へ回したあと(先に取り出すと、回された 2 回目で列がずれる)。
-        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener, net.minecraft.server.MinecraftServer.getServer());
+        // 控えを取り出すのは待ち行列へ回したあと(取り出したあとで回すと、回された 2 回目で本文が無い)。
+        if (player != null) {
+            net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener, player.level());
+        } else {
+            net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, listener,
+                    net.minecraft.server.MinecraftServer.getServer());
+        }
 
         final byte[] data = take(listener.connection, packet);
 
@@ -192,21 +234,35 @@ public final class PluginMessages {
             final boolean register = REGISTER.equals(identifier);
 
             if (register || UNREGISTER.equals(identifier)) {
-                int start = 0;
+                for (final String channel : new String(data, StandardCharsets.UTF_8).split("\0")) {
+                    if (channel.isEmpty()) {
+                        continue;
+                    }
 
-                for (int at = 0; at < data.length; at++) {
-                    if (data[at] == 0) {
-                        channel(listener, data, start, at, register);
-                        start = at + 1;
+                    if (player == null) {
+                        if (register) {
+                            channelsFor(listener.connection).add(channel);
+                        } else {
+                            channelsFor(listener.connection).remove(channel);
+                        }
+                    } else if (register) {
+                        player.getBukkitEntity().addChannel(channel);
+                    } else {
+                        player.getBukkitEntity().removeChannel(channel);
                     }
                 }
-
-                channel(listener, data, start, data.length, register);
 
                 return;
             }
 
-            org.bukkit.Bukkit.getMessenger().dispatchIncomingMessage(listener.paperConnection(), identifier.toString(), data); // 1.21.7 の cserver は protected
+            if (player == null) {
+                return;
+            }
+
+            final org.bukkit.craftbukkit.entity.CraftPlayer bukkit = player.getBukkitEntity();
+
+            net.minecraft.server.MinecraftServer.getServer().server.getMessenger()
+                    .dispatchIncomingMessage(bukkit, identifier.toString(), data);
         } catch (final RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(PluginMessages.class)
                     .error("チャンネル {} のプラグインメッセージを処理できない", identifier, e);
@@ -239,34 +295,7 @@ public final class PluginMessages {
         }
     }
 
-    private static void channel(final ServerCommonPacketListenerImpl listener, final byte[] data,
-                                final int from, final int to, final boolean register) {
-        if (to - from <= 0) {
-            return;
-        }
 
-        final io.papermc.paper.connection.PluginMessageBridgeImpl bridge = bridgeOf(listener);
-
-        if (bridge == null) {
-            return;
-        }
-
-        final String channel = new String(data, from, to - from, StandardCharsets.US_ASCII);
-
-        if (register) {
-            bridge.addChannel(channel);
-        } else {
-            bridge.removeChannel(channel);
-        }
-    }
-
-    private static io.papermc.paper.connection.PluginMessageBridgeImpl bridgeOf(final ServerCommonPacketListenerImpl listener) {
-        return switch (listener) {
-            case net.minecraft.server.network.ServerGamePacketListenerImpl game -> game.player.getBukkitEntity();
-            case net.minecraft.server.network.ServerConfigurationPacketListenerImpl configuration -> configuration.paperConnection;
-            default -> null;
-        };
-    }
 
     /**
      * 送る側のプラグインメッセージ。
@@ -280,9 +309,9 @@ public final class PluginMessages {
      * 結ぶ形にすると、プラグインのチャンネル名が vanilla や MOD の登録済みの型と重なったときに
      * encoder の cast で {@code ClassCastException} になる。型で先に分けるとそこを通らない。
      *
-     * <p>読んだ位置: Paper の DiscardedPayload は record に {@code byte[] data} を足して
+     * <p>読んだ位置: Paper の DiscardedPayload は record に {@code io.netty.buffer.ByteBuf data} を足して
      * codec の書く側で {@code writeBytes} する
-     * ({@code paper-server patches/sources/net/minecraft/network/protocol/common/custom/DiscardedPayload.java.patch})。
+     * ({@code Paper-Server src/main/java/net/minecraft/network/protocol/common/custom/DiscardedPayload.java:7,11})。
      */
     public record Outgoing(ResourceLocation id, byte[] data) implements CustomPacketPayload {
 

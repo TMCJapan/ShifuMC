@@ -1941,7 +1941,7 @@ public final class ShifuEvents {
         com.destroystokyo.paper.profile.PlayerProfile profile = com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(original);
         final org.bukkit.event.player.AsyncPlayerPreLoginEvent asyncEvent = new org.bukkit.event.player.AsyncPlayerPreLoginEvent(
                 original.getName(), address, rawAddress, original.getId(), listener.transferred, profile,
-                connection.hostname, listener.paperLoginConnection);
+                connection.hostname);
         server.getPluginManager().callEvent(asyncEvent);
         profile = asyncEvent.getPlayerProfile();
         profile.complete(true);
