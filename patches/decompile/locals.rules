@@ -92,26 +92,19 @@ with:
     java.util.List<? extends ServerPlayer> list = List.copyOf(oldLevel.players());
     for (ServerPlayer serverPlayer : list) {
 
-file: net/minecraft/world/entity/animal/feline/Cat.java
+file: net/minecraft/world/entity/animal/Cat.java
 replace:
     for (Cat cat : this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0))) {
 with:
     java.util.List<? extends Cat> entitiesOfClass = this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0));
     for (Cat cat : entitiesOfClass) {
 
-file: net/minecraft/world/entity/animal/feline/Cat.java
+file: net/minecraft/world/entity/animal/Cat.java
 replace:
     for (Player player : this.level().getEntitiesOfClass(Player.class, new AABB(blockPos).inflate(2.0, 2.0, 2.0))) {
 with:
     java.util.List<? extends Player> entitiesOfClass = this.level().getEntitiesOfClass(Player.class, new AABB(blockPos).inflate(2.0, 2.0, 2.0));
     for (Player player : entitiesOfClass) {
-
-file: net/minecraft/world/entity/animal/nautilus/AbstractNautilus.java
-replace:
-    if (this.getFirstPassenger() instanceof Player player) {
-with:
-    net.minecraft.world.entity.Entity firstPassenger = this.getFirstPassenger();
-    if (firstPassenger instanceof Player player) {
 
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 replace:
@@ -162,14 +155,14 @@ with:
     java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
     for (LivingEntity livingEntity : entitiesOfClass) {
 
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 replace:
     for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
 with:
     java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE);
     for (LivingEntity livingEntity : entitiesOfClass) {
 
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 replace:
     for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, aabb)) {
 with:
@@ -240,10 +233,10 @@ with:
 
 file: net/minecraft/world/level/block/CommandBlock.java
 replace:
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
     if (level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
 with:
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
     if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
 
@@ -360,18 +353,18 @@ with:
 
 # GameRuleCommand.register の無名クラスが捕まえる局所変数。公式は base で、
 # 合成の欄が val$base になる。fabric-game-rule-api の @Shadow がこれを狙う
-# (field_64600 -> val$base)。名前だけで、命令列は変わらない。
+# (field_64600 -> val$base。1.21.10 の公式の jar も val$base)。名前だけで、命令列は変わらない。
 file: net/minecraft/server/commands/GameRuleCommand.java
 replace:
-    final LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("gamerule")
+    final LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("gamerule").requires(Commands.hasPermission(2));
 with:
-    final LiteralArgumentBuilder<CommandSourceStack> base = Commands.literal("gamerule")
+    final LiteralArgumentBuilder<CommandSourceStack> base = Commands.literal("gamerule").requires(Commands.hasPermission(2));
 
 file: net/minecraft/server/commands/GameRuleCommand.java
 replace:
-    literalArgumentBuilder.then(GameRuleCommand.buildRuleArguments(rule, literalArgumentBuilder1))
+    literalArgumentBuilder.then(
 with:
-    base.then(GameRuleCommand.buildRuleArguments(rule, literalArgumentBuilder1))
+    base.then(
 
 file: net/minecraft/server/commands/GameRuleCommand.java
 replace:

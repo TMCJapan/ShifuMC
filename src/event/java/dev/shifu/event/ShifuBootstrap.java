@@ -63,7 +63,7 @@ public final class ShifuBootstrap {
         }
 
         return java.util.UUID.nameUUIDFromBytes(
-                (root + "/" + dimension.identifier()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                (root + "/" + dimension.location()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /** {@code paper.yml} / {@code config/} / {@code spigot.yml} の場所は Bukkit の Main が解析した引数から取る。 */

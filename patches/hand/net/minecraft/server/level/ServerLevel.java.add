@@ -128,8 +128,8 @@
                        final boolean tickTime,
                        final @Nullable RandomSequences randomSequences,
                        final org.bukkit.World.Environment environment,
-                       final org.bukkit.generator.@Nullable ChunkGenerator generator,
-                       final org.bukkit.generator.@Nullable BiomeProvider biomeProvider) {
+                       final @javax.annotation.Nullable org.bukkit.generator.ChunkGenerator generator,
+                       final @javax.annotation.Nullable org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem,
                 isDebug, biomeZoomSeed, customSpawners, tickTime, randomSequences);
         this.generator = generator;
@@ -148,7 +148,7 @@
                 io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
                         levelStorageAccess.levelDirectory.path(),
                         this.bukkitName,
-                        this.dimension().identifier(),
+                        this.dimension().location(),
                         this.spigotConfig,
                         this.server.registryAccess(),
                         this.serverLevelData.getGameRules()));
@@ -269,7 +269,7 @@
                         this.shifuSpawn.pos().getX(), this.shifuSpawn.pos().getY(), this.shifuSpawn.pos().getZ(), this.shifuSpawn.yaw(), this.shifuSpawn.pitch()));
                 this.shifuSpawnDirty = false;
             } catch (java.io.IOException exception) {
-                MinecraftServer.LOGGER.error("Could not save Shifu spawn for {}", this.dimension().identifier(), exception);
+                MinecraftServer.LOGGER.error("Could not save Shifu spawn for {}", this.dimension().location(), exception);
             }
         }
     }
@@ -297,7 +297,7 @@
 
             this.shifuSpawnLoaded = true;
         } catch (java.io.IOException exception) {
-            MinecraftServer.LOGGER.error("Could not load Shifu spawn for {}", this.dimension().identifier(), exception);
+            MinecraftServer.LOGGER.error("Could not load Shifu spawn for {}", this.dimension().location(), exception);
         }
     }
 

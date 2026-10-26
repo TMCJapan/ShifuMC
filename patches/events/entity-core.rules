@@ -21,7 +21,7 @@ insert-after:
 file: net/minecraft/world/entity/Entity.java
 anchor:
     this.setDeltaMovement(this.getDeltaMovement().add(x, y, z));
-    this.needsSync = true;
+    this.hasImpulse = true;
 insert:
     if (dev.shifu.event.EntityEvents.pushed(this, x, y, z)) {
 insert-after:
@@ -220,7 +220,7 @@ insert:
 # EntityUnleashEvent(持ち主か本人が消えた)
 file: net/minecraft/world/entity/Leashable.java
 anchor:
-    if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
+    if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
         entity.dropLeash();
     } else {
         entity.removeLeash();
@@ -557,60 +557,38 @@ insert:
 
 # ============================================================ Player
 
-# PrePlayerAttackEntityEvent(attack)
+# PrePlayerAttackEntityEvent(attack)。1.21.10 は攻撃できるかの判定が attack の中にある(1.20.6 と同じ形)
 file: net/minecraft/world/entity/player/Player.java
 anchor:
-    if (!this.cannotAttack(target)) {
+    if (!target.skipAttackInteraction(this)) {
 insert-after:
     if (!dev.shifu.event.EntityEvents.preAttack(this, target)) {
         return;
     }
 
-# 飛び道具を弾くときの EntityDamageEvent に渡す元と量を置く
+# PlayerAttackEntityCooldownResetEvent。攻撃の溜めを戻す 1 行だけを囲む。
+# resetAttackStrengthTicker は tick() にも同じ行があるので、続く行までアンカーに入れる。
+# 下の「飛び道具を弾く」はこのアンカーの 2 行目の前に入るので、こちらを先に当てる
 file: net/minecraft/world/entity/player/Player.java
 anchor:
-    if (!this.deflectProjectile(target)) {
+    this.resetAttackStrengthTicker();
+    if (target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
 insert:
-    dev.shifu.event.EntityEvents.attacking(target, damageSource, f1);
+    if (dev.shifu.event.EntityEvents.attackCooldownReset(this, target))
 
-# PlayerAttackEntityCooldownResetEvent
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    this.onAttack();
-insert:
-    if (dev.shifu.event.EntityEvents.attackCooldownReset(this, target)) {
-insert-after:
-    } else {
-        super.onAttack();
-    }
-
-# EntityPushedByEntityAttackEvent の主(薙ぎ払い)
+# EntityPushedByEntityAttackEvent の主(生き物でないものを押す)
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     target.push(
-    -Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * strength, 0.1, Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * strength
+    -Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * f4 * 0.5F,
+    0.1,
+    Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * f4 * 0.5F
     );
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, target);
 
-# PrePlayerAttackEntityEvent(stabAttack)
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    if (this.cannotAttack(target)) {
-        return false;
-    } else {
-insert-after:
-    if (!dev.shifu.event.EntityEvents.preAttack(this, target)) {
-        return false;
-    }
-
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    if (knockback && this.deflectProjectile(target)) {
-insert:
-    dev.shifu.event.EntityEvents.attacking(target, damageSource, f);
-
-# EntityDamageEvent(飛び道具を弾く)。deflect の前に出す。
+# EntityDamageEvent(飛び道具を弾く)。deflect の前に出す。1.21.10 は弾く判定が attack の中にある。
+# Paper 1.21.10 も同じ所で handleNonLivingEntityDamageEvent(target, damageSource, f1, false) を呼ぶ
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     if (target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
@@ -618,8 +596,11 @@ anchor:
         && projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, EntityReference.of(this), true)) {
 insert:
     if (dev.shifu.event.EntityEvents.deflectListening() && target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
-        && target instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
-        return false;
+        && target instanceof Projectile) {
+        dev.shifu.event.EntityEvents.attacking(target, damageSource, f1);
+        if (!dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
+            return;
+        }
     }
 
 # EntityExhaustionEvent
@@ -702,7 +683,7 @@ insert:
 # ============================================================ AbstractArrow
 
 # EntityCombustByEntityEvent(燃える矢)
-file: net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
 anchor:
     entity.igniteForSeconds(5.0F);
 insert:
@@ -711,14 +692,14 @@ insert-after:
     }
 
 # EntityPushedByEntityAttackEvent の主(ノックバック)
-file: net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
 anchor:
     entity.push(vec3.x, 0.1, vec3.z);
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, entity);
 
 # PlayerPickupArrowEvent
-file: net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
 anchor:
     if (this.tryPickup(entity)) {
 insert:
@@ -729,11 +710,11 @@ insert:
 # ============================================================ 火の玉・ウィザーの頭
 
 # ExplosionPrimeEvent(大きな火の玉)
-file: net/minecraft/world/entity/projectile/hurtingprojectile/LargeFireball.java
+file: net/minecraft/world/entity/projectile/LargeFireball.java
 anchor:
-    this.level().explode(this, this.getX(), this.getY(), this.getZ(), this.explosionPower, flag, Level.ExplosionInteraction.MOB);
+    this.level().explode(this, this.getX(), this.getY(), this.getZ(), this.explosionPower, _boolean, Level.ExplosionInteraction.MOB);
 insert:
-    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, this.explosionPower, flag);
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, this.explosionPower, _boolean);
     if (shifuPrime == null) {
 insert-after:
     } else if (!shifuPrime.isCancelled()) {
@@ -741,7 +722,7 @@ insert-after:
     }
 
 # ExplosionPrimeEvent(ウィザーの頭)
-file: net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
+file: net/minecraft/world/entity/projectile/WitherSkull.java
 anchor:
     this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
 insert:
@@ -753,7 +734,7 @@ insert-after:
     }
 
 # EntityCombustByEntityEvent(小さな火の玉)
-file: net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball.java
+file: net/minecraft/world/entity/projectile/SmallFireball.java
 anchor:
     var7.igniteForSeconds(5.0F);
 insert:
@@ -762,7 +743,7 @@ insert-after:
     }
 
 # BlockIgniteEvent(小さな火の玉が地面に)。既存の発火層の形に合わせ、CraftEventFactory を直に呼ぶ。
-file: net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball.java
+file: net/minecraft/world/entity/projectile/SmallFireball.java
 anchor:
     this.level().setBlockAndUpdate(blockPos, BaseFireBlock.getState(this.level(), blockPos));
 insert:
@@ -774,7 +755,7 @@ insert-after:
 # ============================================================ ポーション
 
 # WaterBottleSplashEvent。割れた位置を置いてから、onHitAsWater の本体を囲む。
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 # 同じ行が hand の splash(...)(vanilla の onHit の本体の写し)にもあるので、
 # hitResult を使う行まで含めて 1 箇所に定める
 anchor:
@@ -784,7 +765,7 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.splashHit(result);
 
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 anchor:
     AABB aabb = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
     
@@ -810,7 +791,7 @@ insert-after:
     }
 
 # PotionSplashEvent。効果を与える塊を囲む。
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
+file: net/minecraft/world/entity/projectile/ThrownSplashPotion.java
 anchor:
     if (!entitiesOfClass.isEmpty()) {
     Entity effectSource = this.getEffectSource();
@@ -818,7 +799,7 @@ insert:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
         || dev.shifu.event.EntityEvents.potionSplash(this, level, allEffects, orDefault, aabb, entitiesOfClass, f, hitResult, this.getEffectSource())) {
 
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
+file: net/minecraft/world/entity/projectile/ThrownSplashPotion.java
 anchor:
     if (!mobEffectInstance1.endsWithin(20)) {
     livingEntity.addEffect(mobEffectInstance1, effectSource);
@@ -865,7 +846,7 @@ insert-after:
     }
 
 # VehicleEntityCollisionEvent(トロッコ。ぶつかると判定したあと)
-file: net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
+file: net/minecraft/world/entity/vehicle/AbstractMinecart.java
 anchor:
     return AbstractBoat.canVehicleCollide(this, entity);
 insert:
@@ -896,11 +877,10 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.exhaustionReason(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.DAMAGED);
 
-# 攻撃したとき。同じ行が 2 箇所にある
+# 攻撃したとき(1.21.10 は attack の 1 箇所。1.21.11 は突きの攻撃にもある)
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     this.causeFoodExhaustion(0.1F);
-count: 2
 insert:
     dev.shifu.event.EntityEvents.exhaustionReason(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK);
 

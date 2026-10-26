@@ -1,13 +1,13 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityPickupItemEvent
-file: net/minecraft/world/entity/animal/dolphin/Dolphin.java
+file: net/minecraft/world/entity/animal/Dolphin.java
 anchor:
     this.onItemPickup(entity);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - call EntityPickupItemEvent
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, entity, 0).isCancelled()) return;
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, entity, 0, false).isCancelled()) return;
         item = entity.getItem(); // CraftBukkit- update ItemStack from event
         // CraftBukkit end
     }

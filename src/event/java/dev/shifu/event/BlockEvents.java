@@ -187,6 +187,17 @@ public final class BlockEvents {
     }
 
     /**
+     * BlockDispenseArmorEvent(荷馬にチェスト)。1.21.10 の vanilla は手懐けているかとチェストを入れるのが 1 つの if で、
+     * 差し込みの条件に vanilla の項は書けないので、手懐けていないときはここで発火せずに通す(vanilla の if がそのまま外れる)。
+     *
+     * @return 進めてよいか
+     */
+    public static boolean dispenseChest(final BlockSource source, final ItemStack dispensed,
+                                        final net.minecraft.world.entity.animal.horse.AbstractChestedHorse horse) {
+        return !horse.isTamed() || dispenseArmor(source, dispensed, horse);
+    }
+
+    /**
      * BlockDispenseArmorEvent。装備をディスペンサーで着せる直前(ラマの箱、アルマジロのブラシも)。
      *
      * <p>効かないもの: {@code setItem} での差し替え。
@@ -431,7 +442,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final boolean evaporates = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, pos);
+        final boolean evaporates = level.dimensionType().ultraWarm();
 
         return fade(level, pos, evaporates ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
                 : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
@@ -897,7 +908,7 @@ public final class BlockEvents {
                                            final net.minecraft.world.level.gameevent.GameEvent.Context context, final Vec3 destination, final boolean vanillaReceives) {
         final Entity entity = context.sourceEntity();
         final org.bukkit.event.block.BlockReceiveGameEvent bukkitEvent = new org.bukkit.event.block.BlockReceiveGameEvent(
-                org.bukkit.craftbukkit.CraftGameEvent.minecraftHolderToBukkit(event), bukkit(level, BlockPos.containing(destination)),
+                org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(event.value()), bukkit(level, BlockPos.containing(destination)),
                 entity == null ? null : entity.getBukkitEntity());
         bukkitEvent.setCancelled(!vanillaReceives);
         bukkitEvent.callEvent();
@@ -1152,7 +1163,7 @@ public final class BlockEvents {
      *
      * @return 入ってよいか
      */
-    public static boolean enterHive(final BlockEntity hive, final net.minecraft.world.entity.animal.bee.Bee bee) {
+    public static boolean enterHive(final BlockEntity hive, final net.minecraft.world.entity.animal.Bee bee) {
         if (hive.getLevel() == null || !listening(org.bukkit.event.entity.EntityEnterBlockEvent.getHandlerList())) {
             return true;
         }
@@ -1592,12 +1603,6 @@ public final class BlockEvents {
         }
 
         return CraftItemStack.asNMSCopy(event.getDisplayItem());
-    }
-
-    // ------------------------------------------------------------ 錠
-
-    public static boolean listeningLockCheck() {
-        return listening(io.papermc.paper.event.block.BlockLockCheckEvent.getHandlerList());
     }
 
     // ------------------------------------------------------------ ビーコン

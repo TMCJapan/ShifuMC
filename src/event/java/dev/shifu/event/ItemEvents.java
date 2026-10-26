@@ -35,7 +35,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -728,14 +728,14 @@ public final class ItemEvents {
             return false;
         }
 
-        final net.minecraft.resources.Identifier key = CraftNamespacedKey.toMinecraft(event.getStonecuttingRecipe().getKey());
+        final net.minecraft.resources.ResourceLocation key = CraftNamespacedKey.toMinecraft(event.getStonecuttingRecipe().getKey());
 
-        if (recipe.get().id().identifier().equals(key)) {
+        if (recipe.get().id().location().equals(key)) {
             return true;
         }
 
         for (int i = 0; i < recipes.entries().size(); i++) {
-            if (recipes.entries().get(i).recipe().recipe().filter(r -> r.id().identifier().equals(key)).isPresent()) {
+            if (recipes.entries().get(i).recipe().recipe().filter(r -> r.id().location().equals(key)).isPresent()) {
                 menuChoice = i;
 
                 return false;

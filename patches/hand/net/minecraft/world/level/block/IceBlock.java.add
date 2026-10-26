@@ -5,7 +5,7 @@
     // 触らないので同じ式をここに書く。呼ばれるのは片方だけで、氷を溶かす処理が二重に走ることはない。
     public void afterDestroy(final Level level, final BlockPos pos, final ItemStack destroyedWith) {
         if (!EnchantmentHelper.hasTag(destroyedWith, EnchantmentTags.PREVENTS_ICE_MELTING)) {
-            if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
+            if (level.dimensionType().ultraWarm()) {
                 level.removeBlock(pos, false);
                 return;
             }

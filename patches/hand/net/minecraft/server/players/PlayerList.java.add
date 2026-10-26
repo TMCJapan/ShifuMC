@@ -7,9 +7,10 @@
         this.sendPlayerPermissionLevel(player);
     }
 
-    public void sendPlayerPermissionLevel(final ServerPlayer player, final LevelBasedPermissionSet permissions,
+    // 1.21.10 の権限は数の段(1.21.11 で LevelBasedPermissionSet になった)。vanilla の private な 2 引数の版へ渡す
+    public void sendPlayerPermissionLevel(final ServerPlayer player, final int permLevel,
                                           final boolean recalculatePermissions) {
-        this.sendPlayerPermissionLevel(player, permissions);
+        this.sendPlayerPermissionLevel(player, permLevel);
     }
 
 // PlayerList.reloadAdvancementData
@@ -45,12 +46,30 @@
     }
 
 // PlayerList.getPlayerStats
-    // CraftOfflinePlayer がログインしていないプロファイルの統計を読む。
+    // CraftOfflinePlayer がログインしていないプロファイルの統計を読む(1.21.10 の Paper は UUID と名前で受ける)。
     // vanilla の getPlayerStats(Player) は this.stats に載せるが、そこに載るのは
     // ログイン中の player だけ。オフラインの分を載せると vanilla に無い項目が残るので、
-    // Paper と同じく cache には触らず、その場で読むだけにする。
-    public ServerStatsCounter getPlayerStats(final GameProfile gameProfile) {
-        return new ServerStatsCounter(this.server, this.locateStatsFile(gameProfile));
+    // Paper と同じく cache には触らず、その場で読むだけにする。ログイン中ならその統計を返す(Paper も同じ)。
+    // ファイルの探し方は vanilla の getPlayerStats(Player)(PlayerList.java:759)と同じ。
+    // 読んだ位置: paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(1.21.10、getPlayerStats)
+    public ServerStatsCounter getPlayerStats(final UUID uuid, final String displayName) {
+        final ServerStatsCounter online = this.stats.get(uuid);
+
+        if (online != null) {
+            return online;
+        }
+
+        File file = this.server.getWorldPath(LevelResource.PLAYER_STATS_DIR).toFile();
+        File file1 = new File(file, uuid + ".json");
+        if (!file1.exists()) {
+            File file2 = new File(file, displayName + ".json");
+            Path path = file2.toPath();
+            if (FileUtil.isPathNormalized(path) && FileUtil.isPathPortable(path) && path.startsWith(file.getPath()) && file2.isFile()) {
+                file2.renameTo(file1);
+            }
+        }
+
+        return new ServerStatsCounter(this.server, file1);
     }
 
 // PlayerList.shifuVisibilityChanged
@@ -65,7 +84,7 @@
     // (ClientboundDisguisedChatPacket)で本文だけを送る。unsignedFunction があれば、コンソールへの記録と
     // 各 viewer への本文をその結果にする。vanilla の本体は触らない。ここへ来るのは上の旗が立っているとき
     // (patches/wire の差し込み)か、unsignedFunction があるとき(下の 4 引数版)だけ。
-    // 読んだ位置: D:/.pw11/paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:831
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:831
     public void shifuBroadcastChat(final PlayerChatMessage message, final Predicate<ServerPlayer> shouldSendFiltered,
                                    final @Nullable ServerPlayer sender, final ChatType.Bound chatType,
                                    final @Nullable Function<net.kyori.adventure.audience.Audience, Component> unsignedFunction) {

@@ -18,7 +18,7 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.BrandPayload;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.common.custom.DiscardedPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 
 /**
@@ -39,8 +39,8 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
  * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行される命令列は vanilla と同じ。
  */
 public final class PluginMessages {
-    private static final Identifier REGISTER = Identifier.withDefaultNamespace("register");
-    private static final Identifier UNREGISTER = Identifier.withDefaultNamespace("unregister");
+    private static final ResourceLocation REGISTER = ResourceLocation.withDefaultNamespace("register");
+    private static final ResourceLocation UNREGISTER = ResourceLocation.withDefaultNamespace("unregister");
 
     /** 復号したスレッドが、次の handler に渡すまでの間だけ持つ控え。 */
     private static final ThreadLocal<Deque<byte[]>> DECODED = ThreadLocal.withInitial(ArrayDeque::new);
@@ -186,7 +186,7 @@ public final class PluginMessages {
             return;
         }
 
-        final Identifier identifier = discarded.id();
+        final ResourceLocation identifier = discarded.id();
 
         try {
             final boolean register = REGISTER.equals(identifier);
@@ -284,7 +284,7 @@ public final class PluginMessages {
      * codec の書く側で {@code writeBytes} する
      * ({@code paper-server patches/sources/net/minecraft/network/protocol/common/custom/DiscardedPayload.java.patch})。
      */
-    public record Outgoing(Identifier id, byte[] data) implements CustomPacketPayload {
+    public record Outgoing(ResourceLocation id, byte[] data) implements CustomPacketPayload {
 
         @Override
         public CustomPacketPayload.Type<Outgoing> type() {

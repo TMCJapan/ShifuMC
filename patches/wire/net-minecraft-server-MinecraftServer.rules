@@ -69,10 +69,10 @@ anchor:
 insert-after:
     SERVER = this;
 
-# Bukkit のスコアボード。主世界のデータを読んだ直後に作る
+# Bukkit のスコアボード。主世界のデータを読んだ直後に作る(1.21.10 は Stopwatches が無く、commandStorage が最後)
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-    this.stopwatches = dataStorage.computeIfAbsent(Stopwatches.TYPE);
+    this.commandStorage = new CommandStorage(dataStorage);
 insert-after:
     this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
 
@@ -103,7 +103,7 @@ insert:
 # データパックを読み直すと Commands が作り直される。Paper はその直前にプラグインの
 # コマンドのノードを新しい dispatcher へ移し、読み直しのあとで COMMANDS(RELOAD) を出して
 # syncCommands している。
-# 読んだ位置: D:/.pw206/Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
 #
 # どれも入っていなかったときは、/datapack enable と /reload のあと、plugin.yml のコマンドも
 # Brigadier API のコマンドも dispatcher と CommandMap の両方から消えて、再起動まで戻らなかった。

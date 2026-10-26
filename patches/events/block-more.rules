@@ -121,12 +121,12 @@ insert:
         return item;
     }
 
-# BlockDispenseArmorEvent(荷馬にチェスト)
+# BlockDispenseArmorEvent(荷馬にチェスト)。1.21.10 は手懐けているかとチェストを入れるのが 1 つの if
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    if (slot != null && slot.set(item)) {
+    if (abstractChestedHorse.isTamed() && abstractChestedHorse.getSlot(499).set(item)) {
 insert:
-    if (slot != null && !dev.shifu.event.BlockEvents.dispenseArmor(blockSource, item, abstractChestedHorse)) {
+    if (!dev.shifu.event.BlockEvents.dispenseChest(blockSource, item, abstractChestedHorse)) {
         this.setSuccess(false);
         return item;
     }
@@ -964,33 +964,7 @@ insert:
 insert-after:
     }
 
-# BlockLockCheckEvent(鍵つきの容器)
-file: net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
-anchor:
-    return this.lockKey.canUnlock(player);
-insert:
-    if (dev.shifu.event.BlockEvents.listeningLockCheck()) {
-        return org.bukkit.craftbukkit.event.CraftEventFactory.callBlockLockCheckEvent(this, this.lockKey, this.getDisplayName(), player);
-    }
-
-file: net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
-anchor:
-    Level level = player.level();
-insert:
-    if (dev.shifu.event.BlockEvents.listeningLockCheck()
-            && org.bukkit.craftbukkit.event.CraftEventFactory.sendChestLockedNotifications(pos)) {
-        return;
-    }
-
-file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-anchor:
-    if (this.lockKey.canUnlock(player)) {
-insert:
-    if (dev.shifu.event.BlockEvents.listeningLockCheck()
-            && !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockLockCheckEvent(this, this.lockKey, this.getDisplayName(), player)) {
-        BaseContainerBlockEntity.sendChestLockedNotifications(net.minecraft.world.phys.Vec3.atCenterOf(this.getBlockPos()), player, this.getDisplayName());
-        return null;
-    }
+# BlockLockCheckEvent(鍵つきの容器)は 1.21.10 の Paper に無い(1.21.11 で足された)ので外した
 
 # ------------------------------------------------------------ 怪しい砂・トライアルスポナー・宝物庫
 
@@ -1262,7 +1236,7 @@ insert-after:
     }
 
 # ------------------------------------------------------------ ウサギが畑を荒らす
-file: net/minecraft/world/entity/animal/rabbit/Rabbit.java
+file: net/minecraft/world/entity/animal/Rabbit.java
 anchor:
     level.setBlock(blockPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 insert:
@@ -1270,7 +1244,7 @@ insert:
         return;
     }
 
-file: net/minecraft/world/entity/animal/rabbit/Rabbit.java
+file: net/minecraft/world/entity/animal/Rabbit.java
 anchor:
     level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, ageValue - 1), Block.UPDATE_CLIENTS);
 insert:
@@ -1279,7 +1253,7 @@ insert:
     }
 
 # ------------------------------------------------------------ 水入り瓶が火を消す
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 anchor:
     this.level().destroyBlock(pos, false, this);
 insert:
@@ -1287,7 +1261,7 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 anchor:
     AbstractCandleBlock.extinguish(null, blockState, this.level(), pos);
 insert:
@@ -1295,7 +1269,7 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+file: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 anchor:
     this.level().levelEvent(null, LevelEvent.SOUND_EXTINGUISH_FIRE, pos, 0);
     CampfireBlock.dowse(this.getOwner(), this.level(), pos, blockState);

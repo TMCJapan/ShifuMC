@@ -45,14 +45,16 @@ anchor:
 insert:
     dev.shifu.event.PlayerEvents.commandSend(player, rootCommandNode);
 
-# WorldGameRuleChangeEvent(/gamerule)。書く行を囲む。値の差し替えは発火層が書く
+# WorldGameRuleChangeEvent(/gamerule)。値を読んで書く行を囲む。値の差し替えは発火層が書く。
+# 取り消されても、そのあとの onGameRuleChanged と返事は vanilla のまま(Paper 1.21.10 も同じ)
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/server/commands/GameRuleCommand.java.patch
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/commands/GameRuleCommand.java.patch,
+#            patches/sources/net/minecraft/world/level/GameRules.java.patch(updateFromArgument)
 file: net/minecraft/server/commands/GameRuleCommand.java
 anchor:
-    commandSourceStack.getLevel().getGameRules().set(rule, argument, context.getSource().getServer());
+    rule.setFromArgument(context, "value");
 insert:
-    if (dev.shifu.event.PlayerEvents.gameRuleSet(rule, argument, commandSourceStack)) {
+    if (dev.shifu.event.PlayerEvents.gameRuleSet(gameRule, rule, context)) {
 insert-after:
     }
 
@@ -179,7 +181,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch(TimeSkipEvent)
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    if (this.sleepStatus.areEnoughSleeping(i) && this.sleepStatus.areEnoughDeepSleeping(i, this.players)) {
+    if (this.sleepStatus.areEnoughSleeping(_int) && this.sleepStatus.areEnoughDeepSleeping(_int, this.players)) {
 insert-after:
     boolean shifuWake = true;
     dev.shifu.event.PlayerEvents.nightBefore(this);
@@ -335,9 +337,9 @@ insert-after:
 
 file: net/minecraft/world/level/border/WorldBorder.java
 anchor:
-    public void lerpSizeBetween(double oldSize, double newSize, long time, long startTime) {
+    public void lerpSizeBetween(double oldSize, double newSize, long time) {
 insert-after:
-    if (!dev.shifu.event.PlayerEvents.borderLerp(this, oldSize, newSize, time, startTime)) {
+    if (!dev.shifu.event.PlayerEvents.borderLerp(this, oldSize, newSize, time)) {
         return;
     }
 
@@ -541,9 +543,9 @@ insert-after:
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.player.setItemInHand(InteractionHand.OFF_HAND, this.player.getItemInHand(InteractionHand.MAIN_HAND));
-    this.player.setItemInHand(InteractionHand.MAIN_HAND, itemInHand1);
+    this.player.setItemInHand(InteractionHand.MAIN_HAND, itemInHand);
 insert:
-    if (dev.shifu.event.PlayerEvents.swapHands(this.player, itemInHand1)) {
+    if (dev.shifu.event.PlayerEvents.swapHands(this.player, itemInHand)) {
 insert-after:
     } else if (!dev.shifu.event.PlayerEvents.swapHandsGoesOn()) {
         return;
@@ -624,7 +626,7 @@ insert-after:
 # ServerCommandEvent(コマンドブロック)
 file: net/minecraft/world/level/BaseCommandBlock.java
 anchor:
-    level.getServer().getCommands().performPrefixedCommand(commandSourceStack, this.command);
+    server.getCommands().performPrefixedCommand(commandSourceStack, this.command);
 insert:
     final String shifuCommand = dev.shifu.event.PlayerEvents.commandBlock(commandSourceStack, this.command);
     if (shifuCommand == null) {
@@ -633,7 +635,7 @@ insert:
     if (shifuCommand == this.command) {
 insert-after:
     } else {
-        level.getServer().getCommands().performPrefixedCommand(commandSourceStack, shifuCommand);
+        server.getCommands().performPrefixedCommand(commandSourceStack, shifuCommand);
     }
 
 # FoodLevelChangeEvent(食べ物を食べ終えたとき)。満腹度を足す行を囲む

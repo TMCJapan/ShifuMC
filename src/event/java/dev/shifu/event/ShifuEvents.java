@@ -705,7 +705,7 @@ public final class ShifuEvents {
             return 0.0F;
         }
 
-        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
                 && arrow.getPierceLevel() > 0) {
             return 0.0F;
         }
@@ -1412,7 +1412,7 @@ public final class ShifuEvents {
         }
 
         final int experience = current.experience();
-        final boolean keepInventoryRule = player.level().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY);
+        final boolean keepInventoryRule = player.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
         final boolean keepInventory = keepInventoryRule || player.isSpectator();
         final Component defaultMessage = player.getCombatTracker().getDeathMessage();
 
@@ -1635,7 +1635,7 @@ public final class ShifuEvents {
 
         // vanilla が transferInventoryXpAndScore で写した条件。写していなければ補う
         final boolean transferred = keepAllPlayerData
-                || fresh.level().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY)
+                || fresh.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)
                 || old.isSpectator();
 
         if (transferred) {
@@ -2094,7 +2094,7 @@ public final class ShifuEvents {
 
         final net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
 
-        if (!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.TNT_EXPLODES)
+        if (!level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_TNT_EXPLODES)
                 || !(state.getBlock() instanceof net.minecraft.world.level.block.TntBlock)) {
             return true;
         }
@@ -2245,22 +2245,32 @@ public final class ShifuEvents {
         final List<org.bukkit.generator.structure.Structure> api = new ArrayList<>(structures.size());
 
         for (final net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure> holder : structures) {
-            api.add(org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftHolderToBukkit(holder));
+            api.add(org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(holder.value()));
         }
 
         return api;
     }
 
-    /** StructuresLocateEvent でプラグインが決めた並びを、探す側の HolderSet に戻す。 */
+    /**
+     * StructuresLocateEvent でプラグインが決めた並びを、探す側の HolderSet に戻す。
+     * 1.21.10 の CraftStructure は Holder を返す版を持たないので、Paper 1.21.10 と同じく登録表で包む。
+     */
     public static net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> nmsStructures(
-            final List<org.bukkit.generator.structure.Structure> structures) {
+            final ServerLevel level, final List<org.bukkit.generator.structure.Structure> structures) {
         final List<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> holders = new ArrayList<>(structures.size());
 
         for (final org.bukkit.generator.structure.Structure structure : structures) {
-            holders.add(org.bukkit.craftbukkit.generator.structure.CraftStructure.bukkitToMinecraftHolder(structure));
+            holders.add(nmsStructure(level, structure));
         }
 
         return net.minecraft.core.HolderSet.direct(holders);
+    }
+
+    /** StructuresLocateEvent の結果の構造物を Holder にする。 */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure> nmsStructure(
+            final ServerLevel level, final org.bukkit.generator.structure.Structure structure) {
+        return level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .wrapAsHolder(org.bukkit.craftbukkit.generator.structure.CraftStructure.bukkitToMinecraft(structure));
     }
 
     // ------------------------------------------------------------ コンソール

@@ -30,7 +30,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.item.enchantment.LevelBasedValue;
-import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.ServerLinks;
 import net.minecraft.world.level.block.Blocks;
@@ -349,20 +348,30 @@ public final class PlayerEvents {
     }
 
     /**
-     * WorldGameRuleChangeEvent。書く直前。取り消されたら書かない。値が差し替えられていたら
-     * ここで書いて false を返す(vanilla の行は飛ばす。メッセージと返り値は元の値のまま)。
+     * WorldGameRuleChangeEvent。{@code /gamerule} で値を読んで書く直前。取り消されたら書かない。
+     * 値が差し替えられていたらここで書いて false を返す(vanilla の setFromArgument は飛ばす)。
+     * 1.21.10 の Paper は Value.updateFromArgument の中で発火し、差し替えた値を入れたあと onChanged を呼ぶ。
+     * ここでは BooleanValue / IntegerValue の set が同じく値を入れて onChanged を呼ぶ。
      *
-     * 読んだ位置: CraftEventFactory.handleGameRuleSet
+     * 読んだ位置: paper-server patches/sources/net/minecraft/world/level/GameRules.java.patch(updateFromArgument)
      */
-    public static <T> boolean gameRuleSet(final GameRule<T> rule, final T value, final ServerLevel level,
-                                          final org.bukkit.command.CommandSender sender) {
+    public static <T extends net.minecraft.world.level.GameRules.Value<T>> boolean gameRuleSet(
+            final net.minecraft.world.level.GameRules.Key<T> key, final T rule,
+            final com.mojang.brigadier.context.CommandContext<CommandSourceStack> context) {
         if (!listening(io.papermc.paper.event.world.WorldGameRuleChangeEvent.getHandlerList())) {
             return true;
         }
 
-        final String text = rule.serialize(value);
-        final io.papermc.paper.event.world.PaperWorldGameRuleChangeEvent event = new io.papermc.paper.event.world.PaperWorldGameRuleChangeEvent(
-                level.getWorld(), sender, org.bukkit.craftbukkit.CraftGameRule.minecraftToBukkit(rule), text);
+        final org.bukkit.GameRule<?> bukkit = org.bukkit.GameRule.getByName(key.getId());
+
+        if (bukkit == null) {
+            return true;
+        }
+
+        final CommandSourceStack source = context.getSource();
+        final String text = String.valueOf(context.getArgument("value", Object.class));
+        final io.papermc.paper.event.world.WorldGameRuleChangeEvent event = new io.papermc.paper.event.world.WorldGameRuleChangeEvent(
+                source.getLevel().getWorld(), source.getBukkitSender(), bukkit, text);
 
         if (!event.callEvent()) {
             return false;
@@ -372,25 +381,13 @@ public final class PlayerEvents {
             return true;
         }
 
-        level.getGameRules().set(rule, rule.deserialize(event.getValue()).getOrThrow(), level);
+        if (rule instanceof net.minecraft.world.level.GameRules.BooleanValue booleanValue) {
+            booleanValue.set(Boolean.parseBoolean(event.getValue()), source.getServer());
+        } else if (rule instanceof net.minecraft.world.level.GameRules.IntegerValue integerValue) {
+            integerValue.set(Integer.parseInt(event.getValue()), source.getServer());
+        }
 
         return false;
-    }
-
-    public static <T> boolean gameRuleSet(final GameRule<T> rule, final T value, final CommandSourceStack source) {
-        if (!listening(io.papermc.paper.event.world.WorldGameRuleChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return gameRuleSet(rule, value, source.getLevel(), source.getBukkitSender());
-    }
-
-    public static <T> boolean gameRuleSet(final GameRule<T> rule, final T value, final ServerPlayer player) {
-        if (!listening(io.papermc.paper.event.world.WorldGameRuleChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return gameRuleSet(rule, value, player.level(), player.getBukkitEntity());
     }
 
     // ------------------------------------------------------------ 時間
@@ -589,7 +586,7 @@ public final class PlayerEvents {
         }
 
         final String message = String.format("Entity threw exception at %s:%s,%s,%s",
-                entity.level().dimension().identifier(), entity.getX(), entity.getY(), entity.getZ());
+                entity.level().dimension().location(), entity.getX(), entity.getY(), entity.getZ());
         new com.destroystokyo.paper.event.server.ServerExceptionEvent(
                 new com.destroystokyo.paper.exception.ServerInternalException(message, t)).callEvent();
     }
@@ -601,7 +598,7 @@ public final class PlayerEvents {
         }
 
         final String message = String.format("BlockEntity threw exception at %s:%s,%s,%s",
-                level.dimension().identifier(), pos.getX(), pos.getY(), pos.getZ());
+                level.dimension().location(), pos.getX(), pos.getY(), pos.getZ());
         new com.destroystokyo.paper.event.server.ServerExceptionEvent(
                 new com.destroystokyo.paper.exception.ServerInternalException(message, t)).callEvent();
     }
@@ -797,8 +794,8 @@ public final class PlayerEvents {
         borderApplying = true;
 
         try {
-            if (event.getType() == io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.STARTED_MOVE && event.getDurationTicks() > 0) {
-                border.lerpSizeBetween(event.getOldSize(), event.getNewSize(), event.getDurationTicks(), border.world.getGameTime());
+            if (event.getType() == io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.STARTED_MOVE && event.getDuration() > 0) {
+                border.lerpSizeBetween(event.getOldSize(), event.getNewSize(), event.getDuration());
 
                 return false;
             }
@@ -816,7 +813,7 @@ public final class PlayerEvents {
     }
 
     /** WorldBorderBoundsChangeEvent(時間をかけて)。書く前。 */
-    public static boolean borderLerp(final WorldBorder border, final double from, final double to, final long ticks, final long gameTime) {
+    public static boolean borderLerp(final WorldBorder border, final double from, final double to, final long time) {
         if (!borderReady(border, io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.getHandlerList())) {
             return true;
         }
@@ -826,20 +823,20 @@ public final class PlayerEvents {
                 ? io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.INSTANT_MOVE
                 : io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.STARTED_MOVE;
         final io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent event = new io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent(
-                world, world.getWorldBorder(), type, from, to, ticks);
+                world, world.getWorldBorder(), type, from, to, time);
 
         if (!event.callEvent()) {
             return false;
         }
 
-        if (event.getNewSize() == to && event.getDurationTicks() == ticks) {
+        if (event.getNewSize() == to && event.getDuration() == time) {
             return true;
         }
 
         borderApplying = true;
 
         try {
-            border.lerpSizeBetween(from, event.getNewSize(), event.getDurationTicks(), gameTime);
+            border.lerpSizeBetween(from, event.getNewSize(), event.getDuration());
         } finally {
             borderApplying = false;
         }

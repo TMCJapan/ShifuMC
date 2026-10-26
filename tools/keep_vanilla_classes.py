@@ -135,6 +135,9 @@ def restore_unreadable(classes_dir, swapped):
     `ClassFormatError: Illegal field name` で弾くクラスが混ざる(1.21.11 の
     BundlerInfo$1$1)。サーバーはそのクラスを使わないので起動は通るが、
     同じ jar を使う bot(クライアント側)が bundle を受けた瞬間に切れる。
+    1.21.10 の codebook(paperweight 2.0.0-beta.19)は、定数を getstatic で読む形に戻したのに
+    max_stack を公式のまま残したクラスを出す(DoubleHighBlockItem.placeBlock、起動で VerifyError)。
+    ClassCheck はそれも命令列の解析で拾う。
     """
     if not swapped:
         return set()
@@ -144,7 +147,9 @@ def restore_unreadable(classes_dir, swapped):
     listing = os.path.join(tools, "build", "kept-classes.txt")
     io.open(listing, "w", encoding="utf-8", newline="\n").write("\n".join(sorted(swapped)) + "\n")
     java = os.path.join(os.environ.get("JAVA_HOME", ""), "bin", "java")
-    done = subprocess.run([java, "-cp", lvtmatch, "dev.shifu.lvtmatch.ClassCheck", classes_dir, listing],
+    # 命令列の検査(ClassCheck の後半)に ASM が要る。lvtmatch/build.sh が置いた asm.cp を足す
+    asm = io.open(os.path.join(lvtmatch, "asm.cp"), encoding="utf-8").read().strip(";")
+    done = subprocess.run([java, "-cp", lvtmatch + ";" + asm, "dev.shifu.lvtmatch.ClassCheck", classes_dir, listing],
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
 
     if done.returncode != 0:

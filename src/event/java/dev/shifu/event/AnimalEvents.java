@@ -25,8 +25,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.pig.Pig;
-import net.minecraft.world.entity.animal.turtle.Turtle;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.Turtle;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.ElderGuardian;
@@ -34,9 +34,9 @@ import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.piglin.Piglin;
-import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
-import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.item.ItemStack;
@@ -554,7 +554,7 @@ public final class AnimalEvents {
      * @return 怒りの長さ。取り消されたら -1(呼ぶ側が怒りの相手を消す)
      */
     public static int pigZombieAnger(final ZombifiedPiglin piglin, final int anger) {
-        final Entity target = net.minecraft.world.entity.EntityReference.getLivingEntity(piglin.getPersistentAngerTarget(), piglin.level());
+        final Entity target = piglin.level().getEntity(piglin.getPersistentAngerTarget());
         final org.bukkit.event.entity.PigZombieAngerEvent event = new org.bukkit.event.entity.PigZombieAngerEvent(
                 (org.bukkit.entity.PigZombie) piglin.getBukkitEntity(), target == null ? null : target.getBukkitEntity(), anger);
 

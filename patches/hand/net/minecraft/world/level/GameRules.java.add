@@ -1,0 +1,9 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// Value.onChanged
+    // CraftBukkit は世界ごとに gamerule を持ち、CraftWorld.setGameRule が世界を渡して呼ぶ。
+    // vanilla はサーバー全体しか持たず server を受けるので、その世界のサーバーを渡す(1.20.6 と同じ)。
+    // 読んだ位置: paper-server src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1709(1.21.10)
+    public void onChanged(@Nullable net.minecraft.server.level.ServerLevel level) {
+        this.onChanged(level == null ? null : level.getServer());
+    }

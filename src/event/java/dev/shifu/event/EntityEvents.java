@@ -34,12 +34,12 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownSplashPotion;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 
@@ -322,7 +322,7 @@ public final class EntityEvents {
         }
 
         entity.setDeltaMovement(entity.getDeltaMovement().add(delta.getX(), delta.getY(), delta.getZ()));
-        entity.needsSync = true;
+        entity.hasImpulse = true;
 
         return false;
     }
@@ -532,7 +532,7 @@ public final class EntityEvents {
             return true;
         }
 
-        final boolean drop = level.getGameRules().get(GameRules.ENTITY_DROPS);
+        final boolean drop = level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS);
         final EntityUnleashEvent event = new EntityUnleashEvent(entity.getBukkitEntity(),
                 EntityUnleashEvent.UnleashReason.HOLDER_GONE,
                 drop);

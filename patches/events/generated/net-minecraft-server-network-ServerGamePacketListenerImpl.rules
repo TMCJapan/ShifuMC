@@ -20,7 +20,7 @@ insert:
             this.cserver.getPluginManager().callEvent(event);
 
             // Technically the player input and the flag is desynced, but this is previous behavior.. so should be fine?
-            if (!event.isCancelled() && this.hasClientLoaded()) {
+            if (!event.isCancelled() && this.player.hasClientLoaded()) {
                 // Only set the shift key status if the shift input has changed and the event has not been cancelled
                 this.player.setShiftKeyDown(packet.input().shift());
             }
@@ -91,13 +91,7 @@ insert:
 
         if (cancelled) {
             this.player.resyncUsingItem(this.player); // Paper - Properly cancel usable items
-            // Paper start - Fix inventory desync; SPIGOT-2524
-            if (io.papermc.paper.util.MCUtil.clientPredictsInteraction(this.player, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), itemInHand)) {
-                this.player.containerMenu.sendAllDataToRemote();
-            } else {
-                this.player.containerMenu.forceHeldSlotAndArmor(hand);
-            }
-            // Paper end - Fix inventory desync
+            this.player.containerMenu.forceHeldSlotAndArmor(hand); // SPIGOT-2524(1.21.10 の Paper はこの 1 行)
             return;
         }
         itemInHand = this.player.getItemInHand(hand); // Update in case it was changed in the event
@@ -173,7 +167,7 @@ insert:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRecipeBookClickEvent.class)) {
         // Paper start - Add PlayerRecipeBookClickEvent
-        NamespacedKey recipeName = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipeHolder.id().identifier());
+        NamespacedKey recipeName = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipeHolder.id().location());
         boolean makeAll = packet.useMaxItems();
         com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent paperEvent = new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(
             this.player.getBukkitEntity(), recipeName, makeAll

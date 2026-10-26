@@ -1,22 +1,21 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # VehicleEntityCollisionEvent
-file: net/minecraft/world/entity/vehicle/minecart/NewMinecartBehavior.java
+file: net/minecraft/world/entity/vehicle/OldMinecartBehavior.java
 anchor:
-    boolean flag = entity.startRiding(this.minecart);
+    entity.startRiding(this.minecart);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
-            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(),
-            entity.getBukkitEntity()
+            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(), entity.getBukkitEntity()
         );
         if (!collisionEvent.callEvent()) continue;
         // CraftBukkit end
     }
 
 # VehicleEntityCollisionEvent
-file: net/minecraft/world/entity/vehicle/minecart/NewMinecartBehavior.java
+file: net/minecraft/world/entity/vehicle/OldMinecartBehavior.java
 anchor:
     entity.push(this.minecart);
 insert:
@@ -24,29 +23,23 @@ insert:
         // CraftBukkit start
         if (!this.minecart.isPassengerOfSameVehicle(entity)) {
             org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
-                (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(),
-                entity.getBukkitEntity()
+                (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(), entity.getBukkitEntity()
             );
-            if (!collisionEvent.callEvent()) {
-                continue;
-            }
+            if (!collisionEvent.callEvent()) continue;
         }
         // CraftBukkit end
     }
 
 # VehicleEntityCollisionEvent
-file: net/minecraft/world/entity/vehicle/minecart/NewMinecartBehavior.java
+file: net/minecraft/world/entity/vehicle/OldMinecartBehavior.java
 anchor:
     entity1.push(this.minecart);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
-            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(),
-            entity1.getBukkitEntity()
+            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(), entity1.getBukkitEntity()
         );
-        if (!collisionEvent.callEvent()) {
-            continue;
-        }
+        if (!collisionEvent.callEvent()) continue;
         // CraftBukkit end
     }

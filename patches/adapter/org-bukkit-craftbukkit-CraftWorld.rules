@@ -20,10 +20,10 @@ with:
             final Explosion.BlockInteraction blockInteraction = switch (explosionType) {
                 case NONE -> Explosion.BlockInteraction.KEEP;
                 case BLOCK -> Explosion.BlockInteraction.DESTROY;
-                case MOB -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)
-                    ? (this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
+                case MOB -> this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)
+                    ? (this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
                     : Explosion.BlockInteraction.KEEP;
-                case TNT -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.TNT_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+                case TNT -> this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_TNT_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
                 case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
             };
             final Vec3 center = new Vec3(x, y, z);
@@ -49,11 +49,12 @@ with:
 # 元案から 2 点直した
 replace:
             Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
-            HitResult hitResult = this.getHandle().clip(new ClipContext(startPos, endPos, ClipContext.Block.values()[blockCollisionMode.ordinal()], CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty()), canCollide);
+            HitResult hitResult = this.getHandle().clip(new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty()), canCollide); // Paper - Add predicate for blocks when raytracing
 with:
             Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
             // canCollide を取る clip は Paper が BlockGetter に足したもの。vanilla の clip(ClipContext) の走査を写して述語だけ足す。
-            final ClipContext clipContext = new ClipContext(startPos, endPos, ClipContext.Block.values()[blockCollisionMode.ordinal()], CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty());
+            // 1.21.10 の Paper は通り抜けられるブロックを無視するかの旗から ClipContext.Block を選ぶ
+            final ClipContext clipContext = new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty());
             final HitResult hitResult;
             if (canCollide == null) {
                 hitResult = this.getHandle().clip(clipContext);
@@ -128,6 +129,23 @@ with:
         final LevelData.RespawnData respawnData = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.serverLevelData.getRespawnData(); // Shifu
 
 replace:
-            this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
+            this.world.serverLevelData.setSpawn(
+                new LevelData.RespawnData(
+                    GlobalPos.of(
+                        ResourceKey.create(Registries.DIMENSION, this.world.dimension().location()),
+                        new BlockPos(x, y, z)
+                    ),
+                    Mth.wrapDegrees(yaw),
+                    Mth.wrapDegrees(pitch)
+                )
+            );
 with:
-            if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - 主世界以外は次元フォルダへ永続化
+            final LevelData.RespawnData shifuRespawn = new LevelData.RespawnData(
+                GlobalPos.of(
+                    ResourceKey.create(Registries.DIMENSION, this.world.dimension().location()),
+                    new BlockPos(x, y, z)
+                ),
+                Mth.wrapDegrees(yaw),
+                Mth.wrapDegrees(pitch)
+            );
+            if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(shifuRespawn); } else { this.world.shifuSetSpawn(shifuRespawn); } // Shifu - 主世界以外は次元フォルダへ永続化
