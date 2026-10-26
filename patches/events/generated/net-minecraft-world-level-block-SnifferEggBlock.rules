@@ -1,18 +1,7 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# handleBlockGrowEvent
-file: net/minecraft/world/level/block/SnifferEggBlock.java
-anchor:
-    level.playSound(null, pos, SoundEvents.SNIFFER_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockGrowEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, state.setValue(HATCH, this.getHatchLevel(state) + 1), Block.UPDATE_CLIENTS)) {
-            this.rescheduleTick(level, pos);
-            return;
-        }
-        // Paper end
-    }
+# BlockGrowEvent は block-change.rules にある(vanilla の setBlock のあとで出す)。Paper の handleBlockGrowEvent を
+# そのまま差し込むと、取り消されなければ自分でも置くので、イベントが 2 回出ていた
 
 # callBlockFadeEvent
 file: net/minecraft/world/level/block/SnifferEggBlock.java
