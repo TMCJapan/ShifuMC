@@ -63,3 +63,28 @@ replace:
         entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver.getSharedSpawnPos(), worldserver.getSharedSpawnAngle()));
 with:
         entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver.shifuGetSpawn() != null ? worldserver.shifuGetSpawn() : worldserver.getSharedSpawnPos(), worldserver.shifuGetSpawn() != null ? worldserver.shifuGetSpawnAngle() : worldserver.getSharedSpawnAngle())); // Shifu
+
+# 試練のスポナーの設定の欄。CraftTrialSpawner と CraftTrialSpawnerConfiguration が直に書く。
+# 1.21.1 の Paper は AT で広げる(1.21.1 の classic の木は当てたあと)が、1.21 の Paper はソースで public にして final を外す。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java:60-69
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+replace:
+    private final TrialSpawnerConfig normalConfig;
+with:
+    public TrialSpawnerConfig normalConfig;
+replace:
+    private final TrialSpawnerConfig ominousConfig;
+with:
+    public TrialSpawnerConfig ominousConfig;
+replace:
+    private final int requiredPlayerRange;
+with:
+    public int requiredPlayerRange;
+replace:
+    private final int targetCooldownLength;
+with:
+    public int targetCooldownLength;
+replace:
+    private boolean isOminous;
+with:
+    public boolean isOminous;

@@ -4,12 +4,9 @@ file: io/papermc/paper/command/brigadier/argument/SignedMessageResolverImpl.java
 
 # プラグインが渡す文脈の source は ApiSource(ApiSource.forApi が包んだもの)。vanilla の resolveChatMessage は
 # source を NMS の CommandSourceStack として読むので、そのまま渡すと ClassCastException で落ちる。source だけ外した写しを渡す
-# 1.21.1 の Paper は erased をそのまま読む(読んだ位置: Paper-Server
-# HEAD:src/main/java/io/papermc/paper/command/brigadier/argument/SignedMessageResolverImpl.java:24-25)
+# 1.21 の Paper は type = erased の形(読んだ位置: Paper-Server
+# HEAD:src/main/java/io/papermc/paper/command/brigadier/argument/SignedMessageResolverImpl.java:20)
 replace:
-        final MessageArgument.Message response = ((CommandContext<CommandSourceStack>) erased).getArgument(argumentName, SignedMessageResolverImpl.class).message;
-        MessageArgument.resolveChatMessage(response, erased, argumentName, (message) -> {
+        final CommandContext<CommandSourceStack> type = erased;
 with:
         final CommandContext<CommandSourceStack> type = erased.copyFor(dev.shifu.command.ApiSource.unwrap(erased.getSource())); // Shifu - vanilla へは NMS の source で渡す
-        final MessageArgument.Message response = type.getArgument(argumentName, SignedMessageResolverImpl.class).message;
-        MessageArgument.resolveChatMessage(response, type, argumentName, (message) -> {

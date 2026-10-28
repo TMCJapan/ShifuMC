@@ -588,8 +588,7 @@ public final class ShifuEvents {
                 continue;
             }
 
-            // 1.21.1 の DefaultDrop は Bukkit の側から落とす手を受け取る(Paper の CraftEventFactory と同じ形)
-            drop.runConsumer(s -> world.dropItem(at, s));
+            drop.runConsumer(world, at);
         }
     }
 

@@ -285,15 +285,24 @@ shifu_stage_tree() {
     # classic の decompileJar は paperweight 自身がコンパイルしないので、
     # 通る保証が無い。jar から取るほうが Mojang のバイトコードそのものなので、
     # vanilla 一致にも合う。
+    #
+    # 写すのは python 1 回で行う。ファイルごとに mkdir と cp を起こすと 1 周に 3000 回ほど fork し、
+    # このマシンでは子が 0xC0000005 で落ちて「cp: Permission denied」で止まる(1.21 で 2 回続けて止まった)。
     (
         git -C "$PW/Paper-Server" ls-files -- src/main/java/net src/main/java/com \
             src/main/java/ca | sed 's|^src/main/java/||'
         git -C "$TREE" status --porcelain | sed 's/^...//'
-    ) | sort -u | while read -r _rel; do
-        [ -f "$TREE/$_rel" ] || continue
-        mkdir -p "$ADAPTER/$(dirname "$_rel")"
-        cp "$TREE/$_rel" "$ADAPTER/$_rel"
-    done
+    ) | python -c '
+import os, shutil, sys
+tree, adapter = sys.argv[1], sys.argv[2]
+for rel in sorted({line.strip() for line in sys.stdin if line.strip()}):
+    src = os.path.join(tree, rel)
+    if not os.path.isfile(src):
+        continue
+    dst = os.path.join(adapter, rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(src, dst)
+' "$TREE" "$ADAPTER"
 }
 
 # Fabric Loader の版。MOD が要求する下限が版で違う
