@@ -7,3 +7,36 @@ anchor:
 insert-after:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+
+# EntityPortalEnterEvent(ネザーポータル)。1.21 から門に入った判定は Entity.handleInsidePortal ではなく
+# 門のブロックの entityInside にある。Paper 1.21.1 も同じ所で出す
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/NetherPortalBlock.java:109-118)
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    if (entity.canUsePortal(false)) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.portalEnter(entity, world, pos)) {
+        return;
+    }
+
+# EntityPortalReadyEvent(同 133-144)
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    ServerLevel serverLevel = world.getServer().getLevel(resourceKey);
+insert-after:
+    serverLevel = dev.shifu.event.BlockEvents.portalReady(entity, serverLevel);
+
+# EntityPortalEvent / PlayerPortalEvent(出口を探す前。同 160-168)
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    return this.getExitPortal(serverLevel, entity, pos, blockPos, bl, worldBorder);
+insert:
+    if (dev.shifu.event.BlockEvents.listeningPortal()) {
+        final org.bukkit.craftbukkit.event.CraftPortalEvent shifuPortal = dev.shifu.event.BlockEvents.portalDestination(entity, serverLevel, blockPos);
+        if (shifuPortal == null) {
+            return null;
+        }
+        serverLevel = ((org.bukkit.craftbukkit.CraftWorld) shifuPortal.getTo().getWorld()).getHandle();
+        worldBorder = serverLevel.getWorldBorder();
+        blockPos = worldBorder.clampToBounds(shifuPortal.getTo().getX(), shifuPortal.getTo().getY(), shifuPortal.getTo().getZ());
+    }

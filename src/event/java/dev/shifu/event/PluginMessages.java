@@ -174,8 +174,8 @@ public final class PluginMessages {
     }
 
 
-    private static final ResourceLocation REGISTER = new ResourceLocation("register");
-    private static final ResourceLocation UNREGISTER = new ResourceLocation("unregister");
+    private static final ResourceLocation REGISTER = ResourceLocation.withDefaultNamespace("register");
+    private static final ResourceLocation UNREGISTER = ResourceLocation.withDefaultNamespace("unregister");
 
     /**
      * {@code handleCustomPayload}(vanilla は空)の中身。

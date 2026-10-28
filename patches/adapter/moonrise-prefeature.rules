@@ -1,0 +1,217 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# classic の 1.21.x の Paper は moonrise(チャンクの仕組みの書き直し)を本体に持っていて、CraftBukkit と
+# Paper の API の実装が NMS に足した interface(ChunkSystemServerLevel など)を直に呼ぶ。Shifu は vanilla の
+# チャンクの仕組みのままなので、tools/env.sh が moonrise を 1.21.4 の機能パッチ前の版(src/paper/java)に
+# 入れ替え、ここで呼ぶ側を 1.21.4 の機能パッチ前の形(PlatformHooks.get() と FeatureHooks)に直す。
+# 読んだ位置: paper-server/src/main/java の同じファイル(1.21.4、機能パッチ前)
+# 書き換える前の行は 1.21.1 の Paper(Paper-Server HEAD:src/main/java の同じファイル)から取った。
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+count: 3
+replace:
+    ca.spottedleaf.moonrise.common.util.ChunkSystem.getVisibleChunkHolders(this.world)
+with:
+    ca.spottedleaf.moonrise.common.PlatformHooks.get().getVisibleChunkHolders(this.world)
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+count: 2
+replace:
+    ca.spottedleaf.moonrise.common.util.ChunkSystem.scheduleChunkLoad(
+with:
+    ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+
+        return chunkDistanceManager.getChunkHolderManager().getPluginChunkTickets(x, z); // Paper - rewrite chunk system
+with:
+        return io.papermc.paper.FeatureHooks.getPluginChunkTickets(this.world, x, z); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    public Map<Plugin, Collection<Chunk>> getPluginChunkTickets() {
+        Map<Plugin, ImmutableList.Builder<Chunk>> ret = new HashMap<>();
+        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+
+        for (Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> chunkTickets : chunkDistanceManager.getChunkHolderManager().getTicketsCopy().long2ObjectEntrySet()) {  // Paper - rewrite chunk system
+            long chunkKey = chunkTickets.getLongKey();
+            SortedArraySet<Ticket<?>> tickets = chunkTickets.getValue();
+
+            Chunk chunk = null;
+            for (Ticket<?> ticket : tickets) {
+                if (ticket.getType() != TicketType.PLUGIN_TICKET) {
+                    continue;
+                }
+
+                if (chunk == null) {
+                    chunk = this.getChunkAt(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
+                }
+
+                ret.computeIfAbsent((Plugin) ticket.key, (key) -> ImmutableList.builder()).add(chunk);
+            }
+        }
+
+        return ret.entrySet().stream().collect(ImmutableMap.toImmutableMap(Map.Entry::getKey, (entry) -> entry.getValue().build()));
+    }
+with:
+    public Map<Plugin, Collection<Chunk>> getPluginChunkTickets() {
+        return io.papermc.paper.FeatureHooks.getPluginChunkTickets(this.world); // Paper - chunk system
+    }
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        return this.getHandle().moonrise$getPlayerChunkLoader().getAPIViewDistance(); // Paper - rewrite chunk system
+with:
+        return io.papermc.paper.FeatureHooks.getViewDistance(this.world); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        return this.getHandle().moonrise$getPlayerChunkLoader().getAPITickDistance(); // Paper - rewrite chunk system
+with:
+        return io.papermc.paper.FeatureHooks.getSimulationDistance(this.world); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        if (viewDistance < 2 || viewDistance > 32) {
+            throw new IllegalArgumentException("View distance " + viewDistance + " is out of range of [2, 32]");
+        }
+        this.getHandle().chunkSource.chunkMap.setServerViewDistance(viewDistance);
+with:
+        io.papermc.paper.FeatureHooks.setViewDistance(this.world, viewDistance); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        if (simulationDistance < 2 || simulationDistance > 32) {
+            throw new IllegalArgumentException("Simulation distance " + simulationDistance + " is out of range of [2, 32]");
+        }
+        this.getHandle().chunkSource.setSimulationDistance(simulationDistance); // Paper - rewrite chunk system
+with:
+        io.papermc.paper.FeatureHooks.setSimulationDistance(this.world, simulationDistance); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        return this.getHandle().moonrise$getPlayerChunkLoader().getAPISendViewDistance(); // Paper - rewrite chunk system
+with:
+        return io.papermc.paper.FeatureHooks.getSendViewDistance(this.world); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        this.getHandle().chunkSource.setSendViewDistance(viewDistance); // Paper - rewrite chunk system
+with:
+        io.papermc.paper.FeatureHooks.setSendViewDistance(this.world, viewDistance); // Paper - chunk system
+
+file: io/papermc/paper/command/PaperCommand.java
+replace:
+        commands.put(Set.of("fixlight"), new FixLightCommand()); // Paper - rewrite chunk system
+with:
+        io.papermc.paper.FeatureHooks.registerPaperCommands(commands); // Shifu - fixlight と chunkinfo は moonrise のもの(1.21.4 の機能パッチ前と同じく無い)
+
+file: io/papermc/paper/command/PaperCommand.java
+replace:
+        commands.put(Set.of("debug", "chunkinfo", "holderinfo"), new ChunkDebugCommand());  // Paper - rewrite chunk system
+with:
+
+file: io/papermc/paper/configuration/GlobalConfiguration.java
+replace:
+            ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.init(this);
+with:
+            // Shifu - moonrise のチャンクの仕組みは使わない(1.21.4 の機能パッチ前の FeatureHooks.initChunkTaskScheduler と同じく何もしない)
+
+file: io/papermc/paper/threadedregions/TickRegions.java
+replace:
+        return ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ThreadedTicketLevelPropagator.SECTION_SHIFT;
+with:
+        return 6; // Shifu - moonrise の ThreadedTicketLevelPropagator.SECTION_SHIFT(1.21.3)と同じ値
+
+file: org/bukkit/craftbukkit/util/DelegatedGeneratorAccess.java
+replace:
+    // Paper start - rewrite chunk system
+    @Override
+    public java.util.List<net.minecraft.world.entity.Entity> moonrise$getHardCollidingEntities(final net.minecraft.world.entity.Entity entity, final net.minecraft.world.phys.AABB box, final java.util.function.Predicate<? super net.minecraft.world.entity.Entity> predicate) {
+        return this.handle.moonrise$getHardCollidingEntities(entity, box, predicate);
+    }
+    // Paper end - rewrite chunk system
+with:
+
+file: org/spigotmc/WatchdogThread.java
+replace:
+                ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.dumpAllChunkLoadInfo(MinecraftServer.getServer(), isLongTimeout); // Paper - rewrite chunk system
+with:
+                io.papermc.paper.FeatureHooks.dumpAllChunkLoadInfo(MinecraftServer.getServer(), isLongTimeout); // Paper - rewrite chunk system
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        return it.unimi.dsi.fastutil.longs.LongSets.unmodifiable(
+            this.getHandle().moonrise$getChunkLoader().getSentChunksRaw().clone()
+        );
+with:
+        return io.papermc.paper.FeatureHooks.getSentChunkKeys(this.getHandle());
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        final it.unimi.dsi.fastutil.longs.LongOpenHashSet rawChunkKeys = this.getHandle().moonrise$getChunkLoader().getSentChunksRaw();
+        final it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<org.bukkit.Chunk> chunks = new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>(rawChunkKeys.size());
+        final org.bukkit.World world = this.getWorld();
+
+        final it.unimi.dsi.fastutil.longs.LongIterator iter = this.getHandle().moonrise$getChunkLoader().getSentChunksRaw().longIterator();
+        while (iter.hasNext()) chunks.add(world.getChunkAt(iter.nextLong(), false));
+
+        return it.unimi.dsi.fastutil.objects.ObjectSets.unmodifiable(chunks);
+with:
+        return io.papermc.paper.FeatureHooks.getSentChunks(this.getHandle());
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        return this.getHandle().moonrise$getChunkLoader().getSentChunksRaw().contains(chunkKey);
+with:
+        return io.papermc.paper.FeatureHooks.isChunkSent(this.getHandle(), chunkKey);
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        return ca.spottedleaf.moonrise.common.util.ChunkSystem.getLoadViewDistance(this.getHandle()) - 1;
+with:
+        return ca.spottedleaf.moonrise.common.PlatformHooks.get().getViewDistance(this.getHandle());
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        // Paper - rewrite chunk system - TODO do this better
+        ((ca.spottedleaf.moonrise.patches.chunk_system.player.ChunkSystemServerPlayer)this.getHandle())
+            .moonrise$getViewDistanceHolder().setLoadViewDistance(viewDistance + 1);
+with:
+        io.papermc.paper.FeatureHooks.setViewDistance(this.getHandle(), viewDistance); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        return ca.spottedleaf.moonrise.common.util.ChunkSystem.getTickViewDistance(this.getHandle());
+with:
+        return ca.spottedleaf.moonrise.common.PlatformHooks.get().getTickViewDistance(this.getHandle());
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        // Paper - rewrite chunk system - TODO do this better
+        ((ca.spottedleaf.moonrise.patches.chunk_system.player.ChunkSystemServerPlayer)this.getHandle())
+            .moonrise$getViewDistanceHolder().setTickViewDistance(simulationDistance);
+with:
+        io.papermc.paper.FeatureHooks.setSimulationDistance(this.getHandle(), simulationDistance); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        return ca.spottedleaf.moonrise.common.util.ChunkSystem.getSendViewDistance(this.getHandle());
+with:
+        return ca.spottedleaf.moonrise.common.PlatformHooks.get().getSendViewDistance(this.getHandle());
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+        // Paper - rewrite chunk system - TODO do this better
+        ((ca.spottedleaf.moonrise.patches.chunk_system.player.ChunkSystemServerPlayer)this.getHandle())
+            .moonrise$getViewDistanceHolder().setSendViewDistance(viewDistance);
+with:
+        io.papermc.paper.FeatureHooks.setSendViewDistance(this.getHandle(), viewDistance); // Paper - chunk system
+
+file: org/bukkit/craftbukkit/CraftChunk.java
+replace:
+        return this.getCraftWorld().getHandle().getChunkEntities(this.x, this.z); // Paper - rewrite chunk system
+with:
+        return io.papermc.paper.FeatureHooks.getChunkEntities(this.worldServer, this.x, this.z); // Paper - chunk system

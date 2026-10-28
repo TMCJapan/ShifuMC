@@ -365,6 +365,10 @@ ASSIGN = re.compile(r"^\s*this\.([\w$]+)\s*=[^=]")
 INITIALISED = re.compile(r"^\s+(?:@[\w.]+\s+)*(?:(?:public|protected|private|static|transient|volatile)\s+)*final\s+[\w$<>\[\],.?@]+\s+([\w$]+)\s*=")
 
 
+MOONRISE_SWAPPED = os.path.isdir(os.path.join(os.path.dirname(HERE), "src", "paper", "java", "ca", "spottedleaf", "moonrise"))
+MOONRISE_GONE = re.compile(r"ca\.spottedleaf\.moonrise\.(?:patches|paper)\.|moonrise\$|starlight\$")
+
+
 def skips(path):
     """足してはいけない宣言。(相対パス, 所有クラス, 名前) の集合。"""
     out = set()
@@ -507,6 +511,12 @@ def main():
                     continue
 
                 if (rel, owner, member) in skip:
+                    continue
+
+                # moonrise を 1.21.4 の機能パッチ前の版に入れ替えた枝(src/paper/java がある)では、
+                # 消した部分(patches 以下と starlight / moonrise$ の interface の実装)を使う宣言は足さない。
+                # 1.21.4 の Paper はこれらを機能パッチに持ち、Shifu は当てずに組む
+                if MOONRISE_SWAPPED and MOONRISE_GONE.search(chr(10).join(block)):
                     continue
 
                 # 祖先の vanilla の宣言を上書きするもの、vanilla の呼び出しが

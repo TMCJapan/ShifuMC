@@ -1,8 +1,12 @@
-# main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
+# main(26.2)の同名の規則を 1.21.1 の行に当て直したもの。
 
-# PlayerItemBreakEvent。壊れた合図を送る直前
+# PlayerItemBreakEvent。数を減らす直前。1.21 から壊れたかの判定は hurtAndBreak(int, ServerLevel, ServerPlayer, Consumer)
+# の中にある。1 個のときだけ出す判定は ItemEvents.itemBreak の中に置く
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/item/ItemStack.java:704-713)
 file: net/minecraft/world/item/ItemStack.java
 anchor:
-                entity.broadcastBreakEvent(slot);
+    Item item = this.getItem();
+    this.shrink(1);
+    breakCallback.accept(item);
 insert:
-    dev.shifu.event.ItemEvents.itemBreak(entity, this);
+    dev.shifu.event.ItemEvents.itemBreak(player, this);

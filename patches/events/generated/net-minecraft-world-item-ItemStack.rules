@@ -1,17 +1,14 @@
 # main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
 
-# PlayerItemDamageEvent。耐久を書き込む直前。
-# 26.2 は「魔除けで減った前の値」も渡すが、1.20.6 の hurtAndBreak は
-
+# PlayerItemDamageEvent。耐久の減りが決まった直後。取り消しは 0 にして vanilla の「0 以下なら何もしない」に乗せる。
+# 26.2 は「耐久のエンチャントで減らす前の値」も渡すが、1.21.1 の hurtAndBreak は
 # 引数の amount をその場で書き換えるので、前の値は残っていない。減る量だけ渡す。
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/item/ItemStack.java:667-694)
 file: net/minecraft/world/item/ItemStack.java
 anchor:
-    int l = this.getDamageValue() + amount;
-insert:
+    amount = EnchantmentHelper.processDurabilityChange(world, this, amount);
+insert-after:
     amount = dev.shifu.event.ItemEvents.itemDamage(this, player, amount);
-    if (amount <= 0) {
-        return;
-    }
 
 # EntityDamageItemEvent。持ち主がプレイヤーでないときの道具の減り。
 # vanilla の hurtAndBreak は 3 つめが ServerPlayer なので mob は届かない。
@@ -22,6 +19,7 @@ insert:
 
 file: net/minecraft/world/item/ItemStack.java
 anchor:
-            this.hurtAndBreak(amount, entity.getRandom(), entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, () -> {
+    this.hurtAndBreak(
+    amount, serverLevel, entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, item -> entity.onEquippedItemBroken(item, slot)
 insert:
     dev.shifu.event.ItemEvents.armItemDamage(this, entity);

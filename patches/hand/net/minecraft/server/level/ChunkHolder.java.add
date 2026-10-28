@@ -6,26 +6,17 @@
         this.broadcast(this.playerProvider.getPlayers(this.pos, onlyOnWatchDistanceEdge), packet);
     }
 
-// ChunkHolder.ChunkHolder
-    // Paper のチャンク系が作る版。vanilla は読み込み段階を int で持つので、
-    // 何も読めていない値(ChunkLevel.MAX_LEVEL)で渡す。newChunkHolder は使わない
-    public ChunkHolder(ChunkPos pos, LevelHeightAccessor world, LevelLightEngine lightingProvider,
-                       ChunkHolder.PlayerProvider playersWatchingChunkProvider,
-                       io.papermc.paper.chunk.system.scheduling.NewChunkHolder newChunkHolder) {
-        this(pos, net.minecraft.server.level.ChunkLevel.MAX_LEVEL, world, lightingProvider, null, playersWatchingChunkProvider);
-    }
-
 // Paper の書き直したチャンク系(NewChunkHolder)を使う版の置き換え。
 // Shifu は vanilla のチャンク系のままなので、vanilla の holder が持つ値で答える。
 
 // ChunkHolder.getAvailableChunkNow
     public @Nullable ChunkAccess getAvailableChunkNow() {
-        return this.getLastAvailable();
+        return this.getLatestChunk(); // 1.21 から GenerationChunkHolder.getLatestChunk
     }
 
 // ChunkHolder.getChunkHolderStatus
     public @Nullable ChunkStatus getChunkHolderStatus() {
-        return this.getLastAvailableStatus();
+        return this.getLatestStatus(); // 1.21 から GenerationChunkHolder.getLatestStatus
     }
 
 // ChunkHolder.isFullChunkReady

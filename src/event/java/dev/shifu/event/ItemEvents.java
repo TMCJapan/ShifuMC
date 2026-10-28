@@ -830,13 +830,15 @@ public final class ItemEvents {
      * PlayerLeashEntityEvent(縄で柵に繋ぐ。1 匹ずつ)。
      * 1.20.6 に Leashable は無いので Mob を受ける。
      */
-    public static boolean leash(final net.minecraft.world.entity.Mob mob,
+    public static boolean leash(final net.minecraft.world.entity.Leashable leashable,
                                 final net.minecraft.world.entity.Entity holder, final Player player) {
         if (!ShifuEvents.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.getHandlerList())) {
             return true;
         }
 
-        return !CraftEventFactory.callPlayerLeashEntityEvent(mob, holder, player, peekLeashHand(player)).isCancelled();
+        // 1.21.1 の Paper は Entity のときだけ出す(LeadItem.bindPlayerMobs の leashable instanceof Entity)
+        return !(leashable instanceof final net.minecraft.world.entity.Entity leashed)
+            || !CraftEventFactory.callPlayerLeashEntityEvent(leashed, holder, player, peekLeashHand(player)).isCancelled();
     }
 
 
@@ -887,9 +889,12 @@ public final class ItemEvents {
 
     /**
      * PlayerItemBreakEvent。壊れた合図を送る直前。持ち主がプレイヤーのときだけ。
+     * 1.21 から重なった道具も壊れる処理を通る。Paper 1.21.1 と同じく 1 個のときだけ出す
+     * (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/item/ItemStack.java:706)。
      */
     public static void itemBreak(final net.minecraft.world.entity.LivingEntity entity, final ItemStack stack) {
-        if (!(entity instanceof net.minecraft.server.level.ServerPlayer player)
+        if (stack.getCount() != 1
+                || !(entity instanceof net.minecraft.server.level.ServerPlayer player)
                 || !ShifuEvents.listening(org.bukkit.event.player.PlayerItemBreakEvent.getHandlerList())) {
             return;
         }
@@ -906,14 +911,14 @@ public final class ItemEvents {
      * @return 直す量。取り消されたら -1
      */
     public static int itemMend(final Player player, final ExperienceOrb orb, final ItemStack item,
-                               final net.minecraft.world.entity.EquipmentSlot slot, final int repair) {
+                               final net.minecraft.world.entity.EquipmentSlot slot, final int repair, final int consumedExperience) {
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerItemMendEvent.getHandlerList())) {
             return repair;
         }
 
         final org.bukkit.event.player.PlayerItemMendEvent event =
                 org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(
-                        player, orb, item, slot, repair, orb::durabilityToXp);
+                        player, orb, item, slot, repair, consumedExperience);
 
         return event.isCancelled() ? -1 : event.getRepairAmount();
     }
@@ -1120,13 +1125,14 @@ public final class ItemEvents {
         final java.util.Map<org.bukkit.enchantments.Enchantment, Integer> enchants = new java.util.LinkedHashMap<>();
 
         for (final net.minecraft.world.item.enchantment.EnchantmentInstance one : list) {
-            enchants.put(org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftToBukkit(one.enchantment),
+            enchants.put(org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftHolderToBukkit(one.enchantment),
                     one.level);
         }
 
         final org.bukkit.enchantments.Enchantment hint = clueId >= 0
-                ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftToBukkit(
-                        net.minecraft.world.item.enchantment.Enchantment.byId(clueId))
+                // 1.21 からエンチャントは登録の Holder。Paper 1.21.1 と同じく登録の番号から引く
+                ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftHolderToBukkit(
+                        level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).asHolderIdMap().byId(clueId))
                 : null;
 
         return new org.bukkit.event.enchantment.EnchantItemEvent(serverPlayer.getBukkitEntity(),
@@ -1162,8 +1168,8 @@ public final class ItemEvents {
 
         for (int i = 0; i < 3; i++) {
             final org.bukkit.enchantments.Enchantment enchantment = enchantClue[i] >= 0
-                    ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftToBukkit(
-                            net.minecraft.world.item.enchantment.Enchantment.byId(enchantClue[i]))
+                    ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftHolderToBukkit(
+                            level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).asHolderIdMap().byId(enchantClue[i]))
                     : null;
             offers[i] = enchantment != null
                     ? new org.bukkit.enchantments.EnchantmentOffer(enchantment, levelClue[i], costs[i]) : null;

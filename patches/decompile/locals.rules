@@ -78,6 +78,13 @@ with:
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
     if (blockEntity instanceof RandomizableContainer randomizableContainer) {
 
+file: net/minecraft/world/entity/Entity.java
+replace:
+    for (double d : voxelShape.getCoords(Direction.Axis.Y)) {
+with:
+    var doubleList = voxelShape.getCoords(Direction.Axis.Y);
+    for (double d : doubleList) {
+
 file: net/minecraft/world/entity/LivingEntity.java
 replace:
     for (FoodProperties.PossibleEffect possibleEffect : component.effects()) {
@@ -176,6 +183,15 @@ with:
     var listTag = nbt.getList("HeroesOfTheVillage", 11);
     for (Tag tag : listTag) {
 
+file: net/minecraft/world/item/enchantment/EnchantmentHelper.java
+replace:
+    });
+    if (damageSource.getEntity() instanceof LivingEntity livingEntity) {
+with:
+    });
+    net.minecraft.world.entity.Entity entity = damageSource.getEntity();
+    if (entity instanceof LivingEntity livingEntity) {
+
 file: net/minecraft/world/level/block/BeehiveBlock.java
 replace:
     if (world.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
@@ -231,12 +247,26 @@ with:
     java.util.List<? extends BlockPos> list = railState.getConnections();
     for (BlockPos blockPos : list) {
 
+file: net/minecraft/world/level/block/EndGatewayBlock.java
+replace:
+    if (world.getBlockEntity(pos) instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+
 file: net/minecraft/world/level/block/TargetBlock.java
 replace:
     if (projectile.getOwner() instanceof ServerPlayer serverPlayer) {
 with:
     net.minecraft.world.entity.Entity entity = projectile.getOwner();
     if (entity instanceof ServerPlayer serverPlayer) {
+
+file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
+replace:
+    if (blockState.getBlock() instanceof BeaconBeamBlock beaconBeamBlock) {
+with:
+    net.minecraft.world.level.block.Block block = blockState.getBlock();
+    if (block instanceof BeaconBeamBlock beaconBeamBlock) {
 
 file: net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
 replace:

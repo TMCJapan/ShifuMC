@@ -1,16 +1,15 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
-# 1.20.6 の縄付けは Mob.checkAndHandleImportantInteractions。
+# 1.21.1 の縄付けは Entity.interact(Leashable)。1.20.6 は Mob.checkAndHandleImportantInteractions。
 
 # callPlayerLeashEntityEvent
-file: net/minecraft/world/entity/Mob.java
+file: net/minecraft/world/entity/Entity.java
 anchor:
-    this.setLeashedTo(player, true);
-    itemStack.shrink(1);
+    leashable.setLeashedTo(player, true);
 insert:
     // CraftBukkit start - fire PlayerLeashEntityEvent
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)
             && org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player, hand).isCancelled()) {
-        ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
+        ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, leashable.getLeashHolder()));
         player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
         return InteractionResult.PASS;
     }

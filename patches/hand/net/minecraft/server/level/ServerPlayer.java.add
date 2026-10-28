@@ -7,8 +7,8 @@
     // 同じ分け方をここで行って vanilla の送信(sendPlayerChatMessage / sendDisguisedChatMessage)へ渡す。
     // unsigned が null なら vanilla の 3 引数版のまま。
     // 以前は unsigned を捨てていたので、本文を変えて既定の描き方のまま viewer を指定したプラグインでも元の本文が届いていた。
-    // 読んだ位置: D:/.pw206/Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayer.java:2200
-    //             D:/.pw206/Paper-Server HEAD src/main/java/net/minecraft/network/chat/OutgoingChatMessage.java:28,45
+    // 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayer.java:2200
+    //             Paper-Server HEAD src/main/java/net/minecraft/network/chat/OutgoingChatMessage.java:28,45
     public void sendChatMessage(final OutgoingChatMessage message, final boolean filtered,
                                 final ChatType.Bound chatType, final Component unsigned) {
         if (unsigned == null) {
@@ -72,3 +72,14 @@
     // 入れ外しのたびに書き(patches/adapter の CraftPlayer)、tick が境界を進めるかをこれで決める。
     // Paper は毎 tick getBukkitEntity().hasClientWorldBorder() を見る。プラグインが無ければ false のまま。
     public boolean shifuClientWorldBorder;
+
+// ServerPlayer.findRespawnPositionAndUseSpawnBlock
+    // Paper の理由つきの版。Paper から写した PlayerList.respawn(…, reason) が呼ぶ。Paper はこの中で
+    // PlayerRespawnEvent を出すが、1.20.6 の枝から下ろしたこの枝には PlayerRespawnEvent の発火が無い
+    // (ver/1.20.6 の 96e44cc で外した)。揃えるまでは vanilla の版へ渡すだけにする。
+    // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/level/ServerPlayer.java:1228
+    public DimensionTransition findRespawnPositionAndUseSpawnBlock(final boolean flag,
+                                                                   final DimensionTransition.PostDimensionTransition postDimensionTransition,
+                                                                   final org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason) {
+        return this.findRespawnPositionAndUseSpawnBlock(flag, postDimensionTransition);
+    }

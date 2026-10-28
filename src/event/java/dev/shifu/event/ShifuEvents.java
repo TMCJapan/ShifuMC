@@ -588,7 +588,8 @@ public final class ShifuEvents {
                 continue;
             }
 
-            drop.runConsumer(world, at);
+            // 1.21.1 の DefaultDrop は Bukkit の側から落とす手を受け取る(Paper の CraftEventFactory と同じ形)
+            drop.runConsumer(s -> world.dropItem(at, s));
         }
     }
 
@@ -1705,13 +1706,15 @@ public final class ShifuEvents {
 
         if (source != null) {
             final org.bukkit.event.entity.EntityExplodeEvent event = new org.bukkit.event.entity.EntityExplodeEvent(
-                    source.getBukkitEntity(), location, blockList, yield);
+                    source.getBukkitEntity(), location, blockList, yield,
+                    org.bukkit.craftbukkit.CraftExplosionResult.toBukkit(explosion.getBlockInteraction())); // 1.21 から爆発の結果も渡す
             allowed = event.callEvent();
             result = event.blockList();
         } else {
             final org.bukkit.block.Block block = location.getBlock();
             final org.bukkit.event.block.BlockExplodeEvent event = new org.bukkit.event.block.BlockExplodeEvent(
-                    block, block.getState(), blockList, yield);
+                    block, block.getState(), blockList, yield,
+                    org.bukkit.craftbukkit.CraftExplosionResult.toBukkit(explosion.getBlockInteraction()));
             allowed = event.callEvent();
             result = event.blockList();
         }

@@ -767,7 +767,7 @@ public final class PlayerEvents {
     }
 
     /**
-     * PlayerChangedMainHandEvent と PlayerLocaleChangeEvent(Bukkit と Paper の両方)。
+     * PlayerChangedMainHandEvent と PlayerLocaleChangeEvent(1.21 の Paper は Bukkit の方だけ。com.destroystokyo の方は外れた)。
      * {@code updateOptions} が値を書き換える前。
      *
      */
@@ -798,11 +798,6 @@ public final class PlayerEvents {
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerLocaleChangeEvent.getHandlerList())) {
             new org.bukkit.event.player.PlayerLocaleChangeEvent(
                     player.getBukkitEntity(), options.language()).callEvent();
-        }
-
-        if (ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerLocaleChangeEvent.getHandlerList())) {
-            new com.destroystokyo.paper.event.player.PlayerLocaleChangeEvent(
-                    player.getBukkitEntity(), oldLanguage, options.language()).callEvent();
         }
     }
 
@@ -1122,7 +1117,7 @@ public final class PlayerEvents {
                                    final net.minecraft.world.item.ItemStack from,
                                    final net.minecraft.world.item.ItemStack to) {
         if (!(entity instanceof ServerPlayer player)
-                || slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.ARMOR
+                || slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR
                 || !ShifuEvents.listening(
                         com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.getHandlerList())) {
             return;
@@ -1219,7 +1214,7 @@ public final class PlayerEvents {
 
         final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event =
                 new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(
-                        io.papermc.paper.util.MCUtil.toBukkit(profile), enforcing, whitelisted, op,
+                        com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitMirror(profile), enforcing, whitelisted, op,
                         org.spigotmc.SpigotConfig.whitelistMessage);
         event.callEvent();
 
@@ -1550,8 +1545,9 @@ public final class PlayerEvents {
 
 
     /**
-     * PlayerInitialSpawnEvent(親は PlayerSpawnLocationEvent)。
-     * 出る場所が決まった直後。プラグインが直した場所へ移す。
+     * PlayerSpawnLocationEvent。出る場所が決まった直後。プラグインが直した場所へ移す。
+     * 1.21 の Paper は子の PlayerInitialSpawnEvent を外し、PlayerSpawnLocationEvent を直に出す
+     * (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/players/PlayerList.java:271)。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
@@ -1564,7 +1560,7 @@ public final class PlayerEvents {
 
         final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
         final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
-                new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, bukkit.getLocation());
+                new org.spigotmc.event.player.PlayerSpawnLocationEvent(bukkit, bukkit.getLocation());
         event.callEvent();
 
         final org.bukkit.Location to = event.getSpawnLocation();

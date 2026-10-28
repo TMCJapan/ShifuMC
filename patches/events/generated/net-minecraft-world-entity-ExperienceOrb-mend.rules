@@ -6,11 +6,13 @@
 
 file: net/minecraft/world/entity/ExperienceOrb.java
 anchor:
-            int i = Math.min(this.xpToDurability(amount), itemStack.getDamageValue());
-insert-after:
+            itemStack.setDamageValue(itemStack.getDamageValue() - j);
+insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) {
-        i = dev.shifu.event.ItemEvents.itemMend(player, this, itemStack, entry.getKey(), i);
-        if (i < 0) {
+        // 1.21 から直す量は j、使う経験値は Paper と同じ式で渡す。式は局所変数に置かない(上と同じ理由)
+        // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/ExperienceOrb.java:354-364
+        j = dev.shifu.event.ItemEvents.itemMend(player, this, itemStack, optional.get().inSlot(), j, j > 0 ? j * amount / i : 0);
+        if (j < 0) {
             return amount;
         }
     }

@@ -92,14 +92,7 @@ file: net/minecraft/world/entity/animal/Sheep.java
 replace:
         Arrays.stream(DyeColor.values()).collect(Collectors.toMap(color -> (DyeColor)color, Sheep::createSheepColor))
 with:
-        Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, float[]>toMap(color -> color, Sheep::createSheepColor))
-
-# Either.right の左側が Object に落ちる
-file: net/minecraft/world/entity/Mob.java
-replace:
-            this.delayedLeashInfo = NbtUtils.readBlockPos(nbt, "leash").map(Either::right).orElse(null);
-with:
-            this.delayedLeashInfo = NbtUtils.readBlockPos(nbt, "leash").<Either<UUID, BlockPos>>map(Either::right).orElse(null);
+        Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, Integer>toMap(color -> color, Sheep::createSheepColor))
 
 # Collection<RecipeHolder<?>> から Collection<RecipeHolder<T>> へは直に cast できない
 file: net/minecraft/world/item/crafting/RecipeManager.java
@@ -107,13 +100,6 @@ replace:
         return (Collection<RecipeHolder<T>>)this.byType.get(type);
 with:
         return (Collection<RecipeHolder<T>>)(Collection)this.byType.get(type);
-
-# Stream.empty() の要素型が定まらず、joining に渡らない
-file: net/minecraft/commands/arguments/item/ItemInput.java
-replace:
-            return resourceLocation != null && !optional.isEmpty() ? Stream.of(resourceLocation.toString() + "=" + optional.get()) : Stream.empty();
-with:
-            return resourceLocation != null && !optional.isEmpty() ? Stream.of(resourceLocation.toString() + "=" + optional.get()) : Stream.<String>empty();
 
 # raw な Int2ObjectOpenHashMap のままだと ::get の返りが Object になる
 file: net/minecraft/util/datafix/DataFixers.java
@@ -221,3 +207,56 @@ replace:
                 StreamCodec<B, T> streamCodec = this.findCodec(id.id);
 with:
                 StreamCodec<B, T> streamCodec = (StreamCodec<B, T>) this.findCodec(id.id);
+
+# 1.21.1 の Leashable の static メソッドは <E extends Entity & Leashable> を取る。逆コンパイラは
+# 交差型の cast を (Entity) に落とすので推論が通らない。Paper 1.21.1 と同じく交差型に戻す
+# (interface の中の this は Leashable なので、javac が出す checkcast は Entity の 1 つで元と同じ)
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/Leashable.java)
+file: net/minecraft/world/entity/Leashable.java
+count: 2
+replace:
+        dropLeash((Entity)this,
+with:
+        dropLeash((Entity & Leashable)this,
+
+file: net/minecraft/world/entity/Leashable.java
+replace:
+                Either<UUID, BlockPos> either = NbtUtils.readBlockPos(nbt, "leash").map(Either::right).orElse(null);
+with:
+                Either<UUID, BlockPos> either = NbtUtils.readBlockPos(nbt, "leash").map(Either::<UUID, BlockPos>right).orElse(null);
+
+file: net/minecraft/world/entity/Leashable.java
+replace:
+        legacyElasticRangeLeashBehaviour((Entity)this, leashHolder, distance);
+with:
+        legacyElasticRangeLeashBehaviour((Entity & Leashable)this, leashHolder, distance);
+
+file: net/minecraft/world/entity/Leashable.java
+replace:
+        setLeashedTo((Entity)this, leashHolder, sendPacket);
+with:
+        setLeashedTo((Entity & Leashable)this, leashHolder, sendPacket);
+
+file: net/minecraft/world/entity/Leashable.java
+replace:
+        return getLeashHolder((Entity)this);
+with:
+        return getLeashHolder((Entity & Leashable)this);
+
+file: net/minecraft/world/entity/Entity.java
+replace:
+            Leashable.tickLeash((Entity)((Leashable)this));
+with:
+            Leashable.tickLeash((Entity & Leashable)((Leashable)this));
+
+# switch の case null, default は最後に置く(前にあると後ろの case が届かない)。ほかの case の並びは変えないので、
+# javac の出す typeSwitch の並びも元と同じ
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+replace:
+            case null, default -> this.pickup;
+            case Player player when this.pickup == AbstractArrow.Pickup.DISALLOWED -> AbstractArrow.Pickup.ALLOWED;
+            case OminousItemSpawner ominousItemSpawner -> AbstractArrow.Pickup.DISALLOWED;
+with:
+            case Player player when this.pickup == AbstractArrow.Pickup.DISALLOWED -> AbstractArrow.Pickup.ALLOWED;
+            case OminousItemSpawner ominousItemSpawner -> AbstractArrow.Pickup.DISALLOWED;
+            case null, default -> this.pickup;

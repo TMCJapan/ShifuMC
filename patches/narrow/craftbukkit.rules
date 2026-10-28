@@ -6,43 +6,9 @@
 #
 # 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
 
-# LevelChunk.level は vanilla のまま Level 型で残す。CraftBukkit はここを ServerLevel に
-# 狭めているが、狭めると Fabric の MOD の @Shadow が署名で当たらなくなる
-# (carpet の LevelChunk_movableBEMixin が field_12858 = level を狙う)。
-#
-# 代わりに、Paper から写した本体の側で絞る。入る値は同じ(サーバー側の世界)で、
-# vanilla の行は 1 行も触らない。
-file: net/minecraft/world/level/chunk/LevelChunk.java
-count: 2
-replace:
-        net.minecraft.server.level.ServerChunkCache chunkProvider = this.level.getChunkSource();
-with:
-        net.minecraft.server.level.ServerChunkCache chunkProvider = ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource();
-
-file: net/minecraft/world/level/chunk/LevelChunk.java
-replace:
-        this.level.getChunkSource().addLoadedChunk(this);
-with:
-        ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().addLoadedChunk(this);
-
-file: net/minecraft/world/level/chunk/LevelChunk.java
-replace:
-        this.level.getChunkSource().removeLoadedChunk(this); // Paper
-with:
-        ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().removeLoadedChunk(this); // Paper
-
-file: net/minecraft/world/level/chunk/LevelChunk.java
-replace:
-        this.level.startTickingChunk(this);
-with:
-        ((net.minecraft.server.level.ServerLevel) this.level).startTickingChunk(this);
-
-file: net/minecraft/world/level/chunk/LevelChunk.java
-count: 2
-replace:
-    this.level.getSeed()
-with:
-    ((net.minecraft.server.level.ServerLevel) this.level).getSeed()
+# LevelChunk.level は vanilla のまま Level 型で残す(CraftBukkit は ServerLevel に狭める)。1.20.6 の枝は Paper から
+# 写した loadCallback / unloadCallback の側で絞っていたが、1.21.1 の Paper のそれは moonrise を呼ぶので
+# shim が足さない(tools/make_classic_shim.py の MOONRISE_GONE)。ここに LevelChunk の規則は無い。
 
 # 抽象宣言を public にしたので、上書きしている 2 つも合わせる。
 # 可視性だけで、行そのものは同じなので patches/access では 1 つに定まらない
@@ -65,18 +31,6 @@ with:
         public void deserialize(String value) {
             this.value = safeParse(value);
         }
-
-# HangingEntity.offs は vanilla の instance のメソッドのまま残す。Paper は static にして、
-# 型の側から呼ぶ calculateBoundingBox(shim で写したもの)を足している。static にすると
-# vanilla の this.offs(…) の呼び出しが invokestatic に変わる。写した本体の側で、
-# offs の本体と同じ式に置き換える
-file: net/minecraft/world/entity/decoration/HangingEntity.java
-replace:
-            double d4 = HangingEntity.offs(width);
-            double d5 = HangingEntity.offs(height);
-with:
-            double d4 = width % 32 == 0 ? 0.5D : 0.0D; // Shifu - vanilla の offs(int) と同じ式
-            double d5 = height % 32 == 0 ? 0.5D : 0.0D; // Shifu - vanilla の offs(int) と同じ式
 
 # 親の pollTask を public に広げたので、上書きも合わせる。可視性だけ
 file: net/minecraft/server/level/ServerChunkCache.java
@@ -103,7 +57,9 @@ with:
 # CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
 # プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
 file: net/minecraft/server/players/PlayerList.java
+# 1.21.1 の Paper は行き先の世界を worldserver(dimensiontransition.newLevel())に持つ
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/players/PlayerList.java:888)
 replace:
-        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.getSharedSpawnPos(), worldserver1.getSharedSpawnAngle()));
+        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver.getSharedSpawnPos(), worldserver.getSharedSpawnAngle()));
 with:
-        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.shifuGetSpawn() != null ? worldserver1.shifuGetSpawn() : worldserver1.getSharedSpawnPos(), worldserver1.shifuGetSpawn() != null ? worldserver1.shifuGetSpawnAngle() : worldserver1.getSharedSpawnAngle())); // Shifu
+        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver.shifuGetSpawn() != null ? worldserver.shifuGetSpawn() : worldserver.getSharedSpawnPos(), worldserver.shifuGetSpawn() != null ? worldserver.shifuGetSpawnAngle() : worldserver.getSharedSpawnAngle())); // Shifu

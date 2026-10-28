@@ -13,7 +13,7 @@
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Entity.java(lavaHurt)
 file: net/minecraft/world/entity/Entity.java
 anchor:
-    this.igniteForSeconds(15);
+    this.igniteForSeconds(15.0F);
 insert:
     if (dev.shifu.event.EntityEvents.lavaIgnite(this)) {
 insert-after:
@@ -45,22 +45,23 @@ insert:
 
 # PlayerUnleashEntityEvent(持ち主が手で外す)
 #
-# 1.20.6 は Mob.interact が外す(1.21.x の Leashable は無い)。
+# 1.21.1 は Entity.interact が Leashable を外す(1.20.6 は Mob.interact)。
 # 取り消されたら繋いだままにして、クライアントへ繋ぎ直しの packet を送る。
 # 登録が無ければ shifuUnleash は null で、vanilla の行だけが走る。
-file: net/minecraft/world/entity/Mob.java
+# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Entity.java:2926(1.21.1)
+file: net/minecraft/world/entity/Entity.java
 anchor:
-    this.dropLeash(true, !player.hasInfiniteMaterials());
+    leashable.dropLeash(true, !player.hasInfiniteMaterials());
 insert:
     final org.bukkit.event.player.PlayerUnleashEntityEvent shifuUnleash =
             dev.shifu.event.EntityEvents.unleashByPlayer(this, player, hand);
     if (shifuUnleash != null && shifuUnleash.isCancelled()) {
         ((net.minecraft.server.level.ServerPlayer) player).connection.send(
-                new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
+                new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, leashable.getLeashHolder()));
         return InteractionResult.PASS;
     }
     if (shifuUnleash != null) {
-        this.dropLeash(true, shifuUnleash.isDropLeash());
+        leashable.dropLeash(true, shifuUnleash.isDropLeash());
     } else
 
 # EntityAirChangeEvent
@@ -328,9 +329,9 @@ insert:
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     target.push(
-    (double)(-Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * (float)i * 0.5F),
+    (double)(-Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * k * 0.5F),
     0.1,
-    (double)(Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * (float)i * 0.5F)
+    (double)(Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * k * 0.5F)
     );
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, target);
@@ -338,9 +339,9 @@ insert:
 # EntityDamageEvent(飛び道具を弾く)。deflect の前に出す。
 file: net/minecraft/world/entity/player/Player.java
 anchor:
-    if (target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE) && target instanceof Projectile projectile) {
-    projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, this, true);
-    } else {
+    if (target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+    && target instanceof Projectile projectile
+    && projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, this, true)) {
 insert:
     if (dev.shifu.event.EntityEvents.deflectListening() && target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
         && target instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
@@ -394,9 +395,9 @@ insert-after:
 # PlayerFishEvent(IN_GROUND / REEL_IN)
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 anchor:
-    livingEntity.push(vec3.x, 0.1, vec3.z);
+    target.push(vec3.x, 0.1, vec3.z);
 insert:
-    dev.shifu.event.EntityEvents.pushedBy(this, livingEntity);
+    dev.shifu.event.EntityEvents.pushedBy(this, target);
 
 # PlayerPickupArrowEvent
 file: net/minecraft/world/entity/projectile/LargeFireball.java

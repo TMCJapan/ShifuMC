@@ -85,11 +85,10 @@ final class DeathInventory {
     /**
      * Paper の {@code shouldKeepDeathEventItem} と同じ判定。
      *
-     * <p>1.21.11 は {@code EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP} で見るが、
-     * 1.20.6 に効果の成分は無い。同じことを消滅の呪いで見る。
+     * <p>1.21 から消滅の呪いは効果の成分({@code EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP})で見る。
      */
     private static boolean shouldKeep(final List<org.bukkit.inventory.ItemStack> toKeep, final ItemStack item) {
-        if (toKeep.isEmpty() || item.isEmpty() || EnchantmentHelper.hasVanishingCurse(item)) {
+        if (toKeep.isEmpty() || item.isEmpty() || EnchantmentHelper.has(item, net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
             return false;
         }
 

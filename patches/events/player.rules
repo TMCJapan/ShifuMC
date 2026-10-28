@@ -87,7 +87,8 @@ insert-after:
 # src/main/java/net/minecraft/server/players/PlayerList.java(respawn の internalTeleport)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    this.connection.teleport(portalInfo.pos.x, portalInfo.pos.y, portalInfo.pos.z, portalInfo.yRot, portalInfo.xRot);
+    this.setServerLevel(serverLevel);
+    this.connection.teleport(teleportTarget.pos().x, teleportTarget.pos().y, teleportTarget.pos().z, teleportTarget.yRot(), teleportTarget.xRot());
 insert:
     dev.shifu.event.ShifuEvents.silentTeleport(this.connection);
 
@@ -105,10 +106,17 @@ anchor:
 insert:
     dev.shifu.event.ShifuEvents.teleportCause(target, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND);
 
+# 1.21 からパールはプレイヤーを changeDimension で動かす。同じ世界なら中で connection.teleport を呼ぶ
 file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+# プレイヤーでない持ち主の枝にも同じ呼び出しがあるので、後ろの resetCurrentImpulseContext まで含めて見分ける
 anchor:
-    if (entity.isPassenger()) {
-    serverPlayer.dismountTo(this.getX(), this.getY(), this.getZ());
+    entity.changeDimension(
+    new DimensionTransition(
+    serverLevel, this.position(), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), DimensionTransition.DO_NOTHING
+    )
+    );
+    entity.resetFallDistance();
+    serverPlayer.resetCurrentImpulseContext();
 insert:
     dev.shifu.event.ShifuEvents.teleportCause(serverPlayer, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL);
 
@@ -172,7 +180,7 @@ insert-after:
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     if (!this.isSpectator()) {
-    this.dropAllDeathLoot(damageSource);
+    this.dropAllDeathLoot(this.serverLevel(), damageSource);
     }
 insert:
     final java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> shifuDeathDrops =

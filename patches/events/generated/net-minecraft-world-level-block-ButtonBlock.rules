@@ -2,9 +2,11 @@
 
 # BlockRedstoneEvent
 file: net/minecraft/world/level/block/ButtonBlock.java
+# 1.21 から押す音は press の中で鳴る。Paper 1.21.1 は止めたとき SUCCESS を返す
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/ButtonBlock.java:131-145)
 anchor:
-    this.press(state, world, pos);
-    this.playSound(player, world, pos, true);
+    this.press(state, world, pos, player);
+    return InteractionResult.sidedSuccess(world.isClientSide);
 insert:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
@@ -17,7 +19,7 @@ insert:
         world.getCraftServer().getPluginManager().callEvent(eventRedstone);
 
         if ((eventRedstone.getNewCurrent() > 0) != (!powered)) {
-            return InteractionResult.sidedSuccess(world.isClientSide);
+            return InteractionResult.SUCCESS;
         }
     }
     // CraftBukkit end

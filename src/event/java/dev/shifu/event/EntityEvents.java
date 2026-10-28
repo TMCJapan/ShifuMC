@@ -342,12 +342,12 @@ public final class EntityEvents {
      * @return 発火したイベント。登録が無ければ null(呼ぶ側は vanilla の行で外す)
      */
     public static org.bukkit.event.player.PlayerUnleashEntityEvent unleashByPlayer(
-            final Mob mob, final net.minecraft.world.entity.player.Player player, final InteractionHand hand) {
+            final Entity entity, final net.minecraft.world.entity.player.Player player, final InteractionHand hand) {
         if (!listening(org.bukkit.event.player.PlayerUnleashEntityEvent.getHandlerList())) {
             return null;
         }
 
-        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, hand, !player.hasInfiniteMaterials());
+        return CraftEventFactory.callPlayerUnleashEntityEvent(entity, player, hand, !player.hasInfiniteMaterials());
     }
 
 
@@ -1126,23 +1126,6 @@ public final class EntityEvents {
     }
 
     /**
-     * EntityPortalEnterEvent。ネザーポータルの中に入った。
-     *
-     * @return 続けてよいか
-     */
-    public static boolean portalEnter(final Entity entity, final net.minecraft.world.level.Level level,
-                                      final net.minecraft.core.BlockPos pos) {
-        if (!listening(org.bukkit.event.entity.EntityPortalEnterEvent.getHandlerList())) {
-            return true;
-        }
-
-        // 1.20.6 の構築子は PortalType を取らない(26.2 の追加)
-        return new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level)).callEvent();
-    }
-
-
-    /**
      * EntityResurrectEvent。トーテムを見つけて、まだ減らす前。
      *
      * <p>Paper はトーテムが無いときも(取り消し済みの形で)出して、プラグインが
@@ -1344,20 +1327,33 @@ public final class EntityEvents {
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack)).callEvent();
     }
 
-    /** HangingBreakEvent。支えが無くなって落ちる直前。 */
-    public static boolean hangingBreak(final net.minecraft.world.entity.decoration.HangingEntity hanging) {
+    /**
+     * HangingBreakEvent。{@code BlockAttachedEntity} の {@code discard / kill} と {@code dropItem} を囲む。
+     * 出したあとに消えていたら(プラグインが消した)、vanilla の分は飛ばす(Paper と同じ)。
+     */
+    public static boolean hangingBreak(final Entity entity, final org.bukkit.event.hanging.HangingBreakEvent.RemoveCause cause) {
+        if (!(entity.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging)
+                || !listening(org.bukkit.event.hanging.HangingBreakEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.hanging.HangingBreakEvent event = new org.bukkit.event.hanging.HangingBreakEvent(hanging, cause);
+        event.callEvent();
+
+        return !entity.isRemoved() && !event.isCancelled();
+    }
+
+    /** {@code BlockAttachedEntity.tick} 用。ブロックに埋まっていれば OBSTRUCTION、そうでなければ PHYSICS。 */
+    public static boolean hangingBreakTick(final Entity entity) {
         if (!listening(org.bukkit.event.hanging.HangingBreakEvent.getHandlerList())) {
             return true;
         }
 
-        final org.bukkit.event.hanging.HangingBreakEvent.RemoveCause cause =
-                hanging.level().getBlockState(hanging.blockPosition()).isAir()
-                        ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS
-                        : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.OBSTRUCTION;
-
-        return new org.bukkit.event.hanging.HangingBreakEvent(
-                (org.bukkit.entity.Hanging) hanging.getBukkitEntity(), cause).callEvent();
+        return hangingBreak(entity, entity.level().getBlockState(entity.blockPosition()).isAir()
+                ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS
+                : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.OBSTRUCTION);
     }
+
 
 
     /** RaidFinishEvent。襲撃が終わったとき。 */
@@ -1409,49 +1405,6 @@ public final class EntityEvents {
                 target.getBukkitEntity().getLocation(),
                 new org.bukkit.Location(level.getWorld(), x, y, z)).callEvent();
     }
-
-    /**
-     * PlayerTeleportEndGatewayEvent と EntityTeleportEndGatewayEvent。
-     * エンドゲートウェイで飛ばす直前。
-     */
-    public static boolean endGatewayTeleport(final Entity entity,
-                                             final net.minecraft.server.level.ServerLevel level,
-                                             final net.minecraft.core.BlockPos to,
-                                             final net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity gateway) {
-        final org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
-        final org.bukkit.Location from = bukkit.getLocation();
-        final org.bukkit.Location target = new org.bukkit.Location(level.getWorld(),
-                to.getX() + 0.5, to.getY(), to.getZ() + 0.5, from.getYaw(), from.getPitch());
-
-        if (bukkit instanceof org.bukkit.entity.Player player) {
-            if (!listening(com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.getHandlerList())) {
-                return true;
-            }
-
-            return new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(player, from, target,
-                    new org.bukkit.craftbukkit.block.CraftEndGateway(level.getWorld(), gateway)).callEvent();
-        }
-
-        if (!listening(com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent(bukkit, from, target,
-                new org.bukkit.craftbukkit.block.CraftEndGateway(level.getWorld(), gateway)).callEvent();
-    }
-
-
-
-    /** EntityPortalReadyEvent。ポータルで飛ぶ用意ができた直後。 */
-    public static boolean portalReady(final Entity entity, final ServerLevel destination) {
-        if (!listening(io.papermc.paper.event.entity.EntityPortalReadyEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.EntityPortalReadyEvent(entity.getBukkitEntity(),
-                destination == null ? null : destination.getWorld(), org.bukkit.PortalType.NETHER).callEvent();
-    }
-
 
     /** EnderDragonFlameEvent。ドラゴンが炎の雲を置く直前。 */
     public static boolean dragonFlame(final net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon,
