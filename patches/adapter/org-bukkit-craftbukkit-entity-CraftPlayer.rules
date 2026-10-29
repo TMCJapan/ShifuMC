@@ -2,15 +2,6 @@
 
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 
-# vanilla の DiscardedPayload は成分が ResourceLocation 1 つで、record の成分は足せない。
-# 送る側は Shifu の payload に載せ替える。本文は
-# patches/wire/net-minecraft-network-protocol-common-custom-CustomPacketPayload.rules が書く。
-# sendPluginMessage と sendSupportedChannels(minecraft:register)は両方ここを通る。
-replace:
-    new DiscardedPayload(id, Unpooled.wrappedBuffer(message))
-with:
-    new dev.shifu.event.PluginMessages.Outgoing(id, message)
-
 # ServerPlayer.shifuClientWorldBorder(patches/hand)を、仮想の境界(Player.setWorldBorder)の
 # 入れ外しと同じところで書く。ServerPlayer.tick は Paper の hasClientWorldBorder() の代わりに
 # この欄を見て境界を進める(patches/events/generated の ServerPlayer)。
@@ -31,7 +22,7 @@ with:
 # 隠したことを PlayerList.shifuVisibilityChanged(hand)に残す。立っているときだけ vanilla のチャットの配り方が
 # Paper の版(見えない viewer には署名の無い文)へ回る(patches/wire/net-minecraft-server-players-PlayerList.rules)。
 # addInvertedVisibility は、表示の既定が見える実体を隠すときと、見えない実体を見せるときの両方で通る。
-# 読んだ位置: D:/.pw206/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:2027,2230
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:2027,2230
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 replace:
         this.invertedVisibilityEntities.put(entity.getUniqueId(), invertedPlugins);

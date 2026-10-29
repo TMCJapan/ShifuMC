@@ -1,11 +1,12 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は Paper の写し。
 
 // Main.convertWorldButItWorks
-    // CraftServer.createWorld の forceUpgrade が呼ぶ Paper の変換(1.20.6 の Paper には無い)。本体は Paper の写し。
-    // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/Main.java:396-401
+    // CraftServer.createWorld の forceUpgrade が呼ぶ Paper の変換。本体は Paper の写し。
+    // 1.20.4 は registryLookup と recreateRegionFiles を取らず、生成器の鍵は Codec(1.19.4 と同じ形)
+    // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/Main.java:391-396
     public static void convertWorldButItWorks(net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.LevelStem> dimensionType, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess worldSession,
-                                              DataFixer dataFixer, RegistryAccess registryLookup, Optional<net.minecraft.resources.ResourceKey<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator>>> generatorKey, boolean removeCaches, boolean recreateRegionFiles) {
+                                              DataFixer dataFixer, Optional<net.minecraft.resources.ResourceKey<com.mojang.serialization.Codec<? extends net.minecraft.world.level.chunk.ChunkGenerator>>> generatorKey, boolean removeCaches) {
         int threads = Runtime.getRuntime().availableProcessors() * 3 / 8;
-        final io.papermc.paper.world.ThreadedWorldUpgrader worldUpgrader = new io.papermc.paper.world.ThreadedWorldUpgrader(dimensionType, worldSession.getLevelId(), worldSession.levelDirectory.path().toFile(), threads, dataFixer, registryLookup, generatorKey, removeCaches, recreateRegionFiles);
+        final io.papermc.paper.world.ThreadedWorldUpgrader worldUpgrader = new io.papermc.paper.world.ThreadedWorldUpgrader(dimensionType, worldSession.getLevelId(), worldSession.levelDirectory.path().toFile(), threads, dataFixer, generatorKey, removeCaches);
         worldUpgrader.convert();
     }

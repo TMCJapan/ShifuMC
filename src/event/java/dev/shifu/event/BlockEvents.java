@@ -1225,7 +1225,7 @@ public final class BlockEvents {
     public static boolean beaconEffect(final net.minecraft.world.level.Level level,
                                        final net.minecraft.core.BlockPos pos,
                                        final net.minecraft.world.entity.player.Player player,
-                                       final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect,
+                                       final net.minecraft.world.effect.MobEffect effect,
                                        final int duration, final int amplifier, final boolean primary) {
         if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
                 || !ShifuEvents.listening(com.destroystokyo.paper.event.block.BeaconEffectEvent.getHandlerList())) {
@@ -1312,8 +1312,7 @@ public final class BlockEvents {
      * 局所変数に入れたあとの分岐で使い回すので、<b>渡しているのは取り消しだけ。</b>
      */
     public static boolean genericGameEvent(final net.minecraft.server.level.ServerLevel level,
-                                           final net.minecraft.core.Holder<
-                                                   net.minecraft.world.level.gameevent.GameEvent> event,
+                                           final net.minecraft.world.level.gameevent.GameEvent event,
                                            final net.minecraft.core.BlockPos pos,
                                            final net.minecraft.world.entity.Entity source,
                                            final int radius) {
@@ -1322,7 +1321,7 @@ public final class BlockEvents {
         }
 
         return new org.bukkit.event.world.GenericGameEvent(
-                org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(event.value()),
+                org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(event),
                 org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld()),
                 source == null ? null : source.getBukkitEntity(), radius,
                 !org.bukkit.Bukkit.isPrimaryThread()).callEvent();
@@ -1379,12 +1378,11 @@ public final class BlockEvents {
         }
 
         final net.minecraft.world.item.ItemStack ingredient = slots.get(3);
-        final net.minecraft.world.item.alchemy.PotionBrewing brewing = level.potionBrewing();
         final java.util.List<org.bukkit.inventory.ItemStack> results = new java.util.ArrayList<>();
 
         for (int i = 0; i < 3; i++) {
             results.add(i, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(
-                    brewing.mix(ingredient, slots.get(i))));
+                    net.minecraft.world.item.alchemy.PotionBrewing.mix(ingredient, slots.get(i))));
         }
 
         return new org.bukkit.event.inventory.BrewEvent(block,

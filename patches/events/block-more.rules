@@ -57,9 +57,9 @@ insert:
     }
 
 # BlockDispenseEvent(投射物)
-file: net/minecraft/core/dispenser/ProjectileDispenseBehavior.java
+file: net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior.java
 anchor:
-    Projectile projectile = this.projectileItem.asProjectile(level, position, stack, direction);
+    Projectile projectile = this.getProjectile(level, position, stack);
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack,
             new net.minecraft.world.phys.Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ()))) {
@@ -97,7 +97,7 @@ insert:
 # BlockDispenseEvent(防具立て)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(
+    Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(entity -> entity.setYRot(direction.toYRot()), serverLevel, stack, null);
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack)) {
         return stack;
@@ -194,23 +194,23 @@ insert:
 
 file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
 anchor:
-    return getContainerAt(world, pos.relative(blockEntity.facing));
+    return getContainerAt(world, pos.relative(direction));
 insert:
     if (dev.shifu.event.BlockEvents.listeningHopperSearch()) {
         // 位置は局所変数に置かずに 2 回組む(公式にも BlockPos の局所変数があり、足すと @Local BlockPos の候補が増える)
-        return dev.shifu.event.BlockEvents.hopperSearch(world, pos, pos.relative(blockEntity.facing), getContainerAt(world, pos.relative(blockEntity.facing)),
+        return dev.shifu.event.BlockEvents.hopperSearch(world, pos, pos.relative(direction), getContainerAt(world, pos.relative(direction)),
                 org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType.DESTINATION);
     }
 
 # HopperInventorySearchEvent(取る元)
 file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
 anchor:
-    return getContainerAt(world, pos, state, hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
+    return getContainerAt(world, hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
 insert:
     if (dev.shifu.event.BlockEvents.listeningHopperSearch()) {
         // 位置は局所変数に置かずに 2 回組む(公式にも BlockPos の局所変数があり、足すと @Local BlockPos の候補が増える)
         return dev.shifu.event.BlockEvents.hopperSearch(world, BlockPos.containing(hopper.getLevelX(), hopper.getLevelY(), hopper.getLevelZ()), BlockPos.containing(hopper.getLevelX(), hopper.getLevelY(), hopper.getLevelZ()).above(),
-                getContainerAt(world, pos, state, hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ()),
+                getContainerAt(world, hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ()),
                 org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType.SOURCE);
     }
 
@@ -239,7 +239,7 @@ anchor:
     interact(state, world, pos);
     }
     
-    return stack.getItem() instanceof BlockItem && new BlockPlaceContext(player, hand, stack, hit).canPlace()
+    ItemStack itemStack = player.getItemInHand(hand);
 insert:
     dev.shifu.event.BlockEvents.oreToucher(player);
 
@@ -354,11 +354,11 @@ insert:
 
 file: net/minecraft/world/level/block/CakeBlock.java
 anchor:
-    if (stack.is(ItemTags.CANDLES) && state.getValue(BITES) == 0 && Block.byItem(item) instanceof CandleBlock candleBlock) {
+    if (block instanceof CandleBlock) {
 insert-after:
-    if (!dev.shifu.event.BlockEvents.entityChangeBlock(player, pos, CandleCakeBlock.byCandle(candleBlock))) {
+    if (!dev.shifu.event.BlockEvents.entityChangeBlock(player, pos, CandleCakeBlock.byCandle(block))) {
         player.containerMenu.sendAllDataToRemote();
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }
 
 # EntityChangeBlockEvent(ケーキを食べる)
@@ -749,7 +749,7 @@ insert-after:
 # ここで MAIN_HAND を置く(ItemEvents 側の求め)。
 file: net/minecraft/world/level/block/FenceBlock.java
 anchor:
-    return !world.isClientSide() ? LeadItem.bindPlayerMobs(player, world, pos) : InteractionResult.PASS;
+    return LeadItem.bindPlayerMobs(player, world, pos);
 insert:
     dev.shifu.event.ItemEvents.leashHand(player, null);
 

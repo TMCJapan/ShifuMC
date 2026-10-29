@@ -10,8 +10,7 @@ insert:
 # SpawnChangeEvent。書いたあと(位置が同じなら出さない)
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-        BlockPos blockPos = this.levelData.getSpawnPos();
-        float f = this.levelData.getSpawnAngle();
+        ChunkPos chunkPos = new ChunkPos(new BlockPos(this.levelData.getXSpawn(), 0, this.levelData.getZSpawn()));
 insert:
     final org.bukkit.Location shifuSpawnBefore = dev.shifu.event.PlayerEvents.spawnBefore(this);
 
@@ -22,8 +21,9 @@ insert-after:
     dev.shifu.event.PlayerEvents.spawnChanged(this, shifuSpawnBefore);
 
 # MapInitializeEvent。置く前
+# 1.20.4 の地図の鍵は MapId ではなく String。
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    public void setMapData(MapId id, MapItemSavedData state) {
+    public void setMapData(String id, MapItemSavedData state) {
 insert-after:
     dev.shifu.event.PlayerEvents.mapInitialize(id, state);

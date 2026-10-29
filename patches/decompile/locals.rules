@@ -73,10 +73,10 @@ with:
 
 file: net/minecraft/world/entity/LivingEntity.java
 replace:
-    for (FoodProperties.PossibleEffect possibleEffect : component.effects()) {
+    for (Pair<MobEffectInstance, Float> pair : item.getFoodProperties().getEffects()) {
 with:
-    java.util.List<? extends FoodProperties.PossibleEffect> list = component.effects();
-    for (FoodProperties.PossibleEffect possibleEffect : list) {
+    java.util.List<? extends Pair<MobEffectInstance, Float>> list = item.getFoodProperties().getEffects();
+    for (Pair<MobEffectInstance, Float> pair : list) {
 
 file: net/minecraft/world/entity/animal/Bee.java
 replace:
@@ -108,10 +108,10 @@ with:
 
 file: net/minecraft/world/entity/animal/Panda.java
 replace:
-    for (ItemStack itemStack : lootTable.getRandomItems(lootParams)) {
+    for (Panda panda : this.level().getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0))) {
 with:
-    java.util.List<? extends ItemStack> list2 = lootTable.getRandomItems(lootParams);
-    for (ItemStack itemStack : list2) {
+    java.util.List<? extends Panda> list = this.level().getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0));
+    for (Panda panda : list) {
 
 file: net/minecraft/world/entity/animal/Pufferfish.java
 replace:
@@ -136,17 +136,17 @@ with:
 
 file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
 replace:
-    for (ItemStack itemStack : entity.getArmorAndBodyArmorSlots()) {
+    for (ItemStack itemStack : entity.getArmorSlots()) {
 with:
-    java.lang.Iterable<? extends ItemStack> iterable = entity.getArmorAndBodyArmorSlots();
+    java.lang.Iterable<? extends ItemStack> iterable = entity.getArmorSlots();
     for (ItemStack itemStack : iterable) {
 
 file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 replace:
     for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0))) {
 with:
-    java.util.List<? extends LivingEntity> list2 = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
-    for (LivingEntity livingEntity : list2) {
+    java.util.List<? extends LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
+    for (LivingEntity livingEntity : list) {
 
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 replace:
@@ -201,10 +201,10 @@ with:
 
 file: net/minecraft/world/level/block/CommandBlock.java
 replace:
-    protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
     if (world.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
 with:
-    protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
     if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
 

@@ -13,7 +13,7 @@
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Entity.java(lavaHurt)
 file: net/minecraft/world/entity/Entity.java
 anchor:
-    this.igniteForSeconds(15);
+    this.setSecondsOnFire(15);
 insert:
     if (dev.shifu.event.EntityEvents.lavaIgnite(this)) {
 insert-after:
@@ -50,7 +50,7 @@ insert:
 # 登録が無ければ shifuUnleash は null で、vanilla の行だけが走る。
 file: net/minecraft/world/entity/Mob.java
 anchor:
-    this.dropLeash(true, !player.hasInfiniteMaterials());
+    this.dropLeash(true, !player.getAbilities().instabuild);
 insert:
     final org.bukkit.event.player.PlayerUnleashEntityEvent shifuUnleash =
             dev.shifu.event.EntityEvents.unleashByPlayer(this, player, hand);
@@ -145,9 +145,9 @@ insert-after:
 # EntityPotionEffectEvent(REMOVED)
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
-    return this.activeEffects.remove(effect);
+    return this.activeEffects.remove(type);
 insert:
-    if (!dev.shifu.event.EntityEvents.removeEffect(this, effect)) {
+    if (!dev.shifu.event.EntityEvents.removeEffect(this, type)) {
         return null;
     }
 
@@ -316,36 +316,16 @@ insert:
 
 # ============================================================ Player
 
-# PrePlayerAttackEntityEvent(attack)
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    g *= h;
-    this.resetAttackStrengthTicker();
-insert:
-    dev.shifu.event.EntityEvents.attacking(target, this.damageSources().playerAttack(this), f);
-
 # PlayerAttackEntityCooldownResetEvent
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     target.push(
-    (double)(-Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * (float)i * 0.5F),
+    (double)(-Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * (float)j * 0.5F),
     0.1,
-    (double)(Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * (float)i * 0.5F)
+    (double)(Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * (float)j * 0.5F)
     );
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, target);
-
-# EntityDamageEvent(飛び道具を弾く)。deflect の前に出す。
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    if (target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE) && target instanceof Projectile projectile) {
-    projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, this, true);
-    } else {
-insert:
-    if (dev.shifu.event.EntityEvents.deflectListening() && target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
-        && target instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
-        return;
-    }
 
 # EntityExhaustionEvent
 file: net/minecraft/world/entity/player/Player.java

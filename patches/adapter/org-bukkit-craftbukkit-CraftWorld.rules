@@ -2,36 +2,9 @@
 
 file: org/bukkit/craftbukkit/CraftWorld.java
 
-# STANDARD は CraftBukkit が足した定数で、enum に定数は足さない。BLOCK に置き換え、下の規則で DESTROY に写す
-replace:
-                explosionType = net.minecraft.world.level.Level.ExplosionInteraction.STANDARD; // Break blocks, don't decay drops
-with:
-                explosionType = net.minecraft.world.level.Level.ExplosionInteraction.BLOCK; // Shifu - STANDARD の代わり。下で DESTROY にする
-
-# 発生源が無く壊す爆発(上の BLOCK)。CraftBukkit の STANDARD は常に DESTROY だが、vanilla の Level.explode は
-# BLOCK を blockExplosionDropDecay で DESTROY_WITH_DECAY にするので、ドロップが減っていた。
-# vanilla の Level.explode(13 引数)と ServerLevel.explode と同じ手順(Explosion を作る、explode、
-# finalizeExplosion(false)、近くのプレイヤーへの packet)を DESTROY で組む。DESTROY は interactsWithBlocks が
-# true なので clearToBlow は通らない。取り消しは Shifu が Explosion.finalizeExplosion に差し込んだ
-# ShifuEvents.explode が wasCanceled に書く。
-# 読んだ位置: D:/.pw206/vanilla-src/minecraft/java/net/minecraft/world/level/Level.java:641-671、
-#            net/minecraft/server/level/ServerLevel.java:1126-1166
-replace:
-        return !this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, explosionType).wasCanceled;
-with:
-        if (explosionType == net.minecraft.world.level.Level.ExplosionInteraction.BLOCK) {
-            final net.minecraft.world.entity.Entity entity = source == null ? null : ((CraftEntity) source).getHandle();
-            final net.minecraft.world.level.Explosion explosion = new net.minecraft.world.level.Explosion(this.world, entity, net.minecraft.world.level.Explosion.getDefaultDamageSource(this.world, entity), null, x, y, z, power, setFire, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY, net.minecraft.core.particles.ParticleTypes.EXPLOSION, net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE);
-            explosion.explode();
-            explosion.finalizeExplosion(false);
-            for (ServerPlayer player : this.world.players()) {
-                if (player.distanceToSqr(x, y, z) < 4096.0) {
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(x, y, z, power, explosion.getToBlow(), explosion.getHitPlayers().get(player), explosion.getBlockInteraction(), explosion.getSmallExplosionParticles(), explosion.getLargeExplosionParticles(), explosion.getExplosionSound()));
-                }
-            }
-            return !explosion.wasCanceled;
-        }
-        return !this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, explosionType).wasCanceled;
+# 1.20.4 の Paper の createExplosion は壊す爆発を ExplosionInteraction.MOB で出す(STANDARD は 1.20.5 から)。
+# 1.20.5 の枝が STANDARD を DESTROY に写す規則は要らないので置かない。
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:944-951
 
 # vanilla の ServerLevel.serverLevelData は ServerLevelData 型。Paper は PrimaryLevelData に
 # 狭めているので、worldGenOptions と settings は素の型では見えない。呼ぶ側で戻す。
@@ -80,7 +53,7 @@ with:
 # IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分の版を synchronized にしている)。
 # 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
 # (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
-# 読んだ位置: D:/.pw206/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:612
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:612
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
             net.minecraft.world.level.chunk.storage.RegionFile file;

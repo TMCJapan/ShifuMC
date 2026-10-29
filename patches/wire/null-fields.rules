@@ -2,9 +2,11 @@
 # Paper のパッチから出す。手で直さない。
 
 # ServerPlayer.maxHealthCache(Paper が同じ位置で代入する)
+# 1.20.4 の構築子の終わりに付け直した(読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/level/ServerPlayer.java:431)
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-    this.object = null;
+    this.fudgeSpawnLocation(world);
+    this.updateOptions(clientOptions);
 insert-after:
     this.maxHealthCache = this.getMaxHealth();
 
@@ -79,7 +81,7 @@ insert-after:
 # LoomMenu.player(Paper が同じ位置で代入する)
 file: net/minecraft/world/inventory/LoomMenu.java
 anchor:
-    this.patternGetter = playerInventory.player.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+    this.access = context;
 insert-after:
     this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
 

@@ -4,13 +4,15 @@
 
 # WitchConsumePotionEvent
 file: net/minecraft/world/entity/monster/Witch.java
+# 1.20.4 は 1.19.4 の枝と同じく、手の物を差し替える形(取り消しは空の手にして効果を飲まない)。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/monster/Witch.java:128-133
 anchor:
-    if (itemStack.is(Items.POTION) && potionContents != null) {
+    if (itemStack.is(Items.POTION)) {
 insert:
     // Paper start - WitchConsumePotionEvent
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)
             && itemStack.is(Items.POTION)) {
         com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack));
-        potionContents = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getPotion()).get(DataComponents.POTION_CONTENTS) : null;
+        itemStack = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion()) : ItemStack.EMPTY;
     }
     // Paper end - WitchConsumePotionEvent

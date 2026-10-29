@@ -13,10 +13,8 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelPipeline;
 import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.HandlerNames;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.BrandPayload;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.common.custom.DiscardedPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
@@ -25,8 +23,8 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
  * プラグインメッセージ(Bukkit の Messenger)の受け口。
  *
  * <p>vanilla の {@code ServerCommonPacketListenerImpl.handleCustomPayload} は空で、
- * {@code DiscardedPayload} の codec は本文を {@code skipBytes} で捨てる。Paper は record に
- * {@code byte[] data} を足して codec を書き換えているが、Shifu は vanilla の行を触らないので、
+ * {@code ServerboundCustomPayloadPacket.readUnknownPayload} は本文を {@code skipBytes} で捨てる。
+ * Paper は本文を UnknownPayload(Paper が足した record)に入れるが、Shifu は vanilla の行を触らないので、
  * <b>捨てる直前に控えを取る</b>形にする({@code remember})。読むだけで reader index は動かさないので、
  * vanilla の {@code skipBytes} は同じ量を飛ばす。
  *
@@ -63,7 +61,7 @@ public final class PluginMessages {
     }
 
     /**
-     * {@code DiscardedPayload} の codec が本文を捨てる直前。読むだけで reader index は動かさない。
+     * {@code readUnknownPayload} が本文を捨てる直前。読むだけで reader index は動かさない。
      *
      * @param buf    これから捨てられる本文が入っている buffer
      * @param length 本文の長さ(vanilla が数えた値)
@@ -123,13 +121,13 @@ public final class PluginMessages {
      * 本編の listener ができたところ(構築子で {@code player.connection} を入れた直後)。
      * 設定フェーズで受けたチャンネルの登録と名乗りを、プレイヤーに入れる。
      *
-     * <p>Paper 1.20.6 は設定フェーズの時点で ServerPlayer を作っていて、その CraftPlayer に直に
+     * <p>Paper 1.20.4 は設定フェーズの時点で ServerPlayer を作っていて、その CraftPlayer に直に
      * {@code addChannel} し、{@code clientBrandName} を入れる。vanilla は設定フェーズの終わりに
      * ServerPlayer を作るので、それまで接続ごとに持っておいてここで渡す。
      * PlayerRegisterChannelEvent もここで出る(Paper は設定フェーズの中で出す)。
      *
-     * <p>読んだ位置: Paper-Server@HEAD src/main/java/net/minecraft/server/network/ServerCommonPacketListenerImpl.java:150-172
-     * と ServerConfigurationPacketListenerImpl.java:151(getPlayerForLogin に設定フェーズの player を渡す)
+     * <p>読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/network/ServerCommonPacketListenerImpl.java:117-170
+     * と ServerConfigurationPacketListenerImpl.java:132(getPlayerForLogin に設定フェーズの player を渡す)
      */
     public static void joined(final net.minecraft.server.network.ServerGamePacketListenerImpl listener) {
         final Set<String> channels = CHANNELS.remove(listener.connection);
@@ -164,7 +162,7 @@ public final class PluginMessages {
 
     /** 復号した packet を接続ごとの列と結びつける handler を差し込む。 */
     public static void install(final ChannelPipeline pipeline, final Connection connection) {
-        pipeline.addBefore(HandlerNames.PACKET_HANDLER, "shifu_plugin_messages", new ChannelInboundHandlerAdapter() {
+        pipeline.addBefore("packet_handler", "shifu_plugin_messages", new ChannelInboundHandlerAdapter() {
             @Override
             public void channelRead(final ChannelHandlerContext context, final Object message) throws Exception {
                 afterDecode(connection, message);
@@ -186,7 +184,7 @@ public final class PluginMessages {
      *
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
-     * <p>1.20.6 の {@code ServerCommonPacketListenerImpl} は自分では人を持たない
+     * <p>vanilla 1.20.4 の {@code ServerCommonPacketListenerImpl} は自分では人を持たない
      * (欄は本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
      * チャンネルの登録と名乗りは接続ごとに持っておき、{@link #joined} で入れる。
      * それ以外のチャンネルは渡す先の Player が無いので捨てる。
@@ -293,47 +291,5 @@ public final class PluginMessages {
                 }
             }
         }
-    }
-
-
-
-    /**
-     * 送る側のプラグインメッセージ。
-     *
-     * <p>vanilla の {@code DiscardedPayload} は成分が id 1 つで、codec の書く側は空
-     * ({@code (value, buf) -> {}})。record の成分は足せないので、送るときだけ使う型を
-     * こちらに置き、{@code CustomPacketPayload.codec} が id を書いたところで本文を書く
-     * ({@code patches/wire/net-minecraft-network-protocol-common-custom-CustomPacketPayload.rules})。
-     *
-     * <p>vanilla は payload の型ではなく id で codec を選ぶので、控えを {@code DiscardedPayload} に
-     * 結ぶ形にすると、プラグインのチャンネル名が vanilla や MOD の登録済みの型と重なったときに
-     * encoder の cast で {@code ClassCastException} になる。型で先に分けるとそこを通らない。
-     *
-     * <p>読んだ位置: Paper の DiscardedPayload は record に {@code io.netty.buffer.ByteBuf data} を足して
-     * codec の書く側で {@code writeBytes} する
-     * ({@code Paper-Server src/main/java/net/minecraft/network/protocol/common/custom/DiscardedPayload.java:7,11})。
-     */
-    public record Outgoing(ResourceLocation id, byte[] data) implements CustomPacketPayload {
-
-        @Override
-        public CustomPacketPayload.Type<Outgoing> type() {
-            return new CustomPacketPayload.Type<>(this.id);
-        }
-    }
-
-    /**
-     * {@code CustomPacketPayload.codec} が id を書いたあと。Shifu が作った送る側の payload なら
-     * 本文を書いて、vanilla の codec 選びへは進まない。
-     *
-     * @return 本文を書いたか
-     */
-    public static boolean write(final FriendlyByteBuf buf, final CustomPacketPayload payload) {
-        if (!(payload instanceof Outgoing outgoing)) {
-            return false;
-        }
-
-        buf.writeBytes(outgoing.data());
-
-        return true;
     }
 }

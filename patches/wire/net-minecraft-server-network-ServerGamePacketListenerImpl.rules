@@ -36,14 +36,3 @@ anchor:
         this.chatMessageChain = new FutureChain(server);
 insert-after:
     dev.shifu.event.PluginMessages.joined(this);
-
-# 本編の listener は handleCustomPayload を空で上書きしている(Paper はこの上書きを消している)。
-# 共通側の配線は届かないので、ここにも同じものを置く(設定フェーズは共通側が受ける)。
-# 置かないと、本編で受けたプラグインメッセージが Messenger に渡らない。
-#
-# 読んだ位置: Paper-Server@HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3550
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-    public void handleCustomPayload(ServerboundCustomPayloadPacket packet) {
-insert-after:
-    dev.shifu.event.PluginMessages.handle(this, packet);

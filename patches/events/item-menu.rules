@@ -82,7 +82,9 @@ insert-after:
 file: net/minecraft/world/item/SnowballItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    itemStack.consume(1, user);
+    if (!user.getAbilities().instabuild) {
+    itemStack.shrink(1);
+    }
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -101,7 +103,9 @@ insert-after:
 file: net/minecraft/world/item/EggItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    itemStack.consume(1, user);
+    if (!user.getAbilities().instabuild) {
+    itemStack.shrink(1);
+    }
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -128,7 +132,9 @@ insert-after:
 file: net/minecraft/world/item/EnderpearlItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    itemStack.consume(1, user);
+    if (!user.getAbilities().instabuild) {
+    itemStack.shrink(1);
+    }
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -154,7 +160,9 @@ insert-after:
 file: net/minecraft/world/item/ExperienceBottleItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    itemStack.consume(1, user);
+    if (!user.getAbilities().instabuild) {
+    itemStack.shrink(1);
+    }
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -164,7 +172,9 @@ insert-after:
 file: net/minecraft/world/item/ThrowablePotionItem.java
 anchor:
     user.awardStat(Stats.ITEM_USED.get(this));
-    itemStack.consume(1, user);
+    if (!user.getAbilities().instabuild) {
+    itemStack.shrink(1);
+    }
 insert:
     if (!dev.shifu.event.ItemEvents.launchListening()) {
 insert-after:
@@ -174,9 +184,13 @@ insert-after:
 #
 # ブロックに向けて使う: PlayerLaunchProjectileEvent。取り消しは PASS、消費しないなら手元を送り直す。
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/FireworkRocketItem.java.patch
+# 1.20.4 は itemStack.shrink(1) が use() にもあって 1 行では定まらないので、
+# addFreshEntity と shrink の 2 行を 1 つの規則で囲む。消費しないときは
+# 差し込みの側で同じ addFreshEntity を呼んで shrink だけを飛ばす。
 file: net/minecraft/world/item/FireworkRocketItem.java
 anchor:
     level.addFreshEntity(fireworkRocketEntity);
+    itemStack.shrink(1);
 insert:
     final boolean shifuFireworkConsume;
     if (dev.shifu.event.ItemEvents.launchListening()) {
@@ -188,17 +202,12 @@ insert:
         shifuFireworkConsume = shifuLaunched;
     } else {
         shifuFireworkConsume = true;
-insert-after:
     }
-
-file: net/minecraft/world/item/FireworkRocketItem.java
-anchor:
-    itemStack.shrink(1);
-insert:
-    if (shifuFireworkConsume) {
-insert-after:
-    } else {
+    if (!shifuFireworkConsume) {
+        level.addFreshEntity(fireworkRocketEntity);
         context.getPlayer().containerMenu.sendAllDataToRemote();
+    } else {
+insert-after:
     }
 
 # 飛行中に使う: PlayerElytraBoostEvent。登録があれば ItemEvents.elytraBoost が vanilla と同じ順で行う。

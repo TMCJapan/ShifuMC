@@ -193,7 +193,7 @@ public final class EntityEvents {
 
     private static boolean ignite(final Entity entity, final float duration, final float vanilla) {
         if (duration != vanilla) {
-            entity.igniteForTicks(Mth.floor(duration * 20.0F));
+            entity.setRemainingFireTicks(Mth.floor(duration * 20.0F));
 
             return false;
         }
@@ -335,7 +335,7 @@ public final class EntityEvents {
     /**
      * PlayerUnleashEntityEvent(持ち主が手で外す)。1.20.6 は Mob.interact が外す。
      *
-     * <p>縄を落とすか(vanilla の {@code !player.hasInfiniteMaterials()})もここで求める。
+     * <p>縄を落とすか(vanilla の {@code !player.getAbilities().instabuild})もここで求める。
      * 差し込み側で引数に書いていたときは、登録が無くても 1 回余分に呼んでいた。
      *
      * @return 発火したイベント。登録が無ければ null(呼ぶ側は vanilla の行で外す)
@@ -346,7 +346,7 @@ public final class EntityEvents {
             return null;
         }
 
-        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, hand, !player.hasInfiniteMaterials());
+        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, hand, !player.getAbilities().instabuild);
     }
 
 
@@ -589,7 +589,7 @@ public final class EntityEvents {
      * <p>消す効果は登録があるときだけここで引く。差し込み側で {@code this.activeEffects.get(effect)} を
      * 引数にしていたときは、登録が無くても Map の引きが 1 回増えていた。
      */
-    public static boolean removeEffect(final LivingEntity entity, final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+    public static boolean removeEffect(final LivingEntity entity, final net.minecraft.world.effect.MobEffect effect) {
         if (!listening(EntityPotionEffectEvent.getHandlerList())) {
             return true;
         }
@@ -855,47 +855,6 @@ public final class EntityEvents {
         }
 
         return !CraftEventFactory.callItemDespawnEvent(item).isCancelled();
-    }
-
-    // ------------------------------------------------------------ プレイヤーの攻撃
-
-
-    private static Entity attackTarget;
-    private static DamageSource attackSource;
-    private static float attackDamage;
-
-    /** 次の {@code deflectProjectile} に渡す、攻撃の元と魔法の追加ダメージを置く。 */
-    public static void attacking(final Entity target, final DamageSource source, final float damage) {
-        if (!listening(EntityDamageEvent.getHandlerList())) {
-            return;
-        }
-
-        attackTarget = target;
-        attackSource = source;
-        attackDamage = damage;
-    }
-
-    public static boolean deflectListening() {
-        return listening(EntityDamageEvent.getHandlerList());
-    }
-
-    /**
-     * EntityDamageEvent(飛び道具を弾く)。{@code Player.deflectProjectile} で弾く前(Paper と同じ)。
-     *
-     * @return 弾いてよいか
-     */
-    public static boolean deflectAllowed(final Player player, final Entity projectile) {
-        final Entity target = attackTarget;
-        final DamageSource source = attackSource;
-        final float damage = attackDamage;
-        attackTarget = null;
-        attackSource = null;
-
-        if (target != projectile || source == null) {
-            return true;
-        }
-
-        return !CraftEventFactory.handleNonLivingEntityDamageEvent(projectile, source, damage, false);
     }
 
     private static EntityExhaustionEvent.ExhaustionReason exhaustionReason;

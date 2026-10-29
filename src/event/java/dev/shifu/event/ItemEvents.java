@@ -534,8 +534,8 @@ public final class ItemEvents {
     // ------------------------------------------------------------ ビーコン
 
 
-    public static Holder<net.minecraft.world.effect.MobEffect> effect(final org.bukkit.potion.PotionEffectType type) {
-        return type == null ? null : CraftPotionEffectType.bukkitToMinecraftHolder(type);
+    public static net.minecraft.world.effect.MobEffect effect(final org.bukkit.potion.PotionEffectType type) {
+        return type == null ? null : CraftPotionEffectType.bukkitToMinecraft(type);
     }
 
     // ------------------------------------------------------------ エンチャント台
@@ -723,7 +723,9 @@ public final class ItemEvents {
         user.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(stack.getItem()));
 
         if (event.shouldConsume()) {
-            stack.consume(1, user);
+            if (!user.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
         } else if (user instanceof net.minecraft.server.level.ServerPlayer sender) {
             sender.getBukkitEntity().updateInventory();
         }
@@ -1061,8 +1063,10 @@ public final class ItemEvents {
             return true;
         }
 
+        // 1.20.4 の PatternType は enum で、Paper も模様の hashname から引く
+        // (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/inventory/LoomMenu.java:180)
         final org.bukkit.block.banner.PatternType type =
-                org.bukkit.craftbukkit.block.banner.CraftPatternType.minecraftHolderToBukkit(pattern);
+                org.bukkit.block.banner.PatternType.getByIdentifier(pattern.value().getHashname());
         final boolean allowed = new io.papermc.paper.event.player.PlayerLoomPatternSelectEvent(
                 (org.bukkit.entity.Player) player.getBukkitEntity(),
                 (org.bukkit.craftbukkit.inventory.CraftInventoryLoom) menu.getBukkitView().getTopInventory(),
@@ -1231,10 +1235,8 @@ public final class ItemEvents {
      */
     public static boolean changeBeaconEffect(final net.minecraft.world.inventory.BeaconMenu menu,
                                              final net.minecraft.world.entity.player.Player player,
-                                             final java.util.Optional<net.minecraft.core.Holder<
-                                                     net.minecraft.world.effect.MobEffect>> primary,
-                                             final java.util.Optional<net.minecraft.core.Holder<
-                                                     net.minecraft.world.effect.MobEffect>> secondary) {
+                                             final java.util.Optional<net.minecraft.world.effect.MobEffect> primary,
+                                             final java.util.Optional<net.minecraft.world.effect.MobEffect> secondary) {
         if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
                 || !ShifuEvents.listening(
                         io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.getHandlerList())) {
@@ -1248,8 +1250,8 @@ public final class ItemEvents {
     }
 
     private static org.bukkit.potion.PotionEffectType convert(
-            final java.util.Optional<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> effect) {
-        return effect.map(holder -> org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftHolderToBukkit(holder))
+            final java.util.Optional<net.minecraft.world.effect.MobEffect> effect) {
+        return effect.map(one -> org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftToBukkit(one))
                 .orElse(null);
     }
 

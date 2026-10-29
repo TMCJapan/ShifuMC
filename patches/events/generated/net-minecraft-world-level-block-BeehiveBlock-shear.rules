@@ -1,10 +1,12 @@
 # PlayerShearBlockEvent。ハサミで蜂の巣を切る直前。
+# 1.20.4 の use は InteractionResult を返す。Paper 1.20.4 は音を鳴らす前に出し、取り消されたら PASS を返す。
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/block/BeehiveBlock.java:143-149
 
 file: net/minecraft/world/level/block/BeehiveBlock.java
 anchor:
-                dropHoneycomb(world, pos);
+                world.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BEEHIVE_SHEAR, SoundSource.BLOCKS, 1.0F, 1.0F);
 insert:
-    if (!dev.shifu.event.PlayerEvents.shearBlock(world, pos, player, hand, stack,
+    if (!dev.shifu.event.PlayerEvents.shearBlock(world, pos, player, hand, itemStack,
             new ItemStack(Items.HONEYCOMB, 3))) {
-        return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }

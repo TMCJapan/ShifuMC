@@ -58,23 +58,29 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/feline/Cat.java.patch(callEntityTameEvent)
 file: net/minecraft/world/entity/animal/Cat.java
 anchor:
-    private void tryToTame(Player player) {
-    if (this.random.nextInt(3) == 0) {
-insert-after:
+    this.tame(player);
+    this.setOrderedToSit(true);
+    this.level().broadcastEntityEvent(this, (byte)7);
+insert:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
         this.level().broadcastEntityEvent(this, (byte) 6);
-        return;
+    } else {
+insert-after:
     }
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/wolf/Wolf.java.patch(callEntityTameEvent)
 file: net/minecraft/world/entity/animal/Wolf.java
 anchor:
-    private void tryToTame(Player player) {
-    if (this.random.nextInt(3) == 0) {
-insert-after:
+    this.tame(player);
+    this.navigation.stop();
+    this.setTarget(null);
+    this.setOrderedToSit(true);
+    this.level().broadcastEntityEvent(this, (byte)7);
+insert:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
         this.level().broadcastEntityEvent(this, (byte) 6);
-        return;
+    } else {
+insert-after:
     }
 
 # ヤマネコ(信頼)。
@@ -242,15 +248,6 @@ insert:
         return InteractionResult.PASS;
     }
 
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/monster/skeleton/Bogged.java.patch(handlePlayerShearEntityEvent)
-file: net/minecraft/world/entity/monster/Bogged.java
-anchor:
-    this.shear(SoundSource.PLAYERS);
-insert:
-    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
-        return InteractionResult.PASS;
-    }
-
 
 # ============================================================ 拾う・落とす
 
@@ -317,7 +314,7 @@ insert:
 
 file: net/minecraft/world/entity/monster/Slime.java
 anchor:
-    slime.moveTo(this.getX() + (double)h, this.getY() + 0.5, this.getZ() + (double)m, this.random.nextFloat() * 360.0F, 0.0F);
+    slime.moveTo(this.getX() + (double)g, this.getY() + 0.5, this.getZ() + (double)h, this.random.nextFloat() * 360.0F, 0.0F);
 insert-after:
     dev.shifu.event.AnimalEvents.splitCube(this, slime);
 
@@ -631,7 +628,7 @@ insert:
 # 効果付きの矢。1 本に効果が複数あるので、文の間だけ置く
 file: net/minecraft/world/entity/projectile/Arrow.java
 anchor:
-    for (MobEffectInstance mobEffectInstance2 : potionContents.customEffects()) {
+    for (MobEffectInstance mobEffectInstance2 : this.effects) {
     target.addEffect(mobEffectInstance2, entity);
     }
 insert:
@@ -663,7 +660,9 @@ insert:
 # ウィッチがポーションを飲む。1 本に効果が複数あるので、文の間だけ置く
 file: net/minecraft/world/entity/monster/Witch.java
 anchor:
-    potionContents.forEachEffect(this::addEffect);
+    for (MobEffectInstance mobEffectInstance : list) {
+    this.addEffect(new MobEffectInstance(mobEffectInstance));
+    }
 insert:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 insert-after:
@@ -679,7 +678,7 @@ insert:
 # クモが湧くときに付く効果
 file: net/minecraft/world/entity/monster/Spider.java
 anchor:
-    this.addEffect(new MobEffectInstance(holder, -1));
+    this.addEffect(new MobEffectInstance(mobEffect, -1));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.SPIDER_SPAWN);
 

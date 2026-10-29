@@ -35,7 +35,6 @@ import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
@@ -282,7 +281,7 @@ public final class PlayerEvents {
 
 
 
-    private static final java.util.Set<MapId> initializedMaps = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> initializedMaps = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * BlockDestroyEvent。壊す効果の前。登録が無ければ null を返し、呼ぶ側は vanilla のまま進む。
@@ -507,18 +506,18 @@ public final class PlayerEvents {
      * FoodLevelChangeEvent(食べ物を食べ終えたとき)。vanilla が満腹度を足す直前。
      * 値が差し替えられていたら、その差と元の saturation でここで足して false。
      *
-     * 読んだ位置: paper-server patches/sources/net/minecraft/world/food/FoodProperties.java.patch
+     * 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/food/FoodData.java:40-55
      *
-     * <p>FoodProperties は登録があるときだけここで引く。差し込み側で局所変数に受けていたときは、
-     * 登録が無くても {@code stack.get(FOOD)} が 1 回増えていた。食べ物でなければ vanilla の行へ通す。
+     * <p>FoodProperties は登録があるときだけここで引く。食べ物でなければ vanilla の行へ通す。
+     * 1.20.4 の FoodProperties は Item から取り(データ部品は 1.20.5 から)、足すのは
+     * public の {@code eat(int, float)}(1.19.4 と同じ形)。
      */
     public static boolean eatFood(final net.minecraft.world.entity.player.Player player, final ItemStack stack) {
         if (!listening(org.bukkit.event.entity.FoodLevelChangeEvent.getHandlerList())) {
             return true;
         }
 
-        final net.minecraft.world.food.FoodProperties properties =
-                stack.get(net.minecraft.core.component.DataComponents.FOOD);
+        final net.minecraft.world.food.FoodProperties properties = stack.getItem().getFoodProperties();
 
         if (properties == null) {
             return true;
@@ -526,17 +525,17 @@ public final class PlayerEvents {
 
         final int old = player.getFoodData().getFoodLevel();
         final org.bukkit.event.entity.FoodLevelChangeEvent event = CraftEventFactory.callFoodLevelChangeEvent(
-                player, properties.nutrition() + old, stack);
+                player, properties.getNutrition() + old, stack);
 
         if (event.isCancelled()) {
             return false;
         }
 
-        if (event.getFoodLevel() == properties.nutrition() + old) {
+        if (event.getFoodLevel() == properties.getNutrition() + old) {
             return true;
         }
 
-        player.getFoodData().shifuAdd(event.getFoodLevel() - old, properties.saturation());
+        player.getFoodData().eat(event.getFoodLevel() - old, properties.getSaturationModifier());
 
         return false;
     }
@@ -705,9 +704,10 @@ public final class PlayerEvents {
 
     /**
      * MapInitializeEvent。{@code setMapData} で置く前。
-     * 1.20.6 の {@code MapItemSavedData.mapView} は欄の初期化子で作られるので、ここでは作らない。
+     * 1.20.4 の {@code MapItemSavedData.mapView} は欄の初期化子で作られるので、ここでは作らない。
+     * 1.20.4 の地図の鍵は MapId ではなく String。
      */
-    public static void mapInitialize(final net.minecraft.world.level.saveddata.maps.MapId id,
+    public static void mapInitialize(final String id,
                                      final net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
         if (!listening(org.bukkit.event.server.MapInitializeEvent.getHandlerList())
                 || !initializedMaps.add(id)) {

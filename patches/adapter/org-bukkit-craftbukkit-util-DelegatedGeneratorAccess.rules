@@ -1,0 +1,21 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+# CraftBukkit 1.20.4 は LevelAccessor.createTick を(逆コンパイルの直しとして)private から default に
+# 書き換え、DelegatedGeneratorAccess で上書きして handle へ渡している。vanilla の createTick は
+# interface の private のままなので、上書きも外からの呼び出しもできない。vanilla の scheduleTick は
+# 自分の createTick を呼ぶので、上書きを外しても予約の中身は変わらない。
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/LevelAccessor.java:38,42、
+#   org/bukkit/craftbukkit/util/DelegatedGeneratorAccess.java:193-201
+
+file: org/bukkit/craftbukkit/util/DelegatedGeneratorAccess.java
+replace:
+    @Override
+    public <T> ScheduledTick<T> createTick(BlockPos pos, T type, int delay) {
+        return this.handle.createTick(pos, type, delay);
+    }
+
+    @Override
+    public <T> ScheduledTick<T> createTick(BlockPos pos, T type, int delay, TickPriority priority) {
+        return this.handle.createTick(pos, type, delay, priority);
+    }
+with:
+    // Shifu - vanilla の LevelAccessor.createTick は private なので上書きしない

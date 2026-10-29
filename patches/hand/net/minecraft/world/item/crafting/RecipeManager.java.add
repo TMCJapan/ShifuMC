@@ -1,1 +1,50 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// RecipeManager.addRecipe
+    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
+    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)。
+    // 1.19.4 の枝と同じ形で、1.20.4 の中身は RecipeHolder
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/crafting/RecipeManager.java:91-101
+    public void addRecipe(RecipeHolder<?> irecipe) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        if (this.byName.containsKey(irecipe.id())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.id());
+        }
+        Map<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> outer = Maps.newHashMap(this.recipes);
+        it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, RecipeHolder<?>> inner =
+            new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(outer.getOrDefault(irecipe.value().getType(), Collections.emptyMap()));
+        inner.putAndMoveToFirst(irecipe.id(), irecipe);
+        outer.put(irecipe.value().getType(), inner);
+        Map<ResourceLocation, RecipeHolder<?>> names = Maps.newHashMap(this.byName);
+        names.put(irecipe.id(), irecipe);
+        this.recipes = outer;
+        this.byName = names;
+    }
+
+// RecipeManager.removeRecipe
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/crafting/RecipeManager.java:220-226
+    public boolean removeRecipe(ResourceLocation mcKey) {
+        Map<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> outer = Maps.newHashMap();
+        for (Map.Entry<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> entry : this.recipes.entrySet()) {
+            it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, RecipeHolder<?>> inner =
+                new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(entry.getValue());
+            inner.remove(mcKey);
+            outer.put(entry.getKey(), inner);
+        }
+        Map<ResourceLocation, RecipeHolder<?>> names = Maps.newHashMap(this.byName);
+        boolean removed = names.remove(mcKey) != null;
+        this.recipes = outer;
+        this.byName = names;
+        return removed;
+    }
+
+// RecipeManager.clearRecipes
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/crafting/RecipeManager.java:228-236
+    public void clearRecipes() {
+        Map<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> outer = Maps.newHashMap();
+        for (RecipeType<?> recipeType : net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE) {
+            outer.put(recipeType, new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>());
+        }
+        this.recipes = outer;
+        this.byName = Maps.newHashMap();
+    }

@@ -94,7 +94,7 @@ final class InventoryClicks {
                                 if (cursor.isEmpty()) {
                                     action = button == 0 ? InventoryAction.PICKUP_ALL : InventoryAction.PICKUP_HALF;
                                 } else if (slot.mayPlace(cursor)) {
-                                    if (ItemStack.isSameItemSameComponents(clickedItem, cursor)) {
+                                    if (ItemStack.isSameItemSameTags(clickedItem, cursor)) {
                                         int toPlace = button == 0 ? cursor.getCount() : 1;
                                         toPlace = Math.min(toPlace, clickedItem.getMaxStackSize() - clickedItem.getCount());
                                         toPlace = Math.min(toPlace, slot.container.getMaxStackSize() - clickedItem.getCount());
@@ -111,7 +111,7 @@ final class InventoryClicks {
                                     } else if (cursor.getCount() <= slot.getMaxStackSize()) {
                                         action = InventoryAction.SWAP_WITH_CURSOR;
                                     }
-                                } else if (ItemStack.isSameItemSameComponents(cursor, clickedItem)
+                                } else if (ItemStack.isSameItemSameTags(cursor, clickedItem)
                                         && clickedItem.getCount() >= 0
                                         && clickedItem.getCount() + cursor.getCount() <= cursor.getMaxStackSize()) {
                                     // 1.5 以降、結果のマスだけ

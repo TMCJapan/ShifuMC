@@ -76,7 +76,7 @@ line:
 # 同じパッケージの外からは見えないので public にする
 file: net/minecraft/world/level/chunk/storage/RegionFileStorage.java
 line:
-    RegionFileStorage(RegionStorageInfo storageKey, Path directory, boolean dsync) {
+    RegionFileStorage(Path directory, boolean dsync) {
 
 # DATA_TICKS_FROZEN。resendPossiblyDesyncedDataValues に渡す(EntityPortalEvent の発火)
 file: net/minecraft/world/entity/Entity.java
@@ -93,7 +93,7 @@ line:
 # 非同期の要求に使うと main が止まる
 file: net/minecraft/server/level/ServerChunkCache.java
 line:
-    private CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(int chunkX, int chunkZ, ChunkStatus leastStatus, boolean create) {
+    private CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getChunkFutureMainThread(
 
 # PlayerList.respawn は CraftBukkit の作りで同じ ServerPlayer を使い回す。vanilla の restoreFrom は
 # 自分自身へ recipeBook.copyOverData して落ちる(states を clear してから読む)ので、Shifu は
@@ -117,3 +117,21 @@ line:
 file: net/minecraft/world/level/chunk/LevelChunkSection.java
 line:
     private short nonEmptyBlockCount;
+
+# CraftItemStack が読む(Paper は public)。1.19.4 の枝と同じ。make_access_rules.py は
+# 同じ名前の欄が内部にもあって決められないので手で書いた
+file: net/minecraft/nbt/CompoundTag.java
+line:
+    private final Map<String, Tag> tags;
+
+# CraftPersistentDataTypeRegistry が作る。Paper 1.20.4 はソースで public にしている(PAIL: package-private -> public)。
+# Paper の宣言は足さない(patches/shim-skip.txt)
+# 読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/persistence/CraftPersistentDataTypeRegistry.java:375
+file: net/minecraft/nbt/ListTag.java
+line:
+    ListTag(List<Tag> list, byte type) {
+
+# Paper が代入し直す欄(1.19.4 の枝と同じ)
+file: net/minecraft/server/level/progress/LoggerChunkProgressListener.java
+unfinal:
+    private final int maxCount;

@@ -80,40 +80,12 @@ with:
         consumer.visit((GameRules.Key<T>)key, (GameRules.Type<T>)type);
         ((GameRules.Type<T>)type).callVisitor(consumer, (GameRules.Key<T>)key);
 
-# dispatchedMap の V が capture になって、書き出す側の Map と合わない
-file: net/minecraft/core/component/DataComponentPatch.java
-replace:
-    public static final Codec<DataComponentPatch> CODEC = Codec.dispatchedMap(DataComponentPatch.PatchKey.CODEC, DataComponentPatch.PatchKey::valueCodec)
-with:
-    public static final Codec<DataComponentPatch> CODEC = Codec.<DataComponentPatch.PatchKey, Object>dispatchedMap(DataComponentPatch.PatchKey.CODEC, DataComponentPatch.PatchKey::valueCodec)
-
 # toMap の K が Object に落ちて newEnumMap に渡らない
 file: net/minecraft/world/entity/animal/Sheep.java
 replace:
         Arrays.stream(DyeColor.values()).collect(Collectors.toMap(color -> (DyeColor)color, Sheep::createSheepColor))
 with:
         Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, float[]>toMap(color -> color, Sheep::createSheepColor))
-
-# Either.right の左側が Object に落ちる
-file: net/minecraft/world/entity/Mob.java
-replace:
-            this.delayedLeashInfo = NbtUtils.readBlockPos(nbt, "leash").map(Either::right).orElse(null);
-with:
-            this.delayedLeashInfo = NbtUtils.readBlockPos(nbt, "leash").<Either<UUID, BlockPos>>map(Either::right).orElse(null);
-
-# Collection<RecipeHolder<?>> から Collection<RecipeHolder<T>> へは直に cast できない
-file: net/minecraft/world/item/crafting/RecipeManager.java
-replace:
-        return (Collection<RecipeHolder<T>>)this.byType.get(type);
-with:
-        return (Collection<RecipeHolder<T>>)(Collection)this.byType.get(type);
-
-# Stream.empty() の要素型が定まらず、joining に渡らない
-file: net/minecraft/commands/arguments/item/ItemInput.java
-replace:
-            return resourceLocation != null && !optional.isEmpty() ? Stream.of(resourceLocation.toString() + "=" + optional.get()) : Stream.empty();
-with:
-            return resourceLocation != null && !optional.isEmpty() ? Stream.of(resourceLocation.toString() + "=" + optional.get()) : Stream.<String>empty();
 
 # raw な Int2ObjectOpenHashMap のままだと ::get の返りが Object になる
 file: net/minecraft/util/datafix/DataFixers.java
@@ -149,9 +121,9 @@ with:
 # ResourceKey<? extends Registry<T>> から ResourceKey<WritableRegistry<?>> へは 1 段では届かない
 file: net/minecraft/core/registries/BuiltInRegistries.java
 replace:
-        WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)key, registry, RegistrationInfo.BUILT_IN);
+        WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)key, registry, lifecycle);
 with:
-        WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)(ResourceKey<?>)key, registry, RegistrationInfo.BUILT_IN);
+        WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)(ResourceKey<?>)key, registry, lifecycle);
 
 # Paper が addEffect(MobEffectInstance, Cause) を足したので、null が両方に当たる
 file: net/minecraft/world/entity/LivingEntity.java
@@ -170,13 +142,6 @@ replace:
                 ArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = commandNode.createBuilder();
 with:
                 ArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = (ArgumentBuilder<SharedSuggestionProvider, ?>)(ArgumentBuilder<?, ?>)commandNode.createBuilder();
-
-# Component::literal は MutableComponent を返す。Filterable の型引数を明示する
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-replace:
-            List<Filterable<Component>> list = pages.stream().map(page -> this.filterableFromOutgoing(page).map(Component::literal)).toList();
-with:
-            List<Filterable<Component>> list = pages.stream().map(page -> this.filterableFromOutgoing(page).<Component>map(Component::literal)).toList();
 
 # Object2IntMap.Entry のメソッド参照は受け手が Object になって当たらない。
 # comparing の型引数を書く(comparingInt とラムダに書き換えると、ラムダが 1 つ増えて
@@ -212,12 +177,53 @@ replace:
 with:
         return this.item.unwrapKey().<Object>map(ResourceKey::location).orElseGet(() -> "unknown[" + this.item + "]").toString();
 
-# findCodec が返すのは ? super B / ? extends CustomPacketPayload。逆コンパイラが cast を落としている。
-# 1.21.11 の同じ行には (StreamCodec<B, T>) が付いている。
-# このファイルは patches/wire/net-minecraft-network-protocol-common-custom-CustomPacketPayload.rules で
-# 触るようになったので、vanilla の jar からではなく組み直す側に回る。
-file: net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
+# Map<ResourceLocation, RecipeHolder<?>> から Map<ResourceLocation, RecipeHolder<T>> へは直に cast できない。
+# 1.20.4 の byType は表を返す(1.20.5 の枝の Collection の規則と同じ直し方)
+file: net/minecraft/world/item/crafting/RecipeManager.java
 replace:
-                StreamCodec<B, T> streamCodec = this.findCodec(id.id);
+        return (Map<ResourceLocation, RecipeHolder<T>>)this.recipes.getOrDefault(type, Collections.emptyMap());
 with:
-                StreamCodec<B, T> streamCodec = (StreamCodec<B, T>) this.findCodec(id.id);
+        return (Map<ResourceLocation, RecipeHolder<T>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
+
+# 設定の段の PacketSet の型引数を、逆コンパイラが共通の listener に落としている。Paper も同じ所を
+# 「decompile fix」で直している(型引数は消えるので命令列は変わらない)。1.20.4 は Paper が
+# ConnectionProtocol を持っていて木から写す側に入る
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/network/ConnectionProtocol.java:454,468
+file: net/minecraft/network/ConnectionProtocol.java
+replace:
+                new ConnectionProtocol.PacketSet<ClientCommonPacketListener>()
+with:
+                new ConnectionProtocol.PacketSet<net.minecraft.network.protocol.configuration.ClientConfigurationPacketListener>()
+
+file: net/minecraft/network/ConnectionProtocol.java
+replace:
+                new ConnectionProtocol.PacketSet<ServerCommonPacketListener>()
+with:
+                new ConnectionProtocol.PacketSet<net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener>()
+
+# 無名クラスの中の局所変数に、外側の引数と同じ名前(registryLookup)が付いていて、右辺の registryLookup が
+# 自分を指す。名前だけ分ける(Paper は holderlookup_c)。1.20.4 は Paper が Commands を持っていて木から写す側に入る
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/commands/Commands.java:617
+file: net/minecraft/commands/Commands.java
+replace:
+                final HolderLookup.RegistryLookup<T> registryLookup = registryLookup.lookupOrThrow(registryRef);
+                return new HolderLookup.Delegate<T>(registryLookup) {
+with:
+                final HolderLookup.RegistryLookup<T> registryLookup2 = registryLookup.lookupOrThrow(registryRef);
+                return new HolderLookup.Delegate<T>(registryLookup2) {
+
+file: net/minecraft/commands/Commands.java
+replace:
+                        Optional<HolderSet.Named<T>> optional = registryLookup.get(tag);
+                        return optional.orElseGet(() -> HolderSet.emptyNamed(registryLookup, tag));
+with:
+                        Optional<HolderSet.Named<T>> optional = registryLookup2.get(tag);
+                        return optional.orElseGet(() -> HolderSet.emptyNamed(registryLookup2, tag));
+
+# thenApplyAsync の結果の型が Either<ChunkAccess, Object> に落ち、handleChunkLoadFailure の返りと合わない。
+# 型引数を書く(消えるので命令列は変わらない)。1.20.4 は Paper が ChunkMap を持っていて木から写す側に入る
+file: net/minecraft/server/level/ChunkMap.java
+replace:
+            })).thenApplyAsync(nbt -> {
+with:
+            })).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(nbt -> {

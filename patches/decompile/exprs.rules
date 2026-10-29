@@ -16,16 +16,3 @@ replace:
             } while (!((double)mutableBlockPos.getY() < g));
 with:
             } while ((double)mutableBlockPos.getY() < g);
-
-# createDispatchedLookup の無名クラス。公式の parent() は case FAIL を先に書いてあり、javac は先に
-# 読んだ readOnlyWrapper を 1 つめの val$ にする。逆コンパイラが case CREATE_NEW を先に書いたので
-# val$ の並びが逆になり、SyntheticMatch が並びで付けた名前(val$originalLookup / val$originalTagAddingLookup)が
-# 入れ替わった値を指していた。vanilla の挙動は変わらないが、その欄を @Shadow する MOD は逆の値を読む
-file: net/minecraft/server/ReloadableServerResources.java
-method: net/minecraft/server/ReloadableServerResources$ConfigurableRegistryLookup createDispatchedLookup(Lnet/minecraft/core/HolderLookup$RegistryLookup;Lnet/minecraft/core/HolderLookup$RegistryLookup;)Lnet/minecraft/core/HolderLookup$RegistryLookup;
-replace:
-                        case CREATE_NEW -> tagCreatingWrapper;
-                        case FAIL -> readOnlyWrapper;
-with:
-                        case FAIL -> readOnlyWrapper;
-                        case CREATE_NEW -> tagCreatingWrapper;

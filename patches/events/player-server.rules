@@ -27,11 +27,12 @@ insert:
 
 # PlayerCommandPreprocessEvent。コマンドを組み立てる直前。
 # 差し替えられたら、差し替えた文で呼び直して vanilla の続きを飛ばす。
+# 1.20.4 は署名付きの経路(performChatCommand)だけ。文は packet.command()
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    ParseResults<CommandSourceStack> parseResults = this.parseCommand(command);
+    ParseResults<CommandSourceStack> parseResults = this.parseCommand(packet.command());
 insert:
-    if (!dev.shifu.event.PlayerEvents.commandPreprocess(this, command)) {
+    if (!dev.shifu.event.PlayerEvents.commandPreprocess(this, packet.command())) {
         return;
     }
 
@@ -121,7 +122,7 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/world/NaturalSpawner.java.patch
 file: net/minecraft/world/level/NaturalSpawner.java
 anchor:
-    return entityType.getCategory() != MobCategory.MISC
+    if (entityType.getCategory() == MobCategory.MISC) {
 insert:
     if (!dev.shifu.event.PlayerEvents.preCreatureSpawn(world, pos, entityType)) {
         return false;
@@ -195,7 +196,7 @@ insert-after:
 # 1.20.6 は Player.eat が食べる。FoodProperties は成分から取る
 file: net/minecraft/world/entity/player/Player.java
 anchor:
-    this.getFoodData().eat(stack);
+    this.getFoodData().eat(stack.getItem(), stack);
 insert:
     if (dev.shifu.event.PlayerEvents.eatFood(this, stack)) {
 insert-after:
@@ -206,7 +207,7 @@ insert-after:
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     if (attacker.canDisableShield()) {
-    this.disableShield();
+    this.disableShield(true);
 insert:
     dev.shifu.event.PlayerEvents.shieldAttacker(attacker);
 
