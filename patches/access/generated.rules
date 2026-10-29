@@ -71,6 +71,16 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     protected final LevelStorageSource.LevelStorageAccess storageSource;
 
+# GSON
+file: net/minecraft/server/ServerAdvancementManager.java
+line:
+    private static final Gson GSON = new GsonBuilder().create();
+
+# advancements
+file: net/minecraft/server/ServerAdvancementManager.java
+line:
+    private AdvancementList advancements = new AdvancementList();
+
 # rconConsoleSource
 file: net/minecraft/server/dedicated/DedicatedServer.java
 line:
@@ -251,11 +261,6 @@ file: net/minecraft/server/level/Ticket.java
 line:
     private final T key;
 
-# connection
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-line:
-    private final Connection connection;
-
 # isChatMessageIllegal(String)
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 line:
@@ -286,6 +291,21 @@ file: net/minecraft/server/players/PlayerList.java
 line:
     private boolean verifyChatTrusted(PlayerChatMessage message) {
 
+# REGEX
+file: net/minecraft/util/worldupdate/WorldUpgrader.java
+line:
+    private static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
+
+# color
+file: net/minecraft/world/BossEvent.java
+line:
+    protected BossEvent.BossBarColor color;
+
+# overlay
+file: net/minecraft/world/BossEvent.java
+line:
+    protected BossEvent.BossBarOverlay overlay;
+
 # container1
 file: net/minecraft/world/CompoundContainer.java
 line:
@@ -295,6 +315,11 @@ line:
 file: net/minecraft/world/CompoundContainer.java
 line:
     private final Container container2;
+
+# key
+file: net/minecraft/world/LockCode.java
+line:
+    private final String key;
 
 # durationOnUse
 file: net/minecraft/world/entity/AreaEffectCloud.java
@@ -415,21 +440,6 @@ line:
 file: net/minecraft/world/entity/ExperienceOrb.java
 line:
     private int xpToDurability(int experienceAmount) {
-
-# boostTime
-file: net/minecraft/world/entity/ItemBasedSteering.java
-line:
-    private int boostTime;
-
-# boostTimeTotal()
-file: net/minecraft/world/entity/ItemBasedSteering.java
-line:
-    private int boostTimeTotal() {
-
-# boosting
-file: net/minecraft/world/entity/ItemBasedSteering.java
-line:
-    private boolean boosting;
 
 # flashes
 file: net/minecraft/world/entity/LightningBolt.java
@@ -555,6 +565,11 @@ line:
 file: net/minecraft/world/entity/ambient/Bat.java
 line:
     private BlockPos targetPosition;
+
+# schoolSize
+file: net/minecraft/world/entity/animal/AbstractSchoolingFish.java
+line:
+    private int schoolSize = 1;
 
 # inLove
 file: net/minecraft/world/entity/animal/Animal.java
@@ -741,31 +756,6 @@ file: net/minecraft/world/entity/animal/horse/Llama.java
 line:
     private Llama caravanTail;
 
-# calculateDigPosition()
-file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
-line:
-    Optional<BlockPos> calculateDigPosition() {
-
-# canDig()
-file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
-line:
-    boolean canDig() {
-
-# getExploredPositions()
-file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
-line:
-    private Stream<BlockPos> getExploredPositions() {
-
-# getState()
-file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
-line:
-    private Sniffer.State getState() {
-
-# storeExploredPosition(BlockPos)
-file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
-line:
-    private Sniffer storeExploredPosition(BlockPos pos) {
-
 # bossEvent
 file: net/minecraft/world/entity/boss/wither/WitherBoss.java
 line:
@@ -815,6 +805,16 @@ line:
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 line:
     private void setMarker(boolean marker) {
+
+# setNoBasePlate(boolean)
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+line:
+    private void setNoBasePlate(boolean hideBasePlate) {
+
+# setShowArms(boolean)
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+line:
+    private void setShowArms(boolean showArms) {
 
 # setSmall(boolean)
 file: net/minecraft/world/entity/decoration/ArmorStand.java
@@ -886,11 +886,6 @@ file: net/minecraft/world/entity/item/ItemEntity.java
 line:
     private int pickupDelay;
 
-# target
-file: net/minecraft/world/entity/item/ItemEntity.java
-line:
-    private UUID target;
-
 # thrower
 file: net/minecraft/world/entity/item/ItemEntity.java
 line:
@@ -925,6 +920,16 @@ line:
 file: net/minecraft/world/entity/monster/EnderMan.java
 line:
     protected boolean teleport() {
+
+# getWololoTarget()
+file: net/minecraft/world/entity/monster/Evoker.java
+line:
+    Sheep getWololoTarget() {
+
+# setWololoTarget(Sheep)
+file: net/minecraft/world/entity/monster/Evoker.java
+line:
+    void setWololoTarget(@Nullable Sheep wololoTarget) {
 
 # setActiveAttackTarget(int)
 file: net/minecraft/world/entity/monster/Guardian.java
@@ -1010,6 +1015,16 @@ line:
 file: net/minecraft/world/entity/monster/Vex.java
 line:
     private int limitedLifeTicks;
+
+# DOOR_BREAKING_PREDICATE
+file: net/minecraft/world/entity/monster/Vindicator.java
+line:
+    static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = difficulty -> difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD;
+
+# isJohnny
+file: net/minecraft/world/entity/monster/Vindicator.java
+line:
+    boolean isJohnny;
 
 # usingTime
 file: net/minecraft/world/entity/monster/Witch.java
@@ -1141,11 +1156,6 @@ file: net/minecraft/world/entity/player/Player.java
 line:
     protected int enchantmentSeed;
 
-# hurtDir
-file: net/minecraft/world/entity/player/Player.java
-line:
-    protected float hurtDir;
-
 # setShoulderEntityLeft(CompoundTag)
 file: net/minecraft/world/entity/player/Player.java
 line:
@@ -1220,6 +1230,11 @@ line:
 file: net/minecraft/world/entity/projectile/EyeOfEnder.java
 line:
     private double tz;
+
+# getItemRaw()
+file: net/minecraft/world/entity/projectile/Fireball.java
+line:
+    protected ItemStack getItemRaw() {
 
 # DATA_ID_FIREWORKS_ITEM
 file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
@@ -1381,6 +1396,21 @@ file: net/minecraft/world/entity/vehicle/MinecartCommandBlock.java
 line:
     static final EntityDataAccessor<String> DATA_ID_COMMAND_NAME = SynchedEntityData.defineId(MinecartCommandBlock.class, EntityDataSerializers.STRING);
 
+# cooldownTime
+file: net/minecraft/world/entity/vehicle/MinecartHopper.java
+line:
+    private int cooldownTime = -1;
+
+# explode(double)
+file: net/minecraft/world/entity/vehicle/MinecartTNT.java
+line:
+    protected void explode(double power) {
+
+# fuse
+file: net/minecraft/world/entity/vehicle/MinecartTNT.java
+line:
+    private int fuse = -1;
+
 # universe
 file: net/minecraft/world/flag/FeatureFlag.java
 line:
@@ -1445,6 +1475,11 @@ line:
 file: net/minecraft/world/item/ItemCooldowns.java
 line:
     private int tickCount;
+
+# createNewSavedData(Level,int,int,int,boolean,boolean,ResourceKey<Level>)
+file: net/minecraft/world/item/MapItem.java
+line:
+    private static int createNewSavedData(Level world, int x, int z, int scale, boolean showIcons, boolean unlimitedTracking, ResourceKey<Level> dimension) {
 
 # UseOnContext(Level,Player,InteractionHand,ItemStack,BlockHitResult)
 file: net/minecraft/world/item/context/UseOnContext.java
@@ -1575,6 +1610,11 @@ line:
 file: net/minecraft/world/level/block/DropperBlock.java
 line:
     protected void dispenseFrom(ServerLevel world, BlockPos pos) {
+
+# dropRecording(Level,BlockPos)
+file: net/minecraft/world/level/block/JukeboxBlock.java
+line:
+    private void dropRecording(Level world, BlockPos pos) {
 
 # shouldSignal
 file: net/minecraft/world/level/block/RedStoneWireBlock.java
@@ -1736,6 +1776,16 @@ file: net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.ja
 line:
     protected long lootTableSeed;
 
+# lastVibrationFrequency
+file: net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
+line:
+    private int lastVibrationFrequency;
+
+# warningLevel
+file: net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
+line:
+    private int warningLevel;
+
 # isEditable
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 line:
@@ -1745,6 +1795,16 @@ line:
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 line:
     private final Component[] messages = new Component[]{CommonComponents.EMPTY, CommonComponents.EMPTY, CommonComponents.EMPTY, CommonComponents.EMPTY};
+
+# noteBlockSound
+file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
+line:
+    private ResourceLocation noteBlockSound;
+
+# owner
+file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
+line:
+    private GameProfile owner;
 
 # age
 file: net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
@@ -1866,6 +1926,31 @@ file: net/minecraft/world/level/levelgen/structure/StructurePiece.java
 line:
     private static final Set<Block> SHAPE_CHECK_BLOCKS = ImmutableSet.<Block>builder()
 
+# exclusionZone
+file: net/minecraft/world/level/levelgen/structure/placement/StructurePlacement.java
+line:
+    private final Optional<StructurePlacement.ExclusionZone> exclusionZone;
+
+# frequency
+file: net/minecraft/world/level/levelgen/structure/placement/StructurePlacement.java
+line:
+    private final float frequency;
+
+# frequencyReductionMethod
+file: net/minecraft/world/level/levelgen/structure/placement/StructurePlacement.java
+line:
+    private final StructurePlacement.FrequencyReductionMethod frequencyReductionMethod;
+
+# locateOffset
+file: net/minecraft/world/level/levelgen/structure/placement/StructurePlacement.java
+line:
+    private final Vec3i locateOffset;
+
+# salt
+file: net/minecraft/world/level/levelgen/structure/placement/StructurePlacement.java
+line:
+    private final int salt;
+
 # entityInfoList
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
 line:
@@ -1875,6 +1960,11 @@ line:
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
 line:
     private final List<StructureTemplate.Palette> palettes = Lists.newArrayList();
+
+# nodeEvaluator
+file: net/minecraft/world/level/pathfinder/PathFinder.java
+line:
+    private final NodeEvaluator nodeEvaluator;
 
 # setColorsDirty(int,int)
 file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java

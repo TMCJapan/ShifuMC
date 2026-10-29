@@ -12,7 +12,6 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
@@ -20,7 +19,6 @@ import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
-import org.bukkit.craftbukkit.util.CraftLocation;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
@@ -663,11 +661,8 @@ public final class ShifuEvents {
             damage = 0.0F;
         }
 
-        if (source.is(net.minecraft.tags.DamageTypeTags.IS_FREEZING) && entity.getType().is(net.minecraft.tags.EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
-            damage *= 5.0F;
-        }
-
-        if (entity.invulnerableTime > 10.0F && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN)) {
+        // 1.19.3 の LivingEntity.hurt は凍えの 5 倍(1.19.4 から)も、無敵時間を越えるダメージの種類も持たない
+        if (entity.invulnerableTime > 10.0F) {
             if (damage <= entity.lastHurt) {
                 return true;
             }
@@ -675,8 +670,13 @@ public final class ShifuEvents {
             damage -= entity.lastHurt;
         }
 
-        final org.bukkit.event.entity.EntityDamageEvent event =
-                CraftEventFactory.callNonLivingEntityDamageEvent(entity, source, damage, false);
+        // 1.19.3 の handleNonLivingEntityDamageEvent は boolean しか返さないので、イベントそのものを返す
+        // handleLivingEntityDamageEvent を使う。防具・抵抗・魔法・吸収の補正は actuallyHurt の中で出る値なので
+        // 外からは出せない。渡しているのは BASE だけで、残りは 0 を置く。
+        // 読んだ位置: Paper-Server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1167
+        final com.google.common.base.Function<Double, Double> zero = value -> -0.0;
+        final org.bukkit.event.entity.EntityDamageEvent event = CraftEventFactory.handleLivingEntityDamageEvent(
+                entity, source, damage, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, zero, zero, zero, zero, zero, zero);
 
         if (event.isCancelled()) {
             return false;
@@ -1061,7 +1061,8 @@ public final class ShifuEvents {
      */
     public static boolean playerTeleport(final ServerGamePacketListenerImpl connection,
                                          final double x, final double y, final double z, final float yaw, final float pitch,
-                                         final java.util.Set<RelativeMovement> flags) {
+                                         final java.util.Set<net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.RelativeArgument> flags,
+                                         final boolean shouldDismount) {
         final ServerPlayer player = connection.player;
 
         if (silentTeleport == player) {
@@ -1074,7 +1075,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        connection.teleport(x, y, z, yaw, pitch, flags, takeCause(player));
+        connection.teleport(x, y, z, yaw, pitch, flags, shouldDismount, takeCause(player));
 
         return false;
     }
@@ -1551,44 +1552,46 @@ public final class ShifuEvents {
     /**
      * TNTPrimeEvent。差し込みは {@code TntBlock.explode} を呼ぶ側ごとに置いてある。
      *
-     * <p>1.19.4 の {@code explode} は真偽値を返さないので、その中で発火して取り消すと、
+     * <p>1.19.3 の {@code explode} は真偽値を返さないので、その中で発火して取り消すと、
      * 呼び手の {@code removeBlock} / {@code setBlock(AIR)} が後から走って
      * TNT が何も残さずに消えた。呼び手の側なら、点かなかったときと同じところへ抜けられる。
      *
-     * <p>主のブロック({@code getPrimingBlock})は渡さない。Paper はレッドストーンの
-     * {@code sourcePos} を渡すが、onPlace と neighborChanged は差し込みのアンカーが
-     * 同じ 2 行なので、片方だけ別の値にできない。
+     * <p>1.19.3 のイベントは {@code com.destroystokyo.paper.event.block.TNTPrimeEvent}。
+     * 理由は EXPLOSION / FIRE / ITEM / PROJECTILE / REDSTONE の 5 つで、
+     * 主のブロック({@code getPrimingBlock})は無い。{@code playerWillDestroy} と
+     * ディスペンサーに当たる理由が無いので、Paper と同じくそこでは出さない。
      *
      * <p>読んだ位置: Paper-Server
-     * src/main/java/net/minecraft/world/level/block/TntBlock.java:42,58,73,119,155
+     * src/main/java/net/minecraft/world/level/block/TntBlock.java:41,56,79,114,150
      *
      * @return 点火してよいか
      */
     public static boolean tntPrime(final net.minecraft.world.level.Level level, final BlockPos pos,
-                                   final org.bukkit.event.block.TNTPrimeEvent.PrimeCause cause,
+                                   final com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason reason,
                                    final Entity entity) {
-        if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
+        if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
         }
 
-        return CraftEventFactory.callTNTPrimeEvent(level, pos, cause, entity, null);
+        return new com.destroystokyo.paper.event.block.TNTPrimeEvent(CraftBlock.at(level, pos), reason,
+                entity == null ? null : entity.getBukkitEntity()).callEvent();
     }
 
     /**
      * 誘爆。vanilla は {@code setBlock(AIR)} を済ませてから {@code wasExploded} を呼ぶので、
-     * そこで取り消すと TNT は消えたままになる。差し込みは
-     * {@code Explosion.finalizeExplosion} の、その位置を壊す手前に置いてある。
+     * そこで取り消すと TNT は消えたままになる(Paper 1.19.3 はそこで出している)。
+     * 差し込みは {@code Explosion.finalizeExplosion} の、その位置を壊す手前に置いてある。
      *
      * <p>爆発で壊れる位置ごとに通るので、登録を見てからブロックを見る。
      *
      * <p>読んだ位置: Paper-Server
-     * src/main/java/net/minecraft/world/level/Explosion.java:371-380
+     * src/main/java/net/minecraft/world/level/block/TntBlock.java:80-82
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
     public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
-        if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
+        if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
         }
 
@@ -1598,12 +1601,11 @@ public final class ShifuEvents {
             return true;
         }
 
-        // Paper は爆発の中心を主のブロックとして渡すが、1.19.4 の Explosion は
-        // 中心も半径も private で、ここから読む手立てが無い
         final Entity source = explosion.getDirectSourceEntity();
 
-        if (CraftEventFactory.callTNTPrimeEvent(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.EXPLOSION,
-                source, null)) {
+        if (new com.destroystokyo.paper.event.block.TNTPrimeEvent(CraftBlock.at(level, pos),
+                com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION,
+                source == null ? null : source.getBukkitEntity()).callEvent()) {
             return true;
         }
 
@@ -1731,7 +1733,7 @@ public final class ShifuEvents {
         }
 
         final float amount = Float.isFinite(yield) ? yield : 0.0F;
-        final org.bukkit.Location location = CraftLocation.toBukkit(center, level.getWorld());
+        final org.bukkit.Location location = new org.bukkit.Location(level.getWorld(), center.x, center.y, center.z);
         final boolean allowed;
         final List<org.bukkit.block.Block> result;
 
@@ -1908,22 +1910,34 @@ public final class ShifuEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        final int max = status.players().map(net.minecraft.network.protocol.status.ServerStatus.Players::max)
-                .orElse(0);
-        final int online = status.players().map(net.minecraft.network.protocol.status.ServerStatus.Players::online)
-                .orElse(0);
+        final net.minecraft.network.protocol.status.ServerStatus.Players players = status.getPlayers();
+        final int max = players == null ? 0 : players.getMaxPlayers();
+        final int online = players == null ? 0 : players.getNumPlayers();
         final org.bukkit.event.server.ServerListPingEvent event = new org.bukkit.event.server.ServerListPingEvent(
-                connection.hostname, address, PaperAdventure.asAdventure(status.description()), online, max);
+                connection.hostname, address, PaperAdventure.asAdventure(status.getDescription()), online, max);
 
         if (!event.callEvent()) {
             return status;
         }
 
-        return new net.minecraft.network.protocol.status.ServerStatus(
-                PaperAdventure.asVanilla(event.motd()),
-                status.players().map(players -> new net.minecraft.network.protocol.status.ServerStatus.Players(
-                        event.getMaxPlayers(), players.online(), players.sample())),
-                status.version(), status.favicon(), status.enforcesSecureChat());
+        // 1.19.3 の ServerStatus は書き換えられる持ち物。サーバーが持っているものを
+        // 触らないように、送る分だけ写しを作る
+        final net.minecraft.network.protocol.status.ServerStatus sent =
+                new net.minecraft.network.protocol.status.ServerStatus();
+        sent.setDescription(PaperAdventure.asVanilla(event.motd()));
+        sent.setVersion(status.getVersion());
+        sent.setFavicon(status.getFavicon());
+        sent.setEnforcesSecureChat(status.enforcesSecureChat());
+
+        if (players != null) {
+            final net.minecraft.network.protocol.status.ServerStatus.Players changed =
+                    new net.minecraft.network.protocol.status.ServerStatus.Players(
+                            event.getMaxPlayers(), players.getNumPlayers());
+            changed.setSample(players.getSample());
+            sent.setPlayers(changed);
+        }
+
+        return sent;
     }
 
 

@@ -36,15 +36,18 @@ insert-after:
 
 # TNTPrimeEvent
 #
-# 1.19.4 の TntBlock.explode は真偽値を返さない。中で発火して取り消すと、
+# 1.19.3 の TntBlock.explode は真偽値を返さない。中で発火して取り消すと、
 # 呼び手の removeBlock / setBlock(AIR) はそのまま走るので、TNT が何も残さずに消えた。
-# 呼び手ごとに、まだ止められる位置で発火する。原因も呼び手の側で渡す。
+# 呼び手ごとに、まだ止められる位置で発火する。理由も呼び手の側で渡す。
 #
 # 誘爆は vanilla が setBlock(AIR) のあとに wasExploded を呼ぶので、そこでは止められない。
-# Paper と同じく Explosion.finalizeExplosion の中で見る。
+# Explosion.finalizeExplosion の中で、壊す手前に見る。
 #
-# 読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/block/TntBlock.java:42,58,73,119,155
-#             Paper-Server src/main/java/net/minecraft/world/level/Explosion.java:371-380
+# 1.19.3 のイベントは com.destroystokyo.paper.event.block.TNTPrimeEvent で、
+# 理由は EXPLOSION / FIRE / ITEM / PROJECTILE / REDSTONE の 5 つ。
+# playerWillDestroy とディスペンサーに当たる理由が無いので、Paper と同じくそこでは出さない。
+#
+# 読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/block/TntBlock.java:41,56,79,114,150
 
 # onPlace と neighborChanged(レッドストーン)。同じ 2 行が 2 箇所にある
 file: net/minecraft/world/level/block/TntBlock.java
@@ -54,23 +57,8 @@ anchor:
 count: 2
 insert:
     if (!dev.shifu.event.ShifuEvents.tntPrime(world, pos,
-            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.REDSTONE, null)) {
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.REDSTONE, null)) {
         return;
-    }
-
-# playerWillDestroy(不安定な TNT を壊した)。取り消しても壊す方は vanilla のまま通す
-file: net/minecraft/world/level/block/TntBlock.java
-anchor:
-    if (!world.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
-insert-after:
-    if (dev.shifu.event.ShifuEvents.tntPrime(world, pos,
-            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.BLOCK_BREAK, player)) {
-
-file: net/minecraft/world/level/block/TntBlock.java
-anchor:
-    if (!world.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
-    explode(world, pos);
-insert-after:
     }
 
 # use(火打ち石・ファイヤーチャージ)
@@ -79,8 +67,8 @@ anchor:
     explode(world, pos, player);
 insert:
     if (!dev.shifu.event.ShifuEvents.tntPrime(world, pos,
-            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER, player)) {
-        return InteractionResult.CONSUME;
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.ITEM, player)) {
+        return InteractionResult.FAIL;
     }
 
 # onProjectileHit(燃えている矢など)
@@ -90,7 +78,7 @@ anchor:
     world.removeBlock(blockPos, false);
 insert:
     if (!dev.shifu.event.ShifuEvents.tntPrime(world, blockPos,
-            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PROJECTILE, projectile)) {
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.PROJECTILE, projectile)) {
         return;
     }
 
@@ -103,23 +91,12 @@ insert:
         continue;
     }
 
-# ディスペンサーの火打ち石
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-anchor:
-    TntBlock.explode(level, blockPos);
-    level.removeBlock(blockPos, false);
-insert:
-    if (dev.shifu.event.ShifuEvents.tntPrime(level, blockPos,
-            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null)) {
-insert-after:
-    }
-
 # 火が燃え移った
 file: net/minecraft/world/level/block/FireBlock.java
 anchor:
     TntBlock.explode(world, pos);
 insert:
     if (dev.shifu.event.ShifuEvents.tntPrime(world, pos,
-            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null)) {
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null)) {
 insert-after:
     }

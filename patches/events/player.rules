@@ -90,9 +90,11 @@ insert-after:
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(..., cause))
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    public void teleport(double x, double y, double z, float yaw, float pitch, Set<RelativeMovement> set) {
+    public void teleport(
+    double x, double y, double z, float yaw, float pitch, Set<ClientboundPlayerPositionPacket.RelativeArgument> flags, boolean shouldDismount
+    ) {
 insert-after:
-    if (!dev.shifu.event.ShifuEvents.playerTeleport(this, x, y, z, yaw, pitch, set)) {
+    if (!dev.shifu.event.ShifuEvents.playerTeleport(this, x, y, z, yaw, pitch, flags, shouldDismount)) {
         return;
     }
 
@@ -129,7 +131,8 @@ insert:
 # 登録が無ければ何もしない。
 file: net/minecraft/server/commands/TeleportCommand.java
 anchor:
-    if (target.teleportTo(world, x, y, z, movementFlags, f, f1)) {
+    if (world == target.level) {
+    ((ServerPlayer)target).connection.teleport(x, y, z, f, f1, movementFlags);
 insert:
     dev.shifu.event.ShifuEvents.teleportCause(target, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND);
 

@@ -21,11 +21,12 @@ with:
 
 # 隠したことを PlayerList.shifuVisibilityChanged(hand)に残す。立っているときだけ vanilla のチャットの配り方が
 # Paper の版(見えない viewer には署名の無い文)へ回る(patches/wire/net-minecraft-server-players-PlayerList.rules)。
-# addInvertedVisibility は、表示の既定が見える実体を隠すときと、見えない実体を見せるときの両方で通る。
-# 読んだ位置: D:/.pw194/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1832,2021
+# 1.19.3 の Paper は表示の既定を持たず(invertedVisibilityEntities は 1.19.4 から)、隠すのは hiddenEntities に入れる所だけ。
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1763、
+#            net/minecraft/server/players/PlayerList.java:1395
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 replace:
-        this.invertedVisibilityEntities.put(entity.getUniqueId(), invertedPlugins);
+        this.hiddenEntities.put(entity.getUniqueId(), hidingPlugins);
 with:
-        this.invertedVisibilityEntities.put(entity.getUniqueId(), invertedPlugins);
+        this.hiddenEntities.put(entity.getUniqueId(), hidingPlugins);
         net.minecraft.server.players.PlayerList.shifuVisibilityChanged = true; // Shifu

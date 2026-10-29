@@ -47,7 +47,6 @@ import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.entity.CraftVillager;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
-import org.bukkit.craftbukkit.util.CraftLocation;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityUnleashEvent;
 import org.bukkit.event.entity.VillagerCareerChangeEvent;
@@ -716,7 +715,7 @@ public final class AnimalEvents {
 
         return new com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent(
                 (org.bukkit.entity.Turtle) turtle.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, turtle.level.getWorld())).callEvent();
+                new org.bukkit.Location(turtle.level.getWorld(), pos.getX(), pos.getY(), pos.getZ())).callEvent();
     }
 
     /**
@@ -733,7 +732,7 @@ public final class AnimalEvents {
 
         return new com.destroystokyo.paper.event.entity.TurtleLayEggEvent(
                 (org.bukkit.entity.Turtle) turtle.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, turtle.level.getWorld()), 1).callEvent();
+                new org.bukkit.Location(turtle.level.getWorld(), pos.getX(), pos.getY(), pos.getZ()), 1).callEvent();
     }
 
     /**

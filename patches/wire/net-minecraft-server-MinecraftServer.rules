@@ -21,8 +21,7 @@ insert-after:
 # 起動中に積まれた 1 tick 遅延のタスクを、最初の tick の前に 1 回流す
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-                this.statusIcon = this.loadStatusIcon().orElse(null);
-                this.status = this.buildServerStatus();
+                this.updateStatusIcon(this.status);
 insert-after:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
 
@@ -120,14 +119,14 @@ insert-after:
 # データパックを読み直すと Commands が作り直される。Paper はその直前にプラグインの
 # コマンドのノードを新しい dispatcher へ移し、読み直しのあとで COMMANDS(RELOAD) を出して
 # syncCommands している。
-# 読んだ位置: D:/.pw206/Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
 #
 # どれも入っていなかったときは、/datapack enable と /reload のあと、plugin.yml のコマンドも
 # Brigadier API のコマンドも dispatcher と CommandMap の両方から消えて、再起動まで戻らなかった。
 
 # 1.19.4 / 1.18.2 の CraftServer.syncCommands は dispatcher を組み直す側なので、
 # 読み直しのあとに 1 回呼ぶ(CraftBukkit の SPIGOT-5884 と同じ位置)。
-# 読んだ位置: D:/.pw194/Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2062
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2062
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.resources = resourceManagerHolder;

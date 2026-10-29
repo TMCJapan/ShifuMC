@@ -287,11 +287,11 @@ insert-after:
 # 吐き出す(spitOutItem)と落とす(dropItemStack)の 2 か所。どちらも同じ形
 file: net/minecraft/world/entity/monster/Strider.java
 anchor:
-    this.setSuffocating(!flag || flag1);
+    this.setSuffocating(!flag);
 insert:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.class)
-            || (!flag || flag1) == this.isSuffocating()
-            || dev.shifu.event.AnimalEvents.striderTemperature(this, !flag || flag1)) {
+            || (!flag) == this.isSuffocating()
+            || dev.shifu.event.AnimalEvents.striderTemperature(this, !flag)) {
 insert-after:
     }
 
@@ -612,14 +612,14 @@ insert:
 # スプラッシュポーション。1.20.6 は ThrownPotion が splash と lingering の両方を持つ
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
-    livingEntity.addEffect(mobEffectInstance1, effectSource);
+    livingEntity.addEffect(
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
 
 # シュルカーの弾
 file: net/minecraft/world/entity/projectile/ShulkerBullet.java
 anchor:
-    livingEntity1.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
@@ -683,7 +683,7 @@ insert:
 # クモが湧くときに付く効果
 file: net/minecraft/world/entity/monster/Spider.java
 anchor:
-    this.addEffect(new MobEffectInstance(mobEffect, -1));
+    this.addEffect(new MobEffectInstance(mobEffect, Integer.MAX_VALUE));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.SPIDER_SPAWN);
 
@@ -697,7 +697,7 @@ insert:
 # ウィザーの頭
 file: net/minecraft/world/entity/projectile/WitherSkull.java
 anchor:
-    livingEntityx.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1), this.getEffectSource());
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1), this.getEffectSource());
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 

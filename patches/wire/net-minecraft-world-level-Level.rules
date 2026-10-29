@@ -3,10 +3,11 @@
 # Paper は Level の構築子で this.world = new CraftWorld((ServerLevel) this, gen, biomeProvider, environment)
 # 1.19.4 の createWorldContextMap は (Path, String, ResourceLocation, SpigotWorldConfig) の 4 引数
 file: net/minecraft/world/level/Level.java
+# 1.19.3 の構築子は registryAccess も damageSources も持たないので、1.18.2 と同じく先頭の 2 行に当てる。
 anchor:
-        this.registryAccess = registryManager;
-        this.damageSources = new DamageSources(registryManager);
-insert-after:
+        this.profiler = profiler;
+        this.levelData = properties;
+insert:
     // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig() を読むので、
     // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
     final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();

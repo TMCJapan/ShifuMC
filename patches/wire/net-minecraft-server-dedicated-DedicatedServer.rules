@@ -50,3 +50,11 @@ anchor:
     thread.setDaemon(true);
 insert:
     dev.shifu.event.ShifuBootstrap.forwardPluginLogs();
+# mojang API の brigadier の provider を初期化する。Paper と同じく setPvpAllowed の前。
+# Paper はその直前で PaperCommands.registerCommands(/paper)も呼ぶが、vanilla に無いコマンドなので入れない。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServer.java:219-225
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor:
+        this.setPvpAllowed(properties.pvp);
+insert:
+    io.papermc.paper.brigadier.PaperBrigadierProviderImpl.INSTANCE.getClass(); // Paper - init PaperBrigadierProvider

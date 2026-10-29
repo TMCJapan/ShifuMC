@@ -278,6 +278,16 @@ public final class BlockEvents {
         return listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList());
     }
 
+    /**
+     * 光る液果を摘むときに出す 2 つ(EntityChangeBlockEvent と PlayerHarvestBlockEvent)の
+     * どちらかに登録があるか。{@code CaveVinesBlock} / {@code CaveVinesPlantBlock} の {@code use} で、
+     * 実が生っているかを見る前に呼ぶ。
+     */
+    public static boolean glowBerryPickListening() {
+        return listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || listening(org.bukkit.event.player.PlayerHarvestBlockEvent.getHandlerList());
+    }
+
 
 
     // ------------------------------------------------------------ ブロックの消滅・生成・変化
@@ -404,6 +414,17 @@ public final class BlockEvents {
 
     private static boolean compostNotConsumed;
 
+    /** 今コンポスターに入れている相手。投入口から入るときは null。 */
+    private static net.minecraft.world.entity.Entity compostUser;
+
+    /**
+     * 1.19.3 の addItem は入れた相手を受け取らないので、呼び手(ComposterBlock.use と
+     * WorkAtComposter)が呼ぶ前に相手を渡し、呼んだあとに null を渡す。
+     */
+    public static void compostBy(final net.minecraft.world.entity.Entity user) {
+        compostUser = user;
+    }
+
 
     /** 入れた側で、取り消されたときはアイテムを減らさない。 */
     public static boolean compostConsumes() {
@@ -418,22 +439,7 @@ public final class BlockEvents {
 
 
 
-    public static boolean listeningHopperSearch() {
-        return listening(org.bukkit.event.inventory.HopperInventorySearchEvent.getHandlerList());
-    }
-
-    /**
-     * HopperInventorySearchEvent。ホッパーが相手の容器を探した結果を差し替える。
-     * 登録があるときだけ呼ばれ、vanilla の返り値の代わりになる。
-     */
-    public static Container hopperSearch(final Level level, final BlockPos hopper, final BlockPos searched, final Container found,
-                                         final org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType type) {
-        final org.bukkit.event.inventory.HopperInventorySearchEvent event = new org.bukkit.event.inventory.HopperInventorySearchEvent(
-                found == null ? null : new org.bukkit.craftbukkit.inventory.CraftInventory(found), type, bukkit(level, hopper), bukkit(level, searched));
-        event.callEvent();
-
-        return event.getInventory() == null ? null : ((org.bukkit.craftbukkit.inventory.CraftInventory) event.getInventory()).getInventory();
-    }
+    // HopperInventorySearchEvent は Paper-API 1.19.3 に無い(規則も外した)
 
     // ------------------------------------------------------------ レッドストーン
 
@@ -1143,7 +1149,14 @@ public final class BlockEvents {
     }
 
 
-    /** BellRingEvent。鐘が鳴る直前。 */
+    /**
+     * BellRingEvent。鐘が鳴る直前。
+     *
+     * <p>1.19.3 の CraftEventFactory に {@code handleBellRingEvent} は無い。Paper と同じく
+     * ブロックと鳴らした者だけを載せて直に出す。
+     *
+     * <p>読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/block/BellBlock.java:135
+     */
     public static boolean bellRing(final net.minecraft.world.level.Level level,
                                    final net.minecraft.core.BlockPos pos,
                                    final net.minecraft.core.Direction direction,
@@ -1152,45 +1165,45 @@ public final class BlockEvents {
             return true;
         }
 
-        return org.bukkit.craftbukkit.event.CraftEventFactory.handleBellRingEvent(level, pos, direction, entity);
-    }
-
-    /** BellResonateEvent か BellRevealRaiderEvent に登録があるか。 */
-    public static boolean bellResonateListening() {
-        return ShifuEvents.listening(org.bukkit.event.block.BellResonateEvent.getHandlerList())
-                || ShifuEvents.listening(io.papermc.paper.event.block.BellRevealRaiderEvent.getHandlerList());
+        return new io.papermc.paper.event.block.BellRingEvent(bukkit(level, pos),
+                entity == null ? null : entity.getBukkitEntity()).callEvent();
     }
 
     /**
-     * BellResonateEvent と BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
+     * BellRevealRaiderEvent に登録があるか。
+     *
+     * <p>Bukkit の BellResonateEvent は 1.19.3 の API に無い。
+     */
+    public static boolean bellResonateListening() {
+        return ShifuEvents.listening(io.papermc.paper.event.block.BellRevealRaiderEvent.getHandlerList());
+    }
+
+    /**
+     * BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
      *
      * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
      * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
+     *
+     * <p>読んだ位置: Paper-Server
+     * src/main/java/net/minecraft/world/level/block/entity/BellBlockEntity.java:138-177
      */
     public static void bellResonate(final net.minecraft.world.level.Level level,
                                     final net.minecraft.core.BlockPos pos,
                                     final java.util.List<net.minecraft.world.entity.LivingEntity> heard) {
-        final java.util.List<org.bukkit.entity.LivingEntity> raiders = new java.util.ArrayList<>();
-
         for (final net.minecraft.world.entity.LivingEntity entity : heard) {
-            if (entity.isAlive() && !entity.isRemoved() && pos.closerToCenterThan(entity.position(), 48.0)
-                    && entity.getType().is(net.minecraft.tags.EntityTypeTags.RAIDERS)) {
-                raiders.add((org.bukkit.entity.LivingEntity) entity.getBukkitEntity());
+            if (!entity.isAlive() || entity.isRemoved() || !pos.closerToCenterThan(entity.position(), 48.0)
+                    || !entity.getType().is(net.minecraft.tags.EntityTypeTags.RAIDERS)) {
+                continue;
             }
+
+            if (!new io.papermc.paper.event.block.BellRevealRaiderEvent(bukkit(level, pos),
+                    (org.bukkit.entity.Raider) entity.getBukkitEntity()).callEvent()) {
+                continue;
+            }
+
+            entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.GLOWING, 60));
         }
-
-        org.bukkit.craftbukkit.event.CraftEventFactory.handleBellResonateEvent(level, pos, raiders)
-                .forEach(entity -> {
-                    if (ShifuEvents.listening(io.papermc.paper.event.block.BellRevealRaiderEvent.getHandlerList())
-                            && !new io.papermc.paper.event.block.BellRevealRaiderEvent(
-                                    org.bukkit.craftbukkit.block.CraftBlock.at(entity.level, pos),
-                                    (org.bukkit.entity.Raider) entity.getBukkitEntity()).callEvent()) {
-                        return;
-                    }
-
-                    entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                            net.minecraft.world.effect.MobEffects.GLOWING, 60));
-                });
     }
 
     /**
@@ -1199,12 +1212,14 @@ public final class BlockEvents {
      * <p>Paper は上がらないときも出す。vanilla はその判定を乱数ごと 1 つの式で
      * 済ませていて、外から作り直すと乱数を 2 度引く。<b>出しているのは上がるときだけ。</b>
      *
+     * <p>入れた相手は {@link #compostBy} で呼び手が渡したもの。
+     *
      * @return 上げてよいか
      */
-    public static boolean compostItem(final net.minecraft.world.entity.Entity user,
-                                      final net.minecraft.world.level.LevelAccessor level,
+    public static boolean compostItem(final net.minecraft.world.level.LevelAccessor level,
                                       final net.minecraft.core.BlockPos pos,
                                       final net.minecraft.world.item.ItemStack stack) {
+        final net.minecraft.world.entity.Entity user = compostUser;
         final boolean plain = ShifuEvents.listening(io.papermc.paper.event.block.CompostItemEvent.getHandlerList());
         final boolean byEntity = user != null
                 && ShifuEvents.listening(io.papermc.paper.event.entity.EntityCompostItemEvent.getHandlerList());
@@ -1329,7 +1344,7 @@ public final class BlockEvents {
         return new org.bukkit.event.world.GenericGameEvent(
                 org.bukkit.GameEvent.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(
                         net.minecraft.core.registries.BuiltInRegistries.GAME_EVENT.getKey(event))),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld()),
+                new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()),
                 source == null ? null : source.getBukkitEntity(), radius,
                 !org.bukkit.Bukkit.isPrimaryThread()).callEvent();
     }
@@ -1564,7 +1579,7 @@ public final class BlockEvents {
         }
 
         return new io.papermc.paper.event.world.StructuresLocateEvent(level.getWorld(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(center, level.getWorld()), list, radius,
+                new org.bukkit.Location(level.getWorld(), center.getX(), center.getY(), center.getZ()), list, radius,
                 findUnexplored).callEvent();
     }
 
@@ -1583,33 +1598,7 @@ public final class BlockEvents {
     }
 
 
-    /**
-     * AsyncStructureSpawnEvent。構造物の置き場所が決まった直後、
-     * チャンクへ書き込む手前。
-     *
-     * <p>世界生成の担い手の上で走るので、Paper と同じく main ではない。
-     *
-     * <p>読んだ位置(Paper 1.19.4):
-     *   Paper-Server src/main/java/net/minecraft/world/level/chunk/ChunkGenerator.java:709
-     */
-    public static boolean structureSpawn(final net.minecraft.world.level.StructureManager accessor,
-                                         final net.minecraft.world.level.levelgen.structure.Structure structure,
-                                         final net.minecraft.world.level.levelgen.structure.StructureStart start,
-                                         final net.minecraft.world.level.ChunkPos pos) {
-        if (!listening(org.bukkit.event.world.AsyncStructureSpawnEvent.getHandlerList())) {
-            return true;
-        }
-
-        final net.minecraft.world.level.levelgen.structure.BoundingBox box = start.getBoundingBox();
-
-        return new org.bukkit.event.world.AsyncStructureSpawnEvent(
-                accessor.level.getMinecraftWorld().getWorld(),
-                org.bukkit.craftbukkit.generator.strucutre.CraftStructure.minecraftToBukkit(
-                        structure, accessor.level.registryAccess()),
-                new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(),
-                        box.maxX(), box.maxY(), box.maxZ()),
-                pos.x, pos.z).callEvent();
-    }
+    // AsyncStructureSpawnEvent は Paper-API 1.19.3 に無い(規則も外した)
 
 
     /**
@@ -1824,7 +1813,7 @@ public final class BlockEvents {
 
         if (type != null) {
             grow = new org.bukkit.event.world.StructureGrowEvent(
-                    org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld()),
+                    new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()),
                     type, bonemeal, who, blocks);
             grow.callEvent();
         }

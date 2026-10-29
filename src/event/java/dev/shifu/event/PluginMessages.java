@@ -66,8 +66,8 @@ public final class PluginMessages {
         body.getBytes(body.readerIndex(), data);
 
         net.minecraft.server.MinecraftServer.getServer().execute(() -> {
-            // PacketUtils.ensureRunningOnSameThread と同じく、isAcceptingMessages が false なら何もしない
-            if (!game.isAcceptingMessages()) {
+            // PacketUtils.ensureRunningOnSameThread と同じく接続が切れていれば何もしない
+            if (!game.getConnection().isConnected()) {
                 return;
             }
 

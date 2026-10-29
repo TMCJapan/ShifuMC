@@ -85,9 +85,9 @@ with:
 # toMap の K が Object に落ちて newEnumMap に渡らない
 file: net/minecraft/world/entity/animal/Sheep.java
 replace:
-        Arrays.stream(DyeColor.values()).collect(Collectors.toMap(color -> (DyeColor)color, Sheep::createSheepColor))
+        Arrays.stream(DyeColor.values()).collect(Collectors.toMap(dyeColor -> (DyeColor)dyeColor, Sheep::createSheepColor))
 with:
-        Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, float[]>toMap(color -> color, Sheep::createSheepColor))
+        Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, float[]>toMap(dyeColor -> dyeColor, Sheep::createSheepColor))
 
 # Mob の delayedLeashInfo(Either.right)は 1.19.4 に無い。引き綱は leashInfoTag を読む
 
@@ -103,15 +103,15 @@ with:
 # raw な Int2ObjectOpenHashMap のままだと ::get の返りが Object になる
 file: net/minecraft/util/datafix/DataFixers.java
 replace:
-                schema160, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap(), catVariants -> {
+                schema162, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap(), catVariants -> {
 with:
-                schema160, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap<String>(), catVariants -> {
+                schema162, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap<String>(), catVariants -> {
 
 file: net/minecraft/util/datafix/DataFixers.java
 replace:
-                schema161, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap(), frogVariants -> {
+                schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap(), frogVariants -> {
 with:
-                schema161, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap<String>(), frogVariants -> {
+                schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap<String>(), frogVariants -> {
 
 # holders の鍵は ResourceKey<Object>。ResourceKey<T> のままでは入らない
 file: net/minecraft/core/RegistrySetBuilder.java
@@ -199,3 +199,45 @@ replace:
         return Util.IdentityStrategy.INSTANCE;
 with:
         return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
+
+# 逆コンパイラが switch の別の case の局所変数に同じ名前(ix)を付けている。case の間は
+# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(命令列は変わらない)。
+# 1.19.3 は Paper が NbtUtils を持っているので木から写す側に入る
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                int ix = list.stream().mapToInt(String::length).max().orElse(0);
+                String stringx = Strings.repeat(" ", ix);
+with:
+                int ix1 = list.stream().mapToInt(String::length).max().orElse(0);
+                String stringx = Strings.repeat(" ", ix1);
+
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                int ix = 0;
+with:
+                int ix2 = 0;
+
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                    ix = Math.max(ix, String.format(Locale.ROOT, "%X", i3).length());
+with:
+                    ix2 = Math.max(ix2, String.format(Locale.ROOT, "%X", i3).length());
+
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                        stringBuilder.append(String.format(Locale.ROOT, "0x%0" + ix + "X", asIntArray[i2]));
+with:
+                        stringBuilder.append(String.format(Locale.ROOT, "0x%0" + ix2 + "X", asIntArray[i2]));
+
+# 上と同じく、switch の MAX と MIN の case に同じ名前(d1)が付いている
+file: net/minecraft/world/level/levelgen/DensityFunctions.java
+replace:
+                    double d1 = this.argument2.minValue();
+with:
+                    double d3 = this.argument2.minValue();
+
+file: net/minecraft/world/level/levelgen/DensityFunctions.java
+replace:
+                        densities[i2] = d2 < d1 ? d2 : Math.min(d2, this.argument2.compute(applier.forIndex(i2)));
+with:
+                        densities[i2] = d2 < d3 ? d2 : Math.min(d2, this.argument2.compute(applier.forIndex(i2)));

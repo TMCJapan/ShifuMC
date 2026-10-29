@@ -503,11 +503,6 @@ file: net/minecraft/world/entity/monster/Slime.java
 line:
     protected float getSoundVolume() {
 
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
-line:
-    protected SoundEvent getDeathSound() {
-
 # getPickupItem(): Paper が親を public にしている
 file: net/minecraft/world/entity/projectile/SpectralArrow.java
 line:
@@ -656,6 +651,12 @@ unfinal:
 file: net/minecraft/server/level/progress/LoggerChunkProgressListener.java
 unfinal:
     private final int maxCount;
+
+# CraftSculkSensor.setListenerRange が書く。Paper 1.19.3 の AT は public-f
+# 読んだ位置: <Paper の作業場>/patches/server/0802-Configurable-sculk-sensor-listener-range.patch:7
+file: net/minecraft/world/level/gameevent/vibrations/VibrationListener.java
+unfinal:
+    protected final int listenerRange;
 
 # CraftVillager が評判を読み書きする
 file: net/minecraft/world/entity/ai/gossip/GossipContainer.java
@@ -829,10 +830,6 @@ line:
 
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line:
-    final Connection connection;
-
-file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-line:
     GameProfile gameProfile;
 
 # PlayerList.respawn は CraftBukkit の作りで同じ ServerPlayer を使い回す。vanilla の restoreFrom は
@@ -875,3 +872,71 @@ line:
 file: net/minecraft/network/protocol/game/ServerboundInteractPacket.java
 line:
     static enum ActionType {
+
+# 1.19.3 の Paper が持っていて木から写す側に入るクラスの上書き。親(LivingEntity・Zombie・Guardian)が
+# public なので、子も public にしないと javac が「weaker access privileges」で止まる
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/animal/Chicken.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/monster/Monster.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# supportsBreakDoorGoal(): Paper が親を public にしている
+file: net/minecraft/world/entity/monster/Drowned.java
+line:
+    protected boolean supportsBreakDoorGoal() {
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/monster/Drowned.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/monster/ElderGuardian.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/monster/Evoker.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/monster/Silverfish.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/animal/Squid.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getSoundVolume(): Paper が親を public にしている
+file: net/minecraft/world/entity/animal/Squid.java
+line:
+    protected float getSoundVolume() {
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/monster/Vindicator.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# PaperSchoolableFish が群れの先頭を読む。make_access_rules.py は SchoolSpawnGroupData の
+# 同じ名前の欄と区別できないので手で書いた
+file: net/minecraft/world/entity/animal/AbstractSchoolingFish.java
+line:
+    private AbstractSchoolingFish leader;
+
+# CraftBossBar が名前を読み書きする
+file: net/minecraft/world/BossEvent.java
+line:
+    protected Component name;
+
+# CraftBlockData が状態を文字にする
+file: net/minecraft/world/level/block/state/StateHolder.java
+line:
+    private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {

@@ -11,8 +11,8 @@
     }
 
 // PlayerList.shifuVisibilityChanged
-    // プラグインが誰かを誰かから隠したことがあるか(CraftPlayer の hideEntity などで invertedVisibilityEntities に入れた、
-    // または CraftEntity.setVisibleByDefault(false))。立てるのは patches/adapter で、下ろさない。
+    // プラグインが誰かを誰かから隠したことがあるか(CraftPlayer の hideEntity などで hiddenEntities に入れた)。
+    // 立てるのは patches/adapter で、下ろさない。
     // 立っていなければ全員が全員を見えるので、vanilla の broadcastChatMessage の本体がそのまま走る(patches/wire)。
     public static volatile boolean shifuVisibilityChanged;
 
@@ -22,7 +22,7 @@
     // (ClientboundDisguisedChatPacket)で本文だけを送る。unsignedFunction があれば、コンソールへの記録と
     // 各 viewer への本文をその結果にする。vanilla の本体は触らない。ここへ来るのは上の旗が立っているとき
     // (patches/wire の差し込み)か、unsignedFunction があるとき(下の 4 引数版)だけ。
-    // 読んだ位置: D:/.pw194/Paper-Server HEAD src/main/java/net/minecraft/server/players/PlayerList.java:1393
+    // 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/players/PlayerList.java:1393
     public void shifuBroadcastChat(final PlayerChatMessage message, final Predicate<ServerPlayer> shouldSendFiltered,
                                    final @Nullable ServerPlayer sender, final ChatType.Bound chatType,
                                    final @Nullable Function<net.kyori.adventure.audience.Audience, Component> unsignedFunction) {

@@ -79,6 +79,14 @@ for round in 1 2 3 4 5 6 7 8 9 10; do
     count=$(grep -c "error:" "$GAP" || true)
     echo "round $round: $count errors"
 
+    # javac まで行かずに止まると error: は 0 件のまま(1.20.5 で adventure の SNAPSHOT が取れず、
+    # :paper-api:compileJava の依存の解決で止まったのを COMPILED と出していた)
+    if [ "$count" = "0" ] && grep -q "BUILD FAILED" "$GAP"; then
+        grep -m 5 "What went wrong\|Could not" "$GAP" || true
+        echo "BUILD FAILED(コンパイルの前で止まった。$GAP)"
+        exit 1
+    fi
+
     if [ "$count" = "0" ]; then
         echo "COMPILED"
         break

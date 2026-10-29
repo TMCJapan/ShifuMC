@@ -914,8 +914,9 @@ public final class ItemEvents {
         }
 
         final org.bukkit.event.player.PlayerItemMendEvent event =
+                // 1.19.3 の callPlayerItemMendEvent は耐久 → 経験値の変換を取らない
                 org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(
-                        player, orb, item, slot, repair, orb::durabilityToXp);
+                        player, orb, item, slot, repair);
 
         return event.isCancelled() ? -1 : event.getRepairAmount();
     }

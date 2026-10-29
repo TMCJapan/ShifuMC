@@ -63,7 +63,6 @@ import org.bukkit.event.entity.ItemDespawnEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingBreakEvent;
-import org.bukkit.event.player.PlayerExpCooldownChangeEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.event.player.PlayerUnleashEntityEvent;
@@ -412,23 +411,7 @@ public final class EntityEvents {
     }
 
 
-    /**
-     * PlayerExpCooldownChangeEvent を聞いている登録があるか。{@link #xpCooldown} の代入を囲む。
-     * 囲まないと、登録が無くても {@code takeXpDelay} の読み書きが 1 往復増え、
-     * その欄を {@code @At(FIELD)} で狙う mixin が 2 回当たる。
-     */
-    public static boolean xpCooldownListening() {
-        return listening(PlayerExpCooldownChangeEvent.getHandlerList());
-    }
-
-    /** PlayerExpCooldownChangeEvent。vanilla が入れた直後に、イベントの値で入れ直す。 */
-    public static int xpCooldown(final Player player, final int newCooldown, final PlayerExpCooldownChangeEvent.ChangeReason reason) {
-        if (!listening(PlayerExpCooldownChangeEvent.getHandlerList())) {
-            return newCooldown;
-        }
-
-        return CraftEventFactory.callPlayerXpCooldownEvent(player, newCooldown, reason).getNewCooldown();
-    }
+    // PlayerExpCooldownChangeEvent は Paper-API 1.19.3 に無い(規則も外した)
 
 
     // ------------------------------------------------------------ ポーション効果
@@ -761,7 +744,7 @@ public final class EntityEvents {
      * 登録が無くても判定が 1 回増えていた。
      */
     public static ExplosionPrimeEvent crystalPrime(final Entity crystal, final DamageSource source) {
-        if (!listening(ExplosionPrimeEvent.getHandlerList()) || source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+        if (!listening(ExplosionPrimeEvent.getHandlerList()) || source.isExplosion()) {
             return null;
         }
 
@@ -973,8 +956,8 @@ public final class EntityEvents {
      */
     public static void vehicleMoveBefore(final net.minecraft.world.entity.vehicle.AbstractMinecart cart) {
         cart.shifuLastLocation = vehicleMoveListening()
-                ? org.bukkit.craftbukkit.util.CraftLocation.toBukkit(
-                        cart.position(), cart.level.getWorld(), cart.getYRot(), cart.getXRot())
+                ? new org.bukkit.Location(cart.level.getWorld(),
+                        cart.getX(), cart.getY(), cart.getZ(), cart.getYRot(), cart.getXRot())
                 : null;
     }
 
@@ -993,8 +976,8 @@ public final class EntityEvents {
 
         cart.shifuLastLocation = null;
 
-        final org.bukkit.Location to = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(
-                cart.position(), cart.level.getWorld(), cart.getYRot(), cart.getXRot());
+        final org.bukkit.Location to = new org.bukkit.Location(cart.level.getWorld(),
+                cart.getX(), cart.getY(), cart.getZ(), cart.getYRot(), cart.getXRot());
         final org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) cart.getBukkitEntity();
 
         new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle).callEvent();
@@ -1030,15 +1013,18 @@ public final class EntityEvents {
     }
 
     /**
-     * HorseJumpEvent。乗り手の跳躍を実行する直前。
+     * HorseJumpEvent。乗り手が跳び始めたとき({@code handleStartJump} の頭)。
+     * 強さは Paper と同じく、送られてきた溜めの値から出す。
      *
      * @return 跳んでよいか
      */
     public static boolean horseJump(final net.minecraft.world.entity.animal.horse.AbstractHorse horse,
-                                    final float power) {
+                                    final int height) {
         if (!listening(org.bukkit.event.entity.HorseJumpEvent.getHandlerList())) {
             return true;
         }
+
+        final float power = height >= 90 ? 1.0F : 0.4F + 0.4F * (float) height / 90.0F;
 
         return new org.bukkit.event.entity.HorseJumpEvent(
                 (org.bukkit.entity.AbstractHorse) horse.getBukkitEntity(), power).callEvent();
@@ -1067,7 +1053,7 @@ public final class EntityEvents {
 
         // 1.20.6 の構築子は PortalType を取らない(26.2 の追加)
         return new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld())).callEvent();
+                new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ())).callEvent();
     }
 
 
@@ -1441,7 +1427,7 @@ public final class EntityEvents {
         }
 
         return new com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent(
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld()),
+                new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()),
                 player.getBukkitEntity(),
                 org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL).callEvent();
     }
@@ -1470,7 +1456,7 @@ public final class EntityEvents {
 
         return new com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent(
                 new org.bukkit.Location(level.getWorld(), x, y, z), bukkitType,
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(spawner, level.getWorld())).callEvent();
+                new org.bukkit.Location(level.getWorld(), spawner.getX(), spawner.getY(), spawner.getZ())).callEvent();
     }
 
 
@@ -1540,7 +1526,7 @@ public final class EntityEvents {
         }
 
         return new com.destroystokyo.paper.event.entity.EntityPathfindEvent(mob.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(target, mob.level.getWorld()),
+                new org.bukkit.Location(mob.level.getWorld(), target.getX(), target.getY(), target.getZ()),
                 targetEntity == null ? null : targetEntity.getBukkitEntity()).callEvent();
     }
 

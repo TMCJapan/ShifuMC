@@ -43,7 +43,6 @@ import org.bukkit.craftbukkit.block.CraftBlockState;
 import org.bukkit.craftbukkit.block.CraftBlockStates;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
-import org.bukkit.craftbukkit.util.CraftLocation;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.TimeSkipEvent;
 
@@ -302,7 +301,7 @@ public final class PlayerEvents {
         }
 
         final com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
-                CraftLocation.toBukkit(pos, level.getWorld()),
+                new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()),
                 bukkitType,
                 org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
         final boolean allowed = event.callEvent();
@@ -402,8 +401,8 @@ public final class PlayerEvents {
 
     /** 次の {@code setRespawnPosition} の理由を置く。 */
     public static void spawnCause(final ServerPlayer player, final com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
-        if (!listening(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.getHandlerList())
-                && !listening(org.bukkit.event.player.PlayerSpawnChangeEvent.getHandlerList())) {
+        // Bukkit の PlayerSpawnChangeEvent は 1.19.3 の API に無い
+        if (!listening(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.getHandlerList())) {
             return;
         }
 
@@ -412,14 +411,14 @@ public final class PlayerEvents {
     }
 
     /**
-     * PlayerSpawnChangeEvent と PlayerSetSpawnEvent。vanilla の
+     * PlayerSetSpawnEvent。vanilla の
      * {@code setRespawnPosition(dimension, pos, angle, forced, sendMessage)} の先頭。
      *
      * <p>Paper はこの 5 引数の版を理由付きの版へ向け替えて、そちらで発火から書き込みまで行う。
      * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
      *
      * <p>リスポーンで作り直している途中の ServerPlayer(まだプレイヤーの一覧に無い)では発火しない。
-     * Paper 1.19.4 はその呼び出しを消している(「just copies old location into reused entity」)。
+     * Paper 1.19.3 はそこで理由 PLAYER_RESPAWN で出すが、Paper は同じ ServerPlayer を使い回している。
      * 発火すると、その ServerPlayer にまだ付け替わっていない CraftPlayer が新しく作られる。
      *
      * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayer.java(setRespawnPosition)、
@@ -429,8 +428,7 @@ public final class PlayerEvents {
      */
     public static boolean setSpawn(final ServerPlayer player, final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
                                    final BlockPos pos, final float angle, final boolean forced, final boolean sendMessage) {
-        if (!listening(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.getHandlerList())
-                && !listening(org.bukkit.event.player.PlayerSpawnChangeEvent.getHandlerList())) {
+        if (!listening(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.getHandlerList())) {
             return true;
         }
 

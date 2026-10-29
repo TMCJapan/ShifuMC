@@ -1,9 +1,28 @@
 # CompostItemEvent と EntityCompostItemEvent。中身が 1 段上がる直前。
-
+# 1.19.3 の addItem は入れた相手を受け取らない(1.19.4 で第 1 引数に @Nullable Entity user が入った)。
+# Paper 1.19.3 は addItem に Entity を足した版を置き、use はプレイヤー、insertItem は村人を渡し、
+# 投入口(InputContainer)は null のまま呼ぶ。Shifu は呼び手の側で相手を控えて、addItem の中で読む。
+# 読んだ位置: <Paper の作業場>/patches/server/0964-Add-CompostItemEvent-and-EntityCompostItemEvent.patch
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
             int i = levelValue + 1;
 insert:
-    if (!dev.shifu.event.BlockEvents.compostItem(user, world, pos, stack)) {
+    if (!dev.shifu.event.BlockEvents.compostItem(world, pos, item)) {
         return state;
     }
+
+file: net/minecraft/world/level/block/ComposterBlock.java
+anchor:
+                BlockState blockState = addItem(state, world, pos, itemInHand);
+insert:
+    dev.shifu.event.BlockEvents.compostBy(player);
+insert-after:
+    dev.shifu.event.BlockEvents.compostBy(null);
+
+file: net/minecraft/world/entity/ai/behavior/WorkAtComposter.java
+anchor:
+                        blockState = ComposterBlock.insertItem(blockState, world, item, blockPos);
+insert:
+    dev.shifu.event.BlockEvents.compostBy(entity);
+insert-after:
+    dev.shifu.event.BlockEvents.compostBy(null);

@@ -43,13 +43,6 @@ with:
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level.getBlockEntity(pos);
     if (blockEntity instanceof JigsawBlockEntity jigsawBlockEntity) {
 
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-replace:
-    if (this.player.getControlledVehicle() instanceof Boat boat) {
-with:
-    net.minecraft.world.entity.Entity entity = this.player.getControlledVehicle();
-    if (entity instanceof Boat boat) {
-
 file: net/minecraft/server/players/PlayerList.java
 replace:
     for (Packet<?> packet : scoreboard.getStartTrackingPackets(displayObjective)) {
@@ -141,13 +134,6 @@ with:
     java.util.List<? extends Axolotl> list2 = this.level.getEntitiesOfClass(Axolotl.class, aabb);
     for (Axolotl axolotl : list2) {
 
-file: net/minecraft/world/entity/projectile/WitherSkull.java
-replace:
-    if (this.getOwner() instanceof LivingEntity livingEntity) {
-with:
-    net.minecraft.world.entity.Entity entity2 = this.getOwner();
-    if (entity2 instanceof LivingEntity livingEntity) {
-
 file: net/minecraft/world/item/LeadItem.java
 replace:
     for (Mob mob : world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0))) {
@@ -209,6 +195,24 @@ replace:
 with:
     java.util.List<? extends BlockPos> list = railState.getConnections();
     for (BlockPos blockPos : list) {
+
+file: net/minecraft/world/level/block/JukeboxBlock.java
+replace:
+    public void setRecord(@Nullable Entity user, LevelAccessor world, BlockPos pos, BlockState state, ItemStack stack) {
+    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+with:
+    public void setRecord(@Nullable Entity user, LevelAccessor world, BlockPos pos, BlockState state, ItemStack stack) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+
+file: net/minecraft/world/level/block/JukeboxBlock.java
+replace:
+    if (!world.isClientSide) {
+    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+with:
+    if (!world.isClientSide) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
 
 file: net/minecraft/world/level/block/TargetBlock.java
 replace:

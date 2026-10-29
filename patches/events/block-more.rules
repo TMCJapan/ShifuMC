@@ -98,7 +98,7 @@ insert:
 # BlockDispenseEvent(防具立て)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(armorStand1 -> armorStand1.setYRot(direction.toYRot()), level, stack, null);
+    ArmorStand armorStand = new ArmorStand(level, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5);
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack)) {
         return stack;
@@ -146,7 +146,7 @@ insert:
 # BlockDispenseEvent(グロウストーンでリスポーンアンカー)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    RespawnAnchorBlock.charge(null, level, blockPos, blockState);
+    RespawnAnchorBlock.charge(level, blockPos, blockState);
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, blockPos)) {
         this.setSuccess(false);
@@ -193,27 +193,7 @@ insert:
         return;
     }
 
-file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
-anchor:
-    return getContainerAt(world, pos.relative(direction));
-insert:
-    if (dev.shifu.event.BlockEvents.listeningHopperSearch()) {
-        // 位置は局所変数に置かずに 2 回組む(公式にも BlockPos の局所変数があり、足すと @Local BlockPos の候補が増える)
-        return dev.shifu.event.BlockEvents.hopperSearch(world, pos, pos.relative(direction), getContainerAt(world, pos.relative(direction)),
-                org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType.DESTINATION);
-    }
-
-# HopperInventorySearchEvent(取る元)
-file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
-anchor:
-    return getContainerAt(world, hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
-insert:
-    if (dev.shifu.event.BlockEvents.listeningHopperSearch()) {
-        // 位置は局所変数に置かずに 2 回組む(公式にも BlockPos の局所変数があり、足すと @Local BlockPos の候補が増える)
-        return dev.shifu.event.BlockEvents.hopperSearch(world, BlockPos.containing(hopper.getLevelX(), hopper.getLevelY(), hopper.getLevelZ()), BlockPos.containing(hopper.getLevelX(), hopper.getLevelY(), hopper.getLevelZ()).above(),
-                getContainerAt(world, hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ()),
-                org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType.SOURCE);
-    }
+# HopperInventorySearchEvent は Paper-API 1.19.3 に無い(規則を外した)
 
 # ------------------------------------------------------------ 中に入った・踏んだ
 
@@ -369,14 +349,14 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/world/level/block/ComposterBlock.java
+# 1.19.3 の extractProduce は Entity を受けないので、村人が空にする WorkAtComposter.compostItems で出す。
+# 取り消されたら Paper と同じく中身を変えない(Paper 1.19.3 の extractProduce は元の様子を返す)。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/ComposterBlock.java:278-285
+file: net/minecraft/world/entity/ai/behavior/WorkAtComposter.java
 anchor:
-    public static BlockState extractProduce(Entity user, BlockState state, Level world, BlockPos pos) {
-insert-after:
-    if (user != null && !(user instanceof Player)
-            && !dev.shifu.event.BlockEvents.entityChangeBlock(user, pos, state.setValue(LEVEL, 0))) {
-        return state;
-    }
+            composterState = ComposterBlock.extractProduce(composterState, world, blockPos);
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(entity, blockPos, composterState.setValue(ComposterBlock.LEVEL, 0)))
 
 # PlayerShearBlockEvent(蜂の巣をハサミで刈る)
 file: net/minecraft/world/level/material/FlowingFluid.java
@@ -433,7 +413,7 @@ insert-after:
 # FurnaceStartSmeltEvent
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    if (burn(world.registryAccess(), recipe, blockEntity.items, maxStackSize)) {
+    if (burn(recipe, blockEntity.items, maxStackSize)) {
 insert:
     dev.shifu.event.BlockEvents.furnaceSmeltAt(world, pos);
 
