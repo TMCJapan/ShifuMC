@@ -1,38 +1,12 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
 
-
-# 共通の listener が持つ player。1.20.6 の ServerGamePacketListenerImpl は
-# 同じ名前の欄を自分でも宣言していて、そちらが親の宣言を隠す。親の方は誰も入れないので、
-# ServerCommonPacketListenerImpl が読む 4 箇所(isDisconnected、退出の文、
-# PlayerKickEvent、quitReason)が全部 NPE になる。kick した瞬間に落ちる。
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-        this.player = player;
-        player.connection = this;
-insert-after:
-    super.player = player;
-
-# リスポーンで別の ServerPlayer に差し替わるので、親の方も入れ直す
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-    this.player = this.server.getPlayerList().respawn(this.player, true);
-insert-after:
-    super.player = this.player;
-
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-    this.player = this.server.getPlayerList().respawn(this.player, false);
-insert-after:
-    super.player = this.player;
-
-# 設定フェーズで受けたチャンネルの登録と名乗りを、本編のプレイヤーに入れる。
-# Paper 1.20.6 は設定フェーズの時点で ServerPlayer を作って直に入れるが、vanilla は
-# 設定フェーズの終わりに作るので、それまで接続ごとに持っている(dev.shifu.event.PluginMessages.joined)。
-# 入れないと、設定フェーズで minecraft:register を送るクライアントのチャンネルが登録されず、
-# sendPluginMessage が送らずに捨てる。プラグインが無ければ持っているものが無いので何もしない。
+# プラグインメッセージ(Bukkit の Messenger)。vanilla の handleCustomPayload は空。
+# minecraft:register / unregister はチャンネルの登録、それ以外は Messenger へ渡す(dev.shifu.event.PluginMessages)。
+# 1.20.1 は 1.19.4 の枝と同じ形(本文は packet の data に残る。設定フェーズは 1.20.2 から)。
 #
-# 読んだ位置: Paper-Server@HEAD src/main/java/net/minecraft/server/network/ServerCommonPacketListenerImpl.java:150-172
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3577(handleCustomPayload)
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-        this.chatMessageChain = new FutureChain(server);
+    public void handleCustomPayload(ServerboundCustomPayloadPacket packet) {
 insert-after:
-    dev.shifu.event.PluginMessages.joined(this);
+    dev.shifu.event.PluginMessages.handle(this, packet);

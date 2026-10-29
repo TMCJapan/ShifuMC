@@ -1431,9 +1431,16 @@ public final class EntityEvents {
             return true;
         }
 
+        // 1.20.1 の Paper は鍵の名前で Bukkit の型を引き、無ければ発火しない(CraftEntityType は 1.20.2 から)
+        final org.bukkit.entity.EntityType bukkitType = org.bukkit.entity.EntityType.fromName(
+                net.minecraft.world.entity.EntityType.getKey(type).getPath());
+
+        if (bukkitType == null) {
+            return true;
+        }
+
         return new com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent(
-                new org.bukkit.Location(level.getWorld(), x, y, z),
-                org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type),
+                new org.bukkit.Location(level.getWorld(), x, y, z), bukkitType,
                 org.bukkit.craftbukkit.util.CraftLocation.toBukkit(spawner, level)).callEvent();
     }
 

@@ -43,11 +43,12 @@ insert:
 # ItemTransportingEntityValidateTargetEvent。vanilla の判定が通ったときだけ発火する(短絡)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/ai/behavior/TransportItemsBetweenContainers.java.patch
+# 1.20.1 の vanilla は 1.19.4 と同じく instanceof の変数を作らず (Player)entity で読む
 file: net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal.java
 anchor:
     if (j > 0 && this.horse.getRandom().nextInt(j) < i) {
 insert-after:
-    if (!dev.shifu.event.AnimalEvents.tame(this.horse, player)) {
+    if (!dev.shifu.event.AnimalEvents.tame(this.horse, (Player) entity)) {
         this.horse.modifyTemper(5);
         this.horse.ejectPassengers();
         this.horse.makeMad();

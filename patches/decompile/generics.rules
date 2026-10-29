@@ -166,29 +166,24 @@ replace:
 with:
         return this.item.unwrapKey().<Object>map(ResourceKey::location).orElseGet(() -> "unknown[" + this.item + "]").toString();
 
-# Map<ResourceLocation, RecipeHolder<?>> から Map<ResourceLocation, RecipeHolder<T>> へは直に cast できない。
-# 1.20.4 の byType は表を返す(1.20.5 の枝の Collection の規則と同じ直し方)
+# Map<ResourceLocation, Recipe<?>> から Map<ResourceLocation, T> へは直に cast できない(公式は raw の Map に cast している)。
+# 1.20.1 に RecipeHolder は無い(1.20.2 から)。1.19.4 の枝と同じ形
 file: net/minecraft/world/item/crafting/RecipeManager.java
 replace:
-        return (Map<ResourceLocation, RecipeHolder<T>>)this.recipes.getOrDefault(type, Collections.emptyMap());
+        return this.recipes.getOrDefault(type, Collections.emptyMap());
 with:
-        return (Map<ResourceLocation, RecipeHolder<T>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
+        return (Map<ResourceLocation, T>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
 
-# 設定の段の PacketSet の型引数を、逆コンパイラが共通の listener に落としている。Paper も同じ所を
-# 「decompile fix」で直している(型引数は消えるので命令列は変わらない)。1.20.4 は Paper が
-# ConnectionProtocol を持っていて木から写す側に入る
-# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/network/ConnectionProtocol.java:454,468
+# 設定の段の PacketSet の型引数の直しは置かない(設定の段は 1.20.2 から)
+
+# Class<? extends Packet<T>> と生の Class<BundleDelimiterPacket> を != で比べていて、javac が比べられない型と言う。
+# 片方を Class<?> に上げるだけにする(上への cast は命令にならず、比べ方は if_acmp のまま)。
+# Paper は equals に書き換えている(読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/network/ConnectionProtocol.java:338-339)
 file: net/minecraft/network/ConnectionProtocol.java
 replace:
-                new ConnectionProtocol.PacketSet<ClientCommonPacketListener>()
+            this.classToId.keySet().stream().filter(type -> type != BundleDelimiterPacket.class).forEach(consumer);
 with:
-                new ConnectionProtocol.PacketSet<net.minecraft.network.protocol.configuration.ClientConfigurationPacketListener>()
-
-file: net/minecraft/network/ConnectionProtocol.java
-replace:
-                new ConnectionProtocol.PacketSet<ServerCommonPacketListener>()
-with:
-                new ConnectionProtocol.PacketSet<net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener>()
+            this.classToId.keySet().stream().filter(type -> (Class<?>) type != BundleDelimiterPacket.class).forEach(consumer);
 
 # 無名クラスの中の局所変数に、外側の引数と同じ名前(registryLookup)が付いていて、右辺の registryLookup が
 # 自分を指す。名前だけ分ける(Paper は holderlookup_c)。1.20.4 は Paper が Commands を持っていて木から写す側に入る

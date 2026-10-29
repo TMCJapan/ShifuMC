@@ -69,15 +69,56 @@ public final class ShifuBootstrap {
      */
     /**
      * Paper の設定(paper-global.yml と paper-world-defaults.yml)を読む。
-     * {@code GlobalConfiguration.get()} はこれが済むまで null を返す。
+     * {@code GlobalConfiguration.get()} はこれが済むまで null を返す。1.20.1 の版は 1.19.4 と同じく引数を取らない
+     * (読んだ位置: Paper-Server(HEAD)src/main/java/io/papermc/paper/configuration/Configurations.java:100,142)。
      */
     public static void initializeConfigurations(final net.minecraft.server.MinecraftServer server) {
         try {
-            server.paperConfigurations.initializeGlobalConfiguration(server.registryAccess());
-            server.paperConfigurations.initializeWorldDefaultsConfiguration(server.registryAccess());
+            server.paperConfigurations.initializeGlobalConfiguration();
+            server.paperConfigurations.initializeWorldDefaultsConfiguration();
         } catch (final org.spongepowered.configurate.ConfigurateException e) {
             throw new IllegalStateException("Paper の設定を読めない", e);
         }
+    }
+
+    /**
+     * Bukkit の {@code Enchantment} と {@code PotionEffectType} の表を埋める。{@code Bootstrap.bootStrap()} の直後に呼ぶ。
+     *
+     * <p>1.20.1 の Paper は 1.19.4 と同じく vanilla の {@code Enchantments.register} / {@code MobEffects.register} の中で
+     * 1 つずつ登録する。Shifu はその行を入れていないので、表が空のまま {@code CraftServer} の構築子で締め切られ、
+     * {@code Enchantment.getByName} / {@code getByKey} と {@code PotionEffectType.getByName} が null を返す。
+     * レジストリの順に回すので、登録の順は Paper と同じ。
+     *
+     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/enchantment/Enchantments.java:55、
+     * src/main/java/net/minecraft/world/effect/MobEffects.java:78
+     */
+    public static void registerBukkitEnchantmentsAndEffects() {
+        for (final net.minecraft.world.item.enchantment.Enchantment enchantment : net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT) {
+            org.bukkit.enchantments.Enchantment.registerEnchantment(new org.bukkit.craftbukkit.enchantments.CraftEnchantment(enchantment));
+        }
+
+        for (final net.minecraft.world.effect.MobEffect effect : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT) {
+            org.bukkit.potion.PotionEffectType.registerPotionEffectType(new org.bukkit.craftbukkit.potion.CraftPotionEffectType(effect));
+        }
+    }
+
+    /**
+     * {@code LootDataManager.lootTableToKey}。読み込んだ戦利品表から鍵を引く逆引きの表。
+     * Paper は {@code LootDataManager.apply} の終わりにラムダで作る。vanilla のメソッドに
+     * ラムダを足すと合成メソッドの番号がずれるので、ここで作って代入だけを差し込む。
+     *
+     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/storage/loot/LootDataManager.java:108-113
+     */
+    public static java.util.Map<?, net.minecraft.resources.ResourceLocation> lootTableToKey(
+            final java.util.Map<net.minecraft.world.level.storage.loot.LootDataId<?>, ?> elements) {
+        final com.google.common.collect.ImmutableMap.Builder<Object, net.minecraft.resources.ResourceLocation> builder =
+                com.google.common.collect.ImmutableMap.builder();
+
+        for (final java.util.Map.Entry<net.minecraft.world.level.storage.loot.LootDataId<?>, ?> entry : elements.entrySet()) {
+            builder.put(entry.getValue(), entry.getKey().location());
+        }
+
+        return builder.build();
     }
 
     /**

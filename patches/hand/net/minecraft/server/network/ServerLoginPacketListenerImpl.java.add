@@ -1,14 +1,13 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
-// ServerLoginPacketListenerImpl.shifuStartClientVerification
-    // AsyncPlayerPreLoginEvent のあと、発火層が vanilla の続き(startClientVerification は private)へ
-    // 進めるための口。
-    public void shifuStartClientVerification(final GameProfile profile) {
-        this.startClientVerification(profile);
-    }
-
 // ServerLoginPacketListenerImpl.shifuConnection
     // 接続。発火層が住所と hostname を読む。
     public Connection shifuConnection() {
         return this.connection;
     }
+
+// ServerLoginPacketListenerImpl.shifuPreLogin
+    // AsyncPlayerPreLoginEvent の進み具合。0 = まだ、1 = 別スレッドで発火中、2 = 済み。
+    // 1.20.1 は Paper の startClientVerification(1.20.2 から)が無く、handleAcceptedLogin の入口で出すので、
+    // 済むまで受け入れを見送る(tick が毎回 handleAcceptedLogin を呼び直す)
+    public volatile int shifuPreLogin;

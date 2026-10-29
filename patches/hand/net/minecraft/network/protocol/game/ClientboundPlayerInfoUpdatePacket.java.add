@@ -2,12 +2,14 @@
 
 // Entry.Entry
     // Listing API 用。vanilla は一覧に載せる前提なので listed を受ける版が無い
+    // 1.20.1 の遅延は ServerPlayer.latency の欄(1.20.2 から ServerCommonPacketListenerImpl.latency())
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket.java:182-183
         Entry(ServerPlayer player, boolean listed) {
             this(
                 player.getUUID(),
                 player.getGameProfile(),
                 listed,
-                player.connection.latency(),
+                player.latency,
                 player.gameMode.getGameModeForPlayer(),
                 player.getTabListDisplayName(),
                 Optionull.map(player.getChatSession(), RemoteChatSession::asData)

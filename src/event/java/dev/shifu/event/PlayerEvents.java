@@ -16,7 +16,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.server.rcon.RconConsoleSource;
@@ -323,9 +322,18 @@ public final class PlayerEvents {
             return true;
         }
 
+        // 1.20.1 の Paper は鍵の名前で Bukkit の型を引き、無ければ発火しない(CraftEntityType は 1.20.2 から)
+        // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/NaturalSpawner.java:358-363
+        final org.bukkit.entity.EntityType bukkitType =
+                org.bukkit.entity.EntityType.fromName(EntityType.getKey(type).getPath());
+
+        if (bukkitType == null) {
+            return true;
+        }
+
         final com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
                 CraftLocation.toBukkit(pos, level),
-                org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type),
+                bukkitType,
                 org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
         final boolean allowed = event.callEvent();
         spawnAbort = event.shouldAbortSpawn();
@@ -762,7 +770,7 @@ public final class PlayerEvents {
      *
      */
     public static void clientOptions(final ServerPlayer player, final String oldLanguage,
-                                     final net.minecraft.server.level.ClientInformation options) {
+                                     final net.minecraft.network.protocol.game.ServerboundClientInformationPacket options) {
         if (ShifuEvents.listening(
                 com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.getHandlerList())) {
             new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(player.getBukkitEntity(),
@@ -1026,28 +1034,33 @@ public final class PlayerEvents {
     }
 
 
-    /** PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。 */
+    /**
+     * PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
+     *
+     * <p>1.20.1 の packet はパックの id を持たない(1.20.3 から)。受け側も 1.20.1 に
+     * {@code ServerCommonPacketListenerImpl} が無いので、{@code ServerPlayer} で受ける。
+     */
     public static void resourcePackStatus(final ServerPlayer player, final int action) {
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
             return;
         }
 
-        // 1.20.2 の構築子はパックの id を取らない(1 つのパックだけを扱う。複数は 1.20.3 から)
         new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(),
                 org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action]).callEvent();
     }
 
     /** PlayerAdvancementCriterionGrantEvent。進捗の条件が 1 つ埋まった直後。 */
     public static boolean advancementCriterion(final ServerPlayer player,
-                                               final net.minecraft.advancements.AdvancementHolder advancement,
+                                               final net.minecraft.advancements.Advancement advancement,
                                                final String criterionName) {
         if (!ShifuEvents.listening(
                 com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.getHandlerList())) {
             return true;
         }
 
+        // 1.20.1 の Advancement は CraftBukkit の bukkit の欄を持つ(AdvancementHolder.toBukkit は 1.20.2 から)
         return new com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent(
-                player.getBukkitEntity(), advancement.toBukkit(), criterionName).callEvent();
+                player.getBukkitEntity(), advancement.bukkit, criterionName).callEvent();
     }
 
     /**
@@ -1235,19 +1248,7 @@ public final class PlayerEvents {
     }
 
 
-    /** PlayerRecipeBookSettingsChangeEvent。レシピ本の設定を変える直前。 */
-    public static boolean recipeBookSettings(final ServerPlayer player,
-                                             final net.minecraft.world.inventory.RecipeBookType type,
-                                             final boolean open, final boolean filtering) {
-        if (!ShifuEvents.listening(
-                org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent(player.getBukkitEntity(),
-                org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.RecipeBookType.values()[type.ordinal()],
-                open, filtering).callEvent();
-    }
+    // PlayerRecipeBookSettingsChangeEvent は 1.20.1 の Bukkit API に無い(規則も外した)
 
     /** PlayerPickItemEvent。持ち替え(ピック)の直前。 */
     public static boolean pickItem(final ServerPlayer player, final int sourceSlot) {
@@ -1449,6 +1450,56 @@ public final class PlayerEvents {
                 front ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK).callEvent();
     }
 
+
+    /**
+     * AsyncPlayerPreLoginEvent を、handleAcceptedLogin の入口で別スレッドに出す(1.20.1 と 1.19.4)。
+     * Bukkit は主スレッドからの発火を IllegalStateException で弾くので、Paper の
+     * 「User Authenticator」スレッドと同じく自分のスレッドで発火し、済むまで受け入れを見送る。
+     * 見送っているあいだ vanilla の tick は毎回 handleAcceptedLogin を呼び直す。
+     * 断られたときは {@link #preLogin} が接続を切っているので、以後は何もしない。
+     *
+     * @return 続けてよいか(発火が済んで許された)
+     */
+    public static boolean preLoginDeferred(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener) {
+        if (!ShifuEvents.listening(org.bukkit.event.player.AsyncPlayerPreLoginEvent.getHandlerList())
+                && !ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (listener.shifuPreLogin == 2) {
+            return listener.connection.isConnected();
+        }
+
+        if (listener.shifuPreLogin == 1) {
+            return false;
+        }
+
+        listener.shifuPreLogin = 1;
+        // 平文のときは id がまだ無い。vanilla の createFakeProfile と同じ id を渡す
+        com.mojang.authlib.GameProfile profile = listener.gameProfile;
+
+        if (profile != null && !profile.isComplete()) {
+            profile = new com.mojang.authlib.GameProfile(
+                    net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(profile.getName()), profile.getName());
+        }
+
+        final com.mojang.authlib.GameProfile fired = profile;
+        final Thread thread = new Thread(() -> {
+            try {
+                preLogin(listener.server, listener.connection, fired);
+            } finally {
+                listener.shifuPreLogin = 2;
+            }
+        }, "User Authenticator (Shifu) #" + UNIQUE_THREAD_ID.incrementAndGet());
+        thread.setUncaughtExceptionHandler(new net.minecraft.DefaultUncaughtExceptionHandler(
+                com.mojang.logging.LogUtils.getLogger()));
+        thread.start();
+
+        return false;
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger UNIQUE_THREAD_ID =
+            new java.util.concurrent.atomic.AtomicInteger(0);
 
     /**
      * AsyncPlayerPreLoginEvent。名前が決まって、世界に置く前。

@@ -1,10 +1,12 @@
 # AsyncPlayerPreLoginEvent。名前が決まったところで出す。
-# 主スレッドではないので、この位置で出すのが Paper と同じ意味になる。
+# 1.20.1 に startClientVerification(1.20.2 から)は無い。認証の担い手と平文のどちらの道も
+# handleAcceptedLogin を通るので、その入口で自分のスレッドに出し、済むまで受け入れを見送る
+# (tick が毎回 handleAcceptedLogin を呼び直す。Bukkit は主スレッドからの発火を弾く。1.19.4 の枝と同じ)。
 
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 anchor:
-    void startClientVerification(GameProfile profile) {
+    public void handleAcceptedLogin() {
 insert-after:
-    if (!dev.shifu.event.PlayerEvents.preLogin(this.server, this.connection, profile)) {
+    if (!dev.shifu.event.PlayerEvents.preLoginDeferred(this)) {
         return;
     }

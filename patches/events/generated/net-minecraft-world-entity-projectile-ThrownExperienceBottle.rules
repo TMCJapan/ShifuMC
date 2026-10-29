@@ -1,13 +1,14 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callExpBottleEvent
+# 1.20.1 の callExpBottleEvent は 1.19.4 と同じく当たった場所を取らない。
 file: net/minecraft/world/entity/projectile/ThrownExperienceBottle.java
 anchor:
     ExperienceOrb.award((ServerLevel)this.level(), this.position(), i);
 insert:
     // Paper start - exp bottle event
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExpBottleEvent.class)) {
-        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, hitResult, i);
+        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, i);
         i = event.getExperience();
     }
     // Paper end - exp bottle event

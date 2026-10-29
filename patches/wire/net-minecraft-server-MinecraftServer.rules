@@ -1,9 +1,10 @@
 # Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
 
 # 毎 tick のスケジューラ実行
+# 1.20.1 の CraftBukkit は tickChildren の先頭で呼ぶ(suspendFlushing の行は 1.20.2 から)
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-    this.getPlayerList().getPlayers().forEach(serverPlayerx -> serverPlayerx.connection.suspendFlushing());
+    public void tickChildren(BooleanSupplier shouldKeepTicking) {
 insert-after:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
 

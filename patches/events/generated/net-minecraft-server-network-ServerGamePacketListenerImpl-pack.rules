@@ -1,0 +1,10 @@
+# PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
+# 1.20.1 に ServerCommonPacketListenerImpl は無いので ServerGamePacketListenerImpl に置く(1.19.4 の枝と同じ)。
+# 1.20.1 の packet は要求の id を持たない(1.20.3 から)。
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    public void handleResourcePackResponse(ServerboundResourcePackPacket packet) {
+        PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
+insert-after:
+    dev.shifu.event.PlayerEvents.resourcePackStatus(this.player, packet.getAction().ordinal());

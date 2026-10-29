@@ -13,11 +13,13 @@ insert-after:
 
 # クライアントの言語。Player.locale() がここを読む。
 # 入れないと、誰がどの言語で繋いでも常に既定の en_US になる。
+# 1.20.1 の vanilla は言語を持たない(language の欄は 1.20.2 から)。CraftBukkit の locale の欄に入れる(1.19.4 の枝と同じ)。
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
-        this.language = clientOptions.language();
+    this.chatVisibility = packet.chatVisibility();
 insert-after:
-    this.adventure$locale = java.util.Objects.requireNonNullElse(net.kyori.adventure.translation.Translator.parseLocale(this.language), java.util.Locale.US);
+    this.locale = packet.language();
+    this.adventure$locale = java.util.Objects.requireNonNullElse(net.kyori.adventure.translation.Translator.parseLocale(this.locale), java.util.Locale.US);
 
 # タブ一覧の表示名(Player.setPlayerListName)
 #

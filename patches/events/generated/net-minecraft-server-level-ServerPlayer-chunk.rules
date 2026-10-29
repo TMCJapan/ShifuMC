@@ -1,0 +1,14 @@
+# Paper は ServerPlayer.trackChunk で送ったあとに発火する(chunk は無いので世界から引く)。
+# 1.20.1 に PlayerChunkSender(1.20.2 から)は無い(1.19.4 の枝と同じ)。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/level/ServerPlayer.java(trackChunk)
+
+# PlayerChunkLoadEvent
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+        this.connection.send(chunkDataPacket);
+insert-after:
+    // Paper start - PlayerChunkLoadEvent
+    if (io.papermc.paper.event.packet.PlayerChunkLoadEvent.getHandlerList().getRegisteredListeners().length > 0) {
+        new io.papermc.paper.event.packet.PlayerChunkLoadEvent(this.getBukkitEntity().getWorld().getChunkAt(chunkPos.toLong()), this.getBukkitEntity()).callEvent();
+    }
+    // Paper end - PlayerChunkLoadEvent

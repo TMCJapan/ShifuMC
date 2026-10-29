@@ -119,3 +119,11 @@
         return new org.bukkit.Location(this.player.level().getWorld(),
                 this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot);
     }
+
+// ServerGamePacketListenerImpl.disconnect
+    // Paper は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。legacy の書式で読む。
+    // 1.20.2 からは ServerCommonPacketListenerImpl にあり、1.20.1 は 1.19.4 と同じくここに置く
+    // (読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:475-477)
+    public void disconnect(final String reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        this.disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(reason), cause);
+    }

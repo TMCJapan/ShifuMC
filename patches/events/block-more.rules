@@ -23,7 +23,7 @@ insert-after:
 # BlockPreDispenseEvent
 file: net/minecraft/world/level/block/DispenserBlock.java
 anchor:
-    dispenserBlockEntity.setItem(i, dispenseItemBehavior.dispense(blockSource, itemStack));
+    dispenserBlockEntity.setItem(i, dispenseItemBehavior.dispense(blockSourceImpl, itemStack));
 insert:
     if (!dev.shifu.event.BlockEvents.preDispense(world, pos, itemStack, i)) {
         return;
@@ -35,7 +35,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java.patch
 file: net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java
 anchor:
-    spawnItem(pointer.level(), itemStack, 6, direction, position);
+    spawnItem(pointer.getLevel(), itemStack, 6, direction, position);
 insert:
     dev.shifu.event.BlockEvents.dispensing(pointer, stack);
 
@@ -69,7 +69,7 @@ insert:
 # BlockDispenseEvent(シュルカーボックス)
 file: net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
 anchor:
-    Direction direction2 = pointer.level().isEmptyBlock(blockPos.below()) ? direction : Direction.UP;
+    Direction direction2 = pointer.getLevel().isEmptyBlock(blockPos.below()) ? direction : Direction.UP;
 insert-after:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, blockPos)) {
         return stack;
@@ -188,7 +188,7 @@ insert-after:
 
 file: net/minecraft/world/level/block/DropperBlock.java
 anchor:
-    itemStack2 = DISPENSE_BEHAVIOUR.dispense(blockSource, itemStack);
+    itemStack2 = DISPENSE_BEHAVIOUR.dispense(blockSourceImpl, itemStack);
 insert:
     if (!dev.shifu.event.BlockEvents.preDispense(world, pos, itemStack, i)) {
         return;
@@ -437,14 +437,14 @@ insert-after:
 # FurnaceStartSmeltEvent
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    if (burn(world.registryAccess(), recipeHolder, blockEntity.items, i)) {
+    if (burn(world.registryAccess(), recipe, blockEntity.items, i)) {
 insert:
     dev.shifu.event.BlockEvents.furnaceSmeltAt(world, pos);
 
 # 結果を入れる所。burn は static で world も pos も受け取らないので、控えた位置で発火する
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
-    createExperience(world, pos, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).getExperience());
+    createExperience(world, pos, entry.getIntValue(), ((AbstractCookingRecipe)recipe).getExperience());
 insert:
     dev.shifu.event.BlockEvents.furnaceExpAt(this.worldPosition);
 
@@ -477,7 +477,7 @@ insert:
     if (dev.shifu.event.BlockEvents.listeningCook()) {
         if (!dev.shifu.event.BlockEvents.cook(world, pos, itemStack, itemStack2,
                 (org.bukkit.inventory.CookingRecipe<?>) campfire.quickCheck.getRecipeFor(container, world)
-                        .map(net.minecraft.world.item.crafting.RecipeHolder::toBukkitRecipe).orElse(null))) {
+                        .map(net.minecraft.world.item.crafting.Recipe::toBukkitRecipe).orElse(null))) {
             return;
         }
         itemStack2 = dev.shifu.event.BlockEvents.cookedResult();
@@ -724,7 +724,7 @@ insert:
 # ------------------------------------------------------------ 水入り瓶が火を消す
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
-    this.level().destroyBlock(pos, false, this);
+    this.level().removeBlock(pos, false);
 insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this, pos, blockState.getFluidState().createLegacyBlock())) {
 insert-after:

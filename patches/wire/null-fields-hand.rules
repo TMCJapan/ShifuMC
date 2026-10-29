@@ -6,11 +6,11 @@
 # 読んだ位置: patches/sources/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java.patch(NetworkClient implementation)
 file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
 anchor:
-                throw new UnsupportedOperationException("Invalid intention " + packet.intention());
+                throw new UnsupportedOperationException("Invalid intention " + packet.getIntention());
         }
 insert-after:
-    this.connection.protocolVersion = packet.protocolVersion();
-    this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.hostName(), packet.port());
+    this.connection.protocolVersion = packet.getProtocolVersion();
+    this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.getHostName(), packet.getPort());
 
 # ServerPlayer.loginTime(placeNewPlayer の先頭。OfflinePlayer#getLastPlayed が読む)
 # 読んだ位置: patches/sources/net/minecraft/server/players/PlayerList.java.patch(Replace OfflinePlayer#getLastPlayed)
@@ -31,15 +31,14 @@ anchor:
 insert:
     state.id = id;
 
-# LootTable.craftLootTable(データパックの検証のとき)
-# 読んだ位置: patches/sources/net/minecraft/world/level/storage/loot/LootDataType.java.patch
-file: net/minecraft/world/level/storage/loot/LootDataType.java
+# LootDataManager.lootTableToKey(戦利品表から鍵を引く逆引き。CraftLootTable の鍵を探すときに読む)
+# 1.20.1 の Paper は LootTable.craftLootTable(1.20.2 から)ではなく、読み込みの終わりに逆引きの表を作る
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/storage/loot/LootDataManager.java:108-113
+file: net/minecraft/world/level/storage/loot/LootDataManager.java
 anchor:
-    this.validator.run(reporter, key, value);
+    this.typeKeys = builder2.build();
 insert-after:
-    if (value instanceof LootTable lootTable) {
-        lootTable.craftLootTable = new org.bukkit.craftbukkit.CraftLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(key.location()), lootTable);
-    }
+    this.lootTableToKey = dev.shifu.event.ShifuBootstrap.lootTableToKey(this.elements);
 
 # TransientCraftingContainer.resultInventory(作業台の結果欄。CraftInventoryCrafting が読む)
 # 1.20.6 は AbstractCraftingMenu が無く、CraftingMenu が欄で作る

@@ -44,7 +44,6 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -59,7 +58,6 @@ import org.bukkit.craftbukkit.enchantments.CraftEnchantment;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftInventoryLectern;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
-import org.bukkit.craftbukkit.potion.CraftPotionEffectType;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
 import org.bukkit.event.Event;
 import org.bukkit.inventory.InventoryView;
@@ -535,7 +533,9 @@ public final class ItemEvents {
 
 
     public static net.minecraft.world.effect.MobEffect effect(final org.bukkit.potion.PotionEffectType type) {
-        return type == null ? null : CraftPotionEffectType.bukkitToMinecraft(type);
+        // 1.20.1 は CraftBeacon と同じく番号で引く(CraftPotionEffectType.bukkitToMinecraft は 1.20.2 から)。
+        // 読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/block/CraftBeacon.java:58
+        return type == null ? null : net.minecraft.world.effect.MobEffect.byId(type.getId());
     }
 
     // ------------------------------------------------------------ エンチャント台
@@ -1035,8 +1035,7 @@ public final class ItemEvents {
     /** PlayerStonecutterRecipeSelectEvent。石切台のレシピを選んだ直前。 */
     public static boolean stonecutterSelect(final net.minecraft.world.entity.player.Player player,
                                             final net.minecraft.world.inventory.StonecutterMenu menu,
-                                            final net.minecraft.world.item.crafting.RecipeHolder<
-                                                    net.minecraft.world.item.crafting.StonecutterRecipe> recipe) {
+                                            final net.minecraft.world.item.crafting.StonecutterRecipe recipe) {
         if (!ShifuEvents.listening(
                 io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent.getHandlerList())) {
             return true;
@@ -1251,7 +1250,11 @@ public final class ItemEvents {
 
     private static org.bukkit.potion.PotionEffectType convert(
             final java.util.Optional<net.minecraft.world.effect.MobEffect> effect) {
-        return effect.map(one -> org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftToBukkit(one))
+        // 1.20.1 の Paper の BeaconMenu.convert と同じく鍵で引く
+        // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/inventory/BeaconMenu.java:168-172
+        return effect.flatMap(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT::getResourceKey)
+                .map(key -> org.bukkit.potion.PotionEffectType.getByKey(
+                        org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(key.location())))
                 .orElse(null);
     }
 

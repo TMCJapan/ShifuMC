@@ -25,13 +25,8 @@ with:
 # Shifu の発火層(dev.shifu.event.ShifuEvents)が死亡イベントを自分で組み立てる。
 # 落ちる経験値を vanilla が実際に出したオーブの合計にするため、
 # callEntityDeathEvent / callPlayerDeathEvent(getExpReward を読む)は使わない。
-# 中で使っている 2 つを公開する(落とす処理は発火層が持つ)。
-# 1.20.2 の FROM_FUNCTION は final が付いていない(読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:952)
-replace:
-    private static java.util.function.Function<org.bukkit.inventory.ItemStack, Entity.DefaultDrop> FROM_FUNCTION = stack -> {
-with:
-    public static java.util.function.Function<org.bukkit.inventory.ItemStack, Entity.DefaultDrop> FROM_FUNCTION = stack -> { // Shifu - 発火層から使う
-
+# 中で使っている populateFields を公開する(落とす処理は発火層が持つ)。
+# FROM_FUNCTION(Entity.DefaultDrop)は 1.20.1 の CraftEventFactory に無い(1.20.2 から。1.19.4 と同じ)。
 replace:
     private static void populateFields(net.minecraft.world.entity.LivingEntity victim, EntityDeathEvent event) {
 with:

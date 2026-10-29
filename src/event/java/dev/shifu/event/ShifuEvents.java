@@ -451,7 +451,7 @@ public final class ShifuEvents {
      * 1 つ前の控えを持って戻す。
      */
     private static final class DeathCapture {
-        final List<net.minecraft.world.entity.Entity.DefaultDrop> drops = new ArrayList<>();
+        final List<net.minecraft.world.entity.item.ItemEntity> drops = new ArrayList<>();
         final List<ExperienceOrb> orbs = new ArrayList<>();
         /** {@code ExperienceOrb.award} が既にあるオーブへ足そうとした分({@link #awardGoesOn})。 */
         final List<Award> awards = new ArrayList<>();
@@ -544,10 +544,7 @@ public final class ShifuEvents {
         }
 
         if (entity instanceof net.minecraft.world.entity.item.ItemEntity item) {
-            current.drops.add(new net.minecraft.world.entity.Entity.DefaultDrop(item.getItem(), stack -> {
-                item.setItem(stack);
-                item.level().addFreshEntity(item);
-            }));
+            current.drops.add(item);
 
             return false;
         }
@@ -562,7 +559,7 @@ public final class ShifuEvents {
     }
 
     /** 控えを閉じて返す。渡された落とし物の控えと食い違っていたら、それが見つかるまで戻す。 */
-    private static DeathCapture endCapture(final List<net.minecraft.world.entity.Entity.DefaultDrop> drops) {
+    private static DeathCapture endCapture(final List<net.minecraft.world.entity.item.ItemEntity> drops) {
         DeathCapture current = capture;
 
         while (current != null && current.drops != drops) {
@@ -577,18 +574,44 @@ public final class ShifuEvents {
     /**
      * 落とす物を実際に落とす。
      *
-     * <p>プラグインが差し替えたものは Bukkit の側から、触っていないものは
-     * vanilla が作った NMS の {@code ItemStack} のまま落とす({@code runConsumer} の判定)。
+     * <p>プラグインが並びに残したものは vanilla が作った {@code ItemEntity} をそのまま
+     * 世界へ入れる。中身を書き換えられていても、{@code asCraftMirror} は同じ
+     * NMS の {@code ItemStack} を指しているので、書き換えはその物に載っている。
+     * 差し替えられた物と足された物だけ Bukkit の側から落とす。
+     * 1.20.1 の Paper に Entity.DefaultDrop は無い(1.20.2 から)ので、1.19.4 の枝と同じ形。
+     *
+     * @param mirrors 発火の前に作った控え。並びは {@code drops} と同じ
+     * @param wanted イベントが返した並び
      */
-    private static void dropAllItems(final List<net.minecraft.world.entity.Entity.DefaultDrop> drops,
+    private static void dropAllItems(final List<net.minecraft.world.entity.item.ItemEntity> drops,
+                                     final List<org.bukkit.inventory.ItemStack> mirrors,
+                                     final List<org.bukkit.inventory.ItemStack> wanted,
                                      final org.bukkit.World world, final org.bukkit.Location at) {
-        for (final net.minecraft.world.entity.Entity.DefaultDrop drop : drops) {
-            if (drop == null || drop.stack() == null || drop.stack().getType() == org.bukkit.Material.AIR) {
+        for (int i = 0; i < drops.size(); i++) {
+            if (sameIn(wanted, mirrors.get(i))) {
+                drops.get(i).level().addFreshEntity(drops.get(i));
+            }
+        }
+
+        for (final org.bukkit.inventory.ItemStack stack : wanted) {
+            if (stack == null || stack.getType() == org.bukkit.Material.AIR || sameIn(mirrors, stack)) {
                 continue;
             }
 
-            drop.runConsumer(world, at);
+            world.dropItem(at, stack);
         }
+    }
+
+    /** 同じ物が並びに入っているか。{@code equals} は中身の同じ別の物にも当たるので参照で見る。 */
+    private static boolean sameIn(final List<org.bukkit.inventory.ItemStack> list,
+                                  final org.bukkit.inventory.ItemStack stack) {
+        for (final org.bukkit.inventory.ItemStack one : list) {
+            if (one == stack) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 
@@ -1161,7 +1184,7 @@ public final class ShifuEvents {
      * 落とす前の持ち物を控える。Paper は先に発火して、通ってから落としているが、
      * その順序は vanilla と違う。
      */
-    public static List<net.minecraft.world.entity.Entity.DefaultDrop> beginPlayerDeath(final ServerPlayer player) {
+    public static List<net.minecraft.world.entity.item.ItemEntity> beginPlayerDeath(final ServerPlayer player) {
         if (!listening(org.bukkit.event.entity.PlayerDeathEvent.getHandlerList())) {
             return null;
         }
@@ -1189,7 +1212,7 @@ public final class ShifuEvents {
      */
     public static boolean playerDeath(final ServerPlayer player,
                                       final net.minecraft.world.damagesource.DamageSource source,
-                                      final List<net.minecraft.world.entity.Entity.DefaultDrop> drops,
+                                      final List<net.minecraft.world.entity.item.ItemEntity> drops,
                                       final boolean showDeathMessage) {
         if (drops == null) {
             return true;
@@ -1206,18 +1229,21 @@ public final class ShifuEvents {
                 player.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
         final boolean keepInventory = keepInventoryRule || player.isSpectator();
         final Component defaultMessage = player.getCombatTracker().getDeathMessage();
+        final List<org.bukkit.inventory.ItemStack> mirrors = new ArrayList<>(drops.size());
+
+        for (final net.minecraft.world.entity.item.ItemEntity one : drops) {
+            mirrors.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(one.getItem()));
+        }
 
         player.keepLevel = keepInventory; // SPIGOT-2222: Paper と同じく先に入れておく
 
         final org.bukkit.event.entity.PlayerDeathEvent event = new org.bukkit.event.entity.PlayerDeathEvent(
                 player.getBukkitEntity(),
-                new io.papermc.paper.util.TransformingRandomAccessList<>(
-                        drops, net.minecraft.world.entity.Entity.DefaultDrop::stack,
-                        org.bukkit.craftbukkit.event.CraftEventFactory.FROM_FUNCTION),
+                new ArrayList<>(mirrors),
                 experience,
                 0,
                 PaperAdventure.asAdventure(defaultMessage),
-                defaultMessage.getString()); // 1.20.2 は文字列の死亡メッセージも並べて渡す形
+                defaultMessage.getString()); // 1.20.1 は文字列の死亡メッセージも並べて渡す形
         event.setKeepInventory(keepInventory);
         event.setKeepLevel(player.keepLevel);
         event.setReviveHealth(player.getBukkitEntity()
@@ -1258,7 +1284,8 @@ public final class ShifuEvents {
             player.getBukkitEntity().getInventory().addItem(stack);
         }
 
-        dropAllItems(drops, player.getBukkitEntity().getWorld(), player.getBukkitEntity().getLocation());
+        dropAllItems(drops, mirrors, event.getDrops(),
+                player.getBukkitEntity().getWorld(), player.getBukkitEntity().getLocation());
         releaseExperience(player, current, event.getDroppedExp());
         announceDeath(player, event, showDeathMessage);
 

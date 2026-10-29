@@ -6,7 +6,7 @@ import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.BlockSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -162,7 +162,7 @@ public final class BlockEvents {
         final CraftItemStack craftItem = CraftItemStack.asCraftMirror(dispensed.isDamageableItem() ? dispensed : dispensed.copyWithCount(1));
 
         return new org.bukkit.event.block.BlockDispenseEvent(
-                bukkit(source.level(), source.pos()), craftItem.clone(), CraftVector.toBukkit(velocity)).callEvent();
+                bukkit(source.getLevel(), source.getPos()), craftItem.clone(), CraftVector.toBukkit(velocity)).callEvent(); // 1.20.1 の BlockSource は interface(record は 1.20.2 から)
     }
 
     /** 位置を渡す版。 */
@@ -206,7 +206,7 @@ public final class BlockEvents {
             return;
         }
 
-        shearingDispenser = source.pos();
+        shearingDispenser = source.getPos();
         shearingTool = tool;
     }
 
@@ -702,7 +702,7 @@ public final class BlockEvents {
      */
     public static ItemStack furnaceSmelt(final ServerLevel level, final BlockPos pos, final net.minecraft.core.NonNullList<ItemStack> items,
                                          final ItemStack ingredient, final ItemStack result,
-                                         final net.minecraft.world.item.crafting.RecipeHolder<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe> recipe) {
+                                         final net.minecraft.world.item.crafting.Recipe<?> recipe) { // 1.20.1 に RecipeHolder(1.20.2 から)は無い
         if (!listening(org.bukkit.event.inventory.FurnaceSmeltEvent.getHandlerList())) {
             return result;
         }
@@ -1288,8 +1288,7 @@ public final class BlockEvents {
      */
     public static int campfireStart(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
                                     final net.minecraft.world.item.ItemStack food,
-                                    final net.minecraft.world.item.crafting.RecipeHolder<
-                                            net.minecraft.world.item.crafting.CampfireCookingRecipe> recipe,
+                                    final net.minecraft.world.item.crafting.CampfireCookingRecipe recipe,
                                     final int cookTime) {
         if (recipe == null) {
             return cookTime;
@@ -1345,9 +1344,8 @@ public final class BlockEvents {
             return true;
         }
 
-        // Paper と同じく派生の方を作る。InventoryMoveItemEvent を聞いている
-        // プラグインにも届き、PaperInventoryMoveItemEvent だけを聞いているものにも届く
-        return new io.papermc.paper.event.inventory.PaperInventoryMoveItemEvent(
+        // 1.20.1 の Paper のホッパーは InventoryMoveItemEvent を出す(PaperInventoryMoveItemEvent は 1.20.2 から)
+        return new org.bukkit.event.inventory.InventoryMoveItemEvent(
                 new org.bukkit.craftbukkit.inventory.CraftInventory(from),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack),
                 new org.bukkit.craftbukkit.inventory.CraftInventory(to),
@@ -1530,7 +1528,7 @@ public final class BlockEvents {
      *
      * <p>差し替えた品({@code setItem})は vanilla の行が持つので使っていない。
      */
-    public static boolean dispenseArmor(final net.minecraft.core.dispenser.BlockSource pointer,
+    public static boolean dispenseArmor(final net.minecraft.core.BlockSource pointer,
                                         final net.minecraft.world.item.ItemStack armor,
                                         final net.minecraft.world.entity.LivingEntity target) {
         if (!ShifuEvents.listening(org.bukkit.event.block.BlockDispenseArmorEvent.getHandlerList())) {
@@ -1538,7 +1536,7 @@ public final class BlockEvents {
         }
 
         return new org.bukkit.event.block.BlockDispenseArmorEvent(
-                org.bukkit.craftbukkit.block.CraftBlock.at(pointer.level(), pointer.pos()),
+                org.bukkit.craftbukkit.block.CraftBlock.at(pointer.getLevel(), pointer.getPos()),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(armor.copyWithCount(1)).clone(),
                 (org.bukkit.craftbukkit.entity.CraftLivingEntity) target.getBukkitEntity()).callEvent();
     }
@@ -1616,63 +1614,7 @@ public final class BlockEvents {
     }
 
 
-    /** 構造物を書き込むあいだだけ差し替える世界。担い手ごとに 1 つ。 */
-    private static final ThreadLocal<org.bukkit.craftbukkit.util.TransformerGeneratorAccess> structureAccess =
-            new ThreadLocal<>();
-
-    /**
-     * AsyncStructureGenerateEvent。構造物の部品を書き込む直前。
-     *
-     * <p>この催しはプラグインが「置かれるブロックと湧く entity を差し替える」ための
-     * ものなので、書き込み先の世界を包むほかない。包むのは聞き手がいるときだけで、
-     * いないときは渡された世界をそのまま返す。増えるのは static 呼び出し 1 つ。
-     *
-     * <p>包みは 1 チャンク分の部品で使い回す。作るのは最初の部品のときだけで、
-     * そこで催しが 1 度出る。
-     *
-     * <p>Paper との違い: Paper は StructureTemplate.placeInWorld の中で包みを外し、
-     * ブロックの差し替えをその場で 1 度だけ行う。Shifu は包んだまま渡すので、
-     * 差し替えは {@code TransformerGeneratorAccess.setBlock} が行う。プラグインが
-     * ブロックの差し替えを登録したときだけ、Paper より広い範囲(placeInWorld の
-     * 後始末の書き込みも)が差し替えの対象になる。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/level/levelgen/structure/StructureStart.java:113
-     */
-    public static net.minecraft.world.level.WorldGenLevel structureAccess(
-            final net.minecraft.world.level.WorldGenLevel world,
-            final net.minecraft.world.level.StructureManager accessor,
-            final net.minecraft.world.level.levelgen.structure.StructureStart start,
-            final net.minecraft.world.level.levelgen.structure.BoundingBox box,
-            final net.minecraft.world.level.ChunkPos pos) {
-        if (!listening(org.bukkit.event.world.AsyncStructureGenerateEvent.getHandlerList())) {
-            return world;
-        }
-
-        org.bukkit.craftbukkit.util.TransformerGeneratorAccess access = structureAccess.get();
-
-        if (access == null) {
-            access = new org.bukkit.craftbukkit.util.TransformerGeneratorAccess();
-            access.setHandle(world);
-            access.setStructureTransformer(new org.bukkit.craftbukkit.util.CraftStructureTransformer(
-                    start.generationEventCause, world, accessor, start.getStructure(), box, pos));
-            structureAccess.set(access);
-        }
-
-        return access;
-    }
-
-    /** 1 チャンク分の部品を書き終えたところ。包みを片付ける。 */
-    public static void structureAccessDone() {
-        final org.bukkit.craftbukkit.util.TransformerGeneratorAccess access = structureAccess.get();
-
-        if (access == null) {
-            return;
-        }
-
-        structureAccess.remove();
-        access.getStructureTransformer().discard();
-    }
+    // AsyncStructureGenerateEvent は 1.20.1 の Paper API に無い(包みの規則と StructureStart.generationEventCause も外した)
 
 
     // ------------------------------------------------------------ 木の育ち

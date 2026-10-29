@@ -182,11 +182,12 @@ insert:
     dev.shifu.event.PlayerEvents.spawnCause(this, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.BED);
 
 # PlayerInteractEvent(左クリック、触れない場所)。Paper と同じく結果は見ない
-file: net/minecraft/world/effect/SaturationMobEffect.java
+# 1.20.1 は MobEffect.applyEffectTick が満腹の効果を持つ(SaturationMobEffect は 1.20.2 から)
+file: net/minecraft/world/effect/MobEffect.java
 anchor:
-    player.getFoodData().eat(amplifier + 1, 1.0F);
+                ((Player)entity).getFoodData().eat(amplifier + 1, 1.0F);
 insert:
-    if (dev.shifu.event.PlayerEvents.saturation(player, amplifier)) {
+    if (dev.shifu.event.PlayerEvents.saturation((Player)entity, amplifier)) {
 insert-after:
     }
 
@@ -211,12 +212,14 @@ insert-after:
 # 入れるのもどちらかの登録があるときだけにする。handshake より後に登録されると、
 # その接続の hostname は空のまま。
 #
-# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java:43
+# 1.20.1 の ClientIntentionPacket は record ではなく、1.19.4 と同じく getHostName() / getPort() で読む
+# (Paper は AT で広げた欄 hostName / port を読む)。
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java:42
 file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
 anchor:
     public void handleIntention(ClientIntentionPacket packet) {
 insert-after:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.server.ServerListPingEvent.class)) {
-        this.connection.hostname = packet.hostName() + ":" + packet.port();
+        this.connection.hostname = packet.getHostName() + ":" + packet.getPort();
     }

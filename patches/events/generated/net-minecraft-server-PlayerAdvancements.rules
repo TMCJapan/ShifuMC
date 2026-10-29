@@ -7,26 +7,24 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerAdvancementDoneEvent
+# 1.20.1 の Advancement は 1.19.4 と同じく getDisplay() が DisplayInfo か null を返す(AdvancementHolder は 1.20.2 から)。
+# grant は checkForAutomaticTriggers にも同じ行があるので、続く if までアンカーに入れて award の方だけを狙う。
 file: net/minecraft/server/PlayerAdvancements.java
 anchor:
-    advancement.value().rewards().grant(this.player);
+    advancement.getRewards().grant(this.player);
+    if (advancement.getDisplay() != null
 insert:
     // Paper start - Add Adventure message to PlayerAdvancementDoneEvent
-    // Paper は flatMap のラムダで書いているが、ここに足すと vanilla の
-    // ifPresent(display -> ...) が lambda$award$1 に繰り下がる。番号で狙う mixin
-    // (styled-chat の PlayerAdvancementsMixin)が当たらなくなるので、ラムダを使わずに書く。
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerAdvancementDoneEvent.class)) {
         net.kyori.adventure.text.Component message = null;
-        if (advancement.value().display().isPresent()) {
-            final net.minecraft.advancements.DisplayInfo shifuInfo = advancement.value().display().get();
-            if (shifuInfo.shouldAnnounceChat()) {
-                // 1.20.2 は vanilla と同じく枠の名前から組む(読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/PlayerAdvancements.java:241)
-                message = io.papermc.paper.adventure.PaperAdventure.asAdventure(net.minecraft.network.chat.Component.translatable(
-                        "chat.type.advancement." + shifuInfo.getFrame().getName(), this.player.getDisplayName(),
-                        net.minecraft.advancements.Advancement.name(advancement)));
-            }
+        // 1.20.1 は Paper と同じく getChatComponent から組む(読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/PlayerAdvancements.java:244)
+        if (advancement.getDisplay() != null && advancement.getDisplay().shouldAnnounceChat()) {
+            message = io.papermc.paper.adventure.PaperAdventure.asAdventure(net.minecraft.network.chat.Component.translatable(
+                    "chat.type.advancement." + advancement.getDisplay().getFrame().getName(),
+                    this.player.getDisplayName(),
+                    advancement.getChatComponent()));
         }
-        final org.bukkit.event.player.PlayerAdvancementDoneEvent event = new org.bukkit.event.player.PlayerAdvancementDoneEvent(this.player.getBukkitEntity(), advancement.toBukkit(), message);
+        final org.bukkit.event.player.PlayerAdvancementDoneEvent event = new org.bukkit.event.player.PlayerAdvancementDoneEvent(this.player.getBukkitEntity(), advancement.bukkit, message);
         this.player.level().getCraftServer().getPluginManager().callEvent(event); // CraftBukkit
     }
     // Paper end

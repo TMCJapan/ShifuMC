@@ -9,10 +9,11 @@
 # アンカーは vanilla のソースそのまま。Minecraft が更新されて宣言が変わったら
 # widen_access.py が失敗するので、黙って通ることはない。
 
-# CraftPlayer と Paper の接続ラッパーが接続に直に触る
-file: net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+# CraftPlayer と Paper の接続ラッパーが接続に直に触る。1.20.1 は ServerGamePacketListenerImpl の欄
+# (ServerCommonPacketListenerImpl は 1.20.2 から。Paper 1.20.1 は public final)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 line:
-    protected final Connection connection;
+    private final Connection connection;
 
 # CraftLlama が隊列の後続と強さを読み書きする
 file: net/minecraft/world/entity/animal/horse/Llama.java
@@ -135,3 +136,59 @@ line:
 file: net/minecraft/server/level/progress/LoggerChunkProgressListener.java
 unfinal:
     private final int maxCount;
+
+# ---- 1.19.4 の枝から写した規則(1.20.2 の Paper は AT で広げ、1.20.1 の Paper は CraftBukkit のパッチの中で広げる)
+
+# mainThreadExecutor
+file: net/minecraft/server/level/ChunkMap.java
+line:
+    private final BlockableEventLoop<Runnable> mainThreadExecutor;
+
+# remainingFireTicks
+file: net/minecraft/world/entity/Entity.java
+line:
+    private int remainingFireTicks = -this.getFireImmuneTicks();
+
+# upgradeChunkTag(CompoundTag)
+file: net/minecraft/world/level/chunk/storage/EntityStorage.java
+line:
+    private CompoundTag upgradeChunkTag(CompoundTag chunkNbt) {
+
+# Paper は player を LivingEntity に替えている。Cat の内部クラスが Player として読むので vanilla のまま使う
+file: net/minecraft/world/entity/ai/goal/TemptGoal.java
+line:
+    protected Player player;
+
+# Paper の PlayerChunkLoader が呼ぶ(呼ばれないが compile は通す)
+file: net/minecraft/server/level/ChunkMap.java
+line:
+    protected void updateChunkTracking(
+
+# Paper の AABBVoxelShape が上書きする
+file: net/minecraft/world/phys/shapes/VoxelShape.java
+line:
+    private VoxelShape calculateFace(Direction direction) {
+
+# Paper の AABBVoxelShape(別パッケージ)が親の構築子と shape を使う
+file: net/minecraft/world/phys/shapes/VoxelShape.java
+line:
+    VoxelShape(DiscreteVoxelShape voxels) {
+
+file: net/minecraft/world/phys/shapes/VoxelShape.java
+line:
+    protected final DiscreteVoxelShape shape;
+
+# FancyNpcs の版一致アダプタが getActionType() の値を ActionType の定数と比べる
+file: net/minecraft/network/protocol/game/ServerboundInteractPacket.java
+line:
+    static enum ActionType {
+
+# CraftTextDisplay が欄を読み書きする(1.20.2 の Paper は AT で広げる)
+# 読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/entity/CraftTextDisplay.java:54-69
+file: net/minecraft/world/entity/Display.java
+line:
+        private static final EntityDataAccessor<Integer> DATA_LINE_WIDTH_ID = SynchedEntityData.defineId(Display.TextDisplay.class, EntityDataSerializers.INT);
+
+file: net/minecraft/world/entity/Display.java
+line:
+        private static final EntityDataAccessor<Integer> DATA_BACKGROUND_COLOR_ID = SynchedEntityData.defineId(

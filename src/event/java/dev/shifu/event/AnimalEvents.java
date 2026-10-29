@@ -794,7 +794,7 @@ public final class AnimalEvents {
         }
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callVillagerCareerChangeEvent(villager,
-                org.bukkit.craftbukkit.entity.CraftVillager.CraftProfession.minecraftToBukkit(profession),
+                org.bukkit.craftbukkit.entity.CraftVillager.nmsToBukkitProfession(profession),
                 reason).isCancelled();
     }
 
