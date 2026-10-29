@@ -22,6 +22,7 @@ insert:
     // Paper start - Server Tick Events
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.server.ServerTickEndEvent.class)) {
         // Shifu - 局所変数にしない。公式の tickServer にも long があると @Local long の候補が増えて mixin が当たらない
-        dev.shifu.event.ShifuEvents.serverTickEnd(this.tickCount, this.currentTickStart, this.nextTickTimeNanos);
+        // 1.20.2 の次の tick の時刻はミリ秒(nextTickTime)。ナノ秒に直して渡す
+        dev.shifu.event.ShifuEvents.serverTickEnd(this.tickCount, this.currentTickStart, this.nextTickTime * 1000000L);
     }
     // Paper end - Server Tick Events

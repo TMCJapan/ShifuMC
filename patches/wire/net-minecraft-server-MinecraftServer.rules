@@ -3,7 +3,7 @@
 # 毎 tick のスケジューラ実行
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-    this.getPlayerList().getPlayers().forEach(player -> player.connection.suspendFlushing());
+    this.getPlayerList().getPlayers().forEach(serverPlayerx -> serverPlayerx.connection.suspendFlushing());
 insert-after:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
 
@@ -73,9 +73,10 @@ insert-after:
     this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
 
 # MinecraftServer.currentTick を進める。Paper のプラグインが tick 番号として読む
+# 1.20.2 は tick の速さの管理(1.20.3 から)が無いので、1.19.4 の枝と同じく tickCount を進める所に置く
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-    boolean bl = l == 0L;
+    this.tickCount++;
 insert:
     ++MinecraftServer.currentTick;
 

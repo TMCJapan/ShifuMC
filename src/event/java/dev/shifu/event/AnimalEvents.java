@@ -243,7 +243,8 @@ public final class AnimalEvents {
             return true;
         }
 
-        return !CraftEventFactory.handlePlayerShearEntityEvent(player, sheared, shears, hand, new ArrayList<>()).isCancelled();
+        // 1.20.2 の handlePlayerShearEntityEvent は落とし物を取らず、刈ってよいかを返す
+        return CraftEventFactory.handlePlayerShearEntityEvent(player, sheared, shears, hand);
     }
 
     /** EntityPickupItemEvent に登録が無いか。{@code Fox.pickUpItem} が拾う物を読み直すかどうかに使う。 */
@@ -605,17 +606,7 @@ public final class AnimalEvents {
         return event.callEvent() ? event.getNewYaw() : null;
     }
 
-    /** ShulkerDuplicateEvent。弾を受けて増えるとき、世界に置く直前。 */
-    public static boolean shulkerDuplicate(final net.minecraft.world.entity.monster.Shulker child,
-                                           final net.minecraft.world.entity.monster.Shulker parent) {
-        if (!listening(io.papermc.paper.event.entity.ShulkerDuplicateEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.ShulkerDuplicateEvent(
-                (org.bukkit.entity.Shulker) child.getBukkitEntity(),
-                (org.bukkit.entity.Shulker) parent.getBukkitEntity()).callEvent();
-    }
+    // ShulkerDuplicateEvent は 1.20.2 の Paper API に無い(規則も外した)
 
 
     /** TurtleGoHomeEvent。canUse() の式の末尾から。 */

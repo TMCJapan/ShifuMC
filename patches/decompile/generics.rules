@@ -90,15 +90,15 @@ with:
 # raw な Int2ObjectOpenHashMap のままだと ::get の返りが Object になる
 file: net/minecraft/util/datafix/DataFixers.java
 replace:
-                schema162, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap(), catVariants -> {
+                schema161, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap(), catVariants -> {
 with:
-                schema162, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap<String>(), catVariants -> {
+                schema161, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap<String>(), catVariants -> {
 
 file: net/minecraft/util/datafix/DataFixers.java
 replace:
-                schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap(), frogVariants -> {
+                schema162, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap(), frogVariants -> {
 with:
-                schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap<String>(), frogVariants -> {
+                schema162, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap<String>(), frogVariants -> {
 
 # holders の鍵は ResourceKey<Object>。ResourceKey<T> のままでは入らない
 file: net/minecraft/core/RegistrySetBuilder.java
@@ -106,17 +106,6 @@ replace:
             return (Holder.Reference<T>)this.holders.computeIfAbsent(key, key2 -> Holder.Reference.createStandAlone(this.owner, (ResourceKey<Object>)key2));
 with:
             return (Holder.Reference<T>)this.holders.computeIfAbsent((ResourceKey<Object>)key, key2 -> Holder.Reference.createStandAlone(this.owner, (ResourceKey<Object>)key2));
-
-# HolderOwner<Object> を HolderOwner<T> として返すには cast が要る
-file: net/minecraft/core/RegistrySetBuilder.java
-replace:
-        public <T> HolderOwner<T> cast() {
-            return this;
-        }
-with:
-        public <T> HolderOwner<T> cast() {
-            return (HolderOwner<T>)this;
-        }
 
 # ResourceKey<? extends Registry<T>> から ResourceKey<WritableRegistry<?>> へは 1 段では届かない
 file: net/minecraft/core/registries/BuiltInRegistries.java
@@ -227,3 +216,11 @@ replace:
             })).thenApplyAsync(nbt -> {
 with:
             })).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(nbt -> {
+
+# Util.IdentityStrategy を Strategy<K> として返すには cast が要る(1.19.4 と同じ)。
+# 1.20.2 は Paper が Util を持っていて木から写す側に入る
+file: net/minecraft/Util.java
+replace:
+        return Util.IdentityStrategy.INSTANCE;
+with:
+        return (Strategy<K>)Util.IdentityStrategy.INSTANCE;

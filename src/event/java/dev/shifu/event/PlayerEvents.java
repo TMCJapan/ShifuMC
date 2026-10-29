@@ -292,9 +292,9 @@ public final class PlayerEvents {
             return null;
         }
 
-        final int xp = state.getBlock().getExpDrop(state, (ServerLevel) level, pos, ItemStack.EMPTY, true);
+        // 1.20.2 の API は (block, newState, willDrop) の 3 引数(1.19.4 と同じ)
         final com.destroystokyo.paper.event.block.BlockDestroyEvent event = new com.destroystokyo.paper.event.block.BlockDestroyEvent(
-                CraftBlock.at(level, pos), org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(fluid.createLegacyBlock()), org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), xp, drop);
+                CraftBlock.at(level, pos), org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(fluid.createLegacyBlock()), drop);
         event.callEvent();
 
         return event;
@@ -307,9 +307,9 @@ public final class PlayerEvents {
             return;
         }
 
-        final BlockState effect = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getEffectBlock()).getState();
+        // 1.20.2 の BlockDestroyEvent は効果のブロックを持たないので、壊れるブロックで出す(1.19.4 と同じ)
         level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, pos,
-                net.minecraft.world.level.block.Block.getId(effect));
+                net.minecraft.world.level.block.Block.getId(state));
     }
 
     /**
@@ -540,16 +540,8 @@ public final class PlayerEvents {
         return false;
     }
 
-    private static LivingEntity shieldAttacker;
 
-    /** 盾を無効にする攻撃者を置く({@code Player.blockUsingItem} から)。 */
-    public static void shieldAttacker(final LivingEntity attacker) {
-        if (!listening(io.papermc.paper.event.player.PlayerShieldDisableEvent.getHandlerList())) {
-            return;
-        }
-
-        shieldAttacker = attacker;
-    }
+    // PlayerShieldDisableEvent は 1.20.2 の Paper API に無い(攻撃者を置く規則も外した)
 
 
     // EntityLungeEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
@@ -960,7 +952,7 @@ public final class PlayerEvents {
 
         final io.papermc.paper.event.player.PlayerItemCooldownEvent event =
                 new io.papermc.paper.event.player.PlayerItemCooldownEvent(server.player.getBukkitEntity(),
-                        org.bukkit.craftbukkit.inventory.CraftItemType.minecraftToBukkit(item), duration);
+                        org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(item), duration);
 
         return event.callEvent() ? event.getCooldown() : null;
     }
@@ -996,8 +988,7 @@ public final class PlayerEvents {
         return new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent(
                 (org.bukkit.entity.Player) user.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack),
-                (org.bukkit.entity.Firework) firework.getBukkitEntity(),
-                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
+                (org.bukkit.entity.Firework) firework.getBukkitEntity()).callEvent(); // 1.20.2 の構築子は手を取らない
     }
 
     /** PlayerStopUsingItemEvent。使うのをやめた直後。 */
@@ -1036,12 +1027,13 @@ public final class PlayerEvents {
 
 
     /** PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。 */
-    public static void resourcePackStatus(final ServerPlayer player, final java.util.UUID id, final int action) {
+    public static void resourcePackStatus(final ServerPlayer player, final int action) {
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
             return;
         }
 
-        new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(), id,
+        // 1.20.2 の構築子はパックの id を取らない(1 つのパックだけを扱う。複数は 1.20.3 から)
+        new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(),
                 org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action]).callEvent();
     }
 

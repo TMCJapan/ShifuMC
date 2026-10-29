@@ -4,11 +4,9 @@ package dev.shifu.event;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.CartographyTableMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.bukkit.craftbukkit.inventory.CraftItemType;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryAction;
@@ -202,8 +200,8 @@ final class InventoryClicks {
                 if (slotIndex >= 0 && !menu.getCarried().isEmpty()) {
                     final ItemStack cursor = menu.getCarried();
 
-                    if (view.getTopInventory().contains(CraftItemType.minecraftToBukkit(cursor.getItem()))
-                            || view.getBottomInventory().contains(CraftItemType.minecraftToBukkit(cursor.getItem()))) {
+                    if (view.getTopInventory().contains(org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(cursor.getItem()))
+                            || view.getBottomInventory().contains(org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(cursor.getItem()))) {
                         action = InventoryAction.COLLECT_TO_CURSOR;
                     }
                 }
@@ -234,16 +232,7 @@ final class InventoryClicks {
                     : new SmithItemEvent(view, type, slotIndex, click, action);
         }
 
-        if (slotIndex == CartographyTableMenu.RESULT_SLOT
-                && top instanceof org.bukkit.inventory.CartographyInventory cartographyInventory) {
-            final org.bukkit.inventory.ItemStack result = cartographyInventory.getResult();
-
-            if (result != null && !result.isEmpty()) {
-                event = click == ClickType.NUMBER_KEY
-                        ? new io.papermc.paper.event.player.CartographyItemEvent(view, type, slotIndex, click, action, button)
-                        : new io.papermc.paper.event.player.CartographyItemEvent(view, type, slotIndex, click, action);
-            }
-        }
+        // 1.20.2 の API に CartographyItemEvent は無い(1.19.4 と同じ)
 
         return event;
     }

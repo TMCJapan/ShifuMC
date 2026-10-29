@@ -41,8 +41,8 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/MinecartItem.java.patch
 file: net/minecraft/world/item/MinecartItem.java
 anchor:
-    serverLevel.addFreshEntity(abstractMinecart);
-    serverLevel.gameEvent(GameEvent.ENTITY_PLACE, blockPos, GameEvent.Context.of(context.getPlayer(), serverLevel.getBlockState(blockPos.below())));
+    level.addFreshEntity(abstractMinecart);
+    level.gameEvent(GameEvent.ENTITY_PLACE, blockPos, GameEvent.Context.of(context.getPlayer(), level.getBlockState(blockPos.below())));
 insert:
     if (!dev.shifu.event.ItemEvents.entityPlace(level, blockPos, context.getClickedFace(), context.getPlayer(), abstractMinecart, context.getHand())) {
         if (context.getPlayer() != null) {
@@ -51,7 +51,7 @@ insert:
         return InteractionResult.FAIL;
     }
     if (dev.shifu.event.ItemEvents.spawnCancelListening()) {
-        if (!serverLevel.addFreshEntity(abstractMinecart)) {
+        if (!level.addFreshEntity(abstractMinecart)) {
             return InteractionResult.PASS;
         }
     } else {

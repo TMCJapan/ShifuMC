@@ -141,6 +141,13 @@ with:
     java.lang.Iterable<? extends ItemStack> iterable = entity.getArmorSlots();
     for (ItemStack itemStack : iterable) {
 
+file: net/minecraft/world/entity/projectile/EvokerFangs.java
+replace:
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.2, 0.0, 0.2))) {
+with:
+    java.util.List<? extends LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.2, 0.0, 0.2));
+    for (LivingEntity livingEntity : list) {
+
 file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 replace:
     for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0))) {
@@ -254,7 +261,9 @@ with:
 
 file: net/minecraft/world/level/storage/LevelStorageSource.java
 replace:
+    try {
     if (readLightweightData(path) instanceof CompoundTag compoundTag) {
 with:
+    try {
     net.minecraft.nbt.Tag tag = readLightweightData(path);
     if (tag instanceof CompoundTag compoundTag) {

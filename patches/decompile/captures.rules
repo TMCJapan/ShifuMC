@@ -42,6 +42,7 @@ with:
 # 公式の ServerLoginPacketListenerImpl$1 は外側の digest を捕まえ、hasJoinedServer(name, digest, address) を呼ぶ。
 # 逆コンパイラが中の name も外側の digest も string にしたので hasJoinedServer(name, name, …) になり、
 # online-mode のログインがセッションサーバーで必ず弾かれていた。中の変数を string2 にする
+# 1.20.2 のオフラインの名前は ServerLoginPacketListenerImpl.createOfflineProfile が作る(1.20.4 は UUIDUtil)
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 replace:
                 String string = Objects.requireNonNull(ServerLoginPacketListenerImpl.this.requestedUsername, "Player name not initialized");
@@ -60,7 +61,7 @@ replace:
                         ServerLoginPacketListenerImpl.this.startClientVerification(gameProfile);
                     } else if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
                         ServerLoginPacketListenerImpl.LOGGER.warn("Failed to verify username but will let them in anyway!");
-                        ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(string));
+                        ServerLoginPacketListenerImpl.this.startClientVerification(ServerLoginPacketListenerImpl.createOfflineProfile(string));
                     } else {
                         ServerLoginPacketListenerImpl.this.disconnect(Component.translatable("multiplayer.disconnect.unverified_username"));
                         ServerLoginPacketListenerImpl.LOGGER.error("Username '{}' tried to join with an invalid session", string);
@@ -68,7 +69,7 @@ replace:
                 } catch (AuthenticationUnavailableException var4) {
                     if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
                         ServerLoginPacketListenerImpl.LOGGER.warn("Authentication servers are down but will let them in anyway!");
-                        ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(string));
+                        ServerLoginPacketListenerImpl.this.startClientVerification(ServerLoginPacketListenerImpl.createOfflineProfile(string));
 with:
                 try {
                     ProfileResult profileResult = ServerLoginPacketListenerImpl.this.server
@@ -80,7 +81,7 @@ with:
                         ServerLoginPacketListenerImpl.this.startClientVerification(gameProfile);
                     } else if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
                         ServerLoginPacketListenerImpl.LOGGER.warn("Failed to verify username but will let them in anyway!");
-                        ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(string2));
+                        ServerLoginPacketListenerImpl.this.startClientVerification(ServerLoginPacketListenerImpl.createOfflineProfile(string2));
                     } else {
                         ServerLoginPacketListenerImpl.this.disconnect(Component.translatable("multiplayer.disconnect.unverified_username"));
                         ServerLoginPacketListenerImpl.LOGGER.error("Username '{}' tried to join with an invalid session", string2);
@@ -88,7 +89,7 @@ with:
                 } catch (AuthenticationUnavailableException var4) {
                     if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
                         ServerLoginPacketListenerImpl.LOGGER.warn("Authentication servers are down but will let them in anyway!");
-                        ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(string2));
+                        ServerLoginPacketListenerImpl.this.startClientVerification(ServerLoginPacketListenerImpl.createOfflineProfile(string2));
 
 # 公式の LevelStorageSource$LevelStorageAccess$1 は外側の lockPath を捕まえ、visitFile では lockPath 以外を消し、
 # postVisitDirectory では世界のフォルダーに来たとき lockPath を消す。逆コンパイラが引数も外側と同じ path にしたので、

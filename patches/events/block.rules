@@ -10,7 +10,7 @@
 # 取り消されなければ、以降は vanilla のまま。
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    BlockState blockState2 = block.playerWillDestroy(this.level, pos, blockState, this.player);
+    block.playerWillDestroy(this.level, pos, blockState, this.player);
 insert:
     if (!dev.shifu.event.ShifuEvents.blockBreak(this.player, pos)) {
         return false;
@@ -26,7 +26,7 @@ insert:
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
     if (bl && bl2) {
-    block.playerDestroy(this.level, this.player, pos, blockState2, blockEntity, itemStack2);
+    block.playerDestroy(this.level, this.player, pos, blockState, blockEntity, itemStack2);
     }
 insert:
     dev.shifu.event.ShifuEvents.blockDropsBegin(this.player, pos);
@@ -97,7 +97,7 @@ insert:
 # 誘爆。TNT 以外の位置でも通るので、登録を見てからブロックを見る
 file: net/minecraft/world/level/Explosion.java
 anchor:
-    this.level.getBlockState(blockPos).onExplosionHit(this.level, blockPos, this, (stack, pos) -> addOrAppendStack(list, stack, pos));
+    if (!blockState.isAir()) {
 insert:
     if (!dev.shifu.event.ShifuEvents.tntPrimeByExplosion(this.level, blockPos, this)) {
         continue;

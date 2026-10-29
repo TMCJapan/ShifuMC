@@ -13,7 +13,7 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(UnknownCommandEvent)
 file: net/minecraft/commands/Commands.java
 anchor:
-    source.sendFailure(ComponentUtils.fromMessage(var7.getRawMessage()));
+    commandSourceStack.sendFailure(ComponentUtils.fromMessage(var14.getRawMessage()));
 insert:
     if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
 insert-after:
@@ -190,10 +190,7 @@ insert:
 insert-after:
     }
 
-# PlayerShieldDisableEvent。クールダウンを付ける前。攻撃者は Player.blockUsingItem で置く(担当範囲外)
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/component/BlocksAttacks.java.patch
-# 1.20.6 は Player.eat が食べる。FoodProperties は成分から取る
+# FoodLevelChangeEvent(食べ終えたとき)。1.20.2 は Player.eat が食べる。FoodProperties は Item から取る
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     this.getFoodData().eat(stack.getItem(), stack);
@@ -202,14 +199,7 @@ insert:
 insert-after:
     }
 
-# PlayerShieldDisableEvent の攻撃者を置く。発火は BlocksAttacks.disable の中。
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch(PlayerShieldDisableEvent)
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    if (attacker.canDisableShield()) {
-    this.disableShield(true);
-insert:
-    dev.shifu.event.PlayerEvents.shieldAttacker(attacker);
+# PlayerShieldDisableEvent は 1.20.2 の Paper API に無いので、攻撃者を置く規則は置かない
 
 # Connection.hostname(PlayerLoginEvent.getHostname() と、それを読む forced host・BungeeCord 判定の
 # プラグインが使う)。CraftBukkit は handleIntention の先頭で、登録の有無に関係なく入れる。

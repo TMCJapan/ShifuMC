@@ -33,13 +33,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 
 import org.bukkit.craftbukkit.CraftEquipmentSlot;
-import org.bukkit.craftbukkit.damage.CraftDamageSource;
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -57,7 +55,6 @@ import org.bukkit.event.entity.EntityExhaustionEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
-import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
@@ -357,50 +354,7 @@ public final class EntityEvents {
     private static boolean settingAir;
 
 
-    private static EntityRemoveEvent.Cause removeCause;
-
-    /** 次の {@code setRemoved} の理由を置く。アダプタ層(hand の {@code discard(cause)} など)から。 */
-    public static void removeCause(final EntityRemoveEvent.Cause cause) {
-        removeCause = cause;
-    }
-
-    /**
-     * EntityRemoveEvent。{@code Entity.setRemoved} の先頭(Paper と同じ)。
-     *
-     * <p>理由は置かれていればそれ、無ければ vanilla の {@code RemovalReason} から決める:
-     * KILLED → DEATH、UNLOADED_TO_CHUNK → UNLOAD、UNLOADED_WITH_PLAYER → PLAYER_QUIT、
-     * DISCARDED → DESPAWN。Paper は discard の呼び出し側ごとに細かい理由(PICKUP、MERGE、HIT …)を
-     * 渡しているが、vanilla の呼び出し側は理由を持たないので DESPAWN とみなす。
-     * CHANGED_DIMENSION は Paper も出さない。世界に入る前の個体とプレイヤーも出さない。
-     *
-     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Entity.java(setRemoved)、
-     * src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java(callEntityRemoveEvent)
-     */
-    public static void removed(final Entity entity, final Entity.RemovalReason reason) {
-        final EntityRemoveEvent.Cause stashed = removeCause;
-
-        if (stashed != null) {
-            removeCause = null;
-        }
-
-        if (!listening(EntityRemoveEvent.getHandlerList()) || entity instanceof ServerPlayer || !entity.valid) {
-            return;
-        }
-
-        final EntityRemoveEvent.Cause cause = stashed != null ? stashed : switch (reason) {
-            case KILLED -> EntityRemoveEvent.Cause.DEATH;
-            case DISCARDED -> EntityRemoveEvent.Cause.DESPAWN;
-            case UNLOADED_TO_CHUNK -> EntityRemoveEvent.Cause.UNLOAD;
-            case UNLOADED_WITH_PLAYER -> EntityRemoveEvent.Cause.PLAYER_QUIT;
-            case CHANGED_DIMENSION -> null;
-        };
-
-        if (cause == null) {
-            return;
-        }
-
-        new EntityRemoveEvent(entity.getBukkitEntity(), cause).callEvent();
-    }
+    // EntityRemoveEvent は 1.20.2 の Bukkit API に無い(規則と hand の discard(cause) も外した)
 
 
     // ------------------------------------------------------------ 経験値オーブ
@@ -1167,7 +1121,7 @@ public final class EntityEvents {
      * <p>Paper はプラグインが直した傷の量を使う。vanilla の
      * {@code setDamage} の引数は変えられないので、<b>渡しているのは取り消しだけ。</b>
      */
-    public static boolean vehicleDamage(final net.minecraft.world.entity.vehicle.VehicleEntity vehicle,
+    public static boolean vehicleDamage(final Entity vehicle,
                                         final net.minecraft.world.damagesource.DamageSource source,
                                         final float amount) {
         if (!listening(org.bukkit.event.vehicle.VehicleDamageEvent.getHandlerList())) {
@@ -1181,7 +1135,7 @@ public final class EntityEvents {
     }
 
     /** VehicleDestroyEvent。乗り物が壊れる直前。 */
-    public static boolean vehicleDestroy(final net.minecraft.world.entity.vehicle.VehicleEntity vehicle,
+    public static boolean vehicleDestroy(final Entity vehicle,
                                          final net.minecraft.world.damagesource.DamageSource source) {
         if (!listening(org.bukkit.event.vehicle.VehicleDestroyEvent.getHandlerList())) {
             return true;
@@ -1209,11 +1163,12 @@ public final class EntityEvents {
             return false;
         }
 
-        if (!listening(org.bukkit.event.entity.EntityMountEvent.getHandlerList())) {
+        // 1.20.2 の EntityMountEvent は org.spigotmc.event.entity(org.bukkit.event.entity は後の版。1.19.4 と同じ)
+        if (!listening(org.spigotmc.event.entity.EntityMountEvent.getHandlerList())) {
             return true;
         }
 
-        return new org.bukkit.event.entity.EntityMountEvent(
+        return new org.spigotmc.event.entity.EntityMountEvent(
                 passenger.getBukkitEntity(), vehicle.getBukkitEntity()).callEvent();
     }
 
@@ -1587,11 +1542,9 @@ public final class EntityEvents {
     public static net.minecraft.world.damagesource.DamageSource unownedSkull(
             final net.minecraft.world.damagesource.DamageSource source,
             final net.minecraft.world.entity.Entity skull) {
-        if (!listening(org.bukkit.event.entity.EntityDamageByEntityEvent.getHandlerList())) {
-            return source;
-        }
-
-        return source.customEventDamager(skull);
+        // 1.20.2 の DamageSource に customEventDamager は無い(Paper 1.20.2 も magic() をそのまま渡す。
+        // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/projectile/WitherSkull.java:73)
+        return source;
     }
 
 }

@@ -532,9 +532,8 @@ public final class ShifuEvents {
 
         final List<net.minecraft.world.entity.Entity> byBlock = brokenByBlock;
 
-        if (byBlock != null
-                && (entity instanceof net.minecraft.world.entity.item.ItemEntity
-                        || entity instanceof ExperienceOrb)) {
+        // 1.20.2 の BlockBreakBlockEvent は経験値を持たないので、控えるのは落とし物だけ(オーブは vanilla のまま)
+        if (byBlock != null && entity instanceof net.minecraft.world.entity.item.ItemEntity) {
             byBlock.add(entity);
         }
 
@@ -1217,7 +1216,8 @@ public final class ShifuEvents {
                         org.bukkit.craftbukkit.event.CraftEventFactory.FROM_FUNCTION),
                 experience,
                 0,
-                PaperAdventure.asAdventure(defaultMessage));
+                PaperAdventure.asAdventure(defaultMessage),
+                defaultMessage.getString()); // 1.20.2 は文字列の死亡メッセージも並べて渡す形
         event.setKeepInventory(keepInventory);
         event.setKeepLevel(player.keepLevel);
         event.setReviveHealth(player.getBukkitEntity()
@@ -1570,7 +1570,7 @@ public final class ShifuEvents {
         final Entity source = explosion.getDirectSourceEntity();
 
         if (CraftEventFactory.callTNTPrimeEvent(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.EXPLOSION,
-                source, source == null ? BlockPos.containing(explosion.center()) : null)) {
+                source, null)) { // 1.20.2 の Explosion は中心を外へ出さない(1.19.4 と同じ)
             return true;
         }
 
@@ -1672,7 +1672,7 @@ public final class ShifuEvents {
      */
     public static boolean explode(final net.minecraft.world.level.Explosion explosion,
                                   final net.minecraft.world.level.Level level, final Vec3 center,
-                                  final List<BlockPos> targetBlocks) {
+                                  final List<BlockPos> targetBlocks, final float yield) {
         final Entity source = explosion.getDirectSourceEntity();
         final HandlerList handlers = source != null
                 ? org.bukkit.event.entity.EntityExplodeEvent.getHandlerList()
@@ -1692,11 +1692,8 @@ public final class ShifuEvents {
             }
         }
 
-        // Paper が Explosion の構築子で決めている既定の yield と同じ式
-        float yield = explosion.getBlockInteraction() == net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY
-                ? 1.0F / explosion.radius()
-                : 1.0F;
-        yield = Float.isFinite(yield) ? yield : 0.0F;
+        // 1.20.2 の Explosion は半径も壊し方も private なので、Paper と同じ式を呼ぶ側で出して渡す(1.19.4 と同じ)
+        final float amount = Float.isFinite(yield) ? yield : 0.0F;
 
         final org.bukkit.Location location = CraftLocation.toBukkit(center, level.getWorld());
         final boolean allowed;
@@ -1704,13 +1701,13 @@ public final class ShifuEvents {
 
         if (source != null) {
             final org.bukkit.event.entity.EntityExplodeEvent event = new org.bukkit.event.entity.EntityExplodeEvent(
-                    source.getBukkitEntity(), location, blockList, yield);
+                    source.getBukkitEntity(), location, blockList, amount);
             allowed = event.callEvent();
             result = event.blockList();
         } else {
             final org.bukkit.block.Block block = location.getBlock();
             final org.bukkit.event.block.BlockExplodeEvent event = new org.bukkit.event.block.BlockExplodeEvent(
-                    block, blockList, yield, block.getState());
+                    block, blockList, amount, block.getState());
             allowed = event.callEvent();
             result = event.blockList();
         }
@@ -1771,8 +1768,8 @@ public final class ShifuEvents {
             return;
         }
 
-        new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(
-                entity.getBukkitEntity(), level.getWorld()).callEvent();
+        // 1.20.2 の構築子は世界を取らない
+        new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(entity.getBukkitEntity()).callEvent();
     }
 
     /** EntityRemoveFromWorldEvent。世界から抜けた直後。 */
@@ -1781,8 +1778,8 @@ public final class ShifuEvents {
             return;
         }
 
-        new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(
-                entity.getBukkitEntity(), level.getWorld()).callEvent();
+        // 1.20.2 の構築子は世界を取らない
+        new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(entity.getBukkitEntity()).callEvent();
     }
 
 
@@ -2029,7 +2026,8 @@ public final class ShifuEvents {
     /**
      * BlockBreakBlockEvent。ピストンと液体が別のブロックを壊したとき。
      *
-     * <p>取り消せない催しなので、見るのは落とし物と経験値だけ。
+     * <p>取り消せない催しなので、見るのは落とし物だけ。1.20.2 の {@code BlockBreakBlockEvent} に
+     * 経験値の欄は無い(Paper があとで足したもの)ので、オーブは vanilla が入れたまま触らない(1.19.4 と同じ)。
      */
     public static void fireBreakBlock(final net.minecraft.world.level.LevelAccessor world,
                                       final BlockPos pos, final BlockPos source) {
@@ -2041,20 +2039,16 @@ public final class ShifuEvents {
         }
 
         final List<org.bukkit.inventory.ItemStack> drops = new ArrayList<>();
-        int exp = 0;
 
         for (final net.minecraft.world.entity.Entity one : spawned) {
             if (one instanceof net.minecraft.world.entity.item.ItemEntity item) {
                 drops.add(CraftItemStack.asBukkitCopy(item.getItem()));
-            } else if (one instanceof ExperienceOrb orb) {
-                exp += orb.getValue();
             }
         }
 
         final io.papermc.paper.event.block.BlockBreakBlockEvent event =
                 new io.papermc.paper.event.block.BlockBreakBlockEvent(
                         CraftBlock.at(level, pos), CraftBlock.at(level, source), drops);
-        event.setExpToDrop(exp);
         event.callEvent();
 
         for (final net.minecraft.world.entity.Entity one : spawned) {
@@ -2064,11 +2058,6 @@ public final class ShifuEvents {
         for (final org.bukkit.inventory.ItemStack stack : event.getDrops()) {
             net.minecraft.world.level.block.Block.popResource(
                     level, pos, CraftItemStack.asNMSCopy(stack));
-        }
-
-        if (event.getExpToDrop() > 0 && level.getGameRules().getBoolean(
-                net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) {
-            ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(pos), event.getExpToDrop());
         }
     }
 

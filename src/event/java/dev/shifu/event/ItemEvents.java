@@ -1124,12 +1124,12 @@ public final class ItemEvents {
         final java.util.Map<org.bukkit.enchantments.Enchantment, Integer> enchants = new java.util.LinkedHashMap<>();
 
         for (final net.minecraft.world.item.enchantment.EnchantmentInstance one : list) {
-            enchants.put(org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftToBukkit(one.enchantment),
+            enchants.put(bukkitEnchantment(one.enchantment),
                     one.level);
         }
 
         final org.bukkit.enchantments.Enchantment hint = clueId >= 0
-                ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftToBukkit(
+                ? bukkitEnchantment(
                         net.minecraft.world.item.enchantment.Enchantment.byId(clueId))
                 : null;
 
@@ -1166,7 +1166,7 @@ public final class ItemEvents {
 
         for (int i = 0; i < 3; i++) {
             final org.bukkit.enchantments.Enchantment enchantment = enchantClue[i] >= 0
-                    ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftToBukkit(
+                    ? bukkitEnchantment(
                             net.minecraft.world.item.enchantment.Enchantment.byId(enchantClue[i]))
                     : null;
             offers[i] = enchantment != null
@@ -1354,4 +1354,10 @@ public final class ItemEvents {
                 holder).callEvent();
     }
 
+    /** 1.20.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じく鍵で引く(1.19.4 と同じ)。 */
+    private static org.bukkit.enchantments.Enchantment bukkitEnchantment(
+            final net.minecraft.world.item.enchantment.Enchantment enchantment) {
+        return org.bukkit.enchantments.Enchantment.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(
+                net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT.getKey(enchantment)));
+    }
 }

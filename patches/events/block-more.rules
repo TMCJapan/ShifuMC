@@ -41,7 +41,7 @@ insert:
 
 file: net/minecraft/core/dispenser/BoatDispenseItemBehavior.java
 anchor:
-    Boat boat = (Boat)(this.isChestBoat ? new ChestBoat(serverLevel, e, f + h, g) : new Boat(serverLevel, e, f + h, g));
+    Boat boat = (Boat)(this.isChestBoat ? new ChestBoat(level, e, f + h, g) : new Boat(level, e, f + h, g));
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, new net.minecraft.world.phys.Vec3(e, f + h, g))) {
         return stack;
@@ -50,7 +50,7 @@ insert:
 # BlockDispenseEvent(トロッコ)。1.20.6 は MinecartItem の中の無名クラスが出す
 file: net/minecraft/world/item/MinecartItem.java
 anchor:
-    AbstractMinecart abstractMinecart = AbstractMinecart.createMinecart(serverLevel, d, e + g, f, ((MinecartItem)stack.getItem()).type, stack, null);
+    AbstractMinecart abstractMinecart = AbstractMinecart.createMinecart(level, d, e + g, f, ((MinecartItem)stack.getItem()).type);
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, new net.minecraft.world.phys.Vec3(d, e + g, f))) {
         return stack;
@@ -97,7 +97,9 @@ insert:
 # BlockDispenseEvent(防具立て)
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
-    Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(entity -> entity.setYRot(direction.toYRot()), serverLevel, stack, null);
+    Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(
+    armorStandx -> armorStandx.setYRot(direction.toYRot()), serverLevel, stack, null
+    );
 insert:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack)) {
         return stack;
@@ -311,19 +313,20 @@ insert-after:
 # BlockFormEvent(コンクリートパウダーが固まる)
 file: net/minecraft/world/level/block/ConcretePowderBlock.java
 anchor:
-    return shouldSolidify(blockGetter, blockPos, blockState) ? this.concrete.defaultBlockState() : super.getStateForPlacement(ctx);
+    return shouldSolidify(blockGetter, blockPos, blockState) ? this.concrete : super.getStateForPlacement(ctx);
 insert:
+    // 1.20.2 の concrete は BlockState の欄(1.20.3 から Block)
     if (dev.shifu.event.BlockEvents.listeningForm() && shouldSolidify(blockGetter, blockPos, blockState)
-            && !dev.shifu.event.BlockEvents.formReturn(ctx.getLevel(), blockPos, this.concrete.defaultBlockState())) {
+            && !dev.shifu.event.BlockEvents.formReturn(ctx.getLevel(), blockPos, this.concrete)) {
         return super.getStateForPlacement(ctx);
     }
 
 file: net/minecraft/world/level/block/ConcretePowderBlock.java
 anchor:
-    return touchesLiquid(world, pos) ? this.concrete.defaultBlockState() : super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+    return touchesLiquid(world, pos) ? this.concrete : super.updateShape(state, direction, neighborState, world, pos, neighborPos);
 insert:
     if (dev.shifu.event.BlockEvents.listeningForm() && touchesLiquid(world, pos)
-            && !dev.shifu.event.BlockEvents.formReturn(world, pos, this.concrete.defaultBlockState())) {
+            && !dev.shifu.event.BlockEvents.formReturn(world, pos, this.concrete)) {
         return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
     }
 
@@ -672,7 +675,7 @@ insert-after:
 # Shifu は vanilla の中身をそのままにして、呼ぶ側を囲む。
 file: net/minecraft/world/level/block/ChorusFlowerBlock.java
 anchor:
-    world.setBlock(pos, ChorusPlantBlock.getStateWithConnections(world, pos, this.plant.defaultBlockState()), 2);
+    world.setBlock(pos, this.plant.getStateForPlacement(world, pos), 2);
     this.placeGrownFlower(world, blockPos, i);
 insert:
     if (dev.shifu.event.BlockEvents.silentSpread()

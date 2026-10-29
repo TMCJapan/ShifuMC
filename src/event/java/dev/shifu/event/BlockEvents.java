@@ -190,7 +190,7 @@ public final class BlockEvents {
         }
 
         return !CraftEventFactory.callBlockShearEntityEvent(entity, bukkit(level, dispenser),
-                CraftItemStack.asCraftMirror(tool), List.of()).isCancelled();
+                CraftItemStack.asCraftMirror(tool)).isCancelled(); // 1.20.2 のイベントは落とし物を持たない
     }
 
     /**
@@ -799,7 +799,7 @@ public final class BlockEvents {
 
         final org.bukkit.event.block.BlockExpEvent event = taker != null && taken != null
                 ? new org.bukkit.event.inventory.FurnaceExtractEvent(taker.getBukkitEntity(), bukkit(level, pos),
-                        org.bukkit.craftbukkit.inventory.CraftItemType.minecraftToBukkit(taken.getItem()), count, xp)
+                        org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(taken.getItem()), count, xp)
                 : new org.bukkit.event.block.BlockExpEvent(bukkit(level, pos), xp);
         event.callEvent();
 
@@ -1544,18 +1544,7 @@ public final class BlockEvents {
     }
 
 
-    /** BlockBreakProgressUpdateEvent。壊れ具合を送る直前。 */
-    public static boolean breakProgress(final ServerLevel level, final net.minecraft.core.BlockPos pos,
-                                        final int progress, final net.minecraft.world.entity.Entity breaker) {
-        if (breaker == null
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.block.BlockBreakProgressUpdateEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkit(level, pos),
-                progress < 0 ? 0.0F : progress / 9.0F, breaker.getBukkitEntity()).callEvent();
-    }
+    // BlockBreakProgressUpdateEvent は 1.20.2 の Paper API に無い(規則も外した)
 
     /** StructuresLocateEvent。構造物を探す直前。 */
     public static boolean structuresLocate(final ServerLevel level, final net.minecraft.core.BlockPos center,
@@ -1570,7 +1559,8 @@ public final class BlockEvents {
 
         for (final net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure> one : structures) {
             final org.bukkit.generator.structure.Structure bukkit =
-                    org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(one.value());
+                    org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(
+                            one.value(), level.registryAccess());
 
             if (bukkit != null) {
                 list.add(bukkit);
@@ -1618,7 +1608,8 @@ public final class BlockEvents {
 
         return new org.bukkit.event.world.AsyncStructureSpawnEvent(
                 accessor.level.getMinecraftWorld().getWorld(),
-                org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure),
+                org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(
+                        structure, accessor.level.registryAccess()),
                 new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(),
                         box.maxX(), box.maxY(), box.maxZ()),
                 pos.x, pos.z).callEvent();
@@ -1897,7 +1888,7 @@ public final class BlockEvents {
         }
 
         for (final org.bukkit.block.BlockState one : blocks) {
-            org.bukkit.craftbukkit.block.CapturedBlockState.setBlockState(one);
+            one.update(true); // Paper 1.20.2 の SaplingBlock と同じ(CapturedBlockState.setBlockState は後の版)
 
             if (one instanceof CraftBlockState craft) {
                 level.checkCapturedTreeStateForObserverNotify(pos, craft);

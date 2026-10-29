@@ -20,7 +20,10 @@ insert:
         if (advancement.value().display().isPresent()) {
             final net.minecraft.advancements.DisplayInfo shifuInfo = advancement.value().display().get();
             if (shifuInfo.shouldAnnounceChat()) {
-                message = io.papermc.paper.adventure.PaperAdventure.asAdventure(shifuInfo.getType().createAnnouncement(advancement, this.player));
+                // 1.20.2 は vanilla と同じく枠の名前から組む(読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/PlayerAdvancements.java:241)
+                message = io.papermc.paper.adventure.PaperAdventure.asAdventure(net.minecraft.network.chat.Component.translatable(
+                        "chat.type.advancement." + shifuInfo.getFrame().getName(), this.player.getDisplayName(),
+                        net.minecraft.advancements.Advancement.name(advancement)));
             }
         }
         final org.bukkit.event.player.PlayerAdvancementDoneEvent event = new org.bukkit.event.player.PlayerAdvancementDoneEvent(this.player.getBukkitEntity(), advancement.toBukkit(), message);
