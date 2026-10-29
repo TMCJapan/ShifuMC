@@ -1,8 +1,13 @@
-# main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
-
-# HorseJumpEvent。乗り手の跳躍を実行する直前
+# HorseJumpEvent。乗り手が跳び始めたとき(サーバーが START_RIDING_JUMP を受けた)。
+# Paper も handleStartJump の頭で出し、取り消されたら跳ばない(立ち上がりもしない)。
+# 1.20.6 の枝の規則は executeRidersJump の前に置いていたが、サーバーの playerJumpPendingScale は 0 のままで
+# (0 より大きい値を入れる onPlayerJump はクライアントだけが呼ぶ)、1 度も出ない。1.17.1 の枝と同じ形にした。
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/animal/horse/AbstractHorse.java:1071-1082
 file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
 anchor:
-                    this.executeRidersJump(this.playerJumpPendingScale, movementInput);
-insert:
-    if (dev.shifu.event.EntityEvents.horseJump(this, this.playerJumpPendingScale))
+    public void handleStartJump(int height) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.HorseJumpEvent.class)
+            && !dev.shifu.event.EntityEvents.horseJump(this, height)) {
+        return;
+    }

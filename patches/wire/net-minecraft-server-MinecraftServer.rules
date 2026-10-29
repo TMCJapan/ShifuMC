@@ -101,27 +101,19 @@ insert:
 # (patches/events/generated/net-minecraft-world-entity-LivingEntity.rules)。Paper と同じく
 # tick ごとに全部の世界を回して入れていたので、登録が無くても毎 tick ループが 1 つ増えていた。
 
-# データパックを読み直すと Commands が作り直される。Paper はその直前にプラグインの
-# コマンドのノードを新しい dispatcher へ移し、読み直しのあとで COMMANDS(RELOAD) を出して
-# syncCommands している。
-# 読んだ位置: D:/.pw206/Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
-#
-# どれも入っていなかったときは、/datapack enable と /reload のあと、plugin.yml のコマンドも
-# Brigadier API のコマンドも dispatcher と CommandMap の両方から消えて、再起動まで戻らなかった。
+# データパックを読み直すと Commands が作り直される。1.20.5 の Paper は読み直しのあとで syncCommands を呼び、
+# CraftServer.syncCommands がプラグインのコマンドを新しい dispatcher に組み直す(1.19.4 の枝と同じ形)。
+# vanilla のコマンドの包みは CraftServer.setVanillaCommands が vanillaCommandDispatcher から作る。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:396, 2305-2307
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.resources = new MinecraftServer.ReloadableResources(saveLoader.resourceManager(), saveLoader.dataPackResources());
+insert-after:
+    this.vanillaCommandDispatcher = saveLoader.dataPackResources().commands; // CraftBukkit
+
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.resources.close();
     this.resources = resourceManagerHolder;
-insert:
-    io.papermc.paper.command.brigadier.PaperBrigadier.moveBukkitCommands(this.resources.managers().getCommands(), resourceManagerHolder.managers().commands);
-
-file: net/minecraft/server/MinecraftServer.java
-anchor:
-    this.structureTemplateManager.onResourceManagerReload(this.resources.resourceManager);
 insert-after:
-    io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid();
-    io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD);
-    ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).clear();
-    ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeGeneralTopics();
-    ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
-    this.server.syncCommands();
+    this.server.syncCommands(); // SPIGOT-5884: Lost on reload

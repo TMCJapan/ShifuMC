@@ -125,8 +125,6 @@ public final class PlayerEvents {
     }
 
 
-    private static io.papermc.paper.command.brigadier.CommandSourceStack difficultySource;
-
 
     /**
      * PlayerCommandPreprocessEvent。コマンドを実行する直前。

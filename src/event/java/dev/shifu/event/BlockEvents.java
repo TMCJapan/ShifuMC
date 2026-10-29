@@ -1803,7 +1803,9 @@ public final class BlockEvents {
         } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.MEGA_SPRUCE) {
             return org.bukkit.TreeType.MEGA_REDWOOD;
         } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.MEGA_PINE) {
-            return org.bukkit.TreeType.MEGA_PINE;
+            // 1.20.5 の API に MEGA_PINE は無い(1.20.6 から)。Paper 1.20.5 もこの木を MEGA_REDWOOD にする
+            // (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/grower/TreeGrower.java:207-208)
+            return org.bukkit.TreeType.MEGA_REDWOOD;
         } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.MEGA_JUNGLE_TREE) {
             return org.bukkit.TreeType.JUNGLE;
         } else if (key == net.minecraft.data.worldgen.features.TreeFeatures.AZALEA_TREE) {

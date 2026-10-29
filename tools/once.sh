@@ -42,7 +42,8 @@ python "$SHIFU/tools/patch_adapter.py" "$SHIFU/patches/adapter" "$ADAPTER" $ACCE
 mkdir -p "$ADAPTER/dev/shifu/event"
 cp "$SHIFU/src/event/java/dev/shifu/event/"*.java "$ADAPTER/dev/shifu/event/"
 mkdir -p "$ADAPTER/dev/shifu/command"
-cp "$SHIFU/src/event/java/dev/shifu/command/"*.java "$ADAPTER/dev/shifu/command/"
+# 1.20.5 の Paper には brigadier の API が無く、dev/shifu/command は空になる
+for _f in "$SHIFU/src/event/java/dev/shifu/command/"*.java; do if [ -f "$_f" ]; then cp "$_f" "$ADAPTER/dev/shifu/command/"; fi; done
 # vanilla の中の無名クラスへの追加。型の名前が無いので hand では届かない。
 python "$SHIFU/tools/apply_events.py" "$SHIFU/patches/anon" . 無名クラスへの追加 $EVENTS_FLAGS
 # Paper が vanilla のメソッドの中で行う代入。Bukkit 層の配線。

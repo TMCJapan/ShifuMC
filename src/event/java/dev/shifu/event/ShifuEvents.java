@@ -1212,7 +1212,6 @@ public final class ShifuEvents {
 
         final org.bukkit.event.entity.PlayerDeathEvent event = new org.bukkit.event.entity.PlayerDeathEvent(
                 player.getBukkitEntity(),
-                new org.bukkit.craftbukkit.damage.CraftDamageSource(source),
                 new io.papermc.paper.util.TransformingRandomAccessList<>(
                         drops, net.minecraft.world.entity.Entity.DefaultDrop::stack,
                         org.bukkit.craftbukkit.event.CraftEventFactory.FROM_FUNCTION),
@@ -1711,7 +1710,7 @@ public final class ShifuEvents {
         } else {
             final org.bukkit.block.Block block = location.getBlock();
             final org.bukkit.event.block.BlockExplodeEvent event = new org.bukkit.event.block.BlockExplodeEvent(
-                    block, block.getState(), blockList, yield);
+                    block, blockList, yield, block.getState());
             allowed = event.callEvent();
             result = event.blockList();
         }

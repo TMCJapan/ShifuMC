@@ -32,8 +32,6 @@ anchor:
     LOGGER.info("Done ({})! For help, type \"help\"", string);
 insert:
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
-    io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid();
-    io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
     this.server.getCommandMap().registerServerAliases();
     ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
     this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
@@ -74,3 +72,14 @@ anchor:
     thread.setDaemon(true);
 insert:
     dev.shifu.event.ShifuBootstrap.forwardPluginLogs();
+
+# mojang API の brigadier の provider を初期化する(1.20.5 は brigadier の命令の API の前)。Paper と同じく setPvpAllowed の前。
+# Paper はその直前で PaperCommands.registerCommands(/paper)も呼ぶが、vanilla に無いコマンドなので入れない
+# (1.20.6 の枝の ReloadableServerResources の規則と同じ)。入れると CraftServer を作る前(Shifu は vanilla の
+# 位置で setPlayerList する)に PaperCommand が Bukkit.getServer() を読んで起動が落ちる。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServer.java:233-236
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor:
+    this.setPvpAllowed(dedicatedServerProperties.pvp);
+insert:
+    io.papermc.paper.brigadier.PaperBrigadierProviderImpl.INSTANCE.getClass(); // Paper - init PaperBrigadierProvider

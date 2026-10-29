@@ -292,14 +292,13 @@ public final class EntityEvents {
 
         final io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent event =
                 new io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent(
-                        entity.getBukkitEntity(), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH,
-                        by.getBukkitEntity(), new org.bukkit.util.Vector(x, y, z));
+                        entity.getBukkitEntity(), by.getBukkitEntity(), new org.bukkit.util.Vector(x, y, z)); // 1.20.5 は Cause を受けない
 
         if (!event.callEvent()) {
             return false;
         }
 
-        final org.bukkit.util.Vector delta = event.getKnockback();
+        final org.bukkit.util.Vector delta = event.getAcceleration();
 
         if (delta.getX() == x && delta.getY() == y && delta.getZ() == z) {
             return true;
@@ -956,18 +955,6 @@ public final class EntityEvents {
         return fishingHand == null ? null : CraftEquipmentSlot.getHand(fishingHand);
     }
 
-    /** PlayerFishEvent(LURED)。かかるまでの間合いを決めた直後。 */
-    public static boolean fishLured(final FishingHook hook) {
-        final net.minecraft.world.entity.player.Player owner = hook.getPlayerOwner();
-
-        if (owner == null || !listening(PlayerFishEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new PlayerFishEvent((org.bukkit.entity.Player) owner.getBukkitEntity(), null,
-                (org.bukkit.entity.FishHook) hook.getBukkitEntity(), PlayerFishEvent.State.LURED).callEvent();
-    }
-
     /**
      * PlayerFishEvent(CAUGHT_FISH)。{@code retrieve} で釣った物を作った直後。
      * 経験値は Paper と同じくここで乱数を引く(vanilla がオーブを作る式と同じ回数)。
@@ -1101,15 +1088,18 @@ public final class EntityEvents {
     }
 
     /**
-     * HorseJumpEvent。乗り手の跳躍を実行する直前。
+     * HorseJumpEvent。乗り手が跳び始めたとき({@code handleStartJump} の頭)。
+     * 強さは Paper と同じく、送られてきた溜めの値から出す。
      *
      * @return 跳んでよいか
      */
     public static boolean horseJump(final net.minecraft.world.entity.animal.horse.AbstractHorse horse,
-                                    final float power) {
+                                    final int height) {
         if (!listening(org.bukkit.event.entity.HorseJumpEvent.getHandlerList())) {
             return true;
         }
+
+        final float power = height >= 90 ? 1.0F : 0.4F + 0.4F * (float) height / 90.0F;
 
         return new org.bukkit.event.entity.HorseJumpEvent(
                 (org.bukkit.entity.AbstractHorse) horse.getBukkitEntity(), power).callEvent();
