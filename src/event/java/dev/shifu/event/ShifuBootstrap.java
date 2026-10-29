@@ -81,6 +81,27 @@ public final class ShifuBootstrap {
     }
 
     /**
+     * Bukkit の {@code Enchantment} と {@code PotionEffectType} の表を埋める。{@code Bootstrap.bootStrap()} の直後に呼ぶ。
+     *
+     * <p>1.20.2 の Paper は 1.19.4 と同じく vanilla の {@code Enchantments.register} / {@code MobEffects.register} の中で
+     * 1 つずつ登録する(1.20.3 からはレジストリで引くので登録しない)。Shifu はその行を入れていないので、
+     * 表が空のまま {@code CraftServer} の構築子で締め切られ、{@code Enchantment.getByName} / {@code getByKey} と
+     * {@code PotionEffectType.getByName} が null を返す。レジストリの順に回すので、登録の順は Paper と同じ。
+     *
+     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/enchantment/Enchantments.java:55、
+     * src/main/java/net/minecraft/world/effect/MobEffects.java:52
+     */
+    public static void registerBukkitEnchantmentsAndEffects() {
+        for (final net.minecraft.world.item.enchantment.Enchantment enchantment : net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT) {
+            org.bukkit.enchantments.Enchantment.registerEnchantment(new org.bukkit.craftbukkit.enchantments.CraftEnchantment(enchantment));
+        }
+
+        for (final net.minecraft.world.effect.MobEffect effect : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT) {
+            org.bukkit.potion.PotionEffectType.registerPotionEffectType(new org.bukkit.craftbukkit.potion.CraftPotionEffectType(effect));
+        }
+    }
+
+    /**
      * プラグインのログ(java.util.logging)を log4j に流し、System.out と System.err も向ける。
      *
      * <p>これが無いと、プラグインの {@code getLogger()} の出力が JUL の既定の書式で
