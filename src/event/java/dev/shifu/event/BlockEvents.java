@@ -257,7 +257,7 @@ public final class BlockEvents {
             return true;
         }
 
-        return CraftEventFactory.callEntityChangeBlockEvent(entity, pos, lit);
+        return !CraftEventFactory.callEntityChangeBlockEvent(entity, pos, lit).isCancelled();
     }
 
     /**
@@ -270,7 +270,7 @@ public final class BlockEvents {
             return true;
         }
 
-        return CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState);
+        return !CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState).isCancelled();
     }
 
     public static boolean listeningEntityChangeBlock() {
@@ -859,7 +859,7 @@ public final class BlockEvents {
             return true;
         }
 
-        return CraftEventFactory.callEntityChangeBlockEvent(user, brushable.getBlockPos(), next);
+        return !CraftEventFactory.callEntityChangeBlockEvent(user, brushable.getBlockPos(), next).isCancelled();
     }
 
 
@@ -1060,7 +1060,7 @@ public final class BlockEvents {
             return true;
         }
 
-        return CraftEventFactory.callEntityChangeBlockEvent(lightning, pos, newState);
+        return !CraftEventFactory.callEntityChangeBlockEvent(lightning, pos, newState).isCancelled();
     }
 
     /**
@@ -1114,6 +1114,8 @@ public final class BlockEvents {
     /**
      * BlockCanBuildEvent。置けるかどうかの判定を返したあと、プラグインに委ねる。
      *
+     * <p>1.20 のイベントは使った手を取らない。
+     *
      * @param allowed vanilla の判定
      * @return 実際に置けるか
      */
@@ -1125,8 +1127,7 @@ public final class BlockEvents {
                         ? serverPlayer.getBukkitEntity() : null;
         final org.bukkit.event.block.BlockCanBuildEvent event = new org.bukkit.event.block.BlockCanBuildEvent(
                 org.bukkit.craftbukkit.block.CraftBlock.at(context.getLevel(), context.getClickedPos()), player,
-                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), allowed,
-                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(context.getHand()));
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), allowed);
         event.callEvent();
 
         return event.isBuildable();
@@ -1320,7 +1321,9 @@ public final class BlockEvents {
         }
 
         return new org.bukkit.event.world.GenericGameEvent(
-                org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(event),
+                // 1.20 の Paper は鍵で引く(CraftGameEvent は 1.20.1 から)
+                org.bukkit.GameEvent.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(
+                        net.minecraft.core.registries.BuiltInRegistries.GAME_EVENT.getKey(event))),
                 org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld()),
                 source == null ? null : source.getBukkitEntity(), radius,
                 !org.bukkit.Bukkit.isPrimaryThread()).callEvent();
@@ -1484,21 +1487,7 @@ public final class BlockEvents {
     }
 
 
-    /**
-     * SculkBloomEvent。スカルクの広がりを 1 つ足す直前。
-     *
-     * <p>世界生成の途中では出さない(Paper と同じ)。
-     */
-    public static boolean sculkBloom(final net.minecraft.world.level.LevelAccessor level,
-                                     final net.minecraft.core.BlockPos pos, final int charge) {
-        if (level == null
-                || !ShifuEvents.listening(org.bukkit.event.block.SculkBloomEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new org.bukkit.event.block.SculkBloomEvent(
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), charge).callEvent();
-    }
+    // SculkBloomEvent は 1.20 の Bukkit API に無い(規則と SculkSpreader.level も外した)
 
     /**
      * スカルクカタリストが広げる間、BlockSpreadEvent の広がった元をカタリストにする
@@ -1830,11 +1819,8 @@ public final class BlockEvents {
         }
 
         for (final org.bukkit.block.BlockState one : blocks) {
-            one.update(true); // Paper 1.20.2 の SaplingBlock と同じ(CapturedBlockState.setBlockState は後の版)
-
-            if (one instanceof CraftBlockState craft) {
-                level.checkCapturedTreeStateForObserverNotify(pos, craft);
-            }
+            // Paper 1.20 の SaplingBlock と同じ(checkCapturedTreeStateForObserverNotify は 1.20.1 から)
+            one.update(true);
         }
     }
 

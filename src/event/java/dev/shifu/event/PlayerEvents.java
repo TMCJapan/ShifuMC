@@ -722,6 +722,8 @@ public final class PlayerEvents {
     /**
      * BlockDamageEvent。壊し始めの判定が済んだあと。
      *
+     * <p>1.20 の {@code callBlockDamageEvent} は面を取らないので、{@code face} は渡していない。
+     *
      * @return 壊し始めてよいか。即時破壊にされたら vanilla の insta mine へ回す
      */
     public static org.bukkit.event.block.BlockDamageEvent blockDamage(
@@ -732,7 +734,7 @@ public final class PlayerEvents {
         }
 
         return org.bukkit.craftbukkit.event.CraftEventFactory.callBlockDamageEvent(
-                player, pos, face, player.getInventory().getSelected(), insta);
+                player, pos, player.getInventory().getSelected(), insta);
     }
 
     /** BlockDamageAbortEvent。壊すのをやめたとき。 */
@@ -1229,36 +1231,12 @@ public final class PlayerEvents {
         return event.isWhitelisted();
     }
 
-    /**
-     * PlayerOpenSignEvent と PlayerSignOpenEvent。看板を開く直前。
-     *
-     * @return 開いてよいか
-     */
-    public static boolean signOpen(final net.minecraft.world.entity.player.Player player,
-                                   final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                   final boolean front) {
-        if (!(player instanceof ServerPlayer)
-                || (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerOpenSignEvent.getHandlerList())
-                        && !ShifuEvents.listening(org.bukkit.event.player.PlayerSignOpenEvent.getHandlerList()))) {
-            return true;
-        }
-
-        return org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerSignOpenEvent(player, sign, front,
-                org.bukkit.event.player.PlayerSignOpenEvent.Cause.INTERACT);
-    }
+    // PlayerOpenSignEvent と PlayerSignOpenEvent は 1.20 の Paper API に無い(規則も外した)
 
 
     // PlayerRecipeBookSettingsChangeEvent は 1.20.1 の Bukkit API に無い(規則も外した)
 
-    /** PlayerPickItemEvent。持ち替え(ピック)の直前。 */
-    public static boolean pickItem(final ServerPlayer player, final int sourceSlot) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerPickItemEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.player.PlayerPickItemEvent(player.getBukkitEntity(),
-                player.getInventory().selected, sourceSlot).callEvent();
-    }
+    // PlayerPickItemEvent は 1.20 の Paper API に無い(規則も外した)
 
     /** PlayerEditBookEvent に登録があるか。書き換える前の本を控えるかの判断に使う。 */
     public static org.bukkit.inventory.meta.BookMeta bookMeta(final net.minecraft.world.item.ItemStack stack) {
@@ -1574,7 +1552,11 @@ public final class PlayerEvents {
     }
 
 
-    /** PlayerUseUnknownEntityEvent。相手が見つからないまま触ったとき。 */
+    /**
+     * PlayerUseUnknownEntityEvent。相手が見つからないまま触ったとき。
+     *
+     * <p>1.20 の構築子は触った位置を取らない。
+     */
     public static void useUnknownEntity(final ServerPlayer player,
                                         final net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
                                         final net.minecraft.world.InteractionHand hand) {
@@ -1585,8 +1567,7 @@ public final class PlayerEvents {
 
         new com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent(player.getBukkitEntity(),
                 packet.getEntityId(), packet.isAttack(),
-                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand),
-                new org.bukkit.util.Vector()).callEvent();
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
     }
 
 
@@ -1707,31 +1688,7 @@ public final class PlayerEvents {
     }
 
 
-    /**
-     * PlayerFailMoveEvent。移動の packet をはねる直前。
-     *
-     * <p>1.20.6 の vanilla に理由の種類は無いので、Paper の
-     * {@code MOVED_TOO_QUICKLY} と {@code MOVED_WRONGLY} だけを渡す。
-     *
-     * @return はねてよいか。取り消されたらそのまま通す
-     */
-    public static boolean failMove(final ServerPlayer player,
-                                   final io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason,
-                                   final double toX, final double toY, final double toZ,
-                                   final float toYaw, final float toPitch) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
-        final org.bukkit.Location from = bukkit.getLocation();
-        final org.bukkit.Location to = new org.bukkit.Location(bukkit.getWorld(), toX, toY, toZ, toYaw, toPitch);
-        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
-                new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, true, from, to);
-        event.callEvent();
-
-        return !event.isAllowed();
-    }
+    // PlayerFailMoveEvent は 1.20 の Paper API に無い(規則も外した)
 
 
     /** PlayerTrackEntityEvent。相手が見えるようになる直前。 */

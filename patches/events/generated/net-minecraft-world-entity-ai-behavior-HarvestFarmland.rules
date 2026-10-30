@@ -1,11 +1,13 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityChangeBlockEvent
+# 1.20 の callEntityChangeBlockEvent は EntityChangeBlockEvent を返す(boolean は 1.20.1 から)。
+# 1.20 の Paper は置き換わる状態に空気を渡す(流体の状態にするのは 1.20.1 から)。
 file: net/minecraft/world/entity/ai/behavior/HarvestFarmland.java
 anchor:
     world.destroyBlock(this.aboveFarmlandPos, true, entity);
 insert:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
-            || org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, this.aboveFarmlandPos, blockState.getFluidState().createLegacyBlock())) { // CraftBukkit // Paper - fix wrong block state
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, this.aboveFarmlandPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()).isCancelled()) { // CraftBukkit
 insert-after:
     } // CraftBukkit

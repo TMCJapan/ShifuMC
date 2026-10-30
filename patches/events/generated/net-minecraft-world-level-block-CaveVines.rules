@@ -3,13 +3,14 @@
 # PlayerHarvestBlockEvent の分は無いので、EntityChangeBlockEvent だけ置く。
 
 # callEntityChangeBlockEvent
+# 1.20 の callEntityChangeBlockEvent は EntityChangeBlockEvent を返す(boolean は 1.20.1 から)。
 file: net/minecraft/world/level/block/CaveVines.java
 anchor:
     Block.popResource(world, pos, new ItemStack(Items.GLOW_BERRIES, 1));
 insert:
     // CraftBukkit start - call entity change block event
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
-            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(picker, pos, state.setValue(CaveVines.BERRIES, false))) {
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(picker, pos, state.setValue(CaveVines.BERRIES, false)).isCancelled()) {
         return InteractionResult.sidedSuccess(world.isClientSide);
     }
     // CraftBukkit end - call entity change block event

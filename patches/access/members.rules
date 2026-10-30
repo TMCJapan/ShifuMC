@@ -144,10 +144,25 @@ file: net/minecraft/server/level/ChunkMap.java
 line:
     private final BlockableEventLoop<Runnable> mainThreadExecutor;
 
-# remainingFireTicks
-file: net/minecraft/world/entity/Entity.java
+# Entity.remainingFireTicks と ServerboundInteractPacket.ActionType は、1.20 の Paper が AT で public にしているので置かない
+
+# CraftEnderman.teleportRandomly が呼ぶ。1.20 の Paper はソースで public にしている
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/monster/EnderMan.java:298
+file: net/minecraft/world/entity/monster/EnderMan.java
 line:
-    private int remainingFireTicks = -this.getFireImmuneTicks();
+    protected boolean teleport() {
+
+# CraftServer.setMaxPlayers が代入する。1.20 の Paper はソースで public にして final を外している
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/players/PlayerList.java:158
+file: net/minecraft/server/players/PlayerList.java
+unfinal:
+    protected final int maxPlayers;
+
+# CraftPlayer の発言の検査が呼ぶ。1.20 の Paper はソースで public にしている
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:2379
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+line:
+    private static boolean isChatMessageIllegal(String message) {
 
 # upgradeChunkTag(CompoundTag)
 file: net/minecraft/world/level/chunk/storage/EntityStorage.java
@@ -177,11 +192,6 @@ line:
 file: net/minecraft/world/phys/shapes/VoxelShape.java
 line:
     protected final DiscreteVoxelShape shape;
-
-# FancyNpcs の版一致アダプタが getActionType() の値を ActionType の定数と比べる
-file: net/minecraft/network/protocol/game/ServerboundInteractPacket.java
-line:
-    static enum ActionType {
 
 # CraftTextDisplay が欄を読み書きする(1.20.2 の Paper は AT で広げる)
 # 読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/entity/CraftTextDisplay.java:54-69

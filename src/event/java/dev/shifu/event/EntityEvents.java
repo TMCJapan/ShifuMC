@@ -764,13 +764,17 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
+     * 1.20 の CraftEventFactory には組み立てる関数が無い(1.20.1 から)ので、Paper の EndCrystal と同じ形で組む。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        return CraftEventFactory.callExplosionPrimeEvent(entity, radius, fire);
+        final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
+        event.callEvent();
+
+        return event;
     }
 
     /**

@@ -2,13 +2,14 @@
 # 局所変数の名前が違う(orgCount -> i)ほかは同じ。
 
 # ItemMergeEvent
+# 1.20 の callItemMergeEvent は ItemMergeEvent を返す(boolean は 1.20.1 から)。
 file: net/minecraft/world/entity/item/ItemEntity.java
 anchor:
     merge(targetEntity, targetStack, sourceStack);
 insert:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ItemMergeEvent.class)
-            && !org.bukkit.craftbukkit.event.CraftEventFactory.callItemMergeEvent(sourceEntity, targetEntity)) {
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callItemMergeEvent(sourceEntity, targetEntity).isCancelled()) {
         return;
     }
     // CraftBukkit end

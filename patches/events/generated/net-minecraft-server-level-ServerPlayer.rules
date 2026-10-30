@@ -28,7 +28,9 @@ insert:
     }
     // CraftBukkit end
 
-# callInventoryOpenEventWithTitle
+# callInventoryOpenEvent
+# 1.20 の Paper は titleOverride を持たず(callInventoryOpenEventWithTitle は 1.20.1 から)、取り消したときの
+# エンダーチェストの閉じ方の直しも無いので、1.19.4 と同じく戻り値の差し替えだけ。
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     if (abstractContainerMenu == null) {
@@ -39,12 +41,7 @@ insert:
         abstractContainerMenu.setTitle(factory.getDisplayName());
 
         boolean cancelled = false;
-        // Paper start - Add titleOverride to InventoryOpenEvent
-        final com.mojang.datafixers.util.Pair<net.kyori.adventure.text.Component, AbstractContainerMenu> result = org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEventWithTitle(this, abstractContainerMenu, cancelled);
-        abstractContainerMenu = result.getSecond();
-        // Shifu - Paper はここで title を受けて画面を開く packet に渡すが、Shifu の packet は
-        // vanilla の行が送るので titleOverride は使っていない。受ける局所変数も置かない
-        // Paper end - Add titleOverride to InventoryOpenEvent
+        abstractContainerMenu = org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(this, abstractContainerMenu, cancelled);
         if (abstractContainerMenu == null && !cancelled) { // Let pre-cancelled events fall through
             // SPIGOT-5263 - close chest if cancelled
             if (factory instanceof Container container) {
@@ -52,10 +49,6 @@ insert:
             } else if (factory instanceof net.minecraft.world.level.block.ChestBlock.DoubleInventory doubleInventory) {
                 // SPIGOT-5355 - double chests too :(
                 doubleInventory.inventorylargechest.stopOpen(this);
-                // Paper start - Fix InventoryOpenEvent cancellation
-            } else if (!this.enderChestInventory.isActiveChest(null)) {
-                this.enderChestInventory.stopOpen(this);
-                // Paper end - Fix InventoryOpenEvent cancellation
             }
             return OptionalInt.empty();
         }
