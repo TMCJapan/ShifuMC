@@ -81,7 +81,7 @@ if [ "$LAYOUT" = classic ]; then
     _mc=$(sed -n 's/^mcVersion=//p' "$PW/gradle.properties" 2>/dev/null | head -1)
 
     case "$_mc" in
-        1.1[0-9].*|1.20|1.20.[1-4])
+        1.1[0-9]|1.1[0-9].*|1.20|1.20.[1-4])
             JDK_MIN=17
             JDK_MAX=17
             ;;
@@ -144,6 +144,17 @@ case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) GRADLEW=./gradlew.bat ;;
     *)                    GRADLEW=./gradlew ;;
 esac
+
+# tools/apply_cb_patches.py で patchCraftBukkit の出力を作ったクローンでは、gradle はそれを
+# 自分の出力ではないので古いとみなし、compileJava の依存(applyMergedAt の元の remapSpigotSources)を
+# たどって patchCraftBukkit から下流を回し直す。patchCraftBukkit は起動の失敗で落ちる(1.17.1、1.19.2)。
+# Spigot の段と写しの段はもう済んでいるので、まとめて飛ばす。引用符で囲まずに渡す。
+GRADLE_SKIP=
+if [ -f "$PW/.gradle/caches/paperweight/taskCache/patchCraftBukkit.shifu" ]; then
+    GRADLE_SKIP="-x initSubmodules -x patchCraftBukkitPatches -x patchCraftBukkit -x patchSpigotServerPatches"
+    GRADLE_SKIP="$GRADLE_SKIP -x patchSpigotServer -x patchSpigotApiPatches -x patchSpigotApi -x spigotDecompileJar"
+    GRADLE_SKIP="$GRADLE_SKIP -x remapSpigotSources"
+fi
 
 if [ "$LAYOUT" = classic ]; then
     # classic は vanilla のソースを配らない。decompileJar.jar から取り出して置く。

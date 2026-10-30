@@ -1,0 +1,16 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# Paper 1.19 の最後のコミット(345a6a6205)は、CraftBukkit が同じ日に外した欄 tradingWorld
+# (CraftBukkit d12768f75「Remove no longer needed world reference from CraftMerchantCustom」)を
+# PlayerPurchaseEvent のパッチがまだ読んでいて、そのままでは組めない。1.19.1 の Paper と同じく
+# 取引している人の level にする。
+#
+# 読んだ位置: <Paper の作業場>/patches/server/0542-Add-PlayerTradeEvent-and-PlayerPurchaseEvent.patch:238、
+# Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/inventory/CraftMerchantCustom.java:86
+
+file: org/bukkit/craftbukkit/inventory/CraftMerchantCustom.java
+
+replace:
+                    this.tradingWorld.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(tradingWorld, tradingPlayer.getX(), tradingPlayer.getY(), tradingPlayer.getZ(), merchantRecipe.getXp(), org.bukkit.entity.ExperienceOrb.SpawnReason.VILLAGER_TRADE, this.tradingPlayer, null));
+with:
+                    this.tradingPlayer.level.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(tradingPlayer.level, tradingPlayer.getX(), tradingPlayer.getY(), tradingPlayer.getZ(), merchantRecipe.getXp(), org.bukkit.entity.ExperienceOrb.SpawnReason.VILLAGER_TRADE, this.tradingPlayer, null));

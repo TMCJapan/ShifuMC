@@ -1,27 +1,20 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
-
-// Commands.performCommand
-    // throwCommandError は失敗を例外で返すための旗。vanilla の版は返さないので渡さない。
-    public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
-                               final boolean throwCommandError) {
-        this.performCommand(command, commandString);
-    }
+//
+// 1.19.1 から替えた塊:
+//   performCommand(ParseResults, String, ...) の 3 つ — 解析結果を受ける版は 1.19.1 から。
+//     1.19 の Paper は performCommand(CommandSourceStack, String, String label) を足している
+//     (読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/commands/Commands.java:264-282)
 
 // Commands.performCommand
     // label は Paper がイベントに渡す元の文字列。vanilla の版は持たないので落とす。
-    public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
-                               final String label) {
-        this.performCommand(command, commandString);
-    }
-
-// Commands.performCommand
-    public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
-                               final String label, final boolean throwCommandError) {
-        this.performCommand(command, commandString);
+    // 呼ぶのは Paper の Commands.dispatchServerCommand。
+    public int performCommand(final CommandSourceStack source, final String command, final String label) {
+        return this.performCommand(source, command);
     }
 
 // Commands.performPrefixedCommand
-    // label は Paper がイベントに渡す元の文字列。vanilla の 2 引数の版へ渡す
+    // label は Paper がイベントに渡す元の文字列。vanilla の 2 引数の版へ渡す。
+    // 呼ぶのは org.bukkit.craftbukkit.command.VanillaCommandWrapper。
     public int performPrefixedCommand(final CommandSourceStack source, final String command, final String label) {
         return this.performPrefixedCommand(source, command);
     }

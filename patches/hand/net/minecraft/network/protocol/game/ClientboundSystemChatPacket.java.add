@@ -1,13 +1,15 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 1.19 の packet は (Component, int typeId)(overlay の boolean は 1.19.1 から)。
+// 読んだ位置: sources/net/minecraft/network/protocol/game/ClientboundSystemChatPacket.java.patch
 
 // ClientboundSystemChatPacket.ClientboundSystemChatPacket
     // Spigot が BaseComponent[] から作る版
-    public ClientboundSystemChatPacket(net.md_5.bungee.api.chat.BaseComponent[] content, boolean overlay) {
-        this(org.bukkit.craftbukkit.util.CraftChatMessage.fromJSON(net.md_5.bungee.chat.ComponentSerializer.toString(content)), overlay);
+    public ClientboundSystemChatPacket(net.md_5.bungee.api.chat.BaseComponent[] content, int typeId) {
+        this(org.bukkit.craftbukkit.util.CraftChatMessage.fromJSON(net.md_5.bungee.chat.ComponentSerializer.toString(content)), typeId);
     }
 
 // ClientboundSystemChatPacket.ClientboundSystemChatPacket
     // Paper が adventure の Component から作る版
-    public ClientboundSystemChatPacket(net.kyori.adventure.text.Component content, boolean overlay) {
-        this(io.papermc.paper.adventure.PaperAdventure.asVanilla(content), overlay);
+    public ClientboundSystemChatPacket(net.kyori.adventure.text.Component content, int typeId) {
+        this(io.papermc.paper.adventure.PaperAdventure.asVanilla(content), typeId);
     }

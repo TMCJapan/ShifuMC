@@ -16,7 +16,7 @@ if [ "$1" != "--skip-build" ]; then
     cd "$PW"
     # createPaperclipJar はワーカーが落ちることがある。動作確認は bundler で足りる。
     # class の後処理(局所変数の番号合わせと、公式バイトコードへの戻し)
-    "$GRADLEW" --no-daemon ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G"
+    "$GRADLEW" --no-daemon $GRADLE_SKIP ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G"
     sh "$SHIFU/tools/postcompile.sh"
     # 26.x は createBundlerJar の 1 つだけ。1.21.x は mojmap と reobf に分かれる。
     # Shifu は実行時も mojmap なので mojmap の方を組む。

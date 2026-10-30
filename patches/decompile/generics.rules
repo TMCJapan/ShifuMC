@@ -241,15 +241,16 @@ with:
 
 file: net/minecraft/nbt/NbtUtils.java
 replace:
-                    ix = Math.max(ix, String.format(Locale.ROOT, "%X", i3).length());
+                    ix = Math.max(ix, String.format("%X", i3).length());
 with:
-                    ix2 = Math.max(ix2, String.format(Locale.ROOT, "%X", i3).length());
+                    ix2 = Math.max(ix2, String.format("%X", i3).length());
 
+# 1.19 の vanilla は String.format に Locale を渡さない(Locale.ROOT は 1.19.1 から)
 file: net/minecraft/nbt/NbtUtils.java
 replace:
-                        stringBuilder.append(String.format(Locale.ROOT, "0x%0" + ix + "X", asIntArray[i2]));
+                        stringBuilder.append(String.format("0x%0" + ix + "X", asIntArray[i2]));
 with:
-                        stringBuilder.append(String.format(Locale.ROOT, "0x%0" + ix2 + "X", asIntArray[i2]));
+                        stringBuilder.append(String.format("0x%0" + ix2 + "X", asIntArray[i2]));
 
 # 上と同じく、switch の MAX と MIN の case に同じ名前(d1)が付いている
 file: net/minecraft/world/level/levelgen/DensityFunctions.java
@@ -260,6 +261,6 @@ with:
 
 file: net/minecraft/world/level/levelgen/DensityFunctions.java
 replace:
-                        densities[i2] = d2 < d1 ? d2 : Math.min(d2, this.argument2.compute(applier.forIndex(i2)));
+                        doubles[i2] = d2 < d1 ? d2 : Math.min(d2, this.argument2.compute(contextProvider.forIndex(i2)));
 with:
-                        densities[i2] = d2 < d3 ? d2 : Math.min(d2, this.argument2.compute(applier.forIndex(i2)));
+                        doubles[i2] = d2 < d3 ? d2 : Math.min(d2, this.argument2.compute(contextProvider.forIndex(i2)));

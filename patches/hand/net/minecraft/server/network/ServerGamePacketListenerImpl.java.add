@@ -116,9 +116,9 @@
 
 // ServerGamePacketListenerImpl.shifuPerformUnsignedChatCommand
     // PlayerCommandPreprocessEvent で文が差し替えられたとき、差し替えた文を vanilla の
-    // 私有メソッドへ通す(発火層からは private を呼べない)。1.19.4 は署名無しの経路が無いので、
-    // performChatCommand と同じ 2 行(解析 -> 実行)で走らせる
+    // 私有メソッドへ通す(発火層からは private を呼べない)。1.19 の handleChatCommand は
+    // Commands.performCommand(CommandSourceStack, String) を呼ぶので、署名の文脈を付けずに同じ 1 行で走らせる
+    // (1.18.2 の枝と同じ)。
     public void shifuPerformUnsignedChatCommand(final String command) {
-        final ParseResults<CommandSourceStack> parseResults = this.parseCommand(command);
-        this.server.getCommands().performCommand(parseResults, command);
+        this.server.getCommands().performCommand(this.player.createCommandSourceStack(), command);
     }

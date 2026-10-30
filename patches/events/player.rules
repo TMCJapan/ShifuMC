@@ -12,7 +12,7 @@
 # PlayerJoinEvent
 file: net/minecraft/server/players/PlayerList.java
 anchor:
-    this.broadcastSystemMessage(mutableComponent.withStyle(ChatFormatting.YELLOW), false);
+    this.broadcastSystemMessage(mutableComponent.withStyle(ChatFormatting.YELLOW), ChatType.SYSTEM);
 insert:
     if (dev.shifu.event.ShifuEvents.silentJoin()
             || dev.shifu.event.ShifuEvents.playerJoin(player, mutableComponent.withStyle(ChatFormatting.YELLOW))) {
@@ -24,7 +24,9 @@ file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.server
         .getPlayerList()
-        .broadcastSystemMessage(Component.translatable("multiplayer.player.left", this.player.getDisplayName()).withStyle(ChatFormatting.YELLOW), false);
+        .broadcastSystemMessage(
+            Component.translatable("multiplayer.player.left", this.player.getDisplayName()).withStyle(ChatFormatting.YELLOW), ChatType.SYSTEM
+        );
 insert:
     if (dev.shifu.event.ShifuEvents.silentQuit()
             || dev.shifu.event.ShifuEvents.playerQuit(this.player, Component.translatable("multiplayer.player.left", this.player.getDisplayName()).withStyle(ChatFormatting.YELLOW))) {
@@ -159,10 +161,10 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1709
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.server.getPlayerList().broadcastChatMessage(playerChatMessage, this.player, ChatType.bind(ChatType.CHAT, this.player));
+    this.server.getPlayerList().broadcastChatMessage(message, this.player, ChatType.CHAT);
 insert:
     if (dev.shifu.event.ShifuEvents.silentChat()
-            || dev.shifu.event.ShifuEvents.playerChat(this.server, this.player, playerChatMessage)) {
+            || dev.shifu.event.ShifuEvents.playerChat(this.server, this.player, message.raw().signedContent().getString())) {
 insert-after:
     }
 

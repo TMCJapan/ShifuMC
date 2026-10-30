@@ -84,12 +84,17 @@ patch_repo "$PW/Paper-API" "$PW/patches/api"
 
 # 2. NMS の逆コンパイルと Paper-Server の Initial。ここも git am で落ちてよい。
 #    git の起動が WinError 5 で落ちて「git が PATH に無い」と言われることがある。掛け直す。
+#    patchCraftBukkit は git apply を 1 件ずつ(1.19.2 で 501 回)起動し、1 回でも起動で落ちると
+#    タスクごと失敗する(1.19.2 は 13 回続けて通らなかった)。tools/apply_cb_patches.py で掛け直しながら
+#    同じものを作ってから飛ばす。
 if [ ! -d "$PW/Paper-Server/.git" ]; then
-    "$GRADLEW" --no-daemon applyServerPatches -x applyApiPatches "-Dorg.gradle.jvmargs=-Xmx6G" || true
+    "$GRADLEW" --no-daemon patchCraftBukkitPatches spigotDecompileJar -x initSubmodules "-Dorg.gradle.jvmargs=-Xmx6G"
+    python -u "$SHIFU/tools/apply_cb_patches.py" "$PW"
 
-    if [ ! -d "$PW/Paper-Server/.git" ]; then
-        "$GRADLEW" --no-daemon applyServerPatches -x applyApiPatches "-Dorg.gradle.jvmargs=-Xmx6G" || true
-    fi
+    for _try in 1 2 3; do
+        "$GRADLEW" --no-daemon applyServerPatches -x applyApiPatches -x initSubmodules -x patchCraftBukkit \
+            "-Dorg.gradle.jvmargs=-Xmx6G" && break
+    done
 fi
 
 patch_repo "$PW/Paper-Server" "$PW/patches/server"

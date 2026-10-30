@@ -14,7 +14,7 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(UnknownCommandEvent)
 file: net/minecraft/commands/Commands.java
 anchor:
-    commandSourceStack.sendFailure(ComponentUtils.fromMessage(var14.getRawMessage()));
+    commandSource.sendFailure(ComponentUtils.fromMessage(var14.getRawMessage()));
 insert:
     if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
 insert-after:
@@ -28,10 +28,10 @@ insert:
 
 # PlayerCommandPreprocessEvent。コマンドを組み立てる直前。
 # 差し替えられたら、差し替えた文で呼び直して vanilla の続きを飛ばす。
-# 1.19.4 は署名付きの経路(performChatCommand)だけ。文は packet.command()
+# 1.19 は handleChatCommand の 1 経路(解析と実行は Commands.performCommand の中)。文は packet.command()
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    ParseResults<CommandSourceStack> parseResults = this.parseCommand(packet.command());
+    CommandSourceStack commandSourceStack = this.player.createCommandSourceStack().withSigningContext(packet.signingContext(this.player.getUUID()));
 insert:
     if (!dev.shifu.event.PlayerEvents.commandPreprocess(this, packet.command())) {
         return;

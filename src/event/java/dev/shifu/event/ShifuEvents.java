@@ -50,7 +50,7 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  *
  * // vanilla の行を囲む形。行そのものは 1 文字も変えない
  * if (ShifuEvents.playerJoin(player, component)) {
- * this.broadcastSystemMessage(component.withStyle(ChatFormatting.YELLOW), false);
+ * this.broadcastSystemMessage(component.withStyle(ChatFormatting.YELLOW), ChatType.SYSTEM);
  * }
  * </pre>
  *
@@ -784,7 +784,7 @@ public final class ShifuEvents {
 
         if (replaced != null) {
             player.level.getServer().getPlayerList()
-                    .broadcastSystemMessage(PaperAdventure.asVanilla(replaced), false);
+                    .broadcastSystemMessage(PaperAdventure.asVanilla(replaced), net.minecraft.network.chat.ChatType.SYSTEM);
         }
 
         return false;
@@ -1162,11 +1162,18 @@ public final class ShifuEvents {
      *
      * <p>未対応: Bukkit の Conversation API({@code Player.isConversing()})。
      *
-     * <p>参照した位置(Paper 26.2):
-     * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1709}
+     * <p>1.19 の Paper の {@code ChatProcessor} は(1.18.2 と同じく)生の文字列を受け取る。
+     * Paper は packet の文字列を渡す。vanilla の {@code broadcastChatMessage} が受けるのは装飾したあとの
+     * {@code PlayerChatMessage} だが、1.19 の装飾は {@code ChatDecorator.PLAIN}(Paper も同じ)なので
+     * 署名した本文の文字列は packet の文字列と同じ。
+     *
+     * <p>読んだ位置: Paper-Server HEAD
+     * src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:2235-2263、
+     * src/main/java/io/papermc/paper/adventure/ChatProcessor.java:52、
+     * src/main/java/net/minecraft/server/MinecraftServer.java:2590
      */
     public static boolean playerChat(final net.minecraft.server.MinecraftServer server, final ServerPlayer player,
-                                     final net.minecraft.network.chat.PlayerChatMessage message) {
+                                     final String message) {
         new io.papermc.paper.adventure.ChatProcessor(server, player, message, false).process();
 
         return false;
@@ -1338,7 +1345,7 @@ public final class ShifuEvents {
             final net.minecraft.server.players.PlayerList list = player.server.getPlayerList();
 
             if (team == null || team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.ALWAYS) {
-                list.broadcastSystemMessage(message, false);
+                list.broadcastSystemMessage(message, net.minecraft.network.chat.ChatType.SYSTEM);
             } else if (team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.HIDE_FOR_OTHER_TEAMS) {
                 list.broadcastSystemToTeam(player, message);
             } else if (team.getDeathMessageVisibility() == net.minecraft.world.scores.Team.Visibility.HIDE_FOR_OWN_TEAM) {
@@ -1925,15 +1932,14 @@ public final class ShifuEvents {
             return status;
         }
 
-        // 1.19.1 の ServerStatus は書き換えられる持ち物。サーバーが持っているものを
+        // 1.19 の ServerStatus は書き換えられる持ち物。サーバーが持っているものを
         // 触らないように、送る分だけ写しを作る
         final net.minecraft.network.protocol.status.ServerStatus sent =
                 new net.minecraft.network.protocol.status.ServerStatus();
         sent.setDescription(PaperAdventure.asVanilla(event.motd()));
         sent.setVersion(status.getVersion());
         sent.setFavicon(status.getFavicon());
-        sent.setEnforcesSecureChat(status.enforcesSecureChat());
-        sent.setPreviewsChat(event.shouldSendChatPreviews()); // Paper 1.19.1 と同じ
+        sent.setPreviewsChat(event.shouldSendChatPreviews()); // Paper 1.19 と同じ
 
         if (players != null) {
             final net.minecraft.network.protocol.status.ServerStatus.Players changed =
@@ -2219,9 +2225,14 @@ public final class ShifuEvents {
             return;
         }
 
+        // 1.19 に PacketSendListener は無い。vanilla の die と同じく netty の listener を渡す
         player.connection.send(
                 new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(player.getCombatTracker(), message),
-                net.minecraft.network.PacketSendListener.exceptionallySend(() -> {
+                future -> {
+                    if (future.isSuccess()) {
+                        return;
+                    }
+
                     final String cut = message.getString(256);
                     final Component tooLong = Component.translatable("death.attack.message_too_long",
                             Component.literal(cut).withStyle(net.minecraft.ChatFormatting.YELLOW));
@@ -2229,18 +2240,9 @@ public final class ShifuEvents {
                             .withStyle(style -> style.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
                                     net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, tooLong)));
 
-                    return new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(player.getCombatTracker(), fallback);
-                }));
-    }
-
-    /**
-     * 1.19.1 の Paper の {@code OutgoingPlayerChatMessage.Tracked} が全文の packet に付ける送り損ねの代わり
-     * (見出しだけを送る)。ServerPlayer の 4 引数の sendChatMessage(patches/hand)が使う。
-     */
-    public static net.minecraft.network.PacketSendListener chatHeaderOnFailure(
-            final net.minecraft.network.chat.PlayerChatMessage message) {
-        return net.minecraft.network.PacketSendListener.exceptionallySend(
-                () -> new net.minecraft.network.protocol.game.ClientboundPlayerChatHeaderPacket(message));
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(
+                            player.getCombatTracker(), fallback));
+                });
     }
 
     /**

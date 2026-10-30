@@ -539,7 +539,7 @@ public final class BlockEvents {
     public static boolean signChange(
             final net.minecraft.world.level.block.entity.SignBlockEntity sign,
             final net.minecraft.server.level.ServerPlayer player,
-            final java.util.List<net.minecraft.server.network.FilteredText> lines) {
+            final java.util.List<net.minecraft.server.network.FilteredText<String>> lines) {
         changedSignLines = null;
 
         if (!ShifuEvents.listening(org.bukkit.event.block.SignChangeEvent.getHandlerList())) {
@@ -548,9 +548,9 @@ public final class BlockEvents {
 
         final java.util.List<net.kyori.adventure.text.Component> componentLines = new java.util.ArrayList<>();
 
-        for (final net.minecraft.server.network.FilteredText line : lines) {
+        for (final net.minecraft.server.network.FilteredText<String> line : lines) {
             componentLines.add(net.kyori.adventure.text.Component.text(
-                    player.isTextFilteringEnabled() ? line.filteredOrEmpty() : line.raw()));
+                    player.isTextFilteringEnabled() ? line.filteredOrElse("") : line.raw()));
         }
 
         final org.bukkit.event.block.SignChangeEvent event = new org.bukkit.event.block.SignChangeEvent(
@@ -561,7 +561,7 @@ public final class BlockEvents {
             return false;
         }
 
-        final java.util.List<net.minecraft.server.network.FilteredText> result = new java.util.ArrayList<>(lines);
+        final java.util.List<net.minecraft.server.network.FilteredText<String>> result = new java.util.ArrayList<>(lines);
         boolean changed = false;
 
         for (int i = 0; i < result.size() && i < event.lines().size(); i++) {
@@ -582,11 +582,11 @@ public final class BlockEvents {
     }
 
     /** {@link #signChange} が false を返したときの、書き込む行。取り消しなら null。 */
-    public static java.util.List<net.minecraft.server.network.FilteredText> changedSignLines() {
+    public static java.util.List<net.minecraft.server.network.FilteredText<String>> changedSignLines() {
         return changedSignLines;
     }
 
-    private static java.util.List<net.minecraft.server.network.FilteredText> changedSignLines;
+    private static java.util.List<net.minecraft.server.network.FilteredText<String>> changedSignLines;
 
     /**
      * 看板の面。1.19.4 の {@code org.bukkit.block.sign.Side} は {@code FRONT} しか無く、

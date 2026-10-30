@@ -10,53 +10,6 @@
         }
     }
 
-// PlayerList.shifuBroadcastChat
-    // Paper の broadcastChatMessage(6 引数)の本体。vanilla の本体との違いは、unsignedFunction があれば
-    // コンソールへの記録と各 viewer への本文をその結果にすること。vanilla の本体は触らない。
-    // ここへ来るのは unsignedFunction があるとき(下の 4 引数版)だけ。
-    // 1.19.1 の Paper には、sender が見えない viewer に署名の無い文を送る分岐は無い(1.19.3 から)。
-    // 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/players/PlayerList.java:1432-1461
-    public void shifuBroadcastChat(final PlayerChatMessage message, final Predicate<ServerPlayer> shouldSendFiltered,
-                                   final @Nullable ServerPlayer sender, final net.minecraft.network.chat.ChatSender chatSender,
-                                   final ChatType.Bound chatType,
-                                   final @Nullable Function<net.kyori.adventure.audience.Audience, Component> unsignedFunction) {
-        final boolean secure = this.verifyChatTrusted(message, chatSender);
-        this.server.logChatMessage((unsignedFunction == null ? message : message.withUnsignedContent(unsignedFunction.apply(this.server.console))).serverContent(),
-                chatType, secure ? null : "Not Secure");
-        final net.minecraft.network.chat.OutgoingPlayerChatMessage outgoing = net.minecraft.network.chat.OutgoingPlayerChatMessage.create(message);
-        final boolean fullyFilteredMessage = message.isFullyFiltered();
-        boolean fullyFiltered = false;
-
-        for (final ServerPlayer viewer : this.players) {
-            final boolean filtered = shouldSendFiltered.test(viewer);
-
-            viewer.sendChatMessage(outgoing, filtered, chatType, unsignedFunction == null ? null : unsignedFunction.apply(viewer.getBukkitEntity()));
-            if (sender != viewer) {
-                fullyFiltered |= fullyFilteredMessage && filtered;
-            }
-        }
-
-        if (fullyFiltered && sender != null) {
-            sender.sendSystemMessage(CHAT_FILTERED_FULL);
-        }
-
-        outgoing.sendHeadersToRemainingPlayers(this);
-    }
-
-// PlayerList.broadcastChatMessage
-    // unsignedFunction は Paper の ChatProcessor が viewer ごとに ChatRenderer で描く関数
-    // (AsyncChatEvent の renderer を替え、viewer は替えていないとき)。関数があれば Paper の本体(上の shifuBroadcastChat)に
-    // 通す。null なら vanilla の版へ渡す。
-    public void broadcastChatMessage(final PlayerChatMessage message, final ServerPlayer sender, final ChatType.Bound chatType,
-                                     final @Nullable Function<net.kyori.adventure.audience.Audience, Component> unsignedFunction) {
-        if (unsignedFunction == null) {
-            this.broadcastChatMessage(message, sender, chatType);
-            return;
-        }
-
-        this.shifuBroadcastChat(message, sender::shouldFilterMessageTo, sender, sender.asChatSender(), chatType, unsignedFunction);
-    }
-
 // PlayerList.getPlayerStats
     // Paper の版は `entityhuman.getStats()` を見て、無ければ下の UUID の版へ渡す。
     // その版は CraftBukkit が `stats` の表への put を消しているので、表が空のままになる。

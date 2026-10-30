@@ -43,6 +43,13 @@ with:
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level.getBlockEntity(pos);
     if (blockEntity instanceof JigsawBlockEntity jigsawBlockEntity) {
 
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    if (this.player.containerMenu instanceof MerchantMenu merchantMenu) {
+with:
+    net.minecraft.world.inventory.AbstractContainerMenu abstractContainerMenu = this.player.containerMenu;
+    if (abstractContainerMenu instanceof MerchantMenu merchantMenu) {
+
 file: net/minecraft/server/players/PlayerList.java
 replace:
     for (Packet<?> packet : scoreboard.getStartTrackingPackets(displayObjective)) {
@@ -143,9 +150,9 @@ with:
 
 file: net/minecraft/world/level/block/Block.java
 replace:
-    for (Entity entity : world.getEntities(null, voxelShape.bounds())) {
+    for (Entity entity : levelAccessor.getEntities(null, voxelShape.bounds())) {
 with:
-    java.util.List<? extends Entity> list = world.getEntities(null, voxelShape.bounds());
+    java.util.List<? extends Entity> list = levelAccessor.getEntities(null, voxelShape.bounds());
     for (Entity entity : list) {
 
 file: net/minecraft/world/level/block/CampfireBlock.java
@@ -191,19 +198,8 @@ with:
 
 file: net/minecraft/world/level/block/JukeboxBlock.java
 replace:
-    public void setRecord(@Nullable Entity user, LevelAccessor world, BlockPos pos, BlockState state, ItemStack stack) {
     if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
 with:
-    public void setRecord(@Nullable Entity user, LevelAccessor world, BlockPos pos, BlockState state, ItemStack stack) {
-    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
-    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
-
-file: net/minecraft/world/level/block/JukeboxBlock.java
-replace:
-    if (!world.isClientSide) {
-    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
-with:
-    if (!world.isClientSide) {
     net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
     if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
 
