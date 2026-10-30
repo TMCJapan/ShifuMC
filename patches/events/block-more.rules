@@ -622,7 +622,7 @@ insert-after:
 # 竹の新しい節は広がり。状態の式が重いので、登録が無いときは短絡させる。
 # Paper は下 2 段の葉の付け替えを発火のあとへ動かすが、それは vanilla の順を変えるので採らない
 # (取り消しても葉の付け替えは済んでいる)。
-file: net/minecraft/world/level/block/BambooStalkBlock.java
+file: net/minecraft/world/level/block/BambooBlock.java
 anchor:
     world.setBlock(pos.above(), this.defaultBlockState().setValue(AGE, i).setValue(LEAVES, bambooLeaves).setValue(STAGE, i1), 3);
 insert:
@@ -710,13 +710,7 @@ insert:
 insert-after:
     }
 
-# リードのイベントの手。柵を素手で右クリックした経路は LeadItem を通らないので、
-# ここで MAIN_HAND を置く(ItemEvents 側の求め)。
-file: net/minecraft/world/level/block/FenceBlock.java
-anchor:
-    return LeadItem.bindPlayerMobs(player, world, pos);
-insert:
-    dev.shifu.event.ItemEvents.leashHand(player, null);
+# リードのイベントの手は置かない(1.19.1 の callPlayerLeashEntityEvent は手を取らない)
 
 # ------------------------------------------------------------ 戦利品表を器に詰める
 #

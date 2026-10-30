@@ -35,7 +35,7 @@ public final class ShifuBootstrap {
      *
      * <p>MinecraftServer の static 欄にしないのは、触ると MinecraftServer の初期化が
      * 走るため。1.21.11 の DEMO_SETTINGS は {@code new GameRules(...)} を作り、
-     * ゲームルールの登録は BuiltInRegistries を触るので、{@code Bootstrap.bootStrap()}
+     * ゲームルールの登録は登録表(1.19.1 は net.minecraft.core.Registry)を触るので、{@code Bootstrap.bootStrap()}
      * より前に走ると「Not bootstrapped」で落ちる。
      */
     public static OptionSet options;
@@ -127,11 +127,11 @@ public final class ShifuBootstrap {
      * Paper-Server src/main/java/net/minecraft/world/effect/MobEffects.java:78
      */
     public static void registerBukkitEnchantmentsAndEffects() {
-        for (final net.minecraft.world.item.enchantment.Enchantment enchantment : net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT) {
+        for (final net.minecraft.world.item.enchantment.Enchantment enchantment : net.minecraft.core.Registry.ENCHANTMENT) {
             org.bukkit.enchantments.Enchantment.registerEnchantment(new org.bukkit.craftbukkit.enchantments.CraftEnchantment(enchantment));
         }
 
-        for (final net.minecraft.world.effect.MobEffect effect : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT) {
+        for (final net.minecraft.world.effect.MobEffect effect : net.minecraft.core.Registry.MOB_EFFECT) {
             org.bukkit.potion.PotionEffectType.registerPotionEffectType(new org.bukkit.craftbukkit.potion.CraftPotionEffectType(effect));
         }
     }

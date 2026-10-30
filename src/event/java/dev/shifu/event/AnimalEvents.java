@@ -137,48 +137,7 @@ public final class AnimalEvents {
                 animal.getRandom().nextInt(7) + 1).isCancelled();
     }
 
-    /**
-     * EntityFertilizeEggEvent。{@code Frog.spawnChildFromBreeding} と {@code Turtle.TurtleBreedGoal.breed}
-     * の先頭。取り消されたら両親の love を戻す。
-     *
-     * <p>効かないもの: {@code setExperience}。{@code getBredWith()} は null
-     * (1.19.4 の {@code Animal} に {@code breedItem} が無い)。
-     * 登録があると、この動物の乱数を 1 回余分に引く。
-     *
-     * <p>読んだ位置(Paper 1.19.4):
-     *   Paper-Server src/main/java/net/minecraft/world/entity/animal/Turtle.java:447
-     *   Paper-Server src/main/java/net/minecraft/world/entity/animal/frog/Frog.java:257
-     *
-     * @return 続けてよいか
-     */
-    public static boolean fertilizeEgg(final Animal breeding, final Animal partner) {
-        if (!listening(io.papermc.paper.event.entity.EntityFertilizeEggEvent.getHandlerList())) {
-            return true;
-        }
-
-        ServerPlayer breeder = breeding.getLoveCause();
-
-        if (breeder == null) {
-            breeder = partner.getLoveCause();
-        }
-
-        final io.papermc.paper.event.entity.EntityFertilizeEggEvent event =
-                new io.papermc.paper.event.entity.EntityFertilizeEggEvent(
-                        (org.bukkit.entity.LivingEntity) breeding.getBukkitEntity(),
-                        (org.bukkit.entity.LivingEntity) partner.getBukkitEntity(),
-                        breeder == null ? null : breeder.getBukkitEntity(),
-                        null,
-                        breeding.getRandom().nextInt(7) + 1);
-
-        if (event.callEvent()) {
-            return true;
-        }
-
-        breeding.resetLove();
-        partner.resetLove();
-
-        return false;
-    }
+    // EntityFertilizeEggEvent は 1.19.1 の Paper API に無い(規則も外した)
 
     /**
      * EntityEnterLoveModeEvent。{@code Animal.setInLove} の先頭。
@@ -446,31 +405,7 @@ public final class AnimalEvents {
                 (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit()).callEvent();
     }
 
-    /**
-     * EntityToggleSitEvent。座り(立ち)を書き換える先頭。Paper と同じ位置。
-     *
-     * @return 書き換えてよいか
-     */
-    public static boolean toggleSit(final net.minecraft.world.entity.Entity entity, final boolean sitting) {
-        if (sitLoading || !listening(io.papermc.paper.event.entity.EntityToggleSitEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.EntityToggleSitEvent(entity.getBukkitEntity(), sitting).callEvent();
-    }
-
-    /** 保存から座り状態を読み戻している間。{@link #toggleSit} は発火しない。 */
-    private static boolean sitLoading;
-
-    /**
-     * {@code TamableAnimal} / {@code Fox} の {@code readAdditionalSaveData} が座り状態を読み戻す行の前後で呼ぶ。
-     * Paper はそこで発火の引数に false を渡すので、読み込みでは EntityToggleSitEvent が出ない。
-     *
-     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/TamableAnimal.java:70、animal/Fox.java:430
-     */
-    public static void sitFromSave(final boolean loading) {
-        sitLoading = loading;
-    }
+    // EntityToggleSitEvent は 1.19.1 の Paper API に無い(規則も外した)
 
     /**
      * PigZapEvent。{@code Pig.thunderHit} で変換に入る直前。

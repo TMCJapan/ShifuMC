@@ -144,6 +144,17 @@ public final class BlockEvents {
 
 
     /**
+     * 1 個だけの写し。1.19.1 の {@code ItemStack} に {@code copyWithCount} は無い。
+     * Paper は {@code split(1)} で元を減らしているが、ここは vanilla の行が続くので減らさない。
+     */
+    private static ItemStack one(final ItemStack stack) {
+        final ItemStack copy = stack.copy();
+        copy.setCount(1);
+
+        return copy;
+    }
+
+    /**
      * BlockDispenseEvent(専用の挙動)。ボート・トロッコ・投射物・防具立て・バケツ・TNT・
      * スポーンエッグ・シュルカーボックス・ハサミ・ブラシなど、Paper が挙動ごとに発火しているもの。
      * 取り出す前に発火し、取り消されたら挙動を抜ける(ディスペンサーの音は vanilla のまま鳴る。Paper も同じ)。
@@ -159,7 +170,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftItemStack craftItem = CraftItemStack.asCraftMirror(dispensed.isDamageableItem() ? dispensed : dispensed.copyWithCount(1));
+        final CraftItemStack craftItem = CraftItemStack.asCraftMirror(dispensed.isDamageableItem() ? dispensed : one(dispensed));
 
         return new org.bukkit.event.block.BlockDispenseEvent(
                 bukkit(source.getLevel(), source.getPos()), craftItem.clone(), CraftVector.toBukkit(velocity)).callEvent();
@@ -413,17 +424,6 @@ public final class BlockEvents {
     // ------------------------------------------------------------ コンポスター
 
     private static boolean compostNotConsumed;
-
-    /** 今コンポスターに入れている相手。投入口から入るときは null。 */
-    private static net.minecraft.world.entity.Entity compostUser;
-
-    /**
-     * 1.19.3 の addItem は入れた相手を受け取らないので、呼び手(ComposterBlock.use と
-     * WorkAtComposter)が呼ぶ前に相手を渡し、呼んだあとに null を渡す。
-     */
-    public static void compostBy(final net.minecraft.world.entity.Entity user) {
-        compostUser = user;
-    }
 
 
     /** 入れた側で、取り消されたときはアイテムを減らさない。 */
@@ -884,9 +884,7 @@ public final class BlockEvents {
 
     // ------------------------------------------------------------ 錠
 
-    public static boolean listeningLockCheck() {
-        return listening(io.papermc.paper.event.block.BlockLockCheckEvent.getHandlerList());
-    }
+    // BlockLockCheckEvent は 1.19.1 の Paper API に無い
 
     // ------------------------------------------------------------ ビーコン
 
@@ -1206,37 +1204,7 @@ public final class BlockEvents {
         }
     }
 
-    /**
-     * CompostItemEvent と EntityCompostItemEvent。コンポスターの中身が 1 段上がる直前。
-     *
-     * <p>Paper は上がらないときも出す。vanilla はその判定を乱数ごと 1 つの式で
-     * 済ませていて、外から作り直すと乱数を 2 度引く。<b>出しているのは上がるときだけ。</b>
-     *
-     * <p>入れた相手は {@link #compostBy} で呼び手が渡したもの。
-     *
-     * @return 上げてよいか
-     */
-    public static boolean compostItem(final net.minecraft.world.level.LevelAccessor level,
-                                      final net.minecraft.core.BlockPos pos,
-                                      final net.minecraft.world.item.ItemStack stack) {
-        final net.minecraft.world.entity.Entity user = compostUser;
-        final boolean plain = ShifuEvents.listening(io.papermc.paper.event.block.CompostItemEvent.getHandlerList());
-        final boolean byEntity = user != null
-                && ShifuEvents.listening(io.papermc.paper.event.entity.EntityCompostItemEvent.getHandlerList());
-
-        if (!plain && !byEntity) {
-            return true;
-        }
-
-        final org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-        final org.bukkit.inventory.ItemStack item =
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack);
-        final io.papermc.paper.event.block.CompostItemEvent event = user == null
-                ? new io.papermc.paper.event.block.CompostItemEvent(block, item, true)
-                : new io.papermc.paper.event.entity.EntityCompostItemEvent(user.getBukkitEntity(), block, item, true);
-
-        return event.callEvent() && event.willRaiseLevel();
-    }
+    // CompostItemEvent と EntityCompostItemEvent は 1.19.1 の Paper API に無い(規則も外した)
 
     /**
      * BeaconEffectEvent。ビーコンの効果を 1 人にかける直前。
@@ -1278,52 +1246,7 @@ public final class BlockEvents {
                 (org.bukkit.entity.Item) item.getBukkitEntity()).callEvent();
     }
 
-    /** BrewingStartEvent に登録があるか。 */
-    public static boolean brewingStartListening() {
-        return ShifuEvents.listening(org.bukkit.event.block.BrewingStartEvent.getHandlerList());
-    }
-
-    /**
-     * BrewingStartEvent。醸造が始まる直後。
-     *
-     * @return 醸造にかける時間
-     */
-    public static int brewingStart(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
-                                   final net.minecraft.world.item.ItemStack ingredient, final int brewTime) {
-        final org.bukkit.event.block.BrewingStartEvent event = new org.bukkit.event.block.BrewingStartEvent(
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(ingredient), brewTime);
-        event.callEvent();
-
-        return event.getTotalBrewTime();
-    }
-
-    /** CampfireStartEvent に登録があるか。 */
-    public static boolean campfireStartListening() {
-        return ShifuEvents.listening(org.bukkit.event.block.CampfireStartEvent.getHandlerList());
-    }
-
-    /**
-     * CampfireStartEvent。焚き火に載せた直後。
-     *
-     * @return 焼くのにかける時間
-     */
-    public static int campfireStart(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
-                                    final net.minecraft.world.item.ItemStack food,
-                                    final net.minecraft.world.item.crafting.CampfireCookingRecipe recipe,
-                                    final int cookTime) {
-        if (recipe == null) {
-            return cookTime;
-        }
-
-        final org.bukkit.event.block.CampfireStartEvent event = new org.bukkit.event.block.CampfireStartEvent(
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(food),
-                (org.bukkit.inventory.CampfireRecipe) recipe.toBukkitRecipe());
-        event.callEvent();
-
-        return event.getTotalCookTime();
-    }
+    // BrewingStartEvent と CampfireStartEvent は 1.19.1 の Bukkit API に無い(規則も外した)
 
 
     /**
@@ -1343,7 +1266,7 @@ public final class BlockEvents {
 
         return new org.bukkit.event.world.GenericGameEvent(
                 org.bukkit.GameEvent.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(
-                        net.minecraft.core.registries.BuiltInRegistries.GAME_EVENT.getKey(event))),
+                        net.minecraft.core.Registry.GAME_EVENT.getKey(event))),
                 new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()),
                 source == null ? null : source.getBukkitEntity(), radius,
                 !org.bukkit.Bukkit.isPrimaryThread()).callEvent();
@@ -1545,7 +1468,7 @@ public final class BlockEvents {
 
         return new org.bukkit.event.block.BlockDispenseArmorEvent(
                 org.bukkit.craftbukkit.block.CraftBlock.at(pointer.getLevel(), pointer.getPos()),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(armor.copyWithCount(1)).clone(),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(one(armor)).clone(),
                 (org.bukkit.craftbukkit.entity.CraftLivingEntity) target.getBukkitEntity()).callEvent();
     }
 
@@ -1557,7 +1480,18 @@ public final class BlockEvents {
         return true;
     }
 
-    /** StructuresLocateEvent。構造物を探す直前。 */
+    /**
+     * StructuresLocateEvent。構造物を探す直前。
+     *
+     * <p>1.19.1 の API は {@code ConfiguredStructure} の並びを取り、Paper の {@code PaperRegistry} が写す。
+     * 写せないものは飛ばし、1 つも写せなければ出さない(Paper と同じ)。
+     *
+     * <p>効かないもの: {@code setResult} と、原点・半径・対象の差し替え。
+     * vanilla の行が同じ値を使い回すので取り消しだけを渡す。
+     *
+     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/level/chunk/ChunkGenerator.java
+     * (StructureLocateEvent の塊)
+     */
     public static boolean structuresLocate(final ServerLevel level, final net.minecraft.core.BlockPos center,
                                            final net.minecraft.core.HolderSet<
                                                    net.minecraft.world.level.levelgen.structure.Structure> structures,
@@ -1566,16 +1500,13 @@ public final class BlockEvents {
             return true;
         }
 
-        final java.util.List<org.bukkit.generator.structure.Structure> list = new java.util.ArrayList<>();
+        final var registry = io.papermc.paper.registry.PaperRegistry.getRegistry(
+                io.papermc.paper.registry.RegistryKey.CONFIGURED_STRUCTURE_REGISTRY);
+        final java.util.List<io.papermc.paper.world.structure.ConfiguredStructure> list = new java.util.ArrayList<>();
+        registry.convertToApi(structures, list::add, false);
 
-        for (final net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure> one : structures) {
-            final org.bukkit.generator.structure.Structure bukkit =
-                    org.bukkit.craftbukkit.generator.strucutre.CraftStructure.minecraftToBukkit(
-                            one.value(), level.registryAccess());
-
-            if (bukkit != null) {
-                list.add(bukkit);
-            }
+        if (list.isEmpty()) {
+            return true;
         }
 
         return new io.papermc.paper.event.world.StructuresLocateEvent(level.getWorld(),
@@ -1686,15 +1617,20 @@ public final class BlockEvents {
      *   Paper-Server src/main/java/net/minecraft/world/level/block/grower/TreeGrower.java:175
      */
     public static void treeType(final Level level,
-                                final net.minecraft.core.Holder<
+                                final net.minecraft.core.Holder<? extends
                                         net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> holder) {
         if (!level.captureTreeGeneration) {
             return;
         }
 
+        // 1.19.1 の getConfiguredFeature は Holder<? extends ConfiguredFeature<?, ?>> を返すので、
+        // unwrapKey() の鍵も capture になる。raw を挟んで ConfiguredFeature<?, ?> の鍵に戻す。
+        @SuppressWarnings("unchecked")
         final net.minecraft.resources.ResourceKey<
                 net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key =
-                        holder.unwrapKey().orElse(null);
+                        (net.minecraft.resources.ResourceKey<
+                                net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>)
+                                (net.minecraft.resources.ResourceKey<?>) holder.unwrapKey().orElse(null);
 
         net.minecraft.world.level.block.SaplingBlock.treeType = treeTypeOf(key);
     }

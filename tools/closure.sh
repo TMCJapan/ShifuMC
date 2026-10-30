@@ -80,9 +80,11 @@ for round in 1 2 3 4 5 6 7 8 9 10; do
     echo "round $round: $count errors"
 
     # javac まで行かずに止まると error: は 0 件のまま(1.20.5 で adventure の SNAPSHOT が取れず、
-    # :paper-api:compileJava の依存の解決で止まったのを COMPILED と出していた)
-    if [ "$count" = "0" ] && grep -q "BUILD FAILED" "$GAP"; then
-        grep -m 5 "What went wrong\|Could not" "$GAP" || true
+    # :paper-api:compileJava の依存の解決で止まったのを COMPILED と出していた)。
+    # gradlew そのものが起動で落ちると BUILD FAILED も出ない(1.19.1 で「./gradlew.bat: Permission denied」
+    # の 1 行だけの回を COMPILED と出した)ので、BUILD SUCCESSFUL があるかで見る。
+    if [ "$count" = "0" ] && ! grep -q "BUILD SUCCESSFUL" "$GAP"; then
+        grep -m 5 "What went wrong\|Could not\|Permission denied" "$GAP" || true
         echo "BUILD FAILED(コンパイルの前で止まった。$GAP)"
         exit 1
     fi

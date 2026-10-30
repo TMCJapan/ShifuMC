@@ -41,7 +41,7 @@ insert-after:
 
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-        this.gameEventDispatcher = new GameEventDispatcher(this);
+        this.getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
 insert-after:
     this.getWorldBorder().world = this;
 
@@ -51,7 +51,7 @@ insert-after:
 # EntityEvents.mount も先頭で return していた。
 # Paper は onTrackingStart の末尾で立てて、EntityAddToWorldEvent をその後に出す(生きている間に出す)。
 # 同じ行の後ろには generated の entityAddToWorld が入るので、前に置いて順を保つ。
-# 読んだ位置: D:/.pw194/Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java(onTrackingStart の `entity.valid = true; // CraftBukkit`)
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java(onTrackingStart の `entity.valid = true; // CraftBukkit`)
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     entity.updateDynamicGameEventListener(DynamicGameEventListener::add);

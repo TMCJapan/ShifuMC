@@ -5,18 +5,24 @@ file: org/bukkit/craftbukkit/CraftWorld.java
 # 1.20.6 から写した STANDARD → BLOCK の置き換えは入れない。1.19.4 の CraftWorld.createExplosion は
 # explosionType の変数を持たず、`breakBlocks ? MOB : NONE` を直に渡している(STANDARD を使わない)ので、
 # 当たる行が無く、--report 無しの patch_adapter が止まっていた。
-# 読んだ位置: D:/.pw194/Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftWorld.java:909,914
+# 読んだ位置: Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftWorld.java:909,914
 
 # vanilla の ServerLevel.serverLevelData は ServerLevelData 型。Paper は PrimaryLevelData に
-# 狭めているので、worldGenOptions と settings は素の型では見えない。呼ぶ側で戻す。
+# 狭めているので、worldGenSettings と settings は素の型では見えない。呼ぶ側で戻す。
 # vanilla の nether / end は DerivedLevelData を持つ(Multiverse-Core が canGenerateStructures で
 # ClassCastException)。PrimaryLevelData でなければサーバーの WorldData(3 次元で 1 つ)を読む。
 # Bukkit の createWorld で作った世界は CraftServer が PrimaryLevelData を持たせるのでそのまま。
 count: 1
 replace:
-    world.serverLevelData.worldGenOptions()
+    world.serverLevelData.worldGenSettings()
 with:
-    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).worldGenOptions()
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).worldGenSettings()
+
+# 同上(setDifficulty も PrimaryLevelData の側にある。1.18.2 の枝と同じ)
+replace:
+    this.getHandle().serverLevelData.setDifficulty(
+with:
+    ((this.getHandle().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().getServer().getWorldData()).setDifficulty(
 
 # 同上。1.21.11 の vanilla は LevelSettings.hardcore が public な欄なので、そのまま書ける
 replace:
@@ -47,7 +53,7 @@ with:
         float yaw = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : this.world.getSharedSpawnAngle(); // Shifu
 
 replace:
-            world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use ServerLevel#setDefaultSpawnPos
+            world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use WorldServer#setSpawn
 with:
             if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(world); world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(world, shifuBefore); } // Shifu - 主世界以外は次元フォルダへ永続化。SpawnChangeEvent は主世界なら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
 
@@ -77,13 +83,13 @@ with:
 # IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分の版を synchronized にしている)。
 # 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
 # (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
-# 読んだ位置: D:/.pw194/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:564
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:564
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
             net.minecraft.world.level.chunk.storage.RegionFile file;
             try {
                 file = world.getChunkSource().chunkMap.regionFileCache.getRegionFile(chunkPos, false);
-            } catch (java.io.IOException ex) {
+            } catch (IOException ex) {
                 throw new RuntimeException(ex);
             }
 

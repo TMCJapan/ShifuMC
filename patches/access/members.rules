@@ -179,12 +179,12 @@ unfinal:
 # CraftMapView の setter が書く
 file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
 unfinal:
-    public final int centerX;
+    public final int x;
 
 # CraftMapView の setter が書く
 file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
 unfinal:
-    public final int centerZ;
+    public final int z;
 
 # CraftMapView の setter が書く
 file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
@@ -234,11 +234,6 @@ file: net/minecraft/world/level/block/ComposterBlock.java
 line:
     static class OutputContainer extends SimpleContainer implements WorldlyContainer {
 
-# CraftServer.createWorld が作る
-file: net/minecraft/server/dedicated/DedicatedServerProperties.java
-line:
-    record WorldDimensionData(JsonObject generatorSettings, String levelType) {
-
 # CraftChunk と CraftWorld が読む
 file: net/minecraft/world/level/chunk/ChunkAccess.java
 line:
@@ -272,7 +267,7 @@ line:
 # CraftCreatureSpawner が読む
 file: net/minecraft/world/level/BaseSpawner.java
 line:
-    private SpawnData nextSpawnData;
+    private SpawnData nextSpawnData = new SpawnData();
 
 # CustomChunkGenerator が親の構築子へ渡す
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
@@ -352,11 +347,6 @@ line:
 file: net/minecraft/world/entity/animal/Bee.java
 line:
     protected float getSoundVolume() {
-
-# getDeathSound(): Paper が親を public にしている
-file: net/minecraft/world/entity/animal/camel/Camel.java
-line:
-    protected SoundEvent getDeathSound() {
 
 # getDeathSound(): Paper が親を public にしている
 file: net/minecraft/world/entity/animal/Cat.java
@@ -697,11 +687,6 @@ file: net/minecraft/nbt/CompoundTag.java
 line:
     private final Map<String, Tag> tags;
 
-# CraftFeatureFlag が読む。LinkCheck(access)で見つけた
-file: net/minecraft/world/flag/FeatureFlagRegistry.java
-line:
-    private final Map<ResourceLocation, FeatureFlag> names;
-
 # FeatureFlag.universe(CraftFeatureFlag が読む)は generated.rules で広げてある
 
 # ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
@@ -940,3 +925,45 @@ line:
 file: net/minecraft/world/level/block/state/StateHolder.java
 line:
     private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {
+
+# ---- 1.19.1 で足したもの(1.19.1 の木では private / package のまま。Paper はソースで広げる)
+
+# CraftServer.createWorld / unloadWorld
+file: net/minecraft/server/MinecraftServer.java
+line:
+    private final Map<ResourceKey<Level>, ServerLevel> levels = Maps.newLinkedHashMap();
+
+# ChunkLoadTask(com.destroystokyo.paper.io.chunk)
+file: net/minecraft/server/level/ChunkMap.java
+line:
+    private static boolean isChunkDataValid(CompoundTag nbt) {
+
+# CraftWorld と MCUtil が ticket の表を読む
+file: net/minecraft/server/level/DistanceManager.java
+line:
+    final Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> tickets = new Long2ObjectOpenHashMap<>();
+
+# CraftItemFactory
+file: net/minecraft/world/item/ItemStack.java
+line:
+    private CompoundTag tag;
+
+# MCUtil
+file: net/minecraft/server/level/ServerLevel.java
+line:
+    final List<ServerPlayer> players = Lists.newArrayList();
+
+# CraftItemFactory
+file: net/minecraft/world/item/SpawnEggItem.java
+line:
+    private static final Map<EntityType<? extends Mob>, SpawnEggItem> BY_ID = Maps.newIdentityHashMap();
+
+# getDeathSound(): Paper が親を public にしている
+file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# PoiManager の手書き(read / write)が IOWorker を読む。1.18.2 の枝と同じ
+file: net/minecraft/world/level/chunk/storage/SectionStorage.java
+line:
+    private final IOWorker worker;

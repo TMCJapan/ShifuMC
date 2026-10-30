@@ -1,9 +1,11 @@
 # GenericGameEvent。ゲームイベントを配る直前。
 
-file: net/minecraft/world/level/gameevent/GameEventDispatcher.java
+# 1.19.1 の配りは ServerLevel.gameEvent にある(GameEventDispatcher はチャンクごとの interface)。Paper 1.19.1 もそこで出す。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java:1567-1578
+file: net/minecraft/server/level/ServerLevel.java
 anchor:
         int sectionPosCoord = SectionPos.blockToSectionCoord(blockPos.getX() - notificationRadius);
 insert:
-    if (!dev.shifu.event.BlockEvents.genericGameEvent(this.level, event, blockPos, emitter.sourceEntity(), notificationRadius)) {
+    if (!dev.shifu.event.BlockEvents.genericGameEvent(this, event, blockPos, emitter.sourceEntity(), notificationRadius)) {
         return;
     }

@@ -11,17 +11,7 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/TamableAnimal.java.patch(EntityToggleSitEvent)
 # 飼いならした動物・パンダ・ラクダは generated の規則が入れる。
 
-# キツネ。Paper は 1 引数の setSitting から setSitting(sitting, true) を呼んで発火する。
-# 取り消されたら座り(立ち)を書き換えない。
-#
-# 読んだ位置: /d/.pw194/Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/animal/Fox.java:442-450
-file: net/minecraft/world/entity/animal/Fox.java
-anchor:
-    public void setSitting(boolean sitting) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.toggleSit(this, sitting)) {
-        return;
-    }
+# EntityToggleSitEvent(座る)は 1.19.1 の Paper API に無いので置かない(読み戻しの止めも)
 
 file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
 anchor:
@@ -109,24 +99,6 @@ insert-after:
         return InteractionResult.SUCCESS;
     }
 
-# 保存からの読み戻し。Paper は readAdditionalSaveData の呼び出しだけ発火の引数に false を渡す。
-# Shifu は発火を setter の先頭に差し込んでいるので、その行の前後で発火を止める。
-file: net/minecraft/world/entity/TamableAnimal.java
-anchor:
-    this.setInSittingPose(this.orderedToSit);
-insert:
-    dev.shifu.event.AnimalEvents.sitFromSave(true);
-insert-after:
-    dev.shifu.event.AnimalEvents.sitFromSave(false);
-
-file: net/minecraft/world/entity/animal/Fox.java
-anchor:
-    this.setSitting(nbt.getBoolean("Sitting"));
-insert:
-    dev.shifu.event.AnimalEvents.sitFromSave(true);
-insert-after:
-    dev.shifu.event.AnimalEvents.sitFromSave(false);
-
 # ============================================================ 誘い(EntityTargetLivingEntityEvent TEMPT)
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/ai/sensing/TemptingSensor.java.patch
@@ -194,35 +166,7 @@ insert:
         return;
     }
 
-# EntityFertilizeEggEvent(カエル)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/frog/Frog.java.patch
-file: net/minecraft/world/entity/animal/frog/Frog.java
-anchor:
-    this.setAge(6000);
-    other.setAge(6000);
-insert:
-    if (!dev.shifu.event.AnimalEvents.fertilizeEgg(this, other)) {
-        return;
-    }
-
-# EntityFertilizeEggEvent(カメ)。Paper と同じ位置(統計の前)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/turtle/Turtle.java.patch(callEntityFertilizeEggEvent)
-file: net/minecraft/world/entity/animal/Turtle.java
-anchor:
-    if (loveCause != null) {
-    loveCause.awardStat(Stats.ANIMALS_BRED);
-    CriteriaTriggers.BRED_ANIMALS.trigger(loveCause, this.animal, this.partner, null);
-insert:
-    if (!dev.shifu.event.AnimalEvents.fertilizeEgg(this.animal, this.partner)) {
-        return;
-    }
-
-# ============================================================ 刈る(PlayerShearEntityEvent)
-#
-# Paper は落とし物を先に引いてイベントに載せ、差し替えた物を落とす。Shifu は vanilla の shear が
-# 自分で引くので、空のリストを載せて、取り消しだけ効かせる。取り消しは PASS(Paper と同じ)。
+# EntityFertilizeEggEvent(カエルとカメ)は 1.19.1 の Paper API に無いので置かない
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/sheep/Sheep.java.patch(handlePlayerShearEntityEvent)
 file: net/minecraft/world/entity/animal/Sheep.java
@@ -735,10 +679,4 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
-# EntityPushedByEntityAttackEvent の主(ラヴェジャーの薙ぎ払い)
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/monster/Ravager.java.patch
-file: net/minecraft/world/entity/monster/Ravager.java
-anchor:
-    entity.push(d / max * 4.0, 0.2, d1 / max * 4.0);
-insert:
-    dev.shifu.event.EntityEvents.pushedBy(this, entity);
+# EntityPushedByEntityAttackEvent は 1.19.1 の Paper API に無いので置かない(ラヴェジャー)

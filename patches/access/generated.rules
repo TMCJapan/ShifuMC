@@ -56,6 +56,11 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     private final ChunkProgressListenerFactory progressListenerFactory;
 
+# registryHolder
+file: net/minecraft/server/MinecraftServer.java
+line:
+    private final RegistryAccess.Frozen registryHolder;
+
 # resources
 file: net/minecraft/server/MinecraftServer.java
 line:
@@ -106,10 +111,20 @@ file: net/minecraft/server/level/ChunkHolder.java
 line:
     final ChunkPos pos;
 
+# queueLevel
+file: net/minecraft/server/level/ChunkHolder.java
+line:
+    private int queueLevel;
+
 # distanceManager
 file: net/minecraft/server/level/ChunkMap.java
 line:
     private final ChunkMap.DistanceManager distanceManager;
+
+# entitiesInLevel
+file: net/minecraft/server/level/ChunkMap.java
+line:
+    private final LongSet entitiesInLevel = new LongOpenHashSet();
 
 # entityMap
 file: net/minecraft/server/level/ChunkMap.java
@@ -176,10 +191,20 @@ file: net/minecraft/server/level/ChunkMap.java
 line:
     private final AtomicInteger tickingGenerated = new AtomicInteger();
 
+# toDrop
+file: net/minecraft/server/level/ChunkMap.java
+line:
+    final LongSet toDrop = new LongOpenHashSet();
+
 # visibleChunkMap
 file: net/minecraft/server/level/ChunkMap.java
 line:
     private volatile Long2ObjectLinkedOpenHashMap<ChunkHolder> visibleChunkMap = this.updatingChunkMap.clone();
+
+# CHUNK_STATUSES
+file: net/minecraft/server/level/ServerChunkCache.java
+line:
+    private static final List<ChunkStatus> CHUNK_STATUSES = ChunkStatus.getStatusList();
 
 # mainThreadProcessor
 file: net/minecraft/server/level/ServerChunkCache.java
@@ -195,6 +220,11 @@ line:
 file: net/minecraft/server/level/ServerChunkCache.java
 line:
     private boolean spawnFriendlies = true;
+
+# entityManager
+file: net/minecraft/server/level/ServerLevel.java
+line:
+    private final PersistentEntitySectionManager<Entity> entityManager;
 
 # findLightningRod(BlockPos)
 file: net/minecraft/server/level/ServerLevel.java
@@ -246,15 +276,15 @@ file: net/minecraft/server/level/ServerPlayer.java
 line:
     private void triggerDimensionChangeTriggers(ServerLevel origin) {
 
-# wardenSpawnTracker
-file: net/minecraft/server/level/ServerPlayer.java
-line:
-    private WardenSpawnTracker wardenSpawnTracker = new WardenSpawnTracker(0, 0, 0);
-
 # level
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 line:
     protected ServerLevel level;
+
+# createdTick
+file: net/minecraft/server/level/Ticket.java
+line:
+    private long createdTick;
 
 # key
 file: net/minecraft/server/level/Ticket.java
@@ -265,11 +295,6 @@ line:
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 line:
     private static boolean isChatMessageIllegal(String message) {
-
-# resources
-file: net/minecraft/server/packs/repository/Pack.java
-line:
-    private final Pack.ResourcesSupplier resources;
 
 # playerIo
 file: net/minecraft/server/players/PlayerList.java
@@ -286,10 +311,15 @@ file: net/minecraft/server/players/PlayerList.java
 line:
     protected void updateEntireScoreboard(ServerScoreboard scoreboard, ServerPlayer player) {
 
-# verifyChatTrusted(PlayerChatMessage)
+# verifyChatTrusted(PlayerChatMessage,ChatSender)
 file: net/minecraft/server/players/PlayerList.java
 line:
-    private boolean verifyChatTrusted(PlayerChatMessage message) {
+    private boolean verifyChatTrusted(PlayerChatMessage message, ChatSender profile) {
+
+# runAllTasks()
+file: net/minecraft/util/thread/BlockableEventLoop.java
+line:
+    protected void runAllTasks() {
 
 # REGEX
 file: net/minecraft/util/worldupdate/WorldUpgrader.java
@@ -426,6 +456,11 @@ file: net/minecraft/world/entity/Entity.java
 line:
     protected boolean wasTouchingWater;
 
+# yRot
+file: net/minecraft/world/entity/Entity.java
+line:
+    private float yRot;
+
 # durabilityToXp(int)
 file: net/minecraft/world/entity/ExperienceOrb.java
 line:
@@ -536,6 +571,11 @@ file: net/minecraft/world/entity/Mob.java
 line:
     protected boolean isSunBurnTick() {
 
+# leashHolder
+file: net/minecraft/world/entity/Mob.java
+line:
+    private Entity leashHolder;
+
 # lootTable
 file: net/minecraft/world/entity/Mob.java
 line:
@@ -545,6 +585,11 @@ line:
 file: net/minecraft/world/entity/Mob.java
 line:
     private long lootTableSeed;
+
+# availableGoals
+file: net/minecraft/world/entity/ai/goal/GoalSelector.java
+line:
+    private final Set<WrappedGoal> availableGoals = Sets.newLinkedHashSet();
 
 # EntityGossips
 file: net/minecraft/world/entity/ai/gossip/GossipContainer.java
@@ -641,6 +686,11 @@ file: net/minecraft/world/entity/animal/Fox.java
 line:
     void setFaceplanted(boolean walking) {
 
+# setFoxType(Type)
+file: net/minecraft/world/entity/animal/Fox.java
+line:
+    private void setFoxType(Fox.Type type) {
+
 # setSleeping(boolean)
 file: net/minecraft/world/entity/animal/Fox.java
 line:
@@ -655,6 +705,11 @@ line:
 file: net/minecraft/world/entity/animal/MushroomCow.java
 line:
     private int effectDuration;
+
+# setMushroomType(MushroomType)
+file: net/minecraft/world/entity/animal/MushroomCow.java
+line:
+    private void setMushroomType(MushroomCow.MushroomType type) {
 
 # isTrusting()
 file: net/minecraft/world/entity/animal/Ocelot.java
@@ -725,6 +780,11 @@ line:
 file: net/minecraft/world/entity/animal/allay/Allay.java
 line:
     private void resetDuplicationCooldown() {
+
+# setVariant(Variant)
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+line:
+    private void setVariant(Axolotl.Variant variant) {
 
 # age
 file: net/minecraft/world/entity/animal/frog/Tadpole.java
@@ -1171,6 +1231,11 @@ file: net/minecraft/world/entity/player/Player.java
 line:
     private int sleepCounter;
 
+# wardenSpawnTracker
+file: net/minecraft/world/entity/player/Player.java
+line:
+    protected WardenSpawnTracker wardenSpawnTracker = new WardenSpawnTracker(0, 0, 0);
+
 # getPickupItem()
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
@@ -1404,17 +1469,12 @@ line:
 # explode(double)
 file: net/minecraft/world/entity/vehicle/MinecartTNT.java
 line:
-    protected void explode(double power) {
+    protected void explode(double velocity) {
 
 # fuse
 file: net/minecraft/world/entity/vehicle/MinecartTNT.java
 line:
     private int fuse = -1;
-
-# universe
-file: net/minecraft/world/flag/FeatureFlag.java
-line:
-    final FeatureFlagUniverse universe;
 
 # exhaustionLevel
 file: net/minecraft/world/food/FoodData.java
@@ -1486,6 +1546,11 @@ file: net/minecraft/world/item/context/UseOnContext.java
 line:
     protected UseOnContext(Level world, @Nullable Player player, InteractionHand hand, ItemStack stack, BlockHitResult hit) {
 
+# dissolve()
+file: net/minecraft/world/item/crafting/Ingredient.java
+line:
+    private void dissolve() {
+
 # demand
 file: net/minecraft/world/item/trading/MerchantOffer.java
 line:
@@ -1550,11 +1615,6 @@ line:
 file: net/minecraft/world/level/BaseSpawner.java
 line:
     private int requiredPlayerRange = 16;
-
-# setNextSpawnData(Level,BlockPos,SpawnData)
-file: net/minecraft/world/level/BaseSpawner.java
-line:
-    protected void setNextSpawnData(@Nullable Level world, BlockPos pos, SpawnData spawnEntry) {
 
 # spawnCount
 file: net/minecraft/world/level/BaseSpawner.java
@@ -1659,7 +1719,7 @@ line:
 # openersCounter
 file: net/minecraft/world/level/block/entity/BarrelBlockEntity.java
 line:
-    private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
+    private ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
 
 # playSound(BlockState,SoundEvent)
 file: net/minecraft/world/level/block/entity/BarrelBlockEntity.java
@@ -1741,11 +1801,6 @@ file: net/minecraft/world/level/block/entity/ChestBlockEntity.java
 line:
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
 
-# lastInteractedSlot
-file: net/minecraft/world/level/block/entity/ChiseledBookShelfBlockEntity.java
-line:
-    private int lastInteractedSlot = -1;
-
 # isPlaying
 file: net/minecraft/world/level/block/entity/JukeboxBlockEntity.java
 line:
@@ -1796,11 +1851,6 @@ file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 line:
     private final Component[] messages = new Component[]{CommonComponents.EMPTY, CommonComponents.EMPTY, CommonComponents.EMPTY, CommonComponents.EMPTY};
 
-# noteBlockSound
-file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
-line:
-    private ResourceLocation noteBlockSound;
-
 # owner
 file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
 line:
@@ -1830,6 +1880,16 @@ line:
 file: net/minecraft/world/level/block/state/properties/IntegerProperty.java
 line:
     private final int min;
+
+# structureOverrides
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+line:
+    protected final Optional<HolderSet<StructureSet>> structureOverrides;
+
+# structureSets
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+line:
+    protected final Registry<StructureSet> structureSets;
 
 # level
 file: net/minecraft/world/level/chunk/LevelChunk.java

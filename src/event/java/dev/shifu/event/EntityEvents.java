@@ -37,7 +37,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 
-import org.bukkit.craftbukkit.CraftEquipmentSlot;
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -237,66 +236,7 @@ public final class EntityEvents {
 
     // ------------------------------------------------------------ 押し
 
-    private static Entity pusher;
-    private static Entity pushee;
-
-    /**
-     * 次の {@code push(xa, ya, za)} の主を置く。Paper は push に主の引数を足して呼び出し側
-     * (剣の薙ぎ払い、矢のノックバック、ドラゴンの体当たりなど)から渡している。
-     */
-    public static void pushedBy(final Entity pushingEntity, final Entity pushed) {
-        if (!listening(io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent.getHandlerList())) {
-            return;
-        }
-
-        pusher = pushingEntity;
-        pushee = pushed;
-    }
-
-    /**
-     * EntityPushedByEntityAttackEvent。{@code Entity.push(x, y, z)} の本体を囲む。
-     * 主が置かれていなければ出さない(Paper も主が null なら出さない)。
-     * 置かれていれば、この push の相手かどうかに関わらず消す。額縁や絵は push を上書きしていて
-     * ここを通らないので、消さないと次にどれかが押されるまで主と相手が欄に残る。
-     *
-     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Entity.java:1932-1942
-     *
-     * @return vanilla の本体へ進んでよいか。値が変えられていたら自分で足して false
-     */
-    public static boolean pushed(final Entity entity, final double x, final double y, final double z) {
-        if (pusher == null) {
-            return true;
-        }
-
-        final Entity by = pusher;
-        final Entity target = pushee;
-        pusher = null;
-        pushee = null;
-
-        if (target != entity) {
-            return true;
-        }
-
-        final io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent event =
-                new io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent(
-                        entity.getBukkitEntity(), by.getBukkitEntity(), new org.bukkit.util.Vector(x, y, z));
-
-        if (!event.callEvent()) {
-            return false;
-        }
-
-        final org.bukkit.util.Vector delta = event.getAcceleration();
-
-        if (delta.getX() == x && delta.getY() == y && delta.getZ() == z) {
-            return true;
-        }
-
-        entity.setDeltaMovement(entity.getDeltaMovement().add(delta.getX(), delta.getY(), delta.getZ()));
-        entity.hasImpulse = true;
-
-        return false;
-    }
-
+    // EntityPushedByEntityAttackEvent は 1.19.1 の Paper API に無い(規則も外した)
 
     // ------------------------------------------------------------ 落とし物
 
@@ -333,7 +273,8 @@ public final class EntityEvents {
             return null;
         }
 
-        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, hand, !player.getAbilities().instabuild);
+        // 1.19.1 の callPlayerUnleashEntityEvent は手を取らない
+        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, !player.getAbilities().instabuild);
     }
 
 
@@ -871,7 +812,7 @@ public final class EntityEvents {
     }
 
     private static org.bukkit.inventory.EquipmentSlot fishingSlot() {
-        return fishingHand == null ? null : CraftEquipmentSlot.getHand(fishingHand);
+        return fishingHand == null ? null : ShifuEvents.hand(fishingHand);
     }
 
     /** PlayerFishEvent(LURED)。かかるまでの間合いを決めた直後。 */
@@ -1071,9 +1012,9 @@ public final class EntityEvents {
             return true;
         }
 
+        // 1.19.1 の構築子は使った手を取らない
         return new org.bukkit.event.entity.EntityResurrectEvent(
-                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity(),
-                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
+                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity()).callEvent();
     }
 
 
@@ -1249,13 +1190,13 @@ public final class EntityEvents {
             return true;
         }
 
+        // 1.19.1 の構築子は使った手を取らない
         return new org.bukkit.event.hanging.HangingPlaceEvent(
                 (org.bukkit.entity.Hanging) hanging.getBukkitEntity(),
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                         ? serverPlayer.getBukkitEntity() : null,
                 org.bukkit.craftbukkit.block.CraftBlock.at(hanging.level, clicked),
                 org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face),
-                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack)).callEvent();
     }
 
@@ -1409,8 +1350,8 @@ public final class EntityEvents {
             return;
         }
 
-        new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block,
-                org.bukkit.craftbukkit.util.CraftVector.toBukkit(wanted)).callEvent();
+        // 1.19.1 の構築子はぶつかった向きを取らない
+        new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block).callEvent();
     }
 
 

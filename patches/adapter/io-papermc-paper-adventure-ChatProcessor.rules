@@ -15,9 +15,10 @@
 # - 表示を差し替えなかったチャット(ChatRenderer.Default)は今までどおり vanilla の chat の種類で送る。
 # - Player でも console でもない Audience には、署名付きの形ではなく Audience.sendMessage(Component) で送る。
 #
-# 読んだ位置: D:/.pw194/Paper-Server(HEAD)src/main/java/io/papermc/paper/adventure/ChatProcessor.java:211-346、
+# 読んだ位置: Paper-Server(HEAD)src/main/java/io/papermc/paper/adventure/ChatProcessor.java:211-346、
+# Paper-Server(HEAD)同じファイルの 289,313(1.19.1 は serverContent と verifyChatTrusted(…, asChatSender()))、
 # src/main/java/net/minecraft/network/chat/ChatType.java:31,45、
-# D:/.pw194/vanilla-src/minecraft/java/net/minecraft/server/level/ServerPlayer.java:1352,1388、
+# vanilla-src/minecraft/java/net/minecraft/server/level/ServerPlayer.java:1352,1388、
 # Paper-API src/main/java/io/papermc/paper/chat/ChatRenderer.java
 
 file: io/papermc/paper/adventure/ChatProcessor.java
@@ -43,7 +44,7 @@ with:
 private void shifuSendRendered(final CraftPlayer player, final Component displayName, final Component message,
                                final ChatRenderer renderer, final Set<Audience> viewers) {
     final boolean changed = this.flags.get(FORMAT_CHANGED) || this.flags.get(MESSAGE_CHANGED);
-    final Component unaware = !changed ? PaperAdventure.asAdventure(this.message.decoratedContent())
+    final Component unaware = !changed ? PaperAdventure.asAdventure(this.message.serverContent())
         : renderer instanceof ChatRenderer.ViewerUnaware u ? u.render(player, displayName, message) : null;
     for (final Audience viewer : viewers) {
         this.shifuSendRendered(viewer, unaware != null ? unaware : renderer.render(player, displayName, message, viewer));
@@ -55,14 +56,14 @@ private void shifuSendRendered(final Audience viewer, final Component shown) {
         final net.minecraft.network.chat.ChatTypeDecoration raw = new net.minecraft.network.chat.ChatTypeDecoration("%s",
             java.util.List.of(net.minecraft.network.chat.ChatTypeDecoration.Parameter.CONTENT), net.minecraft.network.chat.Style.EMPTY);
         this.server.logChatMessage(PaperAdventure.asVanilla(shown), new ChatType(raw, raw).bind(net.minecraft.network.chat.Component.empty()),
-            this.server.getPlayerList().verifyChatTrusted(this.message) ? null : "Not Secure");
+            this.server.getPlayerList().verifyChatTrusted(this.message, this.player.asChatSender()) ? null : "Not Secure");
     } else if (viewer instanceof CraftPlayer craftPlayer) {
         final ServerPlayer handle = craftPlayer.getHandle();
         if (handle.getChatVisibility() == net.minecraft.world.entity.player.ChatVisiblity.FULL
                 && !(this.player.shouldFilterMessageTo(handle) && this.message.isFullyFiltered())) {
             handle.sendSystemMessage(PaperAdventure.asVanilla(shown));
         }
-    } else if (viewer instanceof ForwardingAudience.Single single) {
+    } else if (viewer instanceof net.kyori.adventure.audience.ForwardingAudience.Single single) {
         this.shifuSendRendered(single.audience(), shown);
     } else {
         viewer.sendMessage(shown);

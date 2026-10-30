@@ -19,14 +19,3 @@ with:
             this.clientWorldBorder = craftBorder;
             this.getHandle().shifuClientWorldBorder = true;
 
-# 隠したことを PlayerList.shifuVisibilityChanged(hand)に残す。立っているときだけ vanilla のチャットの配り方が
-# Paper の版(見えない viewer には署名の無い文)へ回る(patches/wire/net-minecraft-server-players-PlayerList.rules)。
-# 1.19.3 の Paper は表示の既定を持たず(invertedVisibilityEntities は 1.19.4 から)、隠すのは hiddenEntities に入れる所だけ。
-# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1763、
-#            net/minecraft/server/players/PlayerList.java:1395
-file: org/bukkit/craftbukkit/entity/CraftPlayer.java
-replace:
-        this.hiddenEntities.put(entity.getUniqueId(), hidingPlugins);
-with:
-        this.hiddenEntities.put(entity.getUniqueId(), hidingPlugins);
-        net.minecraft.server.players.PlayerList.shifuVisibilityChanged = true; // Shifu

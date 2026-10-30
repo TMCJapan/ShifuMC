@@ -122,13 +122,6 @@ with:
 
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 replace:
-    for (LivingEntity livingEntity : this.level.getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
-with:
-    java.util.List<? extends LivingEntity> list = this.level.getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE);
-    for (LivingEntity livingEntity : list) {
-
-file: net/minecraft/world/entity/projectile/ThrownPotion.java
-replace:
     for (Axolotl axolotl : this.level.getEntitiesOfClass(Axolotl.class, aabb)) {
 with:
     java.util.List<? extends Axolotl> list2 = this.level.getEntitiesOfClass(Axolotl.class, aabb);
@@ -223,10 +216,10 @@ with:
 
 file: net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
 replace:
-    if (deadEntity.getLastHurtByMob() instanceof ServerPlayer serverPlayer) {
+    if (livingEntity.getLastHurtByMob() instanceof ServerPlayer serverPlayer) {
 with:
-    net.minecraft.world.entity.LivingEntity livingEntity = deadEntity.getLastHurtByMob();
-    if (livingEntity instanceof ServerPlayer serverPlayer) {
+    net.minecraft.world.entity.LivingEntity livingEntity2 = livingEntity.getLastHurtByMob();
+    if (livingEntity2 instanceof ServerPlayer serverPlayer) {
 
 file: net/minecraft/world/level/dimension/end/EndDragonFight.java
 replace:
@@ -237,11 +230,11 @@ with:
 
 file: net/minecraft/world/level/storage/LevelStorageSource.java
 replace:
-    private static WorldDataConfiguration getDataConfiguration(Path path, DataFixer dataFixer) {
+    private static DataPackConfig getDataPacks(Path path, DataFixer dataFixer) {
     try {
     if (readLightweightData(path) instanceof CompoundTag compoundTag) {
 with:
-    private static WorldDataConfiguration getDataConfiguration(Path path, DataFixer dataFixer) {
+    private static DataPackConfig getDataPacks(Path path, DataFixer dataFixer) {
     try {
     net.minecraft.nbt.Tag tag = readLightweightData(path);
     if (tag instanceof CompoundTag compoundTag) {
