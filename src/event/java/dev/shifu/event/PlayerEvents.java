@@ -815,7 +815,7 @@ public final class PlayerEvents {
         }
 
         return new io.papermc.paper.event.player.PlayerArmSwingEvent(player.getBukkitEntity(),
-                ShifuEvents.hand(hand)).callEvent();
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
     }
 
     /**
@@ -869,7 +869,7 @@ public final class PlayerEvents {
         }
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerHarvestBlockEvent(
-                level, pos, player, drops).isCancelled(); // 1.19.1 は手を取らない
+                level, pos, player, hand, drops).isCancelled();
     }
 
     /**
@@ -894,7 +894,7 @@ public final class PlayerEvents {
                 (org.bukkit.entity.Player) player.getBukkitEntity(),
                 org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(tool),
-                ShifuEvents.hand(hand), drops).callEvent();
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), drops).callEvent();
     }
 
     /**
@@ -912,7 +912,7 @@ public final class PlayerEvents {
         }
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(
-                entity, player, bucket, filled).isCancelled(); // 1.19.1 は手を取らない
+                entity, player, bucket, filled, hand).isCancelled();
     }
 
 
@@ -1036,10 +1036,47 @@ public final class PlayerEvents {
                 player.getBukkitEntity(), advancement.bukkit, criterionName).callEvent();
     }
 
-    // PlayerInventorySlotChangeEvent は 1.19.1 の Paper API に無い(規則も外した)
+    /**
+     * PlayerInventorySlotChangeEvent。持ち物の 1 枠が変わった直後。
+     *
+     * @return 進捗の判定を回してよいか
+     */
+    public static boolean inventorySlotChange(final ServerPlayer player, final int slot,
+                                              final net.minecraft.world.item.ItemStack from,
+                                              final net.minecraft.world.item.ItemStack to) {
+        if (!ShifuEvents.listening(
+                io.papermc.paper.event.player.PlayerInventorySlotChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final io.papermc.paper.event.player.PlayerInventorySlotChangeEvent event =
+                new io.papermc.paper.event.player.PlayerInventorySlotChangeEvent(player.getBukkitEntity(), slot,
+                        org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(from),
+                        org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(to));
+        event.callEvent();
+
+        return event.shouldTriggerAdvancements();
+    }
 
 
-    // PrePlayerAttackEntityEvent は 1.19.1 の Paper API に無い(規則も外した)
+    /**
+     * PrePlayerAttackEntityEvent。殴る直前。
+     *
+     * <p>Paper は「殴れない相手」でも出す。vanilla は
+     * {@code isAttackable} と {@code skipAttackInteraction} を先に通すので、
+     * <b>出しているのは殴れるときだけ。</b>
+     */
+    public static boolean prePlayerAttack(final net.minecraft.world.entity.player.Player player,
+                                          final net.minecraft.world.entity.Entity target) {
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || !ShifuEvents.listening(
+                        io.papermc.paper.event.player.PrePlayerAttackEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(serverPlayer.getBukkitEntity(),
+                target.getBukkitEntity(), true).callEvent();
+    }
 
     /** PlayerAttackEntityCooldownResetEvent。殴ったあと攻撃力の溜めを戻す直前。 */
     public static boolean attackCooldownReset(final net.minecraft.world.entity.player.Player player,
@@ -1103,12 +1140,12 @@ public final class PlayerEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
         return new org.bukkit.event.player.PlayerArmorStandManipulateEvent(serverPlayer.getBukkitEntity(),
                 (org.bukkit.entity.ArmorStand) stand.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(held),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stand.getItemBySlot(slot)),
-                org.bukkit.craftbukkit.CraftEquipmentSlot.getSlot(slot)).callEvent();
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getSlot(slot),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
     }
 
 
@@ -1158,7 +1195,7 @@ public final class PlayerEvents {
 
         final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event =
                 new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(
-                        net.minecraft.server.MCUtil.toBukkit(profile), enforcing, whitelisted, op,
+                        io.papermc.paper.util.MCUtil.toBukkit(profile), enforcing, whitelisted, op,
                         org.spigotmc.SpigotConfig.whitelistMessage);
         event.callEvent();
 
@@ -1248,7 +1285,7 @@ public final class PlayerEvents {
         }
 
         final org.bukkit.inventory.EquipmentSlot slot =
-                ShifuEvents.hand(hand);
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand);
 
         if (at == null) {
             return new org.bukkit.event.player.PlayerInteractEntityEvent(player.getBukkitEntity(),
@@ -1279,12 +1316,8 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // 1.19.1 の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
-        // (Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:72)
-        final String hostname = connection.getPacketListener()
-                instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
         final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
-                player.getBukkitEntity(), hostname, address, address);
+                player.getBukkitEntity(), connection.hostname, address, address);
         event.callEvent();
 
         if (event.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
@@ -1527,7 +1560,7 @@ public final class PlayerEvents {
 
         new com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent(player.getBukkitEntity(),
                 packet.getEntityId(), packet.isAttack(),
-                ShifuEvents.hand(hand)).callEvent();
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
     }
 
 
@@ -1578,12 +1611,8 @@ public final class PlayerEvents {
      * PlayerHandshakeEvent。最初の挨拶を受けたとき。
      *
      * <p>既定では取り消し済みで出る(プロキシの処理を Shifu は持たないため)。
-     * プラグインが取り消しを外して受け持ったときだけ、失敗の扱いを反映する。
-     * <b>UUID とプロパティの書き換えは通していない。</b>
-     *
-     * <p>効かないもの: {@code setServerHostname}。1.19.1 の hostname は
-     * {@code ServerLoginPacketListenerImpl} が持ち、その listener は
-     * この差し込みより後(handleIntention の LOGIN の枝)で作られる。
+     * プラグインが取り消しを外して受け持ったときだけ、失敗の扱いと
+     * 名前の書き換えを反映する。<b>UUID とプロパティの書き換えは通していない。</b>
      *
      * @return 続けてよいか
      */
@@ -1609,6 +1638,10 @@ public final class PlayerEvents {
             connection.disconnect(PaperAdventure.asVanilla(event.failMessage()));
 
             return false;
+        }
+
+        if (event.getServerHostname() != null) {
+            connection.hostname = event.getServerHostname();
         }
 
         return true;
@@ -1661,7 +1694,25 @@ public final class PlayerEvents {
     }
 
 
-    // PlayerTrackEntityEvent と PlayerUntrackEntityEvent は 1.19.1 の Paper API に無い(規則も外した)
+    /** PlayerTrackEntityEvent。相手が見えるようになる直前。 */
+    public static boolean trackEntity(final ServerPlayer player, final net.minecraft.world.entity.Entity entity) {
+        if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(),
+                entity.getBukkitEntity()).callEvent();
+    }
+
+    /** PlayerUntrackEntityEvent。相手が見えなくなった直後。取り消しは無い。 */
+    public static void untrackEntity(final ServerPlayer player, final net.minecraft.world.entity.Entity entity) {
+        if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerUntrackEntityEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.player.PlayerUntrackEntityEvent(player.getBukkitEntity(),
+                entity.getBukkitEntity()).callEvent();
+    }
 
 
     /**

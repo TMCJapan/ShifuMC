@@ -710,7 +710,13 @@ insert:
 insert-after:
     }
 
-# リードのイベントの手は置かない(1.19.1 の callPlayerLeashEntityEvent は手を取らない)
+# リードのイベントの手。柵を素手で右クリックした経路は LeadItem を通らないので、
+# ここで MAIN_HAND を置く(ItemEvents 側の求め)。
+file: net/minecraft/world/level/block/FenceBlock.java
+anchor:
+    return LeadItem.bindPlayerMobs(player, world, pos);
+insert:
+    dev.shifu.event.ItemEvents.leashHand(player, null);
 
 # ------------------------------------------------------------ 戦利品表を器に詰める
 #

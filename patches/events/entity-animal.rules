@@ -11,7 +11,17 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/TamableAnimal.java.patch(EntityToggleSitEvent)
 # 飼いならした動物・パンダ・ラクダは generated の規則が入れる。
 
-# EntityToggleSitEvent(座る)は 1.19.1 の Paper API に無いので置かない(読み戻しの止めも)
+# キツネ。Paper は 1 引数の setSitting から setSitting(sitting, true) を呼んで発火する。
+# 取り消されたら座り(立ち)を書き換えない。
+#
+# 読んだ位置: /d/.pw194/Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/animal/Fox.java:442-450
+file: net/minecraft/world/entity/animal/Fox.java
+anchor:
+    public void setSitting(boolean sitting) {
+insert-after:
+    if (!dev.shifu.event.AnimalEvents.toggleSit(this, sitting)) {
+        return;
+    }
 
 file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
 anchor:
@@ -98,6 +108,24 @@ insert-after:
         this.level.broadcastEntityEvent(this, (byte) 6);
         return InteractionResult.SUCCESS;
     }
+
+# 保存からの読み戻し。Paper は readAdditionalSaveData の呼び出しだけ発火の引数に false を渡す。
+# Shifu は発火を setter の先頭に差し込んでいるので、その行の前後で発火を止める。
+file: net/minecraft/world/entity/TamableAnimal.java
+anchor:
+    this.setInSittingPose(this.orderedToSit);
+insert:
+    dev.shifu.event.AnimalEvents.sitFromSave(true);
+insert-after:
+    dev.shifu.event.AnimalEvents.sitFromSave(false);
+
+file: net/minecraft/world/entity/animal/Fox.java
+anchor:
+    this.setSitting(nbt.getBoolean("Sitting"));
+insert:
+    dev.shifu.event.AnimalEvents.sitFromSave(true);
+insert-after:
+    dev.shifu.event.AnimalEvents.sitFromSave(false);
 
 # ============================================================ 誘い(EntityTargetLivingEntityEvent TEMPT)
 #

@@ -1,3 +1,9 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# 1.19.1 の Paper API に無いので置かない
+# EntityToggleSitEvent
+file: net/minecraft/world/entity/animal/Panda.java
+anchor:
+    this.setFlag(8, sitting);
+insert:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityToggleSitEvent.class)
+            && !new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), sitting).callEvent()) return; // Paper - Add EntityToggleSitEvent

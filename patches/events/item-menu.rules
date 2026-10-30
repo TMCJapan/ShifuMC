@@ -227,7 +227,16 @@ insert:
 insert-after:
     }
 
-# リードのイベントの手は置かない(1.19.1 の callPlayerLeashEntityEvent は手を取らない)
+file: net/minecraft/world/item/LeadItem.java
+anchor:
+    bindPlayerMobs(player, level, clickedPos);
+insert:
+    dev.shifu.event.ItemEvents.leashHand(player, context);
+
+# HangingPlaceEvent(柵に新しく結び目を作るとき)は 1.21.11 では出せない。
+# vanilla の getOrCreateKnot は「新しく作ったか」を返さず、Paper は
+# MutableBoolean の出力引数を足して持ち帰っている。署名を変えないと同じ位置には置けない。
+# 置くなら LeashFenceKnotEntity 側の、作る枝が見えるところになる。
 
 # PlayerLeashEntityEvent(1 匹ずつ)。vanilla の繋ぐ行を囲む。
 file: net/minecraft/world/item/LeadItem.java

@@ -37,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 
+import org.bukkit.craftbukkit.CraftEquipmentSlot;
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -273,8 +274,7 @@ public final class EntityEvents {
             return null;
         }
 
-        // 1.19.1 の callPlayerUnleashEntityEvent は手を取らない
-        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, !player.getAbilities().instabuild);
+        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, hand, !player.getAbilities().instabuild);
     }
 
 
@@ -812,7 +812,7 @@ public final class EntityEvents {
     }
 
     private static org.bukkit.inventory.EquipmentSlot fishingSlot() {
-        return fishingHand == null ? null : ShifuEvents.hand(fishingHand);
+        return fishingHand == null ? null : CraftEquipmentSlot.getHand(fishingHand);
     }
 
     /** PlayerFishEvent(LURED)。かかるまでの間合いを決めた直後。 */
@@ -1012,9 +1012,9 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
         return new org.bukkit.event.entity.EntityResurrectEvent(
-                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity()).callEvent();
+                (org.bukkit.entity.LivingEntity) entity.getBukkitEntity(),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
     }
 
 
@@ -1190,13 +1190,13 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
         return new org.bukkit.event.hanging.HangingPlaceEvent(
                 (org.bukkit.entity.Hanging) hanging.getBukkitEntity(),
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                         ? serverPlayer.getBukkitEntity() : null,
                 org.bukkit.craftbukkit.block.CraftBlock.at(hanging.level, clicked),
                 org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack)).callEvent();
     }
 

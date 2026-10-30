@@ -31,9 +31,11 @@ replace:
 with:
         ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().removeLoadedChunk(this); // Paper
 
-# 1.19.1 の Paper の LevelChunk に startTickingChunk の行は無いので、その絞りは置かない
-# (PlayerChunkLoader へ知らせる行は vanilla の postProcessGeneration の中で、Shifu の木に無い)。
-# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/level/chunk/LevelChunk.java:1023
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+        this.level.startTickingChunk(this);
+with:
+        ((net.minecraft.server.level.ServerLevel) this.level).startTickingChunk(this);
 
 file: net/minecraft/world/level/chunk/LevelChunk.java
 count: 2

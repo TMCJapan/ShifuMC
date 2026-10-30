@@ -1,4 +1,108 @@
-# アダプタ層の書き換え。vanilla の行ではない。
-#
-# 1.19.1 に io.papermc.paper.chunk.system(Paper が書き直したチャンク系)は無い(1.18.2 の枝と同じ)。
-# 1.19.3 ではここで chunk.level の絞りを入れていた。
+# LevelChunk.level は vanilla のまま Level 型なので、読む側で絞る。
+# 狭めない理由は patches/narrow/craftbukkit.rules を参照。
+
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+count: 4
+replace:
+        chunk.level.getChunkSource()
+with:
+        ((net.minecraft.server.level.ServerLevel) chunk.level).getChunkSource()
+
+# 1.19.4 の ChunkSystem は chunkMap.tickingGenerated を数えない(chunk.level を読むのは上の 4 行だけ)
+
+# Paper の書き直したチャンク系(ServerLevel.chunkTaskScheduler)へ通しているところ。
+# Shifu は vanilla のチャンク系のままなので、そこに繋ぎ直す。
+# 繋がないと CraftWorld.getLoadedChunks と getChunkAtAsync が NPE で落ち、
+# WorldGuard が有効にならず、HuskHomes の teleportAsync も失敗する。
+
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+replace:
+        level.chunkTaskScheduler.scheduleChunkTask(chunkX, chunkZ, run, priority); // Paper - rewrite chunk system
+with:
+        level.getServer().execute(run); // Shifu - vanilla のチャンク系は main で回る
+
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+replace:
+        level.chunkTaskScheduler.scheduleChunkLoad(chunkX, chunkZ, gen, toStatus, addTicket, priority, onComplete); // Paper - rewrite chunk system
+with:
+        shifuScheduleLoad(level, chunkX, chunkZ, gen, toStatus, addTicket, onComplete); // Shifu
+
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+replace:
+        level.chunkTaskScheduler.scheduleChunkLoad(chunkX, chunkZ, toStatus, addTicket, priority, onComplete); // Paper - rewrite chunk system
+with:
+        shifuScheduleLoad(level, chunkX, chunkZ, true, toStatus, addTicket, onComplete); // Shifu
+
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+replace:
+        level.chunkTaskScheduler.scheduleTickingState(chunkX, chunkZ, toStatus, addTicket, priority, onComplete); // Paper - rewrite chunk system
+with:
+        // Shifu - 段階まで読んでから、その場で完全チャンクとして渡す
+        shifuScheduleLoad(level, chunkX, chunkZ, true, ChunkStatus.FULL, addTicket, (chunk) -> {
+            onComplete.accept(chunk instanceof LevelChunk full ? full : null);
+        });
+
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+count: 2
+replace:
+        return level.chunkTaskScheduler.chunkHolderManager.getOldChunkHolders(); // Paper - rewrite chunk system
+with:
+        return new ArrayList<>(level.chunkSource.chunkMap.visibleChunkMap.values()); // Shifu
+
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+count: 2
+replace:
+        return level.chunkTaskScheduler.chunkHolderManager.size(); // Paper - rewrite chunk system
+with:
+        return level.chunkSource.chunkMap.visibleChunkMap.size(); // Shifu
+
+# vanilla のチャンク供給に載せる本体。
+# 公開の getChunkFuture は main で managedBlock するので、非同期の要求に使うと
+# main が止まる。止まらない getChunkFutureMainThread を main の上で呼ぶ
+# (patches/access で公開にしてある)。
+file: io/papermc/paper/chunk/system/ChunkSystem.java
+replace:
+    public static void scheduleChunkTask(final ServerLevel level, final int chunkX, final int chunkZ, final Runnable run) {
+with:
+// Shifu - vanilla のチャンク供給に載せる
+private static void shifuScheduleLoad(final ServerLevel level, final int chunkX, final int chunkZ,
+                                      final boolean gen, final ChunkStatus toStatus, final boolean addTicket,
+                                      final Consumer<ChunkAccess> onComplete) {
+    // gen=false は Paper の ChunkTaskScheduler.scheduleChunkLoad(gen=false) と同じ形にする。
+    // いったん EMPTY まで読み、ディスクにあった段階が toStatus に届いていなければ null で返す。
+    // vanilla の EMPTY の段は ChunkMap.scheduleChunkLoad でディスクから読むだけで、無ければ
+    // 空の ProtoChunk(段階 EMPTY)を作る。生成は進まず、ChunkMap.save は段階 EMPTY を書かない。
+    // 以前は gen を vanilla の create に渡していたので、gen=false でも地形が生成されていた。
+    // vanilla の create には addTicket だけを渡す。Paper も addTicket=false なら読み込み済みのものしか返さない。
+    // 読んだ位置: Paper-Server HEAD src/main/java/io/papermc/paper/chunk/system/scheduling/ChunkTaskScheduler.java:364
+    //             vanilla-src/minecraft/java/net/minecraft/server/level/ChunkMap.java:583,810
+    if (!gen) {
+        shifuScheduleLoad(level, chunkX, chunkZ, true, ChunkStatus.EMPTY, addTicket, (chunk) -> {
+            if (chunk != null && chunk.getStatus().isOrAfter(toStatus)) {
+                shifuScheduleLoad(level, chunkX, chunkZ, true, toStatus, addTicket, onComplete);
+            } else {
+                onComplete.accept(null);
+            }
+        });
+
+        return;
+    }
+
+    level.getServer().execute(() -> {
+        final CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, net.minecraft.server.level.ChunkHolder.ChunkLoadingFailure>> future =
+                level.chunkSource.getChunkFutureMainThread(chunkX, chunkZ, toStatus, addTicket);
+
+        future.whenComplete((result, throwable) -> level.getServer().execute(() -> {
+            if (throwable != null) {
+                LOGGER.error("Failed to load chunk " + chunkX + "," + chunkZ, throwable);
+                onComplete.accept(null);
+
+                return;
+            }
+
+            onComplete.accept(result == null ? null : result.left().orElse(null));
+        }));
+    });
+}
+
+public static void scheduleChunkTask(final ServerLevel level, final int chunkX, final int chunkZ, final Runnable run) {

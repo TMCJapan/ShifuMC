@@ -1,11 +1,10 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 //
 // 1.19.3 から消した塊:
-//   typeKey / levelStorageAccess — Paper 1.19.1 にこの名前の欄は無い(convertable を読む)。
-//   poiDataControllerNew / entityDataControllerNew
-//                       — io.papermc.paper.chunk.system は Paper 1.19.1 に無い。
+//   typeKey / levelStorageAccess — Paper 1.19.2 にこの名前の欄は無い(convertable を読む)。
 //   addWorldGenChunkEntities(Stream, ChunkPos)
-//                       — Paper 1.19.1 の版は vanilla と同じ 1 引数。
+//                       — Paper 1.19.2 の版は vanilla と同じ 1 引数。
+// poiDataControllerNew / entityDataControllerNew は Paper 1.19.2 にもある(書き直したチャンク系)。
 
 // ServerLevel.explode0
     // vanilla の explode(13 引数) は void。ServerExplosion を返す形と wasCanceled は Paper の追加なので、
@@ -43,6 +42,29 @@
     // getLevelName() は 3 つとも同じ。CraftBukkit と同じ規則(<名前>_nether など)で分ける。
     // CraftWorld.getName() が読む(patches/adapter)。
     public String bukkitName;
+
+// ServerLevel.poiDataControllerNew
+    // Paper のチャンク系は POI を自前の IO 糸で読み書きする。vanilla の SectionStorage は
+    // IOWorker を使うので RegionFileStorage として渡せない。Shifu は Paper のチャンク系を
+    // 繋いでいない(chunkTaskScheduler に何も入れていない)ので、ここに来たら落とす
+    public final io.papermc.paper.chunk.system.io.RegionFileIOThread.ChunkDataController poiDataControllerNew
+        = new io.papermc.paper.chunk.system.io.RegionFileIOThread.ChunkDataController(io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.POI_DATA) {
+
+        @Override
+        public net.minecraft.world.level.chunk.storage.RegionFileStorage getCache() {
+            throw new UnsupportedOperationException("Shifu: POI は vanilla の IOWorker が読み書きする");
+        }
+
+        @Override
+        public void writeData(int chunkX, int chunkZ, net.minecraft.nbt.CompoundTag compound) {
+            throw new UnsupportedOperationException("Shifu: POI は vanilla の IOWorker が読み書きする");
+        }
+
+        @Override
+        public net.minecraft.nbt.CompoundTag readData(int chunkX, int chunkZ) {
+            throw new UnsupportedOperationException("Shifu: POI は vanilla の IOWorker が読み書きする");
+        }
+    };
 
 // ServerLevel.addEntity
     // Paper のチャンク系(entityLookup)へ渡す版を写すと、繋いでいないので NPE になる。
@@ -89,6 +111,30 @@
 
         return true;
     }
+
+// ServerLevel.entityDataControllerNew
+    // Paper のチャンク系(RegionFileIOThread)がエンティティの保存に使う入口。Paper 1.19.4 は
+    // EntityRegionFileStorage(Paper が足したクラス)を挟むが、Shifu は vanilla のチャンク系で
+    // 保存するので、この入口は通らない。写すと entityStorage / readEntityChunk / writeEntityChunk
+    // まで引きずるので、通ったら分かる形で止める。
+    public final io.papermc.paper.chunk.system.io.RegionFileIOThread.ChunkDataController entityDataControllerNew
+        = new io.papermc.paper.chunk.system.io.RegionFileIOThread.ChunkDataController(io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.ENTITY_DATA) {
+
+        @Override
+        public net.minecraft.world.level.chunk.storage.RegionFileStorage getCache() {
+            throw new UnsupportedOperationException("Shifu は vanilla の EntityStorage で保存する");
+        }
+
+        @Override
+        public void writeData(int chunkX, int chunkZ, net.minecraft.nbt.CompoundTag compound) {
+            throw new UnsupportedOperationException("Shifu は vanilla の EntityStorage で保存する");
+        }
+
+        @Override
+        public net.minecraft.nbt.CompoundTag readData(int chunkX, int chunkZ) {
+            throw new UnsupportedOperationException("Shifu は vanilla の EntityStorage で保存する");
+        }
+    };
 
 // ServerLevel.ServerLevel
     // CraftServer.createWorld が呼ぶ 14 引数の版。Bukkit 側の 3 つを控えてから vanilla の 11 引数の版へ渡す。

@@ -405,7 +405,31 @@ public final class AnimalEvents {
                 (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit()).callEvent();
     }
 
-    // EntityToggleSitEvent は 1.19.1 の Paper API に無い(規則も外した)
+    /**
+     * EntityToggleSitEvent。座り(立ち)を書き換える先頭。Paper と同じ位置。
+     *
+     * @return 書き換えてよいか
+     */
+    public static boolean toggleSit(final net.minecraft.world.entity.Entity entity, final boolean sitting) {
+        if (sitLoading || !listening(io.papermc.paper.event.entity.EntityToggleSitEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.entity.EntityToggleSitEvent(entity.getBukkitEntity(), sitting).callEvent();
+    }
+
+    /** 保存から座り状態を読み戻している間。{@link #toggleSit} は発火しない。 */
+    private static boolean sitLoading;
+
+    /**
+     * {@code TamableAnimal} / {@code Fox} の {@code readAdditionalSaveData} が座り状態を読み戻す行の前後で呼ぶ。
+     * Paper はそこで発火の引数に false を渡すので、読み込みでは EntityToggleSitEvent が出ない。
+     *
+     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/TamableAnimal.java:70、animal/Fox.java:430
+     */
+    public static void sitFromSave(final boolean loading) {
+        sitLoading = loading;
+    }
 
     /**
      * PigZapEvent。{@code Pig.thunderHit} で変換に入る直前。

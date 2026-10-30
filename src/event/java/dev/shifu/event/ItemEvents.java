@@ -52,6 +52,7 @@ import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.bukkit.craftbukkit.CraftEquipmentSlot;
 import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.enchantments.CraftEnchantment;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
@@ -608,7 +609,7 @@ public final class ItemEvents {
             return true;
         }
 
-        return !CraftEventFactory.callEntityPlaceEvent(level, pos, face, player, entity).isCancelled(); // 1.19.1 は手を取らない
+        return !CraftEventFactory.callEntityPlaceEvent(level, pos, face, player, entity, hand).isCancelled();
     }
 
     /**
@@ -758,6 +759,7 @@ public final class ItemEvents {
         final org.bukkit.event.player.PlayerFishEvent event = new org.bukkit.event.player.PlayerFishEvent(
                 (org.bukkit.entity.Player) user.getBukkitEntity(), null,
                 (org.bukkit.entity.FishHook) hook.getBukkitEntity(),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand),
                 org.bukkit.event.player.PlayerFishEvent.State.FISHING);
 
         if (!event.callEvent()) {
@@ -798,9 +800,36 @@ public final class ItemEvents {
 
     // ------------------------------------------------------------ リード
 
+    private static InteractionHand leashHand;
+    private static Player leashHandPlayer;
+
+    /**
+     * 次の {@code LeadItem.bindPlayerMobs} で使った手を置く。vanilla の bindPlayerMobs は手を受け取らない
+     * (Paper は引数を足している)。柵を素手で右クリックした経路は context が null で、MAIN_HAND を置く。
+     *
+     * <p>手は登録があるときだけ引いて置く。差し込み側で {@code context.getHand()} を引数にしていたときは、
+     * 登録が無くても手の読み出しと欄への書き込みが毎回あった。
+     */
+    public static void leashHand(final Player player, final net.minecraft.world.item.context.UseOnContext context) {
+        if (!ShifuEvents.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.getHandlerList())) {
+            return;
+        }
+
+        leashHand = context != null ? context.getHand() : InteractionHand.MAIN_HAND;
+        leashHandPlayer = player;
+    }
+
+    /**
+     * 置かれた手。1 回の bindPlayerMobs で結び目と繋ぐ相手(複数)の両方が読むので消さない。
+     * 置いた相手と違うプレイヤー(柵を素手で右クリックした経路)なら MAIN_HAND とみなす。
+     */
+    private static InteractionHand peekLeashHand(final Player player) {
+        return leashHand == null || leashHandPlayer != player ? InteractionHand.MAIN_HAND : leashHand;
+    }
+
     /**
      * PlayerLeashEntityEvent(縄で柵に繋ぐ。1 匹ずつ)。
-     * 1.19.1 に Leashable は無いので Mob を受ける。
+     * 1.20.6 に Leashable は無いので Mob を受ける。
      */
     public static boolean leash(final net.minecraft.world.entity.Mob mob,
                                 final net.minecraft.world.entity.Entity holder, final Player player) {
@@ -808,8 +837,7 @@ public final class ItemEvents {
             return true;
         }
 
-        // 1.19.1 の callPlayerLeashEntityEvent は手を取らない
-        return !CraftEventFactory.callPlayerLeashEntityEvent(mob, holder, player).isCancelled();
+        return !CraftEventFactory.callPlayerLeashEntityEvent(mob, holder, player, peekLeashHand(player)).isCancelled();
     }
 
 
@@ -885,9 +913,9 @@ public final class ItemEvents {
         }
 
         final org.bukkit.event.player.PlayerItemMendEvent event =
-                // 1.19.1 の callPlayerItemMendEvent は枠も耐久 → 経験値の変換も取らない
+                // 1.19.3 の callPlayerItemMendEvent は耐久 → 経験値の変換を取らない
                 org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(
-                        player, orb, item, repair);
+                        player, orb, item, slot, repair);
 
         return event.isCancelled() ? -1 : event.getRepairAmount();
     }
@@ -989,7 +1017,7 @@ public final class ItemEvents {
     public static boolean loadCrossbow(final net.minecraft.world.entity.LivingEntity user, final ItemStack crossbow) {
         return new io.papermc.paper.event.entity.EntityLoadCrossbowEvent(user.getBukkitLivingEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(crossbow),
-                ShifuEvents.hand(user.getUsedItemHand())).callEvent();
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(user.getUsedItemHand())).callEvent();
     }
 
 

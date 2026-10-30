@@ -376,10 +376,10 @@ public final class ShifuEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
         final org.bukkit.event.player.PlayerItemConsumeEvent event = new org.bukkit.event.player.PlayerItemConsumeEvent(
                 player.getBukkitEntity(),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(player.getUseItem()));
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(player.getUseItem()),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand));
 
         if (event.callEvent()) {
             return true;
@@ -1494,17 +1494,13 @@ public final class ShifuEvents {
         }
 
         final BlockPos pos = hitResult.getBlockPos();
-        // 1.19.1 の callPlayerInteractEvent は「品を使わせない」を別の引数で取らない。
-        // Paper と同じく、クールダウン中はブロック側の拒否に混ぜる
-        // (Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayerGameMode.java:521-525)
-        final boolean cancelledBlock =
-                (gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SPECTATOR
-                        && state.getMenuProvider(level, pos) == null)
-                        || player.getCooldowns().isOnCooldown(itemStack.getItem());
+        final boolean cancelledBlock = gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SPECTATOR
+                && state.getMenuProvider(level, pos) == null;
+        final boolean cancelledItem = player.getCooldowns().isOnCooldown(itemStack.getItem());
 
         return CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK, pos, hitResult.getDirection(), itemStack,
-                cancelledBlock, hand, hitResult.getLocation());
+                cancelledBlock, cancelledItem, hand, hitResult.getLocation());
     }
 
     /**
@@ -1918,8 +1914,9 @@ public final class ShifuEvents {
         final net.minecraft.network.protocol.status.ServerStatus.Players players = status.getPlayers();
         final int max = players == null ? 0 : players.getMaxPlayers();
         final int online = players == null ? 0 : players.getNumPlayers();
+        // 1.19.2 の構築子は hostname(Connection が持つ)とチャットのプレビューの両方を取る
         final org.bukkit.event.server.ServerListPingEvent event = new org.bukkit.event.server.ServerListPingEvent(
-                address, PaperAdventure.asAdventure(status.getDescription()), status.previewsChat(), online, max);
+                connection.hostname, address, PaperAdventure.asAdventure(status.getDescription()), status.previewsChat(), online, max);
 
         if (!event.callEvent()) {
             return status;
@@ -2241,20 +2238,5 @@ public final class ShifuEvents {
             final net.minecraft.network.chat.PlayerChatMessage message) {
         return net.minecraft.network.PacketSendListener.exceptionallySend(
                 () -> new net.minecraft.network.protocol.game.ClientboundPlayerChatHeaderPacket(message));
-    }
-
-    /**
-     * 手の向きを Bukkit の装備の枠にする。1.19.1 の {@code CraftEquipmentSlot} に
-     * {@code getHand} は無いので、CraftBukkit と同じ判定をここに置く(1.18.2 の枝と同じ)。
-     *
-     * <p>読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftEquipmentSlot.java
-     */
-    public static org.bukkit.inventory.EquipmentSlot hand(final net.minecraft.world.InteractionHand hand) {
-        if (hand == null) {
-            return null;
-        }
-
-        return hand == net.minecraft.world.InteractionHand.OFF_HAND
-                ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND;
     }
 }

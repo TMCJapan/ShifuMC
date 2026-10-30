@@ -10,4 +10,11 @@ anchor:
 insert:
     if (dev.shifu.event.PlayerEvents.attackCooldownReset(this, target))
 
-# PrePlayerAttackEntityEvent は 1.19.1 の Paper API に無いので置かない
+# PrePlayerAttackEntityEvent。殴る手前。
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+            if (!target.skipAttackInteraction(this)) {
+insert-after:
+    if (!dev.shifu.event.PlayerEvents.prePlayerAttack(this, target)) {
+        return;
+    }

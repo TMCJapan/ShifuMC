@@ -47,52 +47,10 @@
         return had;
     }
 
-// DistanceManager.addPriorityTicket
-    // Paper のチャンク優先度。呼び手は Bukkit の API だけ(CraftWorld.getChunkAtAsync の
-    // markHighPriority と CraftPlayer.teleportAsync の markAreaHighPriority)。
-    // 本体は Paper のものから 2 つ替えている。
-    //
-    // 1. addTicket の返り値。CraftBukkit は void から boolean(実際に増えたか)へ替えているが、
-    //    vanilla の返り値は替えられないので、足す前に ticket の表を見て同じことを答える。
-    // 2. 既にある ticket を updatePriorityTicket が更新したときの chunkMap.queueHolderUpdate。
-    //    それは pendingChunkUpdates に積むが、Shifu の DistanceManager.runAllUpdates は vanilla で
-    //    その列を汲まない。積むと ChunkHolder が isUpdateQueued のまま溜まり続ける
-    //    (以降その holder は二度と積まれない)。vanilla の ticket に優先度は無く、
-    //    ticket の中身も変わらないので何もしない。
-    //
-    // 最後の runDistanceManagerUpdates は delayDistanceManagerTick を見てから回す。
-    // Paper は ServerChunkCache.runDistanceManagerUpdates の頭で同じ判定をしていて
-    // (読んだ位置: Paper-Server 9c28dabcf src/main/java/net/minecraft/server/level/ServerChunkCache.java:825)、
-    // markAreaHighPriority は半径ぶんの ticket を立てる間これを true にして最後に 1 度だけ回す。
-    // Shifu の ServerChunkCache は vanilla なので見ていなかった。
-    private boolean addPriorityTicket(ChunkPos coords, TicketType<ChunkPos> ticketType, int priority) {
-        org.spigotmc.AsyncCatcher.catchOp("ChunkMapDistance::addPriorityTicket");
-        long pair = coords.toLong();
-        ChunkHolder chunk = this.chunkMap.getUpdatingChunkIfPresent(pair);
-        if ((chunk != null && chunk.isFullChunkReady())) {
-            return false;
-        }
-
-        boolean success;
-        if (!(success = this.updatePriorityTicket(coords, ticketType, priority))) {
-            Ticket<ChunkPos> ticket = new Ticket<ChunkPos>(ticketType, PRIORITY_TICKET_LEVEL, coords);
-            ticket.priority = priority;
-            final SortedArraySet<Ticket<?>> at = this.tickets.get(pair);
-            success = at == null || !at.contains(ticket);
-            this.addTicket(pair, ticket);
-        }
-
-        if (!this.delayDistanceManagerTick) {
-            this.chunkMap.level.getChunkSource().runDistanceManagerUpdates();
-        }
-
-        return success;
-    }
-
 // DistanceManager.shifuSetChunkMap
-    // Paper 1.19.1 は(1.18.2 と同じく)構築子で chunkMap を受け取る(vanilla の構築子は 2 引数)。生成器が写した欄 chunkMap は
-    // 誰も入れないので、Paper から写した addPriorityTicket / markAreaHighPriority(HuskHomes の teleportAsync →
-    // loadChunksForMoveAsync)が NPE になる。ChunkMap の構築子から入れる(patches/wire)。欄は private なのでここで。
+    // Paper 1.19.2 は(1.19.1、1.18.2 と同じく)構築子で chunkMap を受け取る(vanilla の構築子は 2 引数)。生成器が写した欄 chunkMap は
+    // 誰も入れないので、Paper から写したメソッドが読むと NPE になる。ChunkMap の構築子から入れる(patches/wire)。
+    // 欄は private なのでここで。1.19.1 で置いていた addPriorityTicket は Paper 1.19.2 に無いので外した。
     public void shifuSetChunkMap(final ChunkMap chunkMap) {
         this.chunkMap = chunkMap;
     }
