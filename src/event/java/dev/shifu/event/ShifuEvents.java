@@ -1309,7 +1309,7 @@ public final class ShifuEvents {
 
         final int experience = current.experience();
         final boolean keepInventoryRule =
-                player.level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
+                player.level.getGameRules().getBoolean("keepInventory"); // 1.14.2 の gamerule は文字列の鍵
         final boolean keepInventory = keepInventoryRule || player.isSpectator();
         final Component defaultMessage = player.getCombatTracker().getDeathMessage();
         final List<org.bukkit.inventory.ItemStack> mirrors = new ArrayList<>(drops.size());

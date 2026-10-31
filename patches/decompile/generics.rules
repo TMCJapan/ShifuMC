@@ -48,12 +48,13 @@ with:
 
 # Mob の delayedLeashInfo(Either.right)は 1.18.2 に無い。引き綱は leashInfoTag を読む
 
-# Map<ResourceLocation, Recipe<?>> から Map<ResourceLocation, Recipe<C>> へは直に cast できない(公式は raw の Map に cast している)
+# Map<ResourceLocation, Recipe<?>> から Map<ResourceLocation, Recipe<C>> へは直に cast できない(公式は raw の Map に cast している)。
+# 1.14.2 の既定の値は Maps.newHashMap()
 file: net/minecraft/world/item/crafting/RecipeManager.java
 replace:
-        return (Map<ResourceLocation, Recipe<C>>)this.recipes.getOrDefault(type, Collections.emptyMap());
+        return (Map<ResourceLocation, Recipe<C>>)this.recipes.getOrDefault(type, Maps.newHashMap());
 with:
-        return (Map<ResourceLocation, Recipe<C>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
+        return (Map<ResourceLocation, Recipe<C>>)(Map)this.recipes.getOrDefault(type, Maps.newHashMap());
 
 # ItemInput の部品を並べる Stream.empty() は 1.18.2 に無い(serialize は NBT をそのまま書く)
 
@@ -148,12 +149,7 @@ with:
         if (ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[0] = i) && ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[1] = i)) {
             ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[2] = i);
 
-# 1.15.2 の木。visit は <T extends Value<T>> で、? の鍵と型からは T が決まらない
-file: net/minecraft/world/level/GameRules.java
-replace:
-        consumer.visit(key, type);
-with:
-        consumer.visit((GameRules.Key<T>) key, (GameRules.Type<T>) type);
+# GameRules の visit の cast は外した。1.14.2 の GameRules に visit は無い
 
 # 1.15.2 の木。列の型が推論できない
 file: net/minecraft/util/thread/StrictQueue.java

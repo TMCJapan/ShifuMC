@@ -66,7 +66,7 @@ public final class BlockEvents {
             return true;
         }
 
-        entity.setRemainingFireTicks(entity.getRemainingFireTicks() - 1);
+        entity.remainingFireTicks--; // 1.14.2 の Entity に火の時間の getter / setter は無い
 
         return false;
     }

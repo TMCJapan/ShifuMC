@@ -77,3 +77,9 @@ net/minecraft/world/level/LevelWriter.java
 # 規則が触らないので PacketEncoder は後処理で公式に戻り、入れ子だけが残って欄の参照が欠ける(LinkCheck)。
 # 投げるのは Paper の PacketEncoder だけで、Shifu の Connection は入れ子を読まない。vanilla の木から組んで入れ子を作らない
 net/minecraft/network/PacketEncoder.java
+
+# 1.14.2 の Paper は GameRules の型の表を LinkedHashMap に替え(Optimize GameRules)、vanilla の method_8354 を
+# getGameRules() にしている。後処理で公式に戻ると Paper の宣言が消えるので、vanilla の木から組む
+# (CraftWorld は patches/adapter で vanilla の method_8354 を読む)。Paper の GameRuleCommand も getGameRules() を呼ぶので vanilla から組む
+net/minecraft/world/level/GameRules.java
+net/minecraft/server/commands/GameRuleCommand.java

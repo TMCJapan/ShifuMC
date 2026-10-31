@@ -9,27 +9,7 @@
 # LevelChunk.level は vanilla のまま Level 型で残す(carpet の LevelChunk_movableBEMixin が @Shadow で狙う)。
 # 1.20.6 はここで Paper から写した loadCallback / unloadCallback の中の this.level を絞るが、1.18.2 はその 2 つを写さない。
 
-# 抽象宣言を public にしたので、上書きしている 2 つも合わせる。
-# 可視性だけで、行そのものは同じなので patches/access では 1 つに定まらない
-file: net/minecraft/world/level/GameRules.java
-replace:
-        protected void deserialize(String value) {
-            this.value = Boolean.parseBoolean(value);
-        }
-with:
-        public void deserialize(String value) {
-            this.value = Boolean.parseBoolean(value);
-        }
-
-file: net/minecraft/world/level/GameRules.java
-replace:
-        protected void deserialize(String value) {
-            this.value = safeParse(value);
-        }
-with:
-        public void deserialize(String value) {
-            this.value = safeParse(value);
-        }
+# GameRules.Value の deserialize を public にする 2 つは外した。1.14.2 の GameRules に Value は無い
 
 # HangingEntity.offs は vanilla の instance のメソッドのまま残す。Paper は static にして、
 # 型の側から呼ぶ calculateBoundingBox(shim で写したもの)を足している。static にすると

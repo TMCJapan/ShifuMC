@@ -43,11 +43,7 @@ line:
 
 # UseOnContext.getHitResult の規則は外した。1.15.2 の差し込みは同じ package(net.minecraft.world.item)の BlockItem から欄 hitResult を読む
 
-# CraftWorld が gamerule の値を直に入れる。
-# 上書きしている 2 つは行が同じで 1 つに定まらないので patches/narrow で広げる。
-file: net/minecraft/world/level/GameRules.java
-line:
-        protected abstract void deserialize(String value);
+# GameRules.Value.deserialize の規則は外した。1.14.2 の CraftWorld は vanilla の public の method_8366 を呼ぶ
 
 # 1.17.1 では private static final EntityDataAccessor<Integer> DATA_TICKS_FROZEN = SynchedEntityData.defineId(Entity.class, EntityDataSerializers.INT); を広げていた。1.16.5 に DATA_TICKS_FROZEN は無い(凍える仕組みは 1.17 から)
 
@@ -548,10 +544,10 @@ file: net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.ja
 line:
     protected ResourceLocation lootTable;
 
-# RecipeManager.recipes / byName: RecipeIterator と patches/hand の addRecipe が読む
+# RecipeManager.recipes: CraftServer.resetRecipes が method_17719 に渡す(1.14.2 の欄は書き換えられる final の表)
 file: net/minecraft/world/item/crafting/RecipeManager.java
 line:
-    private Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> recipes = ImmutableMap.of();
+    private final Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> recipes = Util.make(Maps.newHashMap(), RecipeManager::method_17719);
 
 # GuardianAttackGoal.attackTime: CraftGuardian が読み書きする
 file: net/minecraft/world/entity/monster/Guardian.java
@@ -735,10 +731,7 @@ line:
 
 # ServerTickList.saveTickList の規則は外した。1.15.2 の vanilla で public
 
-# CraftWorld.setGameRule が呼ぶ。1.17.1 の Paper は public にしている(1.18.2 は世界ごとの版)
-file: net/minecraft/world/level/GameRules.java
-line:
-        protected void onChanged(@Nullable MinecraftServer server) {
+# GameRules.Value.onChanged の規則は外した。1.14.2 の GameRules に Value は無い
 
 # CraftWorld と CraftChunk が読む。ProtoChunk にも同じ行があるので make_access_rules.py は書かなかった
 file: net/minecraft/world/level/chunk/LevelChunk.java

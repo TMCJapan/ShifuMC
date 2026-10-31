@@ -197,7 +197,7 @@ public final class EntityEvents {
             return true;
         }
 
-        if (!(entity instanceof LivingEntity) || entity.getRemainingFireTicks() > 0) {
+        if (!(entity instanceof LivingEntity) || entity.remainingFireTicks > 0) { // 1.14.2 に getter は無い
             return true;
         }
 
@@ -1367,7 +1367,7 @@ public final class EntityEvents {
     /** EntityCombustEvent の秒数が vanilla と違えばその秒数で燃やし、false を返す(vanilla の行は飛ばす)。 */
     private static boolean ignite(final Entity entity, final float duration, final float vanilla) {
         if (duration != vanilla) {
-            entity.setRemainingFireTicks(Mth.floor(duration * 20.0F));
+            entity.remainingFireTicks = Mth.floor(duration * 20.0F); // 1.14.2 に setter は無い
 
             return false;
         }

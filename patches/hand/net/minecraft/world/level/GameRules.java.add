@@ -1,17 +1,5 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
-// 1.17.1 の Paper の gamerule は世界ごとでなく、Value.onChanged は vanilla と同じ MinecraftServer を取る
-// (1.18.2 から消した塊: Value.onChanged(ServerLevel))。CraftWorld が呼ぶので public にする(patches/access)。
-
-// GameRules.shifuKeyOf
-    // WorldGameRuleChangeEvent は規則の名前を要る。Value は自分の鍵を持たないので、
-    // 持ち主の表から引く。聞き手がいるときだけ通る道なので、走査もそのときだけ。
-    @Nullable
-    public GameRules.Key<?> shifuKeyOf(GameRules.Value<?> value) {
-        for (Map.Entry<GameRules.Key<?>, GameRules.Value<?>> entry : this.rules.entrySet()) {
-            if (entry.getValue() == value) {
-                return entry.getKey();
-            }
-        }
-
-        return null;
-    }
+//
+// 1.14.2 では足すものが無い。1.14.3 から消した塊:
+//   shifuKeyOf — WorldGameRuleChangeEvent(1.15.2 で発火を外した)のためのもの。1.14.2 の GameRules は
+//                    鍵と Value の型(GameRules.Key、GameRules.Value)を持たず、文字列の鍵で引く

@@ -6,6 +6,7 @@
 # 1.18.2 の構築子は registryAccess も damageSources も持たないので、先頭の 2 行に当てる。
 # 1.15.2 の構築子は次元を DimensionType で受ける。nether / end の levelData は主世界を包む DerivedLevelData で、
 # getLevelName() は 3 つとも主世界の名前を返す。1.15.2 の Bukkit に Environment.CUSTOM は無い。
+# 1.14.2 の Paper に anti-xray は無く(1.14.3 から)、chunkPacketBlockController を入れる行は外した。
 file: net/minecraft/world/level/Level.java
 anchor:
     this.profiler = profilerFiller;
@@ -22,6 +23,4 @@ insert:
     this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
     // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
     ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
-    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
-    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
     this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, dimensionType == DimensionType.NETHER ? org.bukkit.World.Environment.NETHER : dimensionType == DimensionType.THE_END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);

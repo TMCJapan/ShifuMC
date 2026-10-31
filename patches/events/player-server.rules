@@ -44,12 +44,12 @@ anchor:
 insert:
     dev.shifu.event.PlayerEvents.whitelistToggle(flag);
 
-# RemoteServerCommandEvent(RCON)。実行のタスクを囲む
+# RemoteServerCommandEvent(RCON)。実行を囲む(1.14.2 の vanilla は主スレッドへ渡さず、その場で実行する)
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/dedicated/DedicatedServer.java.patch(RemoteServerCommandEvent)
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-    this.executeBlocking(() -> this.getCommands().performCommand(this.rconConsoleSource.createCommandSourceStack(), string));
+    this.getCommands().performCommand(this.rconConsoleSource.createCommandSourceStack(), string);
 insert:
     if (dev.shifu.event.PlayerEvents.remoteCommand(this, this.rconConsoleSource, string)) {
 insert-after:
@@ -82,23 +82,23 @@ insert-after:
 
 # 落とすかを BlockDestroyEvent で決める規則は外した。1.14.4 の BlockDestroyEvent は willDrop を変えられず、Paper 1.14.4 も vanilla の旗のまま落とす
 
-# PreCreatureSpawnEvent(自然湧き)。位置の 3 つの判定(isSpawnPositionOk、checkSpawnRules、noCollision)のあと。
+# PreCreatureSpawnEvent(自然湧き)。位置の判定(isSpawnPositionOk、noCollision。1.14.2 に checkSpawnRules は無い)のあと。
 # 1.14.4 の Paper はここで出す(判定の前へ移ったのは 1.16 の Paper から)
 #
 # 読んだ位置: <Paper の作業場>/paper-head/src/main/java/net/minecraft/world/level/NaturalSpawner.java:116
 file: net/minecraft/world/level/NaturalSpawner.java
 anchor:
-    if (!isSpawnPositionOk(placementType, world, mutableBlockPos, entityType)
-    || !SpawnPlacements.checkSpawnRules(entityType, world, MobSpawnType.NATURAL, mutableBlockPos, world.random)
+    if (placementType == null
+    || !isSpawnPositionOk(placementType, world, mutableBlockPos, entityType)
     || !world.noCollision(entityType.getAABB(f, y, f1))) {
-    break label109;
+    break label108;
     }
 insert-after:
     if (!dev.shifu.event.PlayerEvents.preCreatureSpawn(world, mutableBlockPos, entityType)) {
         if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
             return;
         }
-        break label109;
+        break label108;
     }
 
 # PreSpawnerSpawnEvent。エンティティを作る前

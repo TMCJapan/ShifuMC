@@ -57,3 +57,21 @@ with:
         return this.world.getChunkSource().getChunk(x, z, true).getBukkitChunk(); // Shifu - 欄は構築子で入らない
 
 # getChunkAtAsync の 2 つの規則は外した。1.14.3 の Paper の getChunkAtAsync は getChunkAtGen を通し、欄を直に読まない
+
+# 1.14.2 の Paper は GameRules の型の表を LinkedHashMap に替え、それを返す getGameRules() を足している(Optimize GameRules)。
+# GameRules は後処理で公式に戻り、その宣言が消える(LinkCheck)。GameRules は vanilla の木から組み(patches/vanilla-files.txt)、
+# 3 つとも keySet / containsKey / get しか使わないので、vanilla の表(method_8354、TreeMap)を読む
+replace:
+        return GameRules.getGameRules().keySet().toArray(new String[GameRules.getGameRules().size()]);
+with:
+        return GameRules.method_8354().keySet().toArray(new String[GameRules.method_8354().size()]); // Shifu
+
+replace:
+        return GameRules.getGameRules().containsKey(rule);
+with:
+        return GameRules.method_8354().containsKey(rule); // Shifu
+
+replace:
+        return this.convert(rule, GameRules.getGameRules().get(rule.getName()).method_8368());
+with:
+        return this.convert(rule, GameRules.method_8354().get(rule.getName()).method_8368()); // Shifu

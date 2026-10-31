@@ -2,17 +2,18 @@
 # 登録があるときだけ引き直す(乱数を 2 度引かないため)。
 file: net/minecraft/world/entity/monster/PigZombie.java
 anchor:
-    private boolean makeAngry(Entity entity) {
+    private void method_7077(Entity entity) {
 insert-after:
+    // 1.14.2 の怒りは void(intermediary の名前の method_7077)で、長さを式で直に引く
     if (dev.shifu.event.AnimalEvents.pigZombieAngerListening()) {
-        Integer shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this, entity, this.getAngerTime());
+        Integer shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this, entity, 400 + this.random.nextInt(400));
         if (shifuAnger == null) {
-            return false;
+            return;
         }
         this.angerTime = shifuAnger;
         this.playAngrySoundIn = this.random.nextInt(40);
         if (entity instanceof LivingEntity) {
             this.setLastHurtByMob((LivingEntity) entity);
         }
-        return true;
+        return;
     }

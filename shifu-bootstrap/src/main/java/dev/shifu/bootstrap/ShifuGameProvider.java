@@ -313,7 +313,8 @@ public final class ShifuGameProvider implements GameProvider {
 				try (InputStream is = zf.getInputStream(entry)) {
 					String json = new String(is.readAllBytes(), StandardCharsets.UTF_8);
 					Matcher m = VERSION_ID.matcher(json);
-					if (m.find()) rawVersion = m.group(1);
+					// 1.14.2 以前の id は「1.14.2 / <ハッシュ>」の形。fabric-loader は範囲で比べられない版を受けないので、版の番号だけにする
+					if (m.find()) rawVersion = m.group(1).split(" / ")[0];
 				}
 			}
 
