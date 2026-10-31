@@ -272,14 +272,16 @@ public final class AnimalEvents {
      * StriderTemperatureChangeEvent。{@code Strider.tick} で震えの状態が変わるときだけ発火する
      * (変わらないときは呼ぶ側が短絡させる)。
      *
-     * @return 書き換えてよいか
+     * <p>1.17 の StriderTemperatureChangeEvent は取り消せない(CraftEventFactory の版も void)。
+     *
+     * @return 書き換えてよいか。1.17 では常に true
      */
     public static boolean striderTemperature(final Strider strider, final boolean shivering) {
-        if (!listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.getHandlerList())) {
-            return true;
+        if (listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.getHandlerList())) {
+            CraftEventFactory.callStriderTemperatureChangeEvent(strider, shivering);
         }
 
-        return CraftEventFactory.callStriderTemperatureChangeEvent(strider, shivering);
+        return true;
     }
 
 

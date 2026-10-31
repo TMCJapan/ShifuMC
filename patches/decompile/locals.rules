@@ -148,6 +148,13 @@ with:
     java.util.List<? extends Mob> list = world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0));
     for (Mob mob : list) {
 
+file: net/minecraft/world/level/ServerTickList.java
+replace:
+    for (TickNextTickData<T> tickNextTickData : this.fetchTicksInArea(box, false, false)) {
+with:
+    java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false, false);
+    for (TickNextTickData<T> tickNextTickData : list) {
+
 file: net/minecraft/world/level/block/BeehiveBlock.java
 replace:
     if (world.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
@@ -216,6 +223,3 @@ replace:
 with:
     java.util.List<? extends EndCrystal> list = this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox());
     for (EndCrystal endCrystal : list) {
-
-# 1.18.2 の木には LevelStorageSource.readLightweightData の 2 件があった。1.17.1 にそのメソッドは無い
-

@@ -25,7 +25,7 @@
     // Paper のチャンク系(EntityLookup / entitySliceManager)は Shifu に無い(null)。生成器が写した本体はそこを読んで
     // NPE になる(PlayerList.respawn の noCollision → Paper の CollisionUtil)。vanilla の getEntities で答える。
     // 「硬い当たり」(Paper が Entity に足した hardCollides())では絞らない(下の 4 引数版)。
-    @Override
+    // 1.17 の Paper の EntityGetter はこの 3 つを宣言しない(1.17.1 から)ので @Override は付けない
     public List<Entity> getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate) {
         final List<Entity> ret = new java.util.ArrayList<>();
         this.getHardCollidingEntities(except, box, predicate, ret);
@@ -33,7 +33,6 @@
     }
 
 // Level.getEntities
-    @Override
     public void getEntities(Entity except, AABB box, Predicate<? super Entity> predicate, List<Entity> into) {
         // Paper の CollisionUtil は predicate に null を渡す(EntityLookup は null を通す)。vanilla の getEntities は test() を呼ぶ
         into.addAll(this.getEntities(except, box, predicate == null ? e -> true : predicate));
@@ -48,7 +47,6 @@
     // 誰も代入しない(ビルド済み jar の Entity に putfield hardCollides が 0 件)。
     // false で絞ると、ボート・シュルカー・トロッコに当たらなくなっていた。
     // 読んだ位置: Paper-Server HEAD src/main/java/io/papermc/paper/util/CollisionUtil.java:1780(getEntityHardCollisions の絞り直し)
-    @Override
     public void getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate, List<Entity> into) {
         this.getEntities(except, box, predicate, into);
     }

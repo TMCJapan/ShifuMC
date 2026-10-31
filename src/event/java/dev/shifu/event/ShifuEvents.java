@@ -531,13 +531,6 @@ public final class ShifuEvents {
             broken.add(dropped);
         }
 
-        final List<net.minecraft.world.entity.Entity> byBlock = brokenByBlock;
-
-        if (byBlock != null && entity instanceof net.minecraft.world.entity.item.ItemEntity) {
-            // 1.19.4 の BlockBreakBlockEvent に経験値の欄は無いので、オーブは控えない
-            byBlock.add(entity);
-        }
-
         final DeathCapture current = capture;
 
         if (current == null) {
@@ -1389,7 +1382,7 @@ public final class ShifuEvents {
             return null;
         }
 
-        return org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+        return org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
     }
 
     /**
@@ -1422,7 +1415,7 @@ public final class ShifuEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockGrowEvent event =
                 new org.bukkit.event.block.BlockGrowEvent(placed.getBlock(), placed);
         finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
@@ -1438,7 +1431,7 @@ public final class ShifuEvents {
 
         // 1.18.2 の CraftEventFactory に sourceBlockOverride は無い
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockSpreadEvent event = new org.bukkit.event.block.BlockSpreadEvent(
                 placed.getBlock(), CraftBlock.at(level, source), placed);
         finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
@@ -1453,7 +1446,7 @@ public final class ShifuEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockFormEvent event = entity == null
                 ? new org.bukkit.event.block.BlockFormEvent(placed.getBlock(), placed)
                 : new org.bukkit.event.block.EntityBlockFormEvent(entity.getBukkitEntity(), placed.getBlock(), placed);
@@ -1468,7 +1461,7 @@ public final class ShifuEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.MoistureChangeEvent event =
                 new org.bukkit.event.block.MoistureChangeEvent(placed.getBlock(), placed);
         finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
@@ -1484,7 +1477,7 @@ public final class ShifuEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.CauldronLevelChangeEvent event =
                 new org.bukkit.event.block.CauldronLevelChangeEvent(
                         CraftBlock.at(level, pos), entity == null ? null : entity.getBukkitEntity(), reason, placed);
@@ -2036,7 +2029,8 @@ public final class ShifuEvents {
 
         blockDrops = new ArrayList<>();
 
-        return org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level.getWorld(), pos, state, blockEntity);
+        // 1.17 に CraftBlockStates は無い。壊す前なので世界のブロックから写す(1.16.5 の枝と同じ)
+        return org.bukkit.craftbukkit.block.CraftBlock.at(level, pos).getState();
     }
 
     /**
@@ -2077,132 +2071,10 @@ public final class ShifuEvents {
         }
     }
 
-    /** ブロックがブロックを壊して出たもの。控えている最中だけ入る。 */
-    private static List<net.minecraft.world.entity.Entity> brokenByBlock;
-
-    /**
-     * BlockBreakBlockEvent の控えを始める。壊す呼び出しの直前。
-     *
-     * <p>Paper は dropResources を差し替えて落とし物を世界に入れる前に押さえる。
-     * Shifu は <b>vanilla のとおり先に入れて</b>、あとで発火し、
-     * プラグインが決めた並びで出し直す。聞き手がいなければ控えないので、
-     * そのときの手間は静的呼び出し 1 つ。
-     */
-    public static void armBreakBlock() {
-        brokenByBlock = listening(io.papermc.paper.event.block.BlockBreakBlockEvent.getHandlerList())
-                ? new ArrayList<>() : null;
-    }
-
-    /**
-     * BlockBreakBlockEvent。ピストンと液体が別のブロックを壊したとき。
-     *
-     * <p>取り消せない催しなので、見るのは落とし物だけ。1.19.4 の
-     * {@code BlockBreakBlockEvent} に経験値の欄は無い(Paper があとで足したもの)ので、
-     * オーブは vanilla が入れたまま触らない。
-     *
-     * <p>読んだ位置(Paper 1.19.4):
-     * {@code paper-api src/main/java/io/papermc/paper/event/block/BlockBreakBlockEvent.java:23}
-     */
-    public static void fireBreakBlock(final net.minecraft.world.level.LevelAccessor world,
-                                      final BlockPos pos, final BlockPos source) {
-        final List<net.minecraft.world.entity.Entity> spawned = brokenByBlock;
-        brokenByBlock = null;
-
-        if (spawned == null || !(world instanceof ServerLevel level)) {
-            return;
-        }
-
-        final List<org.bukkit.inventory.ItemStack> drops = new ArrayList<>();
-
-        for (final net.minecraft.world.entity.Entity one : spawned) {
-            if (one instanceof net.minecraft.world.entity.item.ItemEntity item) {
-                drops.add(CraftItemStack.asBukkitCopy(item.getItem()));
-            }
-        }
-
-        final io.papermc.paper.event.block.BlockBreakBlockEvent event =
-                new io.papermc.paper.event.block.BlockBreakBlockEvent(
-                        CraftBlock.at(level, pos), CraftBlock.at(level, source), drops);
-        event.callEvent();
-
-        for (final net.minecraft.world.entity.Entity one : spawned) {
-            one.discard();
-        }
-
-        for (final org.bukkit.inventory.ItemStack stack : event.getDrops()) {
-            net.minecraft.world.level.block.Block.popResource(
-                    level, pos, CraftItemStack.asNMSCopy(stack));
-        }
-    }
+    // 1.17.1 の BlockBreakBlockEvent(ピストンと液体が壊したブロックの落とし物)は 1.17 の API に無い
 
 
-    // ------------------------------------------------------------ チャンクの entity
-
-    /** EntitiesUnloadEvent を出してよい場面か。チャンクを外すときだけ立つ。 */
-    private static boolean unloadingChunk;
-
-    /**
-     * チャンクを外す手続きの印。{@code processChunkUnload} の前後。
-     *
-     * <p>{@code storeChunkSections} は自動保存からも呼ばれる。Paper は引数を
-     * 1 つ足して分けているが、Shifu は前後に印を置いて分ける。
-     */
-    public static void armEntitiesUnload(final boolean on) {
-        unloadingChunk = on;
-    }
-
-    /**
-     * EntitiesUnloadEvent。チャンクの entity を書き出す直前。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/level/entity/PersistentEntitySectionManager.java:251
-     */
-    public static void entitiesUnload(final net.minecraft.world.level.entity.EntityPersistentStorage<?> storage,
-                                      final long chunkPos,
-                                      final List<? extends net.minecraft.world.level.entity.EntityAccess> entities) {
-        if (!unloadingChunk
-                || !listening(org.bukkit.event.world.EntitiesUnloadEvent.getHandlerList())
-                || !(storage instanceof net.minecraft.world.level.chunk.storage.EntityStorage full)) {
-            return;
-        }
-
-        final List<net.minecraft.world.entity.Entity> list = new ArrayList<>();
-
-        for (final net.minecraft.world.level.entity.EntityAccess one : entities) {
-            if (one instanceof net.minecraft.world.entity.Entity entity) {
-                list.add(entity);
-            }
-        }
-
-        CraftEventFactory.callEntitiesUnloadEvent(full.level,
-                new net.minecraft.world.level.ChunkPos(chunkPos), list);
-    }
-
-    /**
-     * EntitiesLoadEvent。チャンクの entity を読み込み終えた直後。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/world/level/entity/PersistentEntitySectionManager.java:318
-     */
-    public static void entitiesLoad(final net.minecraft.world.level.entity.EntityPersistentStorage<?> storage,
-                                    final net.minecraft.world.level.entity.EntitySectionStorage<?> sections,
-                                    final net.minecraft.world.level.ChunkPos pos) {
-        if (!listening(org.bukkit.event.world.EntitiesLoadEvent.getHandlerList())
-                || !(storage instanceof net.minecraft.world.level.chunk.storage.EntityStorage full)) {
-            return;
-        }
-
-        final List<net.minecraft.world.entity.Entity> list = new ArrayList<>();
-
-        sections.getExistingSectionsInChunk(pos.toLong()).forEach(section ->
-                section.getEntities().forEach(one -> {
-                    if (one instanceof net.minecraft.world.entity.Entity entity) {
-                        list.add(entity);
-                    }
-                }));
-
-        CraftEventFactory.callEntitiesLoadEvent(full.level, pos, list);
-    }
+    // 1.17.1 の EntitiesLoadEvent / EntitiesUnloadEvent(entity を chunk と別に読み書きする仕組み)のイベントは 1.17 の API に無い
 
     /**
      * ServerResourcesReloadedEvent。データパックの読み直しが終わったところ。

@@ -87,7 +87,7 @@ if [ "$LAYOUT" = classic ]; then
     _mc=$(shifu_mc_version)
 
     case "$_mc" in
-        1.1[0-9].*|1.20|1.20.[1-4])
+        1.1[0-9]|1.1[0-9].*|1.20|1.20.[1-4])
             JDK_MIN=17
             JDK_MAX=17
             ;;

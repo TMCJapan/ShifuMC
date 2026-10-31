@@ -6,3 +6,12 @@
     public Either<Player.BedSleepingProblem, Unit> startSleepInBed(final BlockPos pos, final boolean force) {
         return this.startSleepInBed(pos);
     }
+
+// Player.closeContainer
+    // Paper 1.17 の理由付きの版(ServerPlayer が上書きし、CraftHumanEntity.closeInventory(Reason) が呼ぶ)。
+    // 生成器は ServerPlayer の上書きだけを写すので、親の宣言をここに置く。本体は Paper と同じ。
+    // 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/player/Player.java:495-498
+    public void closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        this.closeContainer();
+        this.containerMenu = this.inventoryMenu;
+    }

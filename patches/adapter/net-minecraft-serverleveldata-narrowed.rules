@@ -19,8 +19,12 @@ replace:
 with:
             if (((worldserver.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.getServer().getWorldData()).worldGenSettings().generateFeatures()) { // CraftBukkit
 
+# 1.17 の Paper の ScheduleCommand は vanilla の ServerLevelData.getScheduledEvents を読むので狭めが要らない
+
+# Paper 1.17 の /schedule の候補は PrimaryLevelData の overworldData() を読む。vanilla の ServerLevelData に無いので、
+# 実行の側(getScheduledEvents)と同じくサーバーの WorldData から引く
 file: net/minecraft/server/commands/ScheduleCommand.java
 replace:
-            TimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = source.getLevel().serverLevelData.overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer
+context.getSource().getLevel().serverLevelData.overworldData().getScheduledEvents()
 with:
-            TimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = ((source.getLevel().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) source.getLevel().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) source.getLevel().getServer().getWorldData()).overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer
+context.getSource().getLevel().getServer().getWorldData().overworldData().getScheduledEvents()

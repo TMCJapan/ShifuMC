@@ -100,15 +100,5 @@ replace:
 with:
         return chunk.getBukkitChunk(); // Shifu - 欄は構築子で入らない
 
-# Paper の ChunkMap.updatingChunks(QueuedChangesMapLong2Object)は Paper の ChunkMap が出し入れする表で、
-# Shifu の vanilla の ChunkMap では shim の空の表のまま。getLoadedChunks / getChunkCount /
-# getTileEntityCount が 0、refreshChunk が常に false を返していた。
-# vanilla の visibleChunkMap(差し替えるだけの volatile の写し。patches/access で public)を読む。
-# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:165,186,373,379,489
-# 1.17.1 は 4 か所(Paper の CraftWorld.java:152,173,352,358)
-file: org/bukkit/craftbukkit/CraftWorld.java
-count: 4
-replace:
-chunkMap.updatingChunks.getVisibleMap()
-with:
-chunkMap.visibleChunkMap
+# 1.17.1 では getLoadedChunks などが読む Paper の ChunkMap.updatingChunks を vanilla の visibleChunkMap に向けていた。
+# 1.17 の Paper は vanilla の visibleChunkMap をそのまま読む

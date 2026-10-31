@@ -133,9 +133,9 @@ with:
 # 逆コンパイラが要素の cast を raw な Recipe にしている。返り値の List<T> に届かない
 file: net/minecraft/world/item/crafting/RecipeManager.java
 replace:
-        return this.byType(type).values().stream().map(recipe -> (Recipe)recipe).collect(Collectors.toList());
+        return this.byType(recipeType).values().stream().map(recipe -> (Recipe)recipe).collect(Collectors.toList());
 with:
-        return this.byType(type).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());
+        return this.byType(recipeType).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());
 
 # ItemInput の部品を並べる Stream.empty() は 1.18.2 に無い(serialize は NBT をそのまま書く)
 
@@ -146,11 +146,11 @@ with:
 # Paper が addEffect(MobEffectInstance, Cause) を足したので、null が両方に当たる
 file: net/minecraft/world/entity/LivingEntity.java
 replace:
-    public final boolean addEffect(MobEffectInstance effect) {
+    public boolean addEffect(MobEffectInstance effect) {
         return this.addEffect(effect, null);
     }
 with:
-    public final boolean addEffect(MobEffectInstance effect) {
+    public boolean addEffect(MobEffectInstance effect) {
         return this.addEffect(effect, (Entity)null);
     }
 
@@ -205,15 +205,15 @@ with:
 # EmptyTickList<Object> になる。どちらも型引数を書くだけ
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
-            ((ProtoTickList)this.blockTicks).copyOut(
+            ((ProtoTickList)this.blockTicks).copyOut(this.level.getBlockTicks(), pos -> this.getBlockState(pos).getBlock());
 with:
-            ((ProtoTickList<Block>)this.blockTicks).copyOut(
+            ((ProtoTickList<Block>)this.blockTicks).copyOut(this.level.getBlockTicks(), pos -> this.getBlockState(pos).getBlock());
 
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
-            ((ProtoTickList)this.liquidTicks).copyOut(
+            ((ProtoTickList)this.liquidTicks).copyOut(this.level.getLiquidTicks(), pos -> this.getFluidState(pos).getType());
 with:
-            ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(
+            ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(this.level.getLiquidTicks(), pos -> this.getFluidState(pos).getType());
 
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
@@ -234,9 +234,9 @@ with:
 # (引数に long を書く形は verify_additive.py の許す形に無い)
 file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
 replace:
-        this.chunksToUnload.removeIf(pos ->
+        this.chunksToUnload.removeIf(pos -> this.chunkVisibility.get(pos) != Visibility.HIDDEN ? true : this.processChunkUnload(pos));
 with:
-        this.chunksToUnload.removeIf((java.util.function.LongPredicate) pos ->
+        this.chunksToUnload.removeIf((java.util.function.LongPredicate) pos -> this.chunkVisibility.get(pos) != Visibility.HIDDEN ? true : this.processChunkUnload(pos));
 
 file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
 replace:
@@ -260,9 +260,9 @@ with:
 
 file: net/minecraft/world/level/entity/EntitySectionStorage.java
 replace:
-        this.sections.keySet().forEach(sectionPos ->
+        this.sections.keySet().forEach(sectionPos -> set.add(getChunkKeyFromSectionKey(sectionPos)));
 with:
-        this.sections.keySet().forEach((java.util.function.LongConsumer) sectionPos ->
+        this.sections.keySet().forEach((java.util.function.LongConsumer) sectionPos -> set.add(getChunkKeyFromSectionKey(sectionPos)));
 
 # 同じ木。supplyAsync の型引数が raw の ImmutableList なので、thenCompose の lambda が raw の
 # 引数で loadResources を呼び、返りが raw の CompletableFuture になる。thenAcceptAsync の引数が

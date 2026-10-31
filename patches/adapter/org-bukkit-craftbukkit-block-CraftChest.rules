@@ -2,12 +2,12 @@
 
 file: org/bukkit/craftbukkit/block/CraftChest.java
 
-# 大型チェストを見分ける。Paper の getMenuProvider(1.17.1 の CraftBukkit の名前は getInventory)は CraftBukkit が足した名前付きの
+# 大型チェストを見分ける。Paper の getMenuProvider(1.17.1 の CraftBukkit の名前は getInventory、1.17 は 3 引数)は CraftBukkit が足した名前付きの
 # ChestBlock.DoubleInventory を返すが、vanilla の MENU_PROVIDER_COMBINER は無名クラスを返すので
 # instanceof が当たらず、大型チェストでも片側の入れ物しか返らなかった。
 # vanilla の ChestBlock.getContainer は 2 つ並んでいれば CompoundContainer を返す(1.21.11 と同じ形)
 replace:
-    MenuProvider nms = blockChest.getInventory(data, world.getHandle(), this.getPosition(), true);
+    MenuProvider nms = blockChest.getMenuProvider(data, world.getHandle(), this.getPosition());
 with:
     net.minecraft.world.Container container = ChestBlock.getContainer(blockChest, data, world.getHandle(), this.getPosition(), true);
 

@@ -1210,8 +1210,7 @@ public final class EntityEvents {
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                         ? serverPlayer.getBukkitEntity() : null,
                 org.bukkit.craftbukkit.block.CraftBlock.at(hanging.level, clicked),
-                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack)).callEvent();
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face)).callEvent(); // 1.17 の構築子は使った物も取らない
     }
 
     /** HangingBreakEvent。支えが無くなって落ちる直前。 */
@@ -1299,7 +1298,7 @@ public final class EntityEvents {
             }
 
             return new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(player, from, target,
-                    new org.bukkit.craftbukkit.block.CraftEndGateway(level.getWorld(), gateway)).callEvent();
+                    new org.bukkit.craftbukkit.block.CraftEndGateway(org.bukkit.craftbukkit.block.CraftBlock.at(level, gateway.getBlockPos()))).callEvent();
         }
 
         if (!listening(com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent.getHandlerList())) {
@@ -1307,7 +1306,7 @@ public final class EntityEvents {
         }
 
         return new com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent(bukkit, from, target,
-                new org.bukkit.craftbukkit.block.CraftEndGateway(level.getWorld(), gateway)).callEvent();
+                new org.bukkit.craftbukkit.block.CraftEndGateway(org.bukkit.craftbukkit.block.CraftBlock.at(level, gateway.getBlockPos()))).callEvent();
     }
 
 

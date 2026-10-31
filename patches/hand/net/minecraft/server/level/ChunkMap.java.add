@@ -38,3 +38,12 @@
         final CompoundTag tag = this.readChunk(chunkPos);
         return tag == null ? null : ChunkStatus.byName(tag.getString("Status"));
     }
+
+// ChunkMap.setNoTickViewDistance
+    // Paper 1.17 の no-tick の視界。Paper は DistanceManager の no-tick の表と、クライアントへ送る半径を替える。
+    // Shifu のチャンクの読み込みは vanilla のまま(視界は view distance だけ)なので、値を控えるだけにする
+    // (CraftWorld.getNoTickViewDistance が読む)。呼ぶのは CraftWorld.setNoTickViewDistance。
+    // 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ChunkMap.java:1579-1596
+    public final void setNoTickViewDistance(int viewDistance) {
+        this.noTickViewDistance = viewDistance == -1 ? -1 : Mth.clamp(viewDistance, 2, 32);
+    }

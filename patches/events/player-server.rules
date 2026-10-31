@@ -20,11 +20,7 @@ insert:
 insert-after:
     }
 
-file: net/minecraft/server/commands/SetSpawnCommand.java
-anchor:
-    serverPlayer.setRespawnPosition(resourceKey, pos, angle, true, false);
-insert:
-    dev.shifu.event.PlayerEvents.spawnCause(serverPlayer, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.COMMAND);
+# 1.17.1 ではここで PlayerSetSpawnEvent の理由(コマンド)を置いていた。1.17 の Paper の API に無い
 
 # PlayerCommandPreprocessEvent。コマンドを組み立てる直前。
 # 差し替えられたら、差し替えた文で呼び直して vanilla の続きを飛ばす。
@@ -163,24 +159,8 @@ insert-after:
 
 # ============================================================ プレイヤー
 
-# PlayerSetSpawnEvent。setRespawnPosition の頭。登録があれば shim の
-# 理由付きの版(Paper の本体)へ渡して、vanilla の本体を飛ばす。
-#
-# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayer.java(setRespawnPosition)
-file: net/minecraft/server/level/ServerPlayer.java
-anchor:
-    public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos pos, float angle, boolean spawnPointSet, boolean sendMessage) {
-insert-after:
-    if (!dev.shifu.event.PlayerEvents.setSpawn(this, dimension, pos, angle, spawnPointSet, sendMessage)) {
-        return;
-    }
-
-# 理由(ベッド)
-file: net/minecraft/server/level/ServerPlayer.java
-anchor:
-    this.setRespawnPosition(this.level.dimension(), pos, this.getYRot(), false, true);
-insert:
-    dev.shifu.event.PlayerEvents.spawnCause(this, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.BED);
+# 1.17.1 では setRespawnPosition の先頭で PlayerSetSpawnEvent を出していた(理由はベッド・コマンド)。
+# 1.17 の Paper の API に無い
 
 
 # PlayerShieldDisableEvent。クールダウンを付ける前。攻撃者は Player.blockUsingItem で置く(担当範囲外)

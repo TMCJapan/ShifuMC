@@ -2,7 +2,13 @@
 # vanilla の Goal.Flag に UNKNOWN_BEHAVIOR は無い(enum に定数は足さない)。旗が無い goal はそのまま
 
 file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+# 1.17 の Paper は Goal に OptimizedSmallEnumSet の別名 getGoalTypes を足して読む。vanilla の getFlags(EnumSet)を読む
 replace:
-            this.getFlags().addUnchecked(Flag.UNKNOWN_BEHAVIOR);
+        if (this.getGoalTypes().size() == 0) {
+with:
+        if (this.getFlags().isEmpty()) {
+
+replace:
+            this.getGoalTypes().addUnchecked(Flag.UNKNOWN_BEHAVIOR);
 with:
             // Shifu - vanilla の Flag に UNKNOWN_BEHAVIOR は無い

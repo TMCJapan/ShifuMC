@@ -39,7 +39,6 @@ import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.block.CraftBlockState;
-import org.bukkit.craftbukkit.block.CraftBlockStates;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -393,57 +392,7 @@ public final class PlayerEvents {
     }
 
 
-    // ------------------------------------------------------------ スポーン地点
-
-    private static ServerPlayer spawnPlayer;
-    private static com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause spawnCause;
-
-    /** 次の {@code setRespawnPosition} の理由を置く。 */
-    public static void spawnCause(final ServerPlayer player, final com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
-        // Bukkit の PlayerSpawnChangeEvent は 1.18.2 の API に無い
-        if (!listening(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.getHandlerList())) {
-            return;
-        }
-
-        spawnPlayer = player;
-        spawnCause = cause;
-    }
-
-    /**
-     * PlayerSetSpawnEvent。vanilla の
-     * {@code setRespawnPosition(dimension, pos, angle, forced, sendMessage)} の先頭。
-     *
-     * <p>Paper はこの 5 引数の版を理由付きの版へ向け替えて、そちらで発火から書き込みまで行う。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     *
-     * <p>リスポーンで作り直している途中の ServerPlayer(まだプレイヤーの一覧に無い)では発火しない。
-     * Paper 1.18.2 はそこで理由 PLAYER_RESPAWN で出すが、Paper は同じ ServerPlayer を使い回している。
-     * 発火すると、その ServerPlayer にまだ付け替わっていない CraftPlayer が新しく作られる。
-     *
-     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/ServerPlayer.java(setRespawnPosition)、
-     * src/main/java/net/minecraft/server/players/PlayerList.java(respawn)
-     *
-     * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
-     */
-    public static boolean setSpawn(final ServerPlayer player, final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
-                                   final BlockPos pos, final float angle, final boolean forced, final boolean sendMessage) {
-        if (!listening(com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.getHandlerList())) {
-            return true;
-        }
-
-        final com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause = spawnPlayer == player && spawnCause != null
-                ? spawnCause : com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN;
-        spawnPlayer = null;
-        spawnCause = null;
-
-        if (player.server.getPlayerList().getPlayer(player.getUUID()) != player) {
-            return true;
-        }
-
-        player.setRespawnPosition(dimension, pos, angle, forced, sendMessage, cause);
-
-        return false;
-    }
+    // 1.17.1 の PlayerSetSpawnEvent(スポーン地点を決める前)は 1.17 の Paper の API に無い
 
 
     // ------------------------------------------------------------ ブロックを壊す
@@ -802,7 +751,9 @@ public final class PlayerEvents {
 
 
     /**
-     * PlayerArmSwingEvent(親は PlayerAnimationEvent)。腕を振る直前。
+     * PlayerAnimationEvent。腕を振る直前。1.17 の Paper-API に PlayerArmSwingEvent は無く、Paper 1.17 は
+     * 手を取らない PlayerAnimationEvent を出す(読んだ位置: Paper-Server HEAD
+     * src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:2227)。
      *
      * <p>CraftBukkit はここで視線の先を引いて「空振り」を落としているが、
      * それは vanilla に無い判定なので入れていない。
@@ -812,8 +763,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        return new io.papermc.paper.event.player.PlayerArmSwingEvent(player.getBukkitEntity(),
-                ShifuEvents.hand(hand)).callEvent();
+        return new org.bukkit.event.player.PlayerAnimationEvent(player.getBukkitEntity()).callEvent();
     }
 
     /**
@@ -1407,31 +1357,6 @@ public final class PlayerEvents {
                 (net.minecraft.server.level.ServerLevel) level, player, pos, clicked, face, bucket, hand).isCancelled();
     }
 
-
-    /**
-     * PlayerSignCommandPreprocessEvent。看板のコマンドを走らせる直前。
-     *
-     * <p>差し替えた文({@code setMessage})と差し替えた本人({@code setPlayer})は
-     * vanilla の行が持つので使っていない。
-     *
-     * <p>1.19.4 の看板に裏表は無く、構築子も面を取らないので {@code front} は渡していない。
-     */
-    public static boolean signCommand(final net.minecraft.world.entity.player.Player player,
-                                      final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                      final String command, final boolean front) {
-        if (!(player instanceof ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent.getHandlerList())) {
-            return true;
-        }
-
-        final String text = command.startsWith("/") ? command : "/" + command;
-
-        return new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(serverPlayer.getBukkitEntity(),
-                text, new org.bukkit.craftbukkit.util.LazyPlayerSet(serverPlayer.getServer()),
-                (org.bukkit.block.Sign) org.bukkit.craftbukkit.block.CraftBlock.at(
-                        sign.getLevel(), sign.getBlockPos()).getState()).callEvent();
-    }
 
 
     /**

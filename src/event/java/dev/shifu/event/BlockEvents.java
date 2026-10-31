@@ -23,7 +23,6 @@ import net.minecraft.world.phys.Vec3;
 
 import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.block.CraftBlockState;
-import org.bukkit.craftbukkit.block.CraftBlockStates;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftVector;
@@ -337,7 +336,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(world, pos);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(world, pos);
         snapshot.setData(newState);
 
         return new org.bukkit.event.block.BlockFormEvent(snapshot.getBlock(), snapshot).callEvent();
@@ -381,7 +380,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(level, to);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(level, to);
         snapshot.setData(fire);
 
         return new org.bukkit.event.block.BlockSpreadEvent(snapshot.getBlock(), bukkit(level, from), snapshot).callEvent();
@@ -476,7 +475,7 @@ public final class BlockEvents {
     /** 吸う(空気にする)ブロックの控え。探索のラムダの中で、置く前に呼ぶ。 */
     public static void spongeBefore(final Level level, final BlockPos pos) {
         if (spongeAbsorbed != null) {
-            spongeAbsorbed.add(CraftBlockStates.getBlockState(level, pos));
+            spongeAbsorbed.add(CraftBlockState.getBlockState(level, pos));
         }
     }
 
@@ -724,9 +723,7 @@ public final class BlockEvents {
         return !listening(org.bukkit.event.inventory.FurnaceBurnEvent.getHandlerList()) || furnaceConsumesFuel;
     }
 
-    public static boolean listeningFurnaceStart() {
-        return listening(org.bukkit.event.inventory.FurnaceStartSmeltEvent.getHandlerList());
-    }
+    // 1.17.1 の FurnaceStartSmeltEvent は 1.17 の API に無い
 
 
     /**
@@ -957,7 +954,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(level, pos);
         snapshot.setData(newState);
 
         return new org.bukkit.event.block.BlockSpreadEvent(snapshot.getBlock(), bukkit(level, source), snapshot).callEvent();
@@ -997,7 +994,7 @@ public final class BlockEvents {
             return true;
         }
 
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
+        final CraftBlockState snapshot = CraftBlockState.getBlockState(level, pos);
         snapshot.setData(newState);
 
         return new org.bukkit.event.block.BlockGrowEvent(snapshot.getBlock(), snapshot).callEvent();
@@ -1367,8 +1364,8 @@ public final class BlockEvents {
     /**
      * BrewEvent。醸造が終わって中身を書き換える直前。
      *
-     * <p>Paper はプラグインが直した結果を入れる。vanilla は
-     * {@code doBrew} の中で作るので、<b>渡しているのは取り消しだけ。</b>
+     * <p>1.17 の BrewEvent は結果を持たない(結果を書き換える API は 1.17.1 から)。
+     * Paper 1.17 も取り消しだけを見る。
      *
      * @return 醸造してよいか
      */
@@ -1386,16 +1383,8 @@ public final class BlockEvents {
             return true;
         }
 
-        final net.minecraft.world.item.ItemStack ingredient = slots.get(3);
-        final java.util.List<org.bukkit.inventory.ItemStack> results = new java.util.ArrayList<>();
-
-        for (int i = 0; i < 3; i++) {
-            results.add(i, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(
-                    net.minecraft.world.item.alchemy.PotionBrewing.mix(ingredient, slots.get(i))));
-        }
-
         return new org.bukkit.event.inventory.BrewEvent(block,
-                (org.bukkit.inventory.BrewerInventory) state.getInventory(), results, fuel).callEvent();
+                (org.bukkit.inventory.BrewerInventory) state.getInventory(), fuel).callEvent();
     }
 
 
@@ -1408,7 +1397,7 @@ public final class BlockEvents {
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState state =
-                org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
+                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         state.setData(net.minecraft.world.level.block.Blocks.DRAGON_EGG.defaultBlockState());
 
         return new io.papermc.paper.event.block.DragonEggFormEvent(

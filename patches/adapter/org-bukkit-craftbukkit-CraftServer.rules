@@ -36,3 +36,10 @@ replace:
         return false;
 with:
         return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - vanilla の表は書き換えられない
+
+# reload の難易度。Paper 1.17 は PrimaryLevelData に狭めた serverLevelData.setDifficulty を呼ぶ。nether / end は
+# DerivedLevelData なので、CraftWorld と同じくサーバーの WorldData に落とす
+replace:
+            world.serverLevelData.setDifficulty(config.difficulty);
+with:
+            ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).setDifficulty(config.difficulty);
