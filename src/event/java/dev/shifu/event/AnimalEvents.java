@@ -6,8 +6,6 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
-import io.papermc.paper.adventure.PaperAdventure;
-import net.kyori.adventure.text.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -291,33 +289,6 @@ public final class AnimalEvents {
     }
 
 
-    /** PiglinBarterEvent に登録が無いか。 */
-    public static boolean silentBarter() {
-        return !listening(org.bukkit.event.entity.PiglinBarterEvent.getHandlerList());
-    }
-
-    /**
-     * PiglinBarterEvent。{@code PiglinAi.stopHoldingOffHandItem} で見返りを投げる直前。
-     * 見返りは呼ぶ側が vanilla と同じ式で 1 回だけ引いて渡す。
-     *
-     * @return 投げる物。取り消されたら null
-     */
-    public static List<ItemStack> piglinBarter(final Piglin piglin, final List<ItemStack> outcome, final ItemStack input) {
-        final org.bukkit.event.entity.PiglinBarterEvent event = CraftEventFactory.callPiglinBarterEvent(piglin, outcome, input);
-
-        if (event.isCancelled()) {
-            return null;
-        }
-
-        final List<ItemStack> result = new ArrayList<>(event.getOutcome().size());
-
-        for (final org.bukkit.inventory.ItemStack item : event.getOutcome()) {
-            result.add(CraftItemStack.asNMSCopy(item));
-        }
-
-        return result;
-    }
-
     // ------------------------------------------------------------ スライム
 
 
@@ -555,22 +526,6 @@ public final class AnimalEvents {
         event.setCancelled(!stared);
 
         return event.callEvent();
-    }
-
-    /**
-     * PufferFishStateChangeEvent。膨らむ・しぼむ直前。
-     *
-     * <p>Paper は取り消されたときに数え上げ({@code inflateCounter} /
-     * {@code deflateTimer})も止める。vanilla の行を変えずには入らないので、
-     * <b>止めているのは状態の変化だけ。</b>
-     */
-    public static boolean pufferState(final net.minecraft.world.entity.animal.Pufferfish fish, final int state) {
-        if (!listening(io.papermc.paper.event.entity.PufferFishStateChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.PufferFishStateChangeEvent(
-                (org.bukkit.entity.PufferFish) fish.getBukkitEntity(), state).callEvent();
     }
 
     /**

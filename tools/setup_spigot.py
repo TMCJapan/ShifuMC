@@ -436,7 +436,11 @@ def paper(pw, nms, version):
 # Spigot の段の出力の場所に置き、paperweight には Spigot の段を飛ばして写すところから先をさせる。
 # Paper の段のパッチは、組み立てのファイル(build.gradle.kts)を足す 1 件だけにする。
 
-YARN = {"1.16.5": "1.16.5+build.10", "1.15.2": "1.15.2+build.17", "1.14.4": "1.14.4+build.18"}
+# 途中の版は maven.fabricmc.net の maven-metadata.xml でその版の最後の build(2026-10-31 に引いた)
+YARN = {"1.16.5": "1.16.5+build.10", "1.15.2": "1.15.2+build.17", "1.14.4": "1.14.4+build.18",
+        "1.16.4": "1.16.4+build.9", "1.16.3": "1.16.3+build.47", "1.16.2": "1.16.2+build.47", "1.16.1": "1.16.1+build.21",
+        "1.15.1": "1.15.1+build.37", "1.15": "1.15+build.2",
+        "1.14.3": "1.14.3+build.13", "1.14.2": "1.14.2+build.7", "1.14.1": "1.14.1+build.10", "1.14": "1.14+build.9"}
 
 
 def format_patch(path, content, subject):
@@ -457,7 +461,7 @@ def format_patch(path, content, subject):
 
 # maven.fabricmc.net の yarn に mergedv2(official と intermediary と named を 1 つにした tiny v2)が無い版。
 # v2(intermediary と named)しか無いので、intermediary の表と合わせて作る
-NO_MERGEDV2 = ("1.15.2", "1.14.4")
+NO_MERGEDV2 = ("1.15.2", "1.15.1", "1.15", "1.14.4", "1.14.3", "1.14.2", "1.14.1", "1.14")
 
 
 def read_tiny(data):

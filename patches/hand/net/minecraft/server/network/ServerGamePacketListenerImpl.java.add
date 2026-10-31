@@ -14,16 +14,6 @@
         this.handleContainerClose(packet);
     }
 
-// ServerGamePacketListenerImpl.disconnect
-    // cause は PlayerKickEvent 用。vanilla はイベントを発火しないので渡さない。
-    public void disconnect(final Component reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
-        this.disconnect(reason);
-    }
-
-    public void disconnect(final net.kyori.adventure.text.Component reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
-        this.disconnect(io.papermc.paper.adventure.PaperAdventure.asVanilla(reason), cause);
-    }
-
 // ServerGamePacketListenerImpl.hasMoved
     // Paper が PlayerMoveEvent のために持つ欄。直前に発火した to を控え、次の from にする。
     // 生成した規則(PlayerJumpEvent)もここを読む。
@@ -166,9 +156,11 @@
     }
 
 // ServerGamePacketListenerImpl.disconnect
-    // Paper は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。legacy の書式で読む
-    public void disconnect(final String reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
-        this.disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(reason), cause);
+    // Paper 1.16.4 は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
+    // CraftChatMessage.fromString で包み、vanilla の disconnect(Component) へ渡す。PlayerKickEvent はそちらで出る
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+    public void disconnect(final String reason) {
+        this.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(reason, true)[0]);
     }
 
 // ServerGamePacketListenerImpl.shifuPerformUnsignedChatCommand

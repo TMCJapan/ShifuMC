@@ -58,3 +58,10 @@ net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
 # 1.16.5: CraftBukkit は PortalShape の createPortalInfo に引数を足し、createPortalBlocks を createPortal(UseOnContext) に替えている。
 # vanilla の Entity と BaseFireBlock は vanilla の版を呼ぶので、vanilla のまま組む
 net/minecraft/world/level/portal/PortalShape.java
+# 1.16.4: Paper の版は spigot の名前のまま残った ServerPlayer.b(ServerLevel, TeleportCause) を呼ぶ(生成器は 1 文字の名前を写さない)。
+# 触らないので vanilla のまま組む
+net/minecraft/world/level/block/EndPortalBlock.java
+# 1.16.4: Paper の版の PortalForcer は findPortal(BlockPos, int) を足し、findPortalAround を Paper の設定の半径で探す形に替えている。
+# -TouchedOnly では Paper の版で組まれて公式のバイトコードに戻るので、閉包が写した Entity.a(Paper の findOrCreatePortal)が呼ぶ
+# findPortal(BlockPos, int) が無いと LinkCheck が出した。vanilla のまま組み、足りない宣言は閉包に足させる
+net/minecraft/world/level/portal/PortalForcer.java

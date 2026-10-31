@@ -1,26 +1,6 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# EntityMoveEvent
-file: net/minecraft/world/entity/LivingEntity.java
-anchor:
-    if (!this.level.isClientSide && this.isSensitiveToWater() && this.isInWaterRainOrBubble()) {
-insert:
-    // Paper start - Add EntityMoveEvent
-    // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見る。
-    // 控える側は毎 tick 全部の世界を回すので、登録の有無を直に見る
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class) && !(this instanceof Player)) {
-        if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.yRot || this.xRotO != this.xRot) {
-            org.bukkit.Location from = new org.bukkit.Location(this.level.getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
-            org.bukkit.Location to = new org.bukkit.Location(this.level.getWorld(), this.getX(), this.getY(), this.getZ(), this.yRot, this.xRot);
-            io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitLivingEntity(), from, to.clone());
-            if (!event.callEvent()) {
-                this.absMoveTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());
-            } else if (!to.equals(event.getTo())) {
-                this.absMoveTo(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ(), event.getTo().getYaw(), event.getTo().getPitch());
-            }
-        }
-    }
-    // Paper end - Add EntityMoveEvent
+# EntityMoveEvent の規則は外した。1.16.4 の Paper-API に無い
 
 # callToggleGlideEvent
 # 滑空を解くのは onGround の枝の中の 1 行だけ。外の if ごと囲むと、

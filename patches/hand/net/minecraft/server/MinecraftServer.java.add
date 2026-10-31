@@ -22,20 +22,6 @@
         this.setDifficulty(difficulty, ignoreLock);
     }
 
-// MinecraftServer.motd
-    // vanilla の motd は String で、フィールドの型は変えられない。値は vanilla の motd だけに置いて、
-    // Paper が使う Component 版は出入り口で変換する。追加のフィールドは持たない。
-    // DedicatedServer は getMotd/setMotd を server.properties へ向けて上書きしているので、
-    // この 2 つを経由すれば vanilla と同じ場所を読み書きする。
-    public net.kyori.adventure.text.Component motd() {
-        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
-            .deserializeOr(this.getMotd(), net.kyori.adventure.text.Component.empty());
-    }
-
-    public void motd(final net.kyori.adventure.text.Component motd) {
-        this.setMotd(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(motd));
-    }
-
 // MinecraftServer.setDifficulty
     // Paper は世界ごとに難易度を持つ。vanilla は 1 つなので、どの世界かは落とす
     public void setDifficulty(ServerLevel level, Difficulty difficulty, boolean forceUpdate) {

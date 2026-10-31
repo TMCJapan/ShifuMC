@@ -53,3 +53,11 @@ replace:
         return false;
 with:
         return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - vanilla の表は書き換えられない
+
+# 1.16.4 の CraftBukkit は Main.forceUpgrade に次元の型(DIMENSION_TYPE_REGISTRY)の鍵を渡す(Paper の Main が型を替えている)。
+# vanilla の Main.forceUpgrade は ImmutableSet<ResourceKey<Level>> を取るので、同じ場所の Level の鍵にする
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+                return ResourceKey.create(Registry.DIMENSION_TYPE_REGISTRY, ((ResourceKey) entry.getKey()).location());
+with:
+                return ResourceKey.create(Registry.DIMENSION_REGISTRY, ((ResourceKey) entry.getKey()).location());

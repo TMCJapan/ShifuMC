@@ -14,20 +14,13 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/world/block/DispenserBlock.java.patch
 file: net/minecraft/world/level/block/DispenserBlock.java
 anchor:
-    world.levelEvent(1001, pos, 0);
+    serverLevel.levelEvent(1001, pos, 0);
 insert:
-    if (dev.shifu.event.BlockEvents.failedDispense(world, pos)) {
+    if (dev.shifu.event.BlockEvents.failedDispense(serverLevel, pos)) {
 insert-after:
     }
 
-# BlockPreDispenseEvent
-file: net/minecraft/world/level/block/DispenserBlock.java
-anchor:
-    dispenserBlockEntity.setItem(randomSlot, dispenseMethod.dispense(blockSourceImpl, item));
-insert:
-    if (!dev.shifu.event.BlockEvents.preDispense(world, pos, item, randomSlot)) {
-        return;
-    }
+# BlockPreDispenseEvent の規則は外した。1.16.4 の Paper-API に無い
 
 # BlockDispenseEvent(既定の挙動)。呼ぶ直前に呼び出し元を置き、
 # spawnItem の中で ItemEntity を作ったあとに発火する。
@@ -157,21 +150,13 @@ insert:
 
 # ------------------------------------------------------------ ドロッパー・ホッパー
 
-# BlockFailedDispenseEvent / BlockPreDispenseEvent / InventoryMoveItemEvent(ドロッパー)
+# BlockFailedDispenseEvent / InventoryMoveItemEvent(ドロッパー)
 file: net/minecraft/world/level/block/DropperBlock.java
 anchor:
-    world.levelEvent(1001, pos, 0);
+    serverLevel.levelEvent(1001, pos, 0);
 insert:
-    if (dev.shifu.event.BlockEvents.failedDispense(world, pos)) {
+    if (dev.shifu.event.BlockEvents.failedDispense(serverLevel, pos)) {
 insert-after:
-    }
-
-file: net/minecraft/world/level/block/DropperBlock.java
-anchor:
-    itemStack = DISPENSE_BEHAVIOUR.dispense(blockSourceImpl, item);
-insert:
-    if (!dev.shifu.event.BlockEvents.preDispense(world, pos, item, randomSlot)) {
-        return;
     }
 
 
@@ -283,20 +268,20 @@ insert:
 
 file: net/minecraft/world/level/block/ConcretePowderBlock.java
 anchor:
-    return touchesLiquid(world, pos) ? this.concrete : super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+    return touchesLiquid(world, pos) ? this.concrete : super.updateShape(state, direction, newState, world, pos, posFrom);
 insert:
     if (dev.shifu.event.BlockEvents.listeningForm() && touchesLiquid(world, pos)
             && !dev.shifu.event.BlockEvents.formReturn(world, pos, this.concrete)) {
-        return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+        return super.updateShape(state, direction, newState, world, pos, posFrom);
     }
 
 # BlockPhysicsEvent(草花が支えを失う)。1.20.6 は BushBlock
 file: net/minecraft/world/level/block/BushBlock.java
 anchor:
-    return !state.canSurvive(world, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+    return !state.canSurvive(world, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, direction, newState, world, pos, posFrom);
 insert:
     if (!dev.shifu.event.BlockEvents.vegetationPhysics(state, world, pos)) {
-        return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+        return super.updateShape(state, direction, newState, world, pos, posFrom);
     }
 
 # SpongeAbsorbEvent
@@ -442,27 +427,10 @@ insert:
     }
 
 
-file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-anchor:
-    if (this.lastCheckY >= height) {
-insert:
-    dev.shifu.event.BlockEvents.beaconLevels(this.level, this.worldPosition, i, this.levels);
-
-file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-anchor:
-    this.playSound(SoundEvents.BEACON_DEACTIVATE);
-    super.setRemoved();
-insert:
-    dev.shifu.event.BlockEvents.beaconDeactivated(this.level, this.worldPosition);
+# BeaconActivatedEvent / BeaconDeactivatedEvent の規則は外した。1.16.4 の Paper-API に無い
 
 # BeaconEffectEvent(1 つめと 2 つめの効果)
 # ------------------------------------------------------------ 怪しい砂・トライアルスポナー・宝物庫
-
-
-
-
-
-
 
 file: net/minecraft/world/level/block/MushroomBlock.java
 anchor:

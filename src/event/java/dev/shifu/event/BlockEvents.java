@@ -112,19 +112,6 @@ public final class BlockEvents {
         return CraftEventFactory.handleBlockFailedDispenseEvent(level, pos);
     }
 
-    /**
-     * BlockPreDispenseEvent。ディスペンサー(ドロッパー)が挙動を呼ぶ直前。
-     *
-     * @return 呼んでよいか
-     */
-    public static boolean preDispense(final ServerLevel level, final BlockPos pos, final ItemStack itemStack, final int slot) {
-        if (!listening(io.papermc.paper.event.block.BlockPreDispenseEvent.getHandlerList())) {
-            return true;
-        }
-
-        return CraftEventFactory.handleBlockPreDispenseEvent(level, pos, itemStack, slot);
-    }
-
     private static BlockSource dispenseSource;
     private static ItemStack dispenseRemaining;
 
@@ -558,15 +545,8 @@ public final class BlockEvents {
             return true;
         }
 
-        final java.util.List<net.kyori.adventure.text.Component> componentLines = new java.util.ArrayList<>();
-
-        for (final String line : lines) {
-            componentLines.add(net.kyori.adventure.text.Component.text(line));
-        }
-
         final org.bukkit.event.block.SignChangeEvent event = new org.bukkit.event.block.SignChangeEvent(
-                bukkit(sign.getLevel(), sign.getBlockPos()), player.getBukkitEntity(),
-                new java.util.ArrayList<>(componentLines));
+                bukkit(sign.getLevel(), sign.getBlockPos()), player.getBukkitEntity(), lines.toArray(new String[0]));
 
         if (!event.callEvent()) {
             return false;
@@ -575,10 +555,10 @@ public final class BlockEvents {
         final java.util.List<String> result = new java.util.ArrayList<>(lines);
         boolean changed = false;
 
-        for (int i = 0; i < result.size() && i < event.lines().size(); i++) {
-            if (!java.util.Objects.equals(componentLines.get(i), event.line(i))) {
+        for (int i = 0; i < result.size() && i < event.getLines().length; i++) {
+            if (!java.util.Objects.equals(lines.get(i), event.getLine(i))) {
                 changed = true;
-                result.set(i, net.kyori.adventure.text.serializer.plain.PlainComponentSerializer.plain().serialize(event.line(i)));
+                result.set(i, event.getLine(i));
             }
         }
 
@@ -702,7 +682,6 @@ public final class BlockEvents {
             return false;
         }
 
-        furnaceConsumesFuel = event.willConsumeFuel();
         furnace.litTime = event.isBurning() ? event.getBurnTime() : 0;
 
         return true;
@@ -732,8 +711,7 @@ public final class BlockEvents {
         }
 
         final org.bukkit.event.inventory.FurnaceSmeltEvent event = new org.bukkit.event.inventory.FurnaceSmeltEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(ingredient), CraftItemStack.asBukkitCopy(result),
-                (org.bukkit.inventory.CookingRecipe<?>) recipe.toBukkitRecipe());
+                bukkit(level, pos), CraftItemStack.asCraftMirror(ingredient), CraftItemStack.asBukkitCopy(result));
 
         if (!event.callEvent()) {
             return null;
@@ -848,7 +826,7 @@ public final class BlockEvents {
     public static boolean cook(final Level level, final BlockPos pos, final ItemStack source, final ItemStack result,
                                final org.bukkit.inventory.CookingRecipe<?> recipe) {
         final org.bukkit.event.block.BlockCookEvent event = new org.bukkit.event.block.BlockCookEvent(
-                bukkit(level, pos), CraftItemStack.asCraftMirror(source), CraftItemStack.asBukkitCopy(result), recipe);
+                bukkit(level, pos), CraftItemStack.asCraftMirror(source), CraftItemStack.asBukkitCopy(result));
 
         if (!event.callEvent()) {
             return false;
@@ -898,26 +876,6 @@ public final class BlockEvents {
     }
 
     // ------------------------------------------------------------ ビーコン
-
-    /** BeaconActivatedEvent / BeaconDeactivatedEvent。段数が 0 と正の間を跨いだとき。 */
-    public static void beaconLevels(final Level level, final BlockPos pos, final int previousLevels, final int levels) {
-        if (previousLevels <= 0 && levels > 0) {
-            if (listening(io.papermc.paper.event.block.BeaconActivatedEvent.getHandlerList())) {
-                new io.papermc.paper.event.block.BeaconActivatedEvent(bukkit(level, pos)).callEvent();
-            }
-        } else if (previousLevels > 0 && levels <= 0) {
-            beaconDeactivated(level, pos);
-        }
-    }
-
-    public static void beaconDeactivated(final Level level, final BlockPos pos) {
-        if (level == null || !listening(io.papermc.paper.event.block.BeaconDeactivatedEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.block.BeaconDeactivatedEvent(bukkit(level, pos)).callEvent();
-    }
-
 
     // ------------------------------------------------------------ ハチの巣を刈る
 
@@ -1168,43 +1126,6 @@ public final class BlockEvents {
     }
 
     /**
-     * BellRevealRaiderEvent に登録があるか。
-     *
-     * <p>Bukkit の BellResonateEvent は 1.18.2 の API に無い。
-     */
-    public static boolean bellResonateListening() {
-        return ShifuEvents.listening(io.papermc.paper.event.block.BellRevealRaiderEvent.getHandlerList());
-    }
-
-    /**
-     * BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
-     *
-     * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
-     * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
-     *
-     * <p>読んだ位置: Paper-Server
-     * src/main/java/net/minecraft/world/level/block/entity/BellBlockEntity.java:138-177
-     */
-    public static void bellResonate(final net.minecraft.world.level.Level level,
-                                    final net.minecraft.core.BlockPos pos,
-                                    final java.util.List<net.minecraft.world.entity.LivingEntity> heard) {
-        for (final net.minecraft.world.entity.LivingEntity entity : heard) {
-            if (!entity.isAlive() || entity.removed || !pos.closerThan(entity.position(), 48.0)
-                    || !entity.getType().is(net.minecraft.tags.EntityTypeTags.RAIDERS)) {
-                continue;
-            }
-
-            if (!new io.papermc.paper.event.block.BellRevealRaiderEvent(bukkit(level, pos),
-                    (org.bukkit.entity.Raider) entity.getBukkitEntity()).callEvent()) {
-                continue;
-            }
-
-            entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.GLOWING, 60));
-        }
-    }
-
-    /**
      * CompostItemEvent と EntityCompostItemEvent。コンポスターの中身が 1 段上がる直前。
      *
      * <p>Paper-API 1.18.2 に CompostItemEvent と EntityCompostItemEvent が無いので何もしない。
@@ -1350,24 +1271,6 @@ public final class BlockEvents {
     }
 
 
-    /** DragonEggFormEvent。ドラゴンを倒して卵を置く直前。 */
-    public static boolean dragonEggForm(final net.minecraft.server.level.ServerLevel level,
-                                        final net.minecraft.core.BlockPos pos,
-                                        final net.minecraft.world.level.dimension.end.EndDragonFight fight) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.block.DragonEggFormEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.craftbukkit.block.CraftBlockState state =
-                org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
-        state.setData(net.minecraft.world.level.block.Blocks.DRAGON_EGG.defaultBlockState());
-
-        return new io.papermc.paper.event.block.DragonEggFormEvent(
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), state,
-                new org.bukkit.craftbukkit.boss.CraftDragonBattle(fight)).callEvent();
-    }
-
-
     /**
      * BlockPistonExtendEvent と BlockPistonRetractEvent。動かす位置が決まった直後。
      *
@@ -1409,46 +1312,6 @@ public final class BlockEvents {
 
 
     /**
-     * WorldBorderBoundsChangeEvent。世界の境界の大きさを変える直前。
-     *
-     * @return 変えてよいか
-     */
-    public static boolean borderBounds(final net.minecraft.server.level.ServerLevel level,
-                                       final double from, final double to, final long time) {
-        if (level == null
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type type = time > 0
-                ? io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.STARTED_MOVE
-                : io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent.Type.INSTANT_MOVE;
-
-        return new io.papermc.paper.event.world.border.WorldBorderBoundsChangeEvent(level.getWorld(),
-                level.getWorld().getWorldBorder(), type, from, to, time).callEvent();
-    }
-
-    /** WorldBorderCenterChangeEvent。世界の境界の中心を変える直前。 */
-    public static boolean borderCenter(final net.minecraft.server.level.ServerLevel level,
-                                       final double oldX, final double oldZ,
-                                       final double newX, final double newZ) {
-        if (level == null
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.world.border.WorldBorderCenterChangeEvent(level.getWorld(),
-                level.getWorld().getWorldBorder(),
-                new org.bukkit.Location(level.getWorld(), oldX, 0.0, oldZ),
-                new org.bukkit.Location(level.getWorld(), newX, 0.0, newZ)).callEvent();
-    }
-
-
-
-
-    /**
      * BlockDispenseArmorEvent。ディスペンサーが防具を着せる直前。
      *
      * <p>差し替えた品({@code setItem})は vanilla の行が持つので使っていない。
@@ -1473,20 +1336,6 @@ public final class BlockEvents {
         // BlockBreakProgressUpdateEvent は Paper-API 1.18.2 に無い。
         return true;
     }
-
-    /** WorldBorderBoundsChangeFinishEvent。境界の移動が終わった直後。 */
-    public static void borderFinish(final net.minecraft.server.level.ServerLevel level,
-                                    final double from, final double to, final double duration) {
-        if (level == null
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent(level.getWorld(),
-                level.getWorld().getWorldBorder(), from, to, duration).callEvent();
-    }
-
 
     /**
      * AsyncStructureSpawnEvent。構造物の置き場所が決まった直後、

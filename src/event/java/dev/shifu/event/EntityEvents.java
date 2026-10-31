@@ -48,7 +48,6 @@ import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
-import org.bukkit.event.entity.EntityExhaustionEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
@@ -278,8 +277,8 @@ public final class EntityEvents {
             return null;
         }
 
-        // 1.18.2 の callPlayerUnleashEntityEvent は手を取らない
-        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player, !player.abilities.instabuild);
+        // 1.16.4 の callPlayerUnleashEntityEvent は手も、縄を落とすかも取らない
+        return CraftEventFactory.callPlayerUnleashEntityEvent(mob, player);
     }
 
 
@@ -770,49 +769,6 @@ public final class EntityEvents {
 
         return !CraftEventFactory.handleNonLivingEntityDamageEvent(projectile, source, damage, false);
     }
-
-    private static EntityExhaustionEvent.ExhaustionReason exhaustionReason;
-
-    /** 次の {@code causeFoodExhaustion} の理由を置く。登録が無ければ何もしない。 */
-    public static void exhaustionReason(final EntityExhaustionEvent.ExhaustionReason reason) {
-        if (!listening(EntityExhaustionEvent.getHandlerList())) {
-            return;
-        }
-
-        exhaustionReason = reason;
-    }
-
-    /**
-     * EntityExhaustionEvent。{@code causeFoodExhaustion} の {@code addExhaustion} を囲む。
-     *
-     * <p>効かないもの: 理由(Paper は呼び出し側ごとに渡す。常に UNKNOWN)。
-     *
-     * @return vanilla へ進んでよいか。量が変えられていたら自分で足して false
-     */
-    public static boolean exhaustion(final Player player, final float amount) {
-        final EntityExhaustionEvent.ExhaustionReason stashed = exhaustionReason;
-        exhaustionReason = null;
-
-        if (!listening(EntityExhaustionEvent.getHandlerList())) {
-            return true;
-        }
-
-        final EntityExhaustionEvent event = CraftEventFactory.callPlayerExhaustionEvent(player,
-                stashed == null ? EntityExhaustionEvent.ExhaustionReason.UNKNOWN : stashed, amount);
-
-        if (event.isCancelled()) {
-            return false;
-        }
-
-        if (event.getExhaustion() == amount) {
-            return true;
-        }
-
-        player.getFoodData().addExhaustion(event.getExhaustion());
-
-        return false;
-    }
-
 
     // ------------------------------------------------------------ 花火・釣り・矢
 
@@ -1423,24 +1379,6 @@ public final class EntityEvents {
         return new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging,
                 lightning.getBukkitEntity()).callEvent();
     }
-
-    /** ElderGuardianAppearanceEvent に登録があるか。並びを絞る前に見る。 */
-    public static boolean elderGuardianListening() {
-        return listening(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.getHandlerList());
-    }
-
-    /** ElderGuardianAppearanceEvent。エルダーガーディアンの幻を見せる直前。 */
-    public static boolean elderGuardianAppearance(final Entity source,
-                                                  final net.minecraft.server.level.ServerPlayer player) {
-        if (!(source != null && source.getBukkitEntity() instanceof org.bukkit.entity.ElderGuardian guardian)
-                || !listening(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.ElderGuardianAppearanceEvent(
-                guardian, player.getBukkitEntity()).callEvent();
-    }
-
 
     /**
      * AreaEffectCloudApplyEvent。雲が効果をかける直前。

@@ -13,7 +13,6 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType.SlotType;
-import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.inventory.InventoryView;
 
 /**
@@ -226,13 +225,7 @@ final class InventoryClicks {
             }
         }
 
-        if (slotIndex == 3 && top instanceof org.bukkit.inventory.SmithingInventory smithingInventory
-                && smithingInventory.getResult() != null) {
-            event = click == ClickType.NUMBER_KEY
-                    ? new SmithItemEvent(view, type, slotIndex, click, action, button)
-                    : new SmithItemEvent(view, type, slotIndex, click, action);
-        }
-
+        // Paper-API 1.16.4 に SmithItemEvent は無い(鍛冶台は InventoryClickEvent のまま)
         // Paper-API 1.18.2 に CartographyItemEvent は無い
 
         return event;

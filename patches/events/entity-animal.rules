@@ -11,19 +11,19 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/TamableAnimal.java.patch(EntityToggleSitEvent)
 file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
 anchor:
-    parent.setAge(6000);
+    villager.setAge(6000);
 insert:
     final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
-    final int shifuSourceAge = shifuBreedListening ? parent.getAge() : 0;
-    final int shifuTargetAge = shifuBreedListening ? partner.getAge() : 0;
+    final int shifuSourceAge = shifuBreedListening ? villager.getAge() : 0;
+    final int shifuTargetAge = shifuBreedListening ? villager1.getAge() : 0;
 
 file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
 anchor:
-    world.addFreshEntityWithPassengers(breedOffspring);
+    serverLevel.addFreshEntityWithPassengers(breedOffspring);
 insert:
-    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, parent, partner)) {
-        parent.setAge(shifuSourceAge);
-        partner.setAge(shifuTargetAge);
+    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, villager, villager1)) {
+        villager.setAge(shifuSourceAge);
+        villager1.setAge(shifuTargetAge);
         return Optional.empty();
     }
 
@@ -238,18 +238,8 @@ insert-after:
 # EntityCombustByEntityEvent(ゾンビの攻撃で燃える)。秒数の差し替えが効く。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/monster/zombie/Zombie.java.patch
-file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
-anchor:
-    throwItems(piglin, getBarterResponseItems(piglin));
-insert:
-    if (dev.shifu.event.AnimalEvents.silentBarter()) {
-insert-after:
-    } else {
-        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter(piglin, getBarterResponseItems(piglin), itemInHand);
-        if (shifuOutcome != null) {
-            throwItems(piglin, shifuOutcome);
-        }
-    }
+
+# PiglinBarterEvent の規則は外した。1.16.4 の Paper-API に無い
 
 file: net/minecraft/world/entity/monster/Slime.java
 anchor:
@@ -277,19 +267,9 @@ insert:
 
 # EntityTransformEvent(オタマジャクシがカエルになる)は 1.18.2 にカエルが無いので落とした
 
-# ホグリンがゾグリンになる
-file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
-anchor:
-    Zoglin zoglin = this.convertTo(EntityType.ZOGLIN, true);
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.PIGLIN_ZOMBIFIED);
+# ホグリンがゾグリンになる理由(PIGLIN_ZOMBIFIED)の規則は外した。1.16.4 の Paper-API に無い(理由は UNKNOWN のまま)
 
-# ピグリンがゾンビピグリンになる
-file: net/minecraft/world/entity/monster/piglin/AbstractPiglin.java
-anchor:
-    ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, true);
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.PIGLIN_ZOMBIFIED);
+# ピグリンがゾンビピグリンになる理由(PIGLIN_ZOMBIFIED)の規則は外した。1.16.4 の Paper-API に無い
 
 # スケルトンが凍えてストレイになる(1.17)規則は外した。1.16.5 に無い
 

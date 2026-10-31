@@ -37,7 +37,7 @@ insert:
         return InteractionResult.PASS;
     }
     if (shifuUnleash != null) {
-        this.dropLeash(true, shifuUnleash.isDropLeash());
+        this.dropLeash(true, !player.abilities.instabuild);
     } else
 
 # EntityAirChangeEvent
@@ -304,14 +304,7 @@ insert:
     dev.shifu.event.EntityEvents.pushedBy(this, target);
 
 
-# EntityExhaustionEvent
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    this.foodData.addExhaustion(exhaustion);
-insert:
-    if (dev.shifu.event.EntityEvents.exhaustion(this, exhaustion)) {
-insert-after:
-    }
+# EntityExhaustionEvent の規則は外した。1.16.4 の Paper-API に無い
 
 # ============================================================ FireworkRocketEntity
 
@@ -416,21 +409,6 @@ anchor:
 insert-after:
     dev.shifu.event.EntityEvents.lavaContact(this, fluidState, mutableBlockPos);
 
-# EntityExhaustionEvent の理由。Paper は causeFoodExhaustion に引数を足して渡す。
-# 置いていない経路(泳ぐ・走る・跳ぶ・空腹の効果・回復・ブロックを壊す・エンチャント)は UNKNOWN。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch(ExhaustionReason)
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    this.causeFoodExhaustion(source.getFoodExhaustion());
-insert:
-    dev.shifu.event.EntityEvents.exhaustionReason(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.DAMAGED);
-
-# 攻撃したとき
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    this.causeFoodExhaustion(0.1F);
-insert:
-    dev.shifu.event.EntityEvents.exhaustionReason(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK);
+# EntityExhaustionEvent の理由(受けた傷・攻撃)の規則は外した。1.16.4 の Paper-API に無い
 
 # 1.17 の経験値の玉をまとめる処理(tryMergeToExisting)の規則は外した。1.16.5 に無い

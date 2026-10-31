@@ -21,12 +21,12 @@ insert-after:
 # 苗木が自分で育つとき
 file: net/minecraft/world/level/block/SaplingBlock.java
 anchor:
-            this.treeGrower.growTree(world, world.getChunkSource().getGenerator(), pos, state, random);
+            this.treeGrower.growTree(serverLevel, serverLevel.getChunkSource().getGenerator(), blockPos, blockState, random);
 insert:
-    final boolean shifuGrow = dev.shifu.event.BlockEvents.armTreeGrow(world, false);
+    final boolean shifuGrow = dev.shifu.event.BlockEvents.armTreeGrow(serverLevel, false);
 insert-after:
     if (shifuGrow) {
-        dev.shifu.event.BlockEvents.treeGrow(world, pos);
+        dev.shifu.event.BlockEvents.treeGrow(serverLevel, blockPos);
     }
 
 # 育てる木の種類。StructureGrowEvent が要る。
@@ -34,15 +34,15 @@ insert-after:
 # Holder の局所変数の名前も総称型の付き方も 1.19.4 と違う。
 file: net/minecraft/world/level/block/grower/AbstractMegaTreeGrower.java
 anchor:
-            BlockState blockState = Blocks.AIR.defaultBlockState();
+            BlockState blockState1 = Blocks.AIR.defaultBlockState();
 insert:
-    dev.shifu.event.BlockEvents.treeType(world, configuredMegaFeature);
+    dev.shifu.event.BlockEvents.treeType(serverLevel, configuredMegaFeature);
 
 file: net/minecraft/world/level/block/grower/AbstractTreeGrower.java
 anchor:
-            world.setBlock(pos, Blocks.AIR.defaultBlockState(), 4);
+            serverLevel.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 4);
 insert:
-    dev.shifu.event.BlockEvents.treeType(world, configuredFeature);
+    dev.shifu.event.BlockEvents.treeType(serverLevel, configuredFeature);
 
 # 骨粉。手で使ったとき
 file: net/minecraft/world/item/ItemStack.java

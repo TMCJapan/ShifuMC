@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.shifu.event;
 
-import io.papermc.paper.adventure.PaperAdventure;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -779,16 +778,6 @@ public final class ItemEvents {
     // ------------------------------------------------------------ 名札
 
 
-    /** 通った PlayerNameEntityEvent の中身を書き込む(vanilla の 2 文の代わり)。 */
-    public static void applyName(final io.papermc.paper.event.player.PlayerNameEntityEvent event) {
-        final LivingEntity entity = ((org.bukkit.craftbukkit.entity.CraftLivingEntity) event.getEntity()).getHandle();
-        entity.setCustomName(event.getName() != null ? PaperAdventure.asVanilla(event.getName()) : null);
-
-        if (event.isPersistent() && entity instanceof Mob mob) {
-            mob.setPersistenceRequired();
-        }
-    }
-
     // ------------------------------------------------------------ 道具の耐久
 
 
@@ -959,27 +948,6 @@ public final class ItemEvents {
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callTradeSelectEvent(player, index, menu)
                 .isCancelled();
-    }
-
-    /** PlayerStonecutterRecipeSelectEvent。石切台のレシピを選んだ直前。 */
-    public static boolean stonecutterSelect(final net.minecraft.world.entity.player.Player player,
-                                            final net.minecraft.world.inventory.StonecutterMenu menu,
-                                            final net.minecraft.world.item.crafting.StonecutterRecipe recipe) {
-        if (!ShifuEvents.listening(
-                io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent.getHandlerList())) {
-            return true;
-        }
-
-        final boolean allowed = new io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(),
-                (org.bukkit.inventory.StonecutterInventory) menu.getBukkitView().getTopInventory(),
-                (org.bukkit.inventory.StonecuttingRecipe) recipe.toBukkitRecipe()).callEvent();
-
-        if (!allowed) {
-            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
-        }
-
-        return allowed;
     }
 
     /**
@@ -1153,30 +1121,6 @@ public final class ItemEvents {
                         net.minecraft.world.level.block.AnvilBlock.FACING,
                         before.getValue(net.minecraft.world.level.block.AnvilBlock.FACING));
     }
-
-
-    /**
-     * PlayerChangeBeaconEffectEvent。ビーコンの効果を決める直前。
-     *
-     * <p>差し替えた効果({@code setPrimary} / {@code setSecondary})は
-     * vanilla の行が引数を持つので使っていない。渡しているのは取り消しだけ。
-     */
-    public static boolean changeBeaconEffect(final net.minecraft.world.inventory.BeaconMenu menu,
-                                             final net.minecraft.world.entity.player.Player player,
-                                             final java.util.Optional<net.minecraft.world.effect.MobEffect> primary,
-                                             final java.util.Optional<net.minecraft.world.effect.MobEffect> secondary) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent(serverPlayer.getBukkitEntity(),
-                convert(primary), convert(secondary),
-                menu.getBukkitView().getTopInventory().getLocation() == null
-                        ? null : menu.getBukkitView().getTopInventory().getLocation().getBlock()).callEvent();
-    }
-
 
 
     /**
