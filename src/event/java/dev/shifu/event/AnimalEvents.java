@@ -399,18 +399,34 @@ public final class AnimalEvents {
     }
 
     /**
-     * VillagerReplenishTradeEvent。取引の使用回数を戻す直前(取引ごと)。
+     * VillagerReplenishTradeEvent。1.18 は評判で取引の値引きを足す直前(取引ごと)に、値引きの量を
+     * 持たせて出す(Paper 1.18 の Villager.updateSpecialPrices と同じ量の計算)。
      *
-     * @return 戻してよいか
+     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/npc/Villager.java:480-485
+     *
+     * @return vanilla の行で値引きを足してよいか。取り消されたか、量が替えられて発火層が足したときは false
      */
     public static boolean replenishTrade(final net.minecraft.world.entity.npc.Villager villager,
-                                         final net.minecraft.world.item.trading.MerchantOffer offer) {
+                                         final net.minecraft.world.item.trading.MerchantOffer offer,
+                                         final int reputation) {
         if (!listening(org.bukkit.event.entity.VillagerReplenishTradeEvent.getHandlerList())) {
             return true;
         }
 
-        return new org.bukkit.event.entity.VillagerReplenishTradeEvent(
-                (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit()).callEvent();
+        final int bonus = -net.minecraft.util.Mth.floor((float) reputation * offer.getPriceMultiplier());
+        final org.bukkit.event.entity.VillagerReplenishTradeEvent event = new org.bukkit.event.entity.VillagerReplenishTradeEvent(
+                (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit(), bonus);
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (event.getBonus() == bonus) {
+            return true;
+        }
+
+        offer.addToSpecialPriceDiff(event.getBonus());
+        return false;
     }
 
     /**

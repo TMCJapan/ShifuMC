@@ -1,11 +1,11 @@
-# main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
-
-# VillagerReplenishTradeEvent。使用回数を戻す直前。1.20.6 は 2 箇所にある
+# VillagerReplenishTradeEvent。1.18 の CraftBukkit は、評判で取引の値引きを足す直前(取引ごと)に、
+# 値引きの量(bonus)を持たせて出す。使用回数を戻すときに出すのは 1.18.1 から(Paper 1.18 の restock は出さない)。
+# 取り消されたら値引きを足さず、bonus が替えられたらその量を足す(発火層が足して vanilla の行を飛ばす)。
+# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/npc/Villager.java:472-487、384-396
 file: net/minecraft/world/entity/npc/Villager.java
 anchor:
-    merchantOffer.resetUses();
-count: 2
+                merchantOffer.addToSpecialPriceDiff(-Mth.floor(playerReputation * merchantOffer.getPriceMultiplier()));
 insert:
-    if (dev.shifu.event.AnimalEvents.replenishTrade(this, merchantOffer)) {
+    if (dev.shifu.event.AnimalEvents.replenishTrade(this, merchantOffer, playerReputation)) {
 insert-after:
     }

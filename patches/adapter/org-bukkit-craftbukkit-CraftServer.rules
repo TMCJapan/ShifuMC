@@ -22,3 +22,14 @@ with:
         if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
 
         // Refresh commands
+
+# removeRecipe。Paper 1.18 は CraftBukkit が Object2ObjectLinkedOpenHashMap に替えた RecipeManager.recipes を
+# 直に回して消す。vanilla の表は型が違い、中身も書き換えられないので、1.18.1 の Paper と同じく
+# RecipeManager.removeRecipe(patches/hand)を呼ぶ。
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftServer.java:1532-1540、
+# Paper-Server HEAD 同じファイルの 1536
+replace:
+        for (Object2ObjectLinkedOpenHashMap<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {
+with:
+        if (true) return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - 1.18.1 の Paper と同じ呼び方。下は通らない
+        for (Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {

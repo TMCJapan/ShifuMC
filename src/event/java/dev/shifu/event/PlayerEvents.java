@@ -700,18 +700,9 @@ public final class PlayerEvents {
             return null;
         }
 
+        // 1.18 の callBlockDamageEvent は座標を 3 つの int で取る
         return org.bukkit.craftbukkit.event.CraftEventFactory.callBlockDamageEvent(
-                player, pos, player.getInventory().getSelected(), insta);
-    }
-
-    /** BlockDamageAbortEvent。壊すのをやめたとき。 */
-    public static void blockDamageAbort(final ServerPlayer player, final net.minecraft.core.BlockPos pos) {
-        if (!listening(org.bukkit.event.block.BlockDamageAbortEvent.getHandlerList())) {
-            return;
-        }
-
-        org.bukkit.craftbukkit.event.CraftEventFactory.callBlockDamageAbortEvent(
-                player, pos, player.getInventory().getSelected());
+                player, pos.getX(), pos.getY(), pos.getZ(), player.getInventory().getSelected(), insta);
     }
 
 
