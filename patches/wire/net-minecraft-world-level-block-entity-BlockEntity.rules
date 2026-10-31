@@ -13,12 +13,12 @@ insert-after:
     final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
 
     // CompoundTag の変数に受けない。公式の load にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    // 1.16.1 の入れ物に clear() は無い。Paper 1.16.1 と同じく、読むたびに入れ物を作り直す(空なら作らない)
     if (shifuValues instanceof CompoundTag) {
-        final CraftPersistentDataContainer shifuData = this.shifuPersistentData();
-        shifuData.clear();
-        shifuData.putAll((CompoundTag) shifuValues);
+        this.persistentDataContainer = null;
+        this.shifuPersistentData().putAll((CompoundTag) shifuValues);
     } else if (this.persistentDataContainer != null) {
-        this.persistentDataContainer.clear();
+        this.persistentDataContainer = null;
     }
 
 

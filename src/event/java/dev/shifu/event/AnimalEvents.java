@@ -675,16 +675,6 @@ public final class AnimalEvents {
     }
 
 
-    /** EntitySpellCastEvent。呪文を唱える直前。 */
-    public static boolean spellCast(final net.minecraft.world.entity.monster.SpellcasterIllager caster,
-                                    final net.minecraft.world.entity.monster.SpellcasterIllager.IllagerSpell spell) {
-        if (!listening(org.bukkit.event.entity.EntitySpellCastEvent.getHandlerList())) {
-            return true;
-        }
-
-        return org.bukkit.craftbukkit.event.CraftEventFactory.handleEntitySpellCastEvent(caster, spell);
-    }
-
     /**
      * TameableDeathMessageEvent に登録があるか。
      *

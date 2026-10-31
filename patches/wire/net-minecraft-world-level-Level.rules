@@ -8,20 +8,20 @@
 file: net/minecraft/world/level/Level.java
 anchor:
         this.profiler = profiler;
-        this.levelData = properties;
+        this.levelData = writableLevelData;
 insert:
     // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
     // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
     final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
     final String shifuLevelName = shifuServer.getWorldData().getLevelName();
-    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
-            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
-                    : registryRef == Level.END ? "the_end"
-                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    final String shifuBukkitName = resourceKey == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (resourceKey == Level.NETHER ? "nether"
+                    : resourceKey == Level.END ? "the_end"
+                            : resourceKey.location().getNamespace() + "_" + resourceKey.location().getPath());
     this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
     this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
     // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
     ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
     // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
     this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
-    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, resourceKey == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : resourceKey == Level.NETHER ? org.bukkit.World.Environment.NETHER : resourceKey == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);

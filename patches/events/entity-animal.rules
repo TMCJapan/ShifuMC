@@ -11,19 +11,19 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/TamableAnimal.java.patch(EntityToggleSitEvent)
 file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
 anchor:
-    villager.setAge(6000);
+    first.setAge(6000);
 insert:
     final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
-    final int shifuSourceAge = shifuBreedListening ? villager.getAge() : 0;
-    final int shifuTargetAge = shifuBreedListening ? villager1.getAge() : 0;
+    final int shifuSourceAge = shifuBreedListening ? first.getAge() : 0;
+    final int shifuTargetAge = shifuBreedListening ? second.getAge() : 0;
 
 file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
 anchor:
-    serverLevel.addFreshEntityWithPassengers(breedOffspring);
+    first.level.addFreshEntity(breedOffspring);
 insert:
-    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, villager, villager1)) {
-        villager.setAge(shifuSourceAge);
-        villager1.setAge(shifuTargetAge);
+    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, first, second)) {
+        first.setAge(shifuSourceAge);
+        second.setAge(shifuTargetAge);
         return Optional.empty();
     }
 
@@ -259,11 +259,15 @@ insert-after:
 # canContinueToUse の --growTiredTimer は減らさずに見る(vanilla の行が減らす)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/monster/Slime.java.patch(Slime pathfinder events)
+# 1.16.1 のキノコの牛は convertTo を通らず EntityType.COW.create で作る。Paper 1.16.1 と同じく世界に入れる前で出す
 file: net/minecraft/world/entity/animal/MushroomCow.java
 anchor:
-    Cow cow = EntityType.COW.create(this.level);
+    this.level.addFreshEntity(cow);
 insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED);
+    if (!dev.shifu.event.EntityEvents.transform(this, cow, org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED)) {
+        this.removed = false;
+        return;
+    }
 
 # EntityTransformEvent(オタマジャクシがカエルになる)は 1.18.2 にカエルが無いので落とした
 
@@ -276,30 +280,39 @@ insert:
 # ゾンビが溺死ゾンビになる
 file: net/minecraft/world/entity/monster/Zombie.java
 anchor:
-    Zombie zombie = this.convertTo(entityType, true);
+    Zombie zombie = this.convertTo(entityType);
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED);
 
-# ゾンビが村人を感染させる
+# ゾンビが村人を感染させる。1.16.1 は convertTo を通らない(村人は先に remove されている)
 file: net/minecraft/world/entity/monster/Zombie.java
 anchor:
-    ZombieVillager zombieVillager = villager.convertTo(EntityType.ZOMBIE_VILLAGER, false);
+    this.level.addFreshEntity(zombieVillager);
 insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION);
+    if (!dev.shifu.event.EntityEvents.transform(villager, zombieVillager, org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION)) {
+        villager.removed = false;
+        return;
+    }
 
-# ゾンビ村人が治る
+# ゾンビ村人が治る(同じく convertTo を通らない)
 file: net/minecraft/world/entity/monster/ZombieVillager.java
 anchor:
-    Villager villager = this.convertTo(EntityType.VILLAGER, false);
+    world.addFreshEntity(villager);
 insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.CURED);
+    if (!dev.shifu.event.EntityEvents.transform(this, villager, org.bukkit.event.entity.EntityTransformEvent.TransformReason.CURED)) {
+        this.removed = false;
+        return;
+    }
 
-# 村人が雷でウィッチになる
+# 村人が雷でウィッチになる(同じく convertTo を通らない)
 file: net/minecraft/world/entity/npc/Villager.java
 anchor:
-    Witch witch = EntityType.WITCH.create(world);
+    this.level.addFreshEntity(witch);
+    this.remove();
 insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING);
+    if (!dev.shifu.event.EntityEvents.transform(this, witch, org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING)) {
+        return;
+    }
 
 # ============================================================ 標的の理由(EntityTargetEvent.TargetReason)
 #

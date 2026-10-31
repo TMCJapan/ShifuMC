@@ -2,10 +2,11 @@
 
 file: org/bukkit/craftbukkit/CraftServer.java
 
+# 1.16.1 の vanilla の DedicatedServerSettings は Path だけを取る(registryAccess は 1.16.2 から)
 replace:
-    new DedicatedServerSettings(this.console.registryAccess(), console.options)
+    new DedicatedServerSettings(console.options)
 with:
-    new DedicatedServerSettings(this.console.registryAccess(), java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
+    new DedicatedServerSettings(java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
 
 # 1.16.5 の CraftBukkit が ServerLevel に足した欄 worldDataServer は vanilla に無い(CraftWorld の規則と同じ)。
 # 難易度は PrimaryLevelData の側にしか無いので、主世界以外はサーバーの WorldData(3 次元で 1 つ)に入れる

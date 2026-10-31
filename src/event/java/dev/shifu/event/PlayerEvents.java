@@ -1026,14 +1026,6 @@ public final class PlayerEvents {
     }
 
 
-    /** PlayerRecipeBookSettingsChangeEvent。レシピ本の設定を変える直前。 */
-    public static boolean recipeBookSettings(final ServerPlayer player,
-                                             final net.minecraft.world.inventory.RecipeBookType type,
-                                             final boolean open, final boolean filtering) {
-        // PlayerRecipeBookSettingsChangeEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
-
     /** PlayerPickItemEvent。持ち替え(ピック)の直前。 */
     public static boolean pickItem(final ServerPlayer player, final int sourceSlot) {
         // PlayerPickItemEvent は Paper-API 1.18.2 に無い。

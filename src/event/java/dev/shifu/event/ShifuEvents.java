@@ -307,7 +307,7 @@ public final class ShifuEvents {
      * 組み立てていたときは、登録が無くても判定の呼び出しと分岐が vanilla の行の間に入っていた。
      */
     public static org.bukkit.block.BlockState armPlace(
-            final net.minecraft.world.item.context.BlockPlaceContext context) {
+            final net.minecraft.world.item.BlockPlaceContext context) {
         if (!blockPlaceListening()) {
             return null;
         }

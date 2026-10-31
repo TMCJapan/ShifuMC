@@ -64,8 +64,8 @@ with:
 # CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
 # プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
 file: net/minecraft/server/players/PlayerList.java
-# 1.16.5 の Paper は OBFHELPER の getSpawn(vanilla の getSharedSpawnPos)を呼ぶ
+# 1.16.5 の Paper は OBFHELPER の getSpawn(vanilla の getSharedSpawnPos)を呼ぶ。1.16.1 の packet は向きを取らない
 replace:
-        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.getSpawn(), worldserver1.getSharedSpawnAngle()));
+        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.getSpawn()));
 with:
-        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.shifuGetSpawn() != null ? worldserver1.shifuGetSpawn() : worldserver1.getSharedSpawnPos(), worldserver1.shifuGetSpawn() != null ? worldserver1.shifuGetSpawnAngle() : worldserver1.getSharedSpawnAngle())); // Shifu
+        entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.shifuGetSpawn() != null ? worldserver1.shifuGetSpawn() : worldserver1.getSharedSpawnPos())); // Shifu

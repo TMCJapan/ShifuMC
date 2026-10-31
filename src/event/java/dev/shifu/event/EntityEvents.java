@@ -620,10 +620,10 @@ public final class EntityEvents {
     }
 
     /**
-     * EntityTransformEvent。{@code Mob.convertTo} で {@code finalizeConversion} のあと、世界に入れる前。
-     * 理由が置かれていなければ UNKNOWN(Paper は vanilla の呼び出し側ごとに DROWNED などを渡す)。
+     * EntityTransformEvent。{@code Mob.convertTo} の、世界に入れる前。
+     * 理由が置かれていなければ DROWNED(Paper 1.16.1 の convertTo は呼び出し側によらず DROWNED を渡す)。
      *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Mob.java.patch(convertTo)
+     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Mob.java:1286-1325(convertTo)
      */
     public static boolean transform(final Mob original, final Mob converted) {
         final EntityTransformEvent.TransformReason stashed = transformReason;
@@ -634,7 +634,20 @@ public final class EntityEvents {
         }
 
         return !CraftEventFactory.callEntityTransformEvent(original, converted,
-                stashed == null ? EntityTransformEvent.TransformReason.UNKNOWN : stashed).isCancelled();
+                stashed == null ? EntityTransformEvent.TransformReason.DROWNED : stashed).isCancelled();
+    }
+
+    /**
+     * EntityTransformEvent。convertTo を通らない変身(感染・治療・雷・キノコの牛)で、世界に入れる前。
+     * 1.16.1 の vanilla はこの 4 つを EntityType.create で作る(ver/1.15.2 と同じ形)。
+     */
+    public static boolean transform(final Mob original, final Mob converted,
+                                    final EntityTransformEvent.TransformReason reason) {
+        if (!listening(EntityTransformEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !CraftEventFactory.callEntityTransformEvent(original, converted, reason).isCancelled();
     }
 
     /** BatToggleSleepEvent。{@code Bat} の {@code setResting} を囲む。 */

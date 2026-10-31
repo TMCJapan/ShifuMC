@@ -43,10 +43,10 @@ line:
 
 # BlockPlaceEvent の差し込みが、クリックされたブロックの位置を要る。
 # BlockPlaceContext.getClickedPos() は「置く場所」を返すので、
-# クリックされた側は getHitResult() から取るしかない。
-file: net/minecraft/world/item/context/UseOnContext.java
+# クリックされた側は getHitResult() から取るしかない。1.16.1 の UseOnContext に getHitResult() は無く、欄 hitResult を読む
+file: net/minecraft/world/item/UseOnContext.java
 line:
-    protected final BlockHitResult getHitResult() {
+    protected final BlockHitResult hitResult;
 
 # CraftWorld が gamerule の値を直に入れる。
 # 上書きしている 2 つは行が同じで 1 つに定まらないので patches/narrow で広げる。
@@ -910,3 +910,9 @@ line:
 file: net/minecraft/world/entity/vehicle/MinecartFurnace.java
 line:
     private int fuel;
+
+# known: CraftPlayer.getDiscoveredRecipes が読む。1.16.1 は Paper の版が公式のバイトコード(protected のまま)に戻り、
+# LinkCheck が出した(1.16.1)
+file: net/minecraft/stats/RecipeBook.java
+line:
+    protected final Set<ResourceLocation> known = Sets.newHashSet();

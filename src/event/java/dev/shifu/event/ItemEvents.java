@@ -916,8 +916,9 @@ public final class ItemEvents {
             return true;
         }
 
+        // 1.16.1 の callEntityShootBowEvent は手と「矢を使うか」を取らない
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityShootBowEvent(
-                shooter, bow, arrow, projectile, hand, speed, true).isCancelled();
+                shooter, bow, arrow, projectile, speed).isCancelled();
     }
 
 

@@ -40,7 +40,7 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/MinecraftServer.java.patch(WorldDifficultyChangeEvent)
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
-    this.settings.update(dedicatedServerProperties -> dedicatedServerProperties.whiteList.update(this.registryAccess(), flag));
+    this.settings.update(dedicatedServerProperties -> dedicatedServerProperties.whiteList.update(flag));
 insert:
     dev.shifu.event.PlayerEvents.whitelistToggle(flag);
 
@@ -64,7 +64,7 @@ insert-after:
 # 3 つ後ろの slot に入る(boolean 1 + long 2)。
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    if (this.allPlayersSleeping && this.players.stream().noneMatch(player -> !player.isSpectator() && !player.isSleepingLongEnough())) {
+    if (this.allPlayersSleeping && this.players.stream().noneMatch(serverPlayer -> !serverPlayer.isSpectator() && !serverPlayer.isSleepingLongEnough())) {
 insert-after:
     dev.shifu.event.PlayerEvents.nightBefore(this);
 

@@ -25,6 +25,13 @@ with:
     var classInstanceMultiMap = var2[var4];
     for (Entity entity : classInstanceMultiMap) {
 
+file: net/minecraft/server/players/GameProfileCache.java
+replace:
+    for (GameProfile gameProfile : Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i))) {
+with:
+    java.util.List<? extends GameProfile> list2 = Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i));
+    for (GameProfile gameProfile : list2) {
+
 file: net/minecraft/server/players/PlayerList.java
 replace:
     for (Packet<?> packet : scoreboard.getStartTrackingPackets(displayObjective)) {
@@ -122,13 +129,6 @@ replace:
 with:
     java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false, false);
     for (TickNextTickData<T> tickNextTickData : list) {
-
-file: net/minecraft/world/level/block/Block.java
-replace:
-    for (Entity entity : world.getEntities(null, voxelShape.bounds())) {
-with:
-    java.util.List<? extends Entity> list = world.getEntities(null, voxelShape.bounds());
-    for (Entity entity : list) {
 
 file: net/minecraft/world/level/block/DetectorRailBlock.java
 replace:

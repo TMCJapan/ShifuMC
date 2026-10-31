@@ -879,6 +879,25 @@ def package_mappings(pw, version, info, info_path):
 
         cl_out.append(line)
 
+    # 入れ子の入れ子だけを書き、親の入れ子を書かない行がある(1.16.1 の `bco$a$a EntityStrider$GroupData$Rider`。bco$a の行が無い)。
+    # 親が無いと、members.csrg の EntityStrider$GroupData を引いたときに Lorenz が親を obf の名前 bco$GroupData で作り、
+    # paperweight の GenerateSpigotMappings が「Unexpected added class from Spigot」で止まる。子の行から親の行を足す
+    named = {}
+
+    for line in cl_out:
+        parts = line.split()
+
+        if len(parts) == 2 and not line.startswith("#"):
+            named[parts[0]] = parts[1]
+
+    for obf, deobf in list(named.items()):
+        while "$" in obf and "$" in deobf:
+            obf, deobf = obf.rsplit("$", 1)[0], deobf.rsplit("$", 1)[0]
+
+            if "$" in obf and obf not in named:
+                named[obf] = deobf
+                cl_out.append(f"{obf} {deobf}\n")
+
     with zipfile.ZipFile(os.path.join(pw, "work", "Minecraft", version, version + ".jar")) as jar:
         for name in sorted(jar.namelist()):
             cls = name[:-len(".class")]

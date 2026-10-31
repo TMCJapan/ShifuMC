@@ -1055,7 +1055,7 @@ public final class BlockEvents {
      * @param allowed vanilla の判定
      * @return 実際に置けるか
      */
-    public static boolean canBuild(final net.minecraft.world.item.context.BlockPlaceContext context,
+    public static boolean canBuild(final net.minecraft.world.item.BlockPlaceContext context,
                                    final net.minecraft.world.level.block.state.BlockState state,
                                    final boolean allowed) {
         final org.bukkit.entity.Player player =
@@ -1069,26 +1069,6 @@ public final class BlockEvents {
         return event.isBuildable();
     }
 
-
-    /**
-     * BellRingEvent。鐘が鳴る直前。
-     *
-     * <p>1.18.2 の CraftEventFactory に {@code handleBellRingEvent} は無い。Paper と同じく
-     * ブロックと鳴らした者だけを載せて直に出す。
-     *
-     * <p>読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/block/BellBlock.java:135
-     */
-    public static boolean bellRing(final net.minecraft.world.level.Level level,
-                                   final net.minecraft.core.BlockPos pos,
-                                   final net.minecraft.core.Direction direction,
-                                   final net.minecraft.world.entity.Entity entity) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.block.BellRingEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.block.BellRingEvent(bukkit(level, pos),
-                entity == null ? null : entity.getBukkitEntity()).callEvent();
-    }
 
     /**
      * CompostItemEvent と EntityCompostItemEvent。コンポスターの中身が 1 段上がる直前。
@@ -1444,48 +1424,57 @@ public final class BlockEvents {
         fireGrow(level, pos, user instanceof ServerPlayer player ? player : null, true, true);
     }
 
-    /** 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /**
+     * 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。
+     *
+     * <p>1.16.1 には Features の定数が無く、Paper は ConfiguredFeature の設定(config)が BiomeDefaultFeatures の
+     * 定数と同じものかで見分ける(ver/1.15.2 と同じ形)。
+     *
+     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/level/block/grower/AbstractTreeGrower.java:62-99
+     */
     private static org.bukkit.TreeType treeTypeOf(
             final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> key) {
         if (key == null) {
             return null;
         }
 
-        if (key == net.minecraft.data.worldgen.Features.OAK
-                || key == net.minecraft.data.worldgen.Features.OAK_BEES_005) {
+        final Object config = key.config;
+
+        if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.NORMAL_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.NORMAL_TREE_WITH_BEES_005_CONFIG) {
             return org.bukkit.TreeType.TREE;
-        } else if (key == net.minecraft.data.worldgen.Features.HUGE_RED_MUSHROOM) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.HUGE_RED_MUSHROOM_CONFIG) {
             return org.bukkit.TreeType.RED_MUSHROOM;
-        } else if (key == net.minecraft.data.worldgen.Features.HUGE_BROWN_MUSHROOM) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.HUGE_BROWN_MUSHROOM_CONFIG) {
             return org.bukkit.TreeType.BROWN_MUSHROOM;
-        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_TREE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.JUNGLE_TREE_CONFIG) {
             return org.bukkit.TreeType.COCOA_TREE;
-        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_TREE_NO_VINE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.JUNGLE_TREE_NOVINE_CONFIG) {
             return org.bukkit.TreeType.SMALL_JUNGLE;
-        } else if (key == net.minecraft.data.worldgen.Features.PINE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.PINE_TREE_CONFIG) {
             return org.bukkit.TreeType.TALL_REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.Features.SPRUCE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SPRUCE_TREE_CONFIG) {
             return org.bukkit.TreeType.REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.Features.ACACIA) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.ACACIA_TREE_CONFIG) {
             return org.bukkit.TreeType.ACACIA;
-        } else if (key == net.minecraft.data.worldgen.Features.BIRCH
-                || key == net.minecraft.data.worldgen.Features.BIRCH_BEES_005) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.BIRCH_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.BIRCH_TREE_WITH_BEES_005_CONFIG) {
             return org.bukkit.TreeType.BIRCH;
-        } else if (key == net.minecraft.data.worldgen.Features.SUPER_BIRCH_BEES_0002) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SUPER_BIRCH_TREE_WITH_BEES_0002_CONFIG) {
             return org.bukkit.TreeType.TALL_BIRCH;
-        } else if (key == net.minecraft.data.worldgen.Features.SWAMP_TREE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SWAMP_TREE_CONFIG) {
             return org.bukkit.TreeType.SWAMP;
-        } else if (key == net.minecraft.data.worldgen.Features.FANCY_OAK
-                || key == net.minecraft.data.worldgen.Features.FANCY_OAK_BEES_005) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.FANCY_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.FANCY_TREE_WITH_BEES_005_CONFIG) {
             return org.bukkit.TreeType.BIG_TREE;
-        } else if (key == net.minecraft.data.worldgen.Features.JUNGLE_BUSH) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.JUNGLE_BUSH_CONFIG) {
             return org.bukkit.TreeType.JUNGLE_BUSH;
-        } else if (key == net.minecraft.data.worldgen.Features.DARK_OAK) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.DARK_OAK_TREE_CONFIG) {
             return org.bukkit.TreeType.DARK_OAK;
-        } else if (key == net.minecraft.data.worldgen.Features.MEGA_SPRUCE
-                || key == net.minecraft.data.worldgen.Features.MEGA_PINE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.MEGA_SPRUCE_TREE_CONFIG
+                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.MEGA_PINE_TREE_CONFIG) {
             return org.bukkit.TreeType.MEGA_REDWOOD;
-        } else if (key == net.minecraft.data.worldgen.Features.MEGA_JUNGLE_TREE) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.MEGA_JUNGLE_TREE_CONFIG) {
             return org.bukkit.TreeType.JUNGLE;
         }
 

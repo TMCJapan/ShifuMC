@@ -38,11 +38,11 @@ with:
 
 # 1.18.2 では this.getHandle().serverLevelData.worldGenSettings() も直していた。1.17.1 の CraftWorld はその形を使わない
 
-# 同上
+# 同上。1.16.1 の CraftBukkit の setHardcore は引数を見ずに true を入れる(そのまま残す)
 replace:
-    world.serverLevelData.settings.hardcore = hardcore;
+    world.serverLevelData.settings.hardcore = true;
 with:
-    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).settings.hardcore = hardcore;
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).settings.hardcore = true;
 
 # vanilla の PrimaryLevelData は 3 つの次元で 1 つなので、getLevelName() は 3 つとも同じ。
 # Bukkit の世界は名前で引くので、次元ごとに分けた名前を返す(ServerLevel.bukkitName)。
@@ -61,10 +61,12 @@ with:
 
 # 1.16.4 までは getSpawnLocation の向きも直していた。1.16.3 の Paper は向きを返さない(Location の向きは 0)
 
+# 1.16.1 の setSpawnLocation は levelData に直に書き、SpawnChangeEvent は CraftWorld が自分で出す
+# (Paper が出す所を ServerLevel.setDefaultSpawnPos へ移したのは 1.16.2 から)。スポーンの向きは 1.16.2 から
 replace:
-            this.world.setSpawn(new BlockPos(x, y, z), angle); // Paper - use WorldServer#setSpawn
+            world.levelData.setSpawn(new BlockPos(x, y, z));
 with:
-            if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(world); world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(world, shifuBefore); } // Shifu - 主世界以外は次元フォルダへ永続化。SpawnChangeEvent は主世界なら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
+            if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.levelData.setSpawn(new BlockPos(x, y, z)); } else { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } // Shifu - 主世界以外は次元フォルダへ永続化
 
 # setKeepSpawnInMemory も世界のスポーンから ticket を立てる。同じく主世界以外は ServerLevel の
 # 次元別ファイルの方を見る(見ないと、地獄の spawn を動かしたあとの外し方が主世界の座標になる)。

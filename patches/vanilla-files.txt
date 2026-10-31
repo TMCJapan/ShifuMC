@@ -64,7 +64,18 @@ net/minecraft/world/level/block/EndPortalBlock.java
 # 1.16.4: Paper の版の PortalForcer は findPortal(BlockPos, int) を足し、findPortalAround を Paper の設定の半径で探す形に替えている。
 # -TouchedOnly では Paper の版で組まれて公式のバイトコードに戻るので、閉包が写した Entity.a(Paper の findOrCreatePortal)が呼ぶ
 # findPortal(BlockPos, int) が無いと LinkCheck が出した。vanilla のまま組み、足りない宣言は閉包に足させる
-net/minecraft/world/level/portal/PortalForcer.java
+net/minecraft/world/level/PortalForcer.java
 # 1.16.3: MinecartFurnace も Paper の版が公式のバイトコードに戻ると fuel が private のままになる(CraftMinecartFurnace が読む)。
 # vanilla のまま組み、members.rules で広げる
 net/minecraft/world/entity/vehicle/MinecartFurnace.java
+# 1.16.1: Paper の版の WorkAtPoi は useWorkstation が doWork という名前で残っていて、vanilla の WorkAtComposter の上書きが当たらない。
+# 村人の行動なので vanilla のまま組む
+net/minecraft/world/entity/ai/behavior/WorkAtPoi.java
+# 1.16.1: Paper の版の Block は popExperience を dropExperience(..., ServerPlayer) に替えている。hand の Block.java.add が空になり
+# Block が触らないファイルになると Paper の版で組まれ、vanilla の OreBlock / RedStoneOreBlock / SpawnerBlock が popExperience を引けない
+net/minecraft/world/level/block/Block.java
+# 1.16.1: RecipeBook と SynchronizableTagCollection も Paper の版が公式のバイトコードに戻ると、CraftPlayer.getDiscoveredRecipes が読む
+# known(protected のまま)と、CraftTag.getHandle が読む version(CraftBukkit が足した欄)が無いと LinkCheck が出した。
+# vanilla のまま組み、known は members.rules で広げ、version は閉包に足させる
+net/minecraft/stats/RecipeBook.java
+net/minecraft/tags/SynchronizableTagCollection.java

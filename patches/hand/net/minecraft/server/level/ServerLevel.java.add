@@ -22,19 +22,7 @@
 //                         Paper の PlayerList.respawn だけ(Shifu の PlayerList は vanilla)。
 
 // 1.17.1 では findLightningTargetAround(BlockPos, boolean) も足していた。1.16.5 の Paper に無い
-
-// ServerLevel.getTypeKey
-    // 1.17.1 の Paper の getTypeKey は次元の型(DimensionType)の鍵を返す(1.18.2 は LevelStem の鍵)。
-    // Paper は Level の構築子で登録簿から引いて欄に置く。vanilla の構築子はそれをしないので、
-    // 同じ引き方をここで行う。Level の版(shim)は欄を返すだけで、その欄は誰も入れない。
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/Level.java:325
-    // Entity(果てへ移るか)と ChunkLoadTask と ThreadedWorldUpgrader が読む。
-    @Override
-    public ResourceKey<DimensionType> getTypeKey() {
-        return this.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY).getResourceKey(this.dimensionType()).orElseThrow(() -> {
-            return new IllegalStateException("Unregistered dimension type: " + this.dimensionType());
-        });
-    }
+// 1.16.2 では getTypeKey と getMinecraftWorld も足していた。1.16.1 の Paper に無い(次元の型の鍵は vanilla の dimensionTypeKey())
 
 // ServerLevel.uuid
     // Paper は世界ごとに別のフォルダを持つので uid.dat から作る。vanilla は 3 つの次元で
@@ -104,30 +92,23 @@
     }
 
 // ServerLevel.ServerLevel
-    // CraftServer.createWorld が呼ぶ 14 引数の版(1.16.5 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
-    // vanilla の 12 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の
-    // MinecraftServer.createLevels が 12 引数の版で作る。
+    // CraftServer.createWorld が呼ぶ 15 引数の版(1.16.1 は次元の型の鍵も取り、BiomeProvider は取らない)。Bukkit 側の 2 つを
+    // 控えてから vanilla の 13 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の
+    // MinecraftServer.createLevels が 13 引数の版で作る。
     // Paper は gen があるときに chunkGenerator を CustomChunkGenerator で包むが、
     // それは this(...) より前に this を要るので書けない。generator を欄に置くだけにする。
     public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
                        final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
-                       final ResourceKey<Level> worldKey, final DimensionType dimensionType,
+                       final ResourceKey<Level> worldKey, final ResourceKey<DimensionType> typeKey,
+                       final DimensionType dimensionType,
                        final ChunkProgressListener listener, final ChunkGenerator chunkGenerator,
                        final boolean debugWorld, final long seed,
                        final List<CustomSpawner> spawners, final boolean shouldTickTime,
                        final org.bukkit.World.Environment environment,
                        final org.bukkit.generator.ChunkGenerator generator) {
-        this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
+        this(server, workerExecutor, session, properties, worldKey, typeKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
         this.convertable = session;
         this.generator = generator;
-    }
-
-// ServerLevel.getMinecraftWorld
-    // CraftBukkit 1.16.5 が LevelAccessor に足した抽象メソッド。spigot の名前では WorldGenLevel.getLevel() と同じ
-    // getMinecraftWorld で、ServerLevel の 1 つの宣言が両方を実装していた。mojang の名前に写すと vanilla の方は
-    // getLevel() になり、CraftBukkit の方だけが残る。vanilla の getLevel() へ渡す
-    public ServerLevel getMinecraftWorld() {
-        return this.getLevel();
     }
 
 // ServerLevel.shifuSpawn
