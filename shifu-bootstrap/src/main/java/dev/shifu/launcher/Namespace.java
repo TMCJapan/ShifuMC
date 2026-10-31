@@ -78,7 +78,7 @@ record Namespace(Path mappings, Path remapClassPath) {
 					throw new IOException("no intermediary for " + Borrow.BASE);
 				}
 
-				Borrow.compose(baseProguard, baseIntermediary, intermediary, proguard);
+				Borrow.compose(baseProguard, baseIntermediary, intermediary, paper.vanillaJar(), proguard);
 			}
 		}
 

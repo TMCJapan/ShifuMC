@@ -13,6 +13,7 @@ spigot の名前では別だった 2 つが、mojang の名前に写すと同じ
 | BeaconBlockEntity | `int getLevel()`(効果の時間) | `getWorld()` → `getLevel()` | `getEffectDuration()`(Shifu の名前) |
 | AreaEffectCloud / Arrow | `String getType()`(薬の種類) | `getEntityType()` → `getType()` | `getPotionType()`(Shifu の名前) |
 | CraftingMenu | 欄 `Inventory player` | 難読化名の欄 → `player` | getBukkitView は vanilla の欄を読む |
+| RegionFile(1.14.1 以前) | 欄 `File file` | 欄 `c`(RandomAccessFile)→ `file` | `regionFile`(Shifu の名前) |
 
 あわせて、Mercury が完全修飾で書いた型に付いた checker framework の注釈の位置を直す(fix_type_use)。
 
@@ -59,6 +60,18 @@ SAME_FILE = {
         ("CraftPotionUtil.toBukkit(this.getHandle().getType())", "CraftPotionUtil.toBukkit(this.getHandle().getPotionType())"),),
     "org/bukkit/craftbukkit/entity/CraftTippedArrow.java": (
         ("CraftPotionUtil.toBukkit(this.getHandle().getType())", "CraftPotionUtil.toBukkit(this.getHandle().getPotionType())"),),
+    # 1.14.1 の Spigot の欄 file(File)と vanilla の欄 file(RandomAccessFile。spigot は難読化名 c)。
+    # File として読むところ(パスを書く、壊れたファイルを写す、大きすぎるチャンクのファイル名)だけを regionFile にする
+    "net/minecraft/world/level/chunk/storage/RegionFile.java": (
+        ("    final File file; // Paper - private -> package", "    final File regionFile; // Paper - private -> package"),
+        ("        this.file = file; // Spigot // Paper - We need this earlier",
+         "        this.regionFile = file; // Spigot // Paper - We need this earlier"),
+        ("this.file.getAbsolutePath()", "this.regionFile.getAbsolutePath()"),
+        ("this.file.getParentFile()", "this.regionFile.getParentFile()"),
+        ("this.file.getName()", "this.regionFile.getName()"),
+        ("this.file.toPath()", "this.regionFile.toPath()"),
+    ),
+    "net/minecraft/world/level/chunk/storage/RegionFileStorage.java": (("regionfile.file,", "regionfile.regionFile,"),),
 }
 
 

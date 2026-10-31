@@ -373,8 +373,9 @@ public final class PlayerEvents {
         }
 
         final int old = player.getFoodData().getFoodLevel();
+        // 1.14.1 の FoodLevelChangeEvent は食べた物を取らない(1.14.2 から)
         final org.bukkit.event.entity.FoodLevelChangeEvent event = CraftEventFactory.callFoodLevelChangeEvent(
-                player, properties.getNutrition() + old, stack);
+                player, properties.getNutrition() + old);
 
         if (event.isCancelled()) {
             return false;

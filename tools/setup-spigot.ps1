@@ -38,13 +38,17 @@ function Gradle([string] $name, [string] $done, [string[]] $tasks) {
     # 作り直すときは前の回の出力が残っている。この段を始めたあとに書かれたものだけを、できた印にする
     # (1.15.2 の作り直しで applyServerPatches が「You must have git installed」で落ちたのに、前の回の
     # MinecraftServer.java を見て通ったことにし、古い対応表で写した Paper-Server のまま先へ進んだ)
+    # 印が新しくても、段の中の git で落ちると作業木が途中のまま残る(1.15 の applyServerPatches は最後の tag base で、
+    # 1.14.1 の applyApiPatches / applyServerPatches は checkoutRepoFromUpstream で落ちた)。ログに BUILD SUCCESSFUL が
+    # あるときだけ印を認める
     $start = Get-Date
     try {
         for ($i = 1; $i -le $Tries; $i++) {
             $log = Join-Path $logs "$name.$i.log"
             & .\gradlew.bat --no-daemon @tasks @skip -x initSubmodules "-Dorg.gradle.jvmargs=-Xmx6G" *> $log
             "${name}: try $i exit $LASTEXITCODE"
-            if ($LASTEXITCODE -eq 0 -or ((Test-Path $done) -and (Get-Item $done).LastWriteTime -gt $start)) { return }
+            if ($LASTEXITCODE -eq 0 -or ((Test-Path $done) -and (Get-Item $done).LastWriteTime -gt $start `
+                    -and (Select-String -Path $log -Pattern "BUILD SUCCESSFUL" -Quiet))) { return }
         }
         throw "$name が $Tries 回とも通らない。$logs を見る"
     } finally {

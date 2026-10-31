@@ -26,6 +26,7 @@ Mojang の対応表は上書きした側にも 1 行ずつ書き、paperweight �
 import io
 import json
 import os
+import re
 import struct
 import sys
 import urllib.request
@@ -147,6 +148,54 @@ def read_hierarchy(jar):
     return out
 
 
+# 総称の上書き(Comparable.compareTo など)の本体は難読化名になり、元の名前は synthetic の橋渡し(compareTo(Object))に
+# だけ残る。intermediary はその本体を 1.14.4 で別のものになった要素と結ぶことがある(1.14.1 の TickNextTickData の
+# compareTo の本体 a は、1.14.4 の lambda$createTimeComparator$0 と同じ intermediary)。借りた名前のままだと
+# 逆コンパイルした木で compareTo が無くなり、Comparable を実装していないことになる
+WORD = re.compile(r"^[a-z][a-zA-Z]{3,}$")
+
+
+def arity(desc):
+    i, n = 1, 0
+
+    while desc[i] != ")":
+        while desc[i] == "[":
+            i += 1
+
+        i = desc.index(";", i) + 1 if desc[i] == "L" else i + 1
+        n += 1
+
+    return n
+
+
+def returns(desc):
+    kind = desc[desc.index(")") + 1]
+    return "L" if kind in "L[" else kind
+
+
+def bridges(hierarchy):
+    """{クラス: {(本体の難読化名, 記述子): 橋渡しの名前}}。
+
+    名前の付いた synthetic の橋渡しがあり、同じ名前の本体が無く、引数の数と戻り値の種類が同じ難読化名の本体が
+    1 つだけのとき、その本体に橋渡しの名前を付ける。"""
+    out = {}
+
+    for obf, (_, _, methods) in hierarchy.items():
+        real = {name for (name, _), access in methods.items() if not access & 0x1000}
+
+        for (name, desc), access in methods.items():
+            if not access & 0x1000 or not WORD.match(name) or name.startswith(("lambda", "access")) or name in real:
+                continue
+
+            found = [(n, d) for (n, d), a in methods.items() if not a & 0x1000 and not WORD.match(n)
+                     and not n.startswith("<") and arity(d) == arity(desc) and returns(d) == returns(desc)]
+
+            if len(found) == 1:
+                out.setdefault(obf, {})[found[0]] = name
+
+    return out
+
+
 def read_proguard(text):
     """{Mojang の名前のクラス: (難読化のクラス, [(種類, 名前, 型, 引数, 難読化名)])}"""
     classes = {}
@@ -252,6 +301,12 @@ def compose(target_intermediary, cls_names, member_names, only=None, hierarchy=N
     methods = {obf: {(name, desc): member_name(inter_name) for (kind, desc, name), inter_name in members.items()
                      if kind == "m"}
                for obf, (_, members) in target_intermediary.items()}
+    renamed = bridges(hierarchy) if hierarchy is not None else {}
+
+    for obf, names in renamed.items():
+        for key, name in names.items():
+            if key in methods.get(obf, {}):
+                methods[obf][key] = name
 
     def inherited(obf, key):
         """先祖のうち、key のメソッドに名前を付けているもの(private と static は上書きされない)。
@@ -296,7 +351,8 @@ def compose(target_intermediary, cls_names, member_names, only=None, hierarchy=N
             else:
                 fallback += 1
 
-            lines.append((kind, desc, name, member_name(inter_name)))
+            lines.append((kind, desc, name, renamed.get(obf, {}).get((name, desc)) if kind == "m" and (name, desc)
+                          in renamed.get(obf, {}) else member_name(inter_name)))
 
         if hierarchy is not None and obf in hierarchy:
             for (name, desc), access in sorted(hierarchy[obf][2].items()):
@@ -310,7 +366,6 @@ def compose(target_intermediary, cls_names, member_names, only=None, hierarchy=N
                     overrides += 1
 
         for kind, desc, name, member in lines:
-
             if kind == "f":
                 out.append(f"    {to_java(desc)[0]} {member} -> {name}")
                 continue
