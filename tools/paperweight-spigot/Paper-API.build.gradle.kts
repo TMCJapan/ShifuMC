@@ -1,4 +1,4 @@
-// Shifu: Paper 1.17.1 の Paper-API/build.gradle.kts を元に、依存を 1.16.3 の Paper-API/pom.xml に合わせたもの。
+// Shifu: Paper 1.17.1 の Paper-API/build.gradle.kts を元に、依存を 1.16.2 の Paper-API/pom.xml に合わせたもの。
 import java.util.Locale
 
 plugins {

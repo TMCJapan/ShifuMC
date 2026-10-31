@@ -1179,7 +1179,8 @@ public final class ShifuEvents {
      * Paper の設定 use-vanilla-world-scoreboard-name-coloring。
      *
      * <p>読んだ位置(Paper 1.16.4): <Paper の作業場>/spigot/Paper-Server HEAD
-     *   src/main/java/net/minecraft/server/PlayerConnection.java:1899-1998(chat)
+     *   src/main/java/net/minecraft/server/PlayerConnection.java:1899-1998(chat)。1.16.2 は送り主を付けない
+     *   (<Paper の作業場>/spigot/Paper-Server HEAD の同じファイル:1836-1885)
      */
     public static boolean playerChat(final net.minecraft.server.MinecraftServer server, final ServerPlayer player,
                                      final String message) {
@@ -1211,8 +1212,7 @@ public final class ShifuEvents {
 
     /**
      * 書式を当てた行を卓と受け手に送る。受け手を誰も触っていなければ全員(CraftBukkit と同じ)。
-     * 送り主の UUID は CraftBukkit と同じく付ける(全員へは SYSTEM、受け手を選んだときは
-     * {@code Player.sendMessage(UUID, String)})。
+     * 1.16.2 の CraftBukkit は送り主の UUID を付けない。
      */
     private static void sendChat(final net.minecraft.server.MinecraftServer server, final ServerPlayer player,
                                  final String format, final org.bukkit.entity.Player sender, final String message,
@@ -1222,13 +1222,11 @@ public final class ShifuEvents {
 
         if (((org.bukkit.craftbukkit.util.LazyPlayerSet) recipients).isLazy()) {
             for (final ServerPlayer one : server.getPlayerList().getPlayers()) {
-                for (final Component part : org.bukkit.craftbukkit.util.CraftChatMessage.fromString(line)) {
-                    one.sendMessage(part, player.getUUID());
-                }
+                one.sendMessage(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(line));
             }
         } else {
             for (final org.bukkit.entity.Player one : recipients) {
-                one.sendMessage(player.getUUID(), line);
+                one.sendMessage(line);
             }
         }
     }

@@ -39,7 +39,6 @@ import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.event.HandlerList;
-import org.bukkit.event.entity.ArrowBodyCountChangeEvent;
 import org.bukkit.event.entity.BatToggleSleepEvent;
 import org.bukkit.event.entity.EntityAirChangeEvent;
 import org.bukkit.event.entity.EntityCombustByBlockEvent;
@@ -486,35 +485,6 @@ public final class EntityEvents {
         }
 
         return !CraftEventFactory.callEntityPotionEffectChangeEvent(entity, instance, null, cause).isCancelled();
-    }
-
-    private static boolean settingArrows;
-
-    /**
-     * ArrowBodyCountChangeEvent。{@code setArrowCount} の代入を囲む。
-     *
-     * <p>効かないもの: {@code isReset}(Paper の overload。常に false)。
-     */
-    public static boolean arrowCount(final LivingEntity entity, final int count) {
-        if (settingArrows || !listening(ArrowBodyCountChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final ArrowBodyCountChangeEvent event = CraftEventFactory.callArrowBodyCountChangeEvent(entity, entity.getArrowCount(), count, false);
-
-        if (event.isCancelled()) {
-            return false;
-        }
-
-        if (event.getNewAmount() == count) {
-            return true;
-        }
-
-        settingArrows = true;
-        entity.setArrowCount(event.getNewAmount());
-        settingArrows = false;
-
-        return false;
     }
 
     // ------------------------------------------------------------ Mob
