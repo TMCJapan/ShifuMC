@@ -67,7 +67,7 @@ public final class PluginMessages {
 
         net.minecraft.server.MinecraftServer.getServer().execute(() -> {
             // PacketUtils.ensureRunningOnSameThread と同じく接続が切れていれば何もしない
-            if (!game.getConnection().isConnected()) {
+            if (!game.connection.isConnected()) { // 1.14.3 に getConnection() は無い(1.14.4 から)
                 return;
             }
 

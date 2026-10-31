@@ -6,12 +6,14 @@
 
 # BlockBreakEvent
 #
-# vanilla の権限判定(冒険モード・保護・GameMasterBlock・blockActionRestricted)が
+# vanilla の権限判定(冒険モード・保護・GameMasterBlock)が
 # 全て終わったあと、最初の書き換えである playerWillDestroy の直前で発火する。
 # 取り消されなければ、以降は vanilla のまま。
+# 1.14.3 の destroyBlock は playerWillDestroy と removeBlock を別のメソッド(intermediary の名前の method_14265)で
+# 行うので、その呼び出しの直前で出す(blockActionRestricted は 1.14.4 から)
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
-    block.playerWillDestroy(this.level, blockPos, blockState, this.player);
+    boolean flag = this.method_14265(blockPos);
 insert:
     if (!dev.shifu.event.ShifuEvents.blockBreak(this.player, blockPos)) {
         return false;
@@ -27,8 +29,8 @@ insert:
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor:
     if (flag && canDestroy) {
-    ItemStack itemStack = mainHandItem.isEmpty() ? ItemStack.EMPTY : mainHandItem.copy();
-    block.playerDestroy(this.level, this.player, blockPos, blockState, blockEntity, itemStack);
+    ItemStack itemStack = mainHandItem1.isEmpty() ? ItemStack.EMPTY : mainHandItem1.copy();
+    blockState.getBlock().playerDestroy(this.level, this.player, blockPos, blockState, blockEntity, itemStack);
     }
 insert:
     dev.shifu.event.ShifuEvents.blockDropsBegin(this.player, blockPos);

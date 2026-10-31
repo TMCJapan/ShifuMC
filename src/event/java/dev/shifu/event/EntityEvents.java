@@ -630,7 +630,8 @@ public final class EntityEvents {
             return true;
         }
 
-        return !CraftEventFactory.handleNonLivingEntityDamageEvent(entity, source, damage, cancelOnZeroDamage, cancelled);
+        // 1.14.3 の handleNonLivingEntityDamageEvent は取り消し済みの旗を取らない(呼び手は全部 false を渡す)
+        return !CraftEventFactory.handleNonLivingEntityDamageEvent(entity, source, damage, cancelOnZeroDamage);
     }
 
     /**
@@ -1118,36 +1119,7 @@ public final class EntityEvents {
     }
 
 
-    /** RaidFinishEvent。襲撃が終わったとき。 */
-    public static void raidFinish(final net.minecraft.world.entity.raid.Raid raid,
-                                  final java.util.Collection<java.util.UUID> heroes) {
-        if (!listening(org.bukkit.event.raid.RaidFinishEvent.getHandlerList())) {
-            return;
-        }
-
-        final java.util.List<org.bukkit.entity.Player> winners = new java.util.ArrayList<>();
-
-        for (final java.util.UUID id : heroes) {
-            final org.bukkit.entity.Player player = org.bukkit.Bukkit.getPlayer(id);
-
-            if (player != null) {
-                winners.add(player);
-            }
-        }
-
-        org.bukkit.craftbukkit.event.CraftEventFactory.callRaidFinishEvent(raid, winners);
-    }
-
-    /** RaidSpawnWaveEvent。1 波が出たあと。 */
-    public static void raidSpawnWave(final net.minecraft.world.entity.raid.Raid raid,
-                                     final net.minecraft.world.entity.raid.Raider leader,
-                                     final java.util.List<net.minecraft.world.entity.raid.Raider> raiders) {
-        if (!listening(org.bukkit.event.raid.RaidSpawnWaveEvent.getHandlerList())) {
-            return;
-        }
-
-        org.bukkit.craftbukkit.event.CraftEventFactory.callRaidSpawnWaveEvent(raid, leader, raiders);
-    }
+    // RaidFinishEvent と RaidSpawnWaveEvent の発火は外した。1.14.3 の Paper-API に無い
 
     /**
      * EntityTeleportEvent。{@code /teleport} で プレイヤー以外を飛ばす直前。
@@ -1247,7 +1219,8 @@ public final class EntityEvents {
             block = block.getRelative(org.bukkit.block.BlockFace.NORTH);
         }
 
-        if (block.getType().isAir()) {
+        // 1.14.3 の Bukkit に Material.isAir は無い。Paper の isEmpty が同じ 3 種の空気を見る
+        if (block.getType().isEmpty()) {
             return;
         }
 

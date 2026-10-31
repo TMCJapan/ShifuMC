@@ -4,7 +4,12 @@
 # 逆コンパイラが 1 行にまとめると変数が消え、@Local で捕まえる MOD が当たらない。
 # 式は同じ回数だけ、同じ順で評価されるので、挙動は変わらない。
 
-# ShearsDispenseItemBehavior の規則は外した。1.15.2 にこのクラスは無い
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+replace:
+    for (Sheep sheep : level.getEntitiesOfClass(Sheep.class, new AABB(blockPos))) {
+with:
+    java.util.List<? extends Sheep> list = level.getEntitiesOfClass(Sheep.class, new AABB(blockPos));
+    for (Sheep sheep : list) {
 
 file: net/minecraft/server/MinecraftServer.java
 replace:
@@ -13,9 +18,19 @@ with:
     java.util.List<? extends ServerPlayer> list = Lists.newArrayList(playerList.getPlayers());
     for (ServerPlayer serverPlayer : list) {
 
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+    for (Entity entity : var2[var4]) {
+with:
+    var classInstanceMultiMap = var2[var4];
+    for (Entity entity : classInstanceMultiMap) {
 
-
-
+file: net/minecraft/server/players/GameProfileCache.java
+replace:
+    for (GameProfile gameProfile : Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i))) {
+with:
+    java.util.List<? extends GameProfile> list2 = Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i));
+    for (GameProfile gameProfile : list2) {
 
 file: net/minecraft/server/players/PlayerList.java
 replace:
@@ -45,7 +60,6 @@ with:
     java.util.List<? extends ItemEntity> list = this.level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(1.0, 0.0, 1.0));
     for (ItemEntity itemEntity : list) {
 
-
 file: net/minecraft/world/entity/animal/Cat.java
 replace:
     for (Cat cat : this.cat.level.getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0))) {
@@ -67,7 +81,19 @@ with:
     java.util.List<? extends Panda> list = this.level.getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0));
     for (Panda panda : list) {
 
-# PiglinAi の規則は外した。1.15.2 に Piglin は無い
+file: net/minecraft/world/entity/animal/Pufferfish.java
+replace:
+    for (Mob mob : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB)) {
+with:
+    java.util.List<? extends Mob> list = this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB);
+    for (Mob mob : list) {
+
+file: net/minecraft/world/entity/monster/Ravager.java
+replace:
+    for (Entity entity : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE)) {
+with:
+    java.util.List<? extends Entity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE);
+    for (Entity entity : list) {
 
 file: net/minecraft/world/entity/player/Player.java
 replace:
@@ -83,8 +109,13 @@ with:
     java.util.List<? extends LivingEntity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
     for (LivingEntity livingEntity : list) {
 
+file: net/minecraft/world/entity/projectile/LlamaSpit.java
+replace:
+    for (Llama llama : this.level.getEntitiesOfClass(Llama.class, this.getBoundingBox().inflate(15.0))) {
+with:
+    java.util.List<? extends Llama> list = this.level.getEntitiesOfClass(Llama.class, this.getBoundingBox().inflate(15.0));
+    for (Llama llama : list) {
 
-# 1.14.4 の逆コンパイラは Level の引数を world と名付けている。公式のバイトコードもリストを局所変数(slot 10)に入れている
 file: net/minecraft/world/item/LeadItem.java
 replace:
     for (Mob mob : world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0))) {
@@ -92,6 +123,12 @@ with:
     java.util.List<? extends Mob> list = world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0));
     for (Mob mob : list) {
 
+file: net/minecraft/world/level/ServerTickList.java
+replace:
+    for (TickNextTickData<T> tickNextTickData : this.fetchTicksInArea(box, false, false)) {
+with:
+    java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false, false);
+    for (TickNextTickData<T> tickNextTickData : list) {
 
 file: net/minecraft/world/level/block/Block.java
 replace:
@@ -100,10 +137,6 @@ with:
     java.util.List<? extends Entity> list = world.getEntities(null, voxelShape.bounds());
     for (Entity entity : list) {
 
-
-
-
-
 file: net/minecraft/world/level/block/DetectorRailBlock.java
 replace:
     for (BlockPos blockPos : railState.getConnections()) {
@@ -111,14 +144,9 @@ with:
     java.util.List<? extends BlockPos> list = railState.getConnections();
     for (BlockPos blockPos : list) {
 
-# 1.17.1 の木から写した局所変数の直しのうち、1.16.5 の木に無い形のもの(Java 8 の公式は instanceof のパターンを使わない)は外した。1.16.5 の木では作り直す
-
 file: net/minecraft/world/level/dimension/end/EndDragonFight.java
 replace:
     for (EndCrystal endCrystal : this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox())) {
 with:
     java.util.List<? extends EndCrystal> list = this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox());
     for (EndCrystal endCrystal : list) {
-
-# 1.18.2 の木には LevelStorageSource.readLightweightData の 2 件があった。1.17.1 にそのメソッドは無い
-

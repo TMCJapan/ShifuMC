@@ -557,15 +557,6 @@ public final class PlayerEvents {
     }
 
     /**
-     * BlockDamageAbortEvent。壊すのをやめたとき。
-     *
-     * <p>Bukkit 1.17.1 に BlockDamageAbortEvent が無いので何もしない。
-     */
-    public static void blockDamageAbort(final ServerPlayer player, final net.minecraft.core.BlockPos pos) {
-    }
-
-
-    /**
      * PlayerBedLeaveEvent。ベッドから出る直前。1.14.4 のイベントは取り消せない。
      *
      * @return ベッドを湧く位置にするか(登録が無ければ渡した setSpawn のまま)
@@ -1045,9 +1036,11 @@ public final class PlayerEvents {
             return true;
         }
 
+        // 1.14.3 の callPlayerBucketFillEvent は世界を取らず、当てた位置を x, y, z で取る(Paper の Cow.mobInteract と同じ)
+        final BlockPos at = new BlockPos(target);
+
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent(
-                (net.minecraft.server.level.ServerLevel) player.level, player, new BlockPos(target),
-                new BlockPos(target), null, bucket, filled, hand).isCancelled();
+                player, at.getX(), at.getY(), at.getZ(), null, bucket, filled, hand).isCancelled();
     }
 
     /**
@@ -1073,8 +1066,10 @@ public final class PlayerEvents {
         // (読んだ位置: <Paper の作業場>/paper-head/src/main/java/net/minecraft/world/item/BucketItem.java:167)
         final net.minecraft.core.BlockPos clicked = hit == null ? pos : hit.getBlockPos();
 
+        // 1.14.3 の callPlayerBucketEmptyEvent は世界と置く位置を取らず、当てた位置と向きだけを取る
+        // (読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/item/BucketItem.java:167)
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(
-                (net.minecraft.server.level.ServerLevel) level, player, pos, clicked, face, bucket, hand).isCancelled();
+                player, clicked.getX(), clicked.getY(), clicked.getZ(), face, bucket, hand).isCancelled();
     }
 
 

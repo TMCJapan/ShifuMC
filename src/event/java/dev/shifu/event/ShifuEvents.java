@@ -1751,7 +1751,7 @@ public final class ShifuEvents {
         for (int i = targetBlocks.size() - 1; i >= 0; i--) {
             final org.bukkit.block.Block block = CraftBlock.at(level, targetBlocks.get(i));
 
-            if (!block.getType().isAir()) {
+            if (!block.getType().isEmpty()) { // 1.14.3 の Bukkit に Material.isAir は無い
                 blockList.add(block);
             }
         }

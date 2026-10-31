@@ -55,8 +55,31 @@ record Namespace(Path mappings, Path remapClassPath) {
 		Path proguard = dir.resolve("server-mappings.txt");
 
 		if (!Files.isRegularFile(proguard)) {
-			Log.info("downloading Mojang mappings for %s", minecraftVersion);
-			downloader.download(serverMappings(downloader, minecraftVersion), proguard, null);
+			String url = serverMappings(downloader, minecraftVersion);
+
+			if (url != null) {
+				Log.info("downloading Mojang mappings for %s", minecraftVersion);
+				downloader.download(url, proguard, null);
+			} else {
+				// 1.14.3 以前は Mojang がサーバーの対応表を配っていない。1.14.4 のものを intermediary で写す
+				Log.info("no Mojang mappings for %s - borrowing the %s names through intermediary", minecraftVersion,
+						Borrow.BASE);
+				Path borrowed = dir.resolve("borrowed-" + Borrow.BASE);
+				Path baseProguard = borrowed.resolve("server-mappings.txt");
+				Path baseIntermediary = borrowed.resolve("intermediary.tiny");
+				Files.createDirectories(borrowed);
+
+				if (!Files.isRegularFile(baseProguard)) {
+					downloader.download(serverMappings(downloader, Borrow.BASE), baseProguard, null);
+				}
+
+				if (!Files.isRegularFile(baseIntermediary)
+						&& !fetchIntermediary(downloader, borrowed, Borrow.BASE, baseIntermediary)) {
+					throw new IOException("no intermediary for " + Borrow.BASE);
+				}
+
+				Borrow.compose(baseProguard, baseIntermediary, intermediary, proguard);
+			}
 		}
 
 		Path mappings = dir.resolve("mappings.tiny");
@@ -184,7 +207,7 @@ record Namespace(Path mappings, Path remapClassPath) {
 		return true;
 	}
 
-	/** Mojang が配っているサーバーの proguard マッピングの URL。 */
+	/** Mojang が配っているサーバーの proguard マッピングの URL。配っていない版(1.14.3 以前)は null。 */
 	private static String serverMappings(Downloader downloader, String minecraftVersion)
 			throws IOException, InterruptedException {
 		Map<String, Object> manifest = Json.object(Json.parse(downloader.getString(MANIFEST)));
@@ -198,7 +221,13 @@ record Namespace(Path mappings, Path remapClassPath) {
 
 			Map<String, Object> details = Json.object(Json.parse(downloader.getString(Json.string(version.get("url")))));
 
-			return Json.string(Json.object(details, "downloads", "server_mappings").get("url"));
+			Map<String, Object> downloads = Json.object(details, "downloads");
+
+			if (!downloads.containsKey("server_mappings")) {
+				return null;
+			}
+
+			return Json.string(Json.object(downloads, "server_mappings").get("url"));
 		}
 
 		throw new IOException("Mojang の版一覧に " + minecraftVersion + " が無い");

@@ -72,3 +72,8 @@ net/minecraft/world/level/block/state/properties/AbstractProperty.java
 #   LevelWriter.addEntity(Entity, SpawnReason) — EntityType.spawnCreature が呼ぶ(CraftBukkit は default で足している)
 net/minecraft/SharedConstants.java
 net/minecraft/world/level/LevelWriter.java
+
+# Paper の PacketEncoder は入れ子の PacketTooLargeException を足し、その構築子が Paper の欄 MAX_PACKET_SIZE を読む。
+# 規則が触らないので PacketEncoder は後処理で公式に戻り、入れ子だけが残って欄の参照が欠ける(LinkCheck)。
+# 投げるのは Paper の PacketEncoder だけで、Shifu の Connection は入れ子を読まない。vanilla の木から組んで入れ子を作らない
+net/minecraft/network/PacketEncoder.java

@@ -56,13 +56,4 @@ replace:
 with:
         return this.world.getChunkSource().getChunk(x, z, true).getBukkitChunk(); // Shifu - 欄は構築子で入らない
 
-# getChunkAtAsync も欄を直に読む(1.14.4)
-replace:
-                return CompletableFuture.completedFuture(immediate.bukkitChunk);
-with:
-                return CompletableFuture.completedFuture(immediate.getBukkitChunk()); // Shifu
-
-replace:
-            ret.complete(chunk == null ? null : chunk.bukkitChunk);
-with:
-            ret.complete(chunk == null ? null : chunk.getBukkitChunk()); // Shifu
+# getChunkAtAsync の 2 つの規則は外した。1.14.3 の Paper の getChunkAtAsync は getChunkAtGen を通し、欄を直に読まない

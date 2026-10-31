@@ -1,8 +1,3 @@
 # アダプタ層の書き換え。vanilla の行ではない。
-# vanilla の RecipeManager.recipes は Map<RecipeType<?>, Map<...>>。CraftBukkit が替えた欄の型に合わせない
-
-file: org/bukkit/craftbukkit/inventory/RecipeIterator.java
-replace:
-    private final Iterator<Map.Entry<RecipeType<?>, Object2ObjectLinkedOpenHashMap<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>>> recipes;
-with:
-    private final Iterator<Map.Entry<RecipeType<?>, Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>>>> recipes;
+# 欄の型を vanilla の RecipeManager.recipes に合わせる規則は外した。1.14.3 の RecipeIterator は
+# RecipeManager.getRecipes() の並びをそのまま回し、CraftBukkit が替えた欄の型を書かない

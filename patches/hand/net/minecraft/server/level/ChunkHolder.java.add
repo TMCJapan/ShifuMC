@@ -17,7 +17,22 @@
 
 // ChunkHolder.getAvailableChunkNow
     public @Nullable ChunkAccess getAvailableChunkNow() {
-        return this.getLastAvailable();
+        // 1.14.3 に getLastAvailable() は無い(1.14.4 から)。1.14.4 の getLastAvailable と同じく、
+        // 済んだ future のうち一番進んだ段のチャンクを返す
+        for (int i = CHUNK_STATUSES.size() - 1; i >= 0; i--) {
+            final CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future =
+                    this.getFutureIfPresentUnchecked(CHUNK_STATUSES.get(i));
+
+            if (!future.isCompletedExceptionally()) {
+                final java.util.Optional<ChunkAccess> chunk = future.getNow(UNLOADED_CHUNK).left();
+
+                if (chunk.isPresent()) {
+                    return chunk.get();
+                }
+            }
+        }
+
+        return null;
     }
 
 // ChunkHolder.getChunkHolderStatus

@@ -436,7 +436,11 @@ def paper(pw, nms, version):
 # Spigot の段の出力の場所に置き、paperweight には Spigot の段を飛ばして写すところから先をさせる。
 # Paper の段のパッチは、組み立てのファイル(build.gradle.kts)を足す 1 件だけにする。
 
-YARN = {"1.16.5": "1.16.5+build.10", "1.15.2": "1.15.2+build.17", "1.14.4": "1.14.4+build.18"}
+# 途中の版は maven.fabricmc.net の maven-metadata.xml でその版の最後の build(2026-10-31 に引いた)
+YARN = {"1.16.5": "1.16.5+build.10", "1.15.2": "1.15.2+build.17", "1.14.4": "1.14.4+build.18",
+        "1.16.4": "1.16.4+build.9", "1.16.3": "1.16.3+build.47", "1.16.2": "1.16.2+build.47", "1.16.1": "1.16.1+build.21",
+        "1.15.1": "1.15.1+build.37", "1.15": "1.15+build.2",
+        "1.14.3": "1.14.3+build.13", "1.14.2": "1.14.2+build.7", "1.14.1": "1.14.1+build.10", "1.14": "1.14+build.9"}
 
 
 def format_patch(path, content, subject):
@@ -457,7 +461,10 @@ def format_patch(path, content, subject):
 
 # maven.fabricmc.net の yarn に mergedv2(official と intermediary と named を 1 つにした tiny v2)が無い版。
 # v2(intermediary と named)しか無いので、intermediary の表と合わせて作る
-NO_MERGEDV2 = ("1.15.2", "1.14.4")
+NO_MERGEDV2 = ("1.15.2", "1.15.1", "1.15", "1.14.4", "1.14.3", "1.14.2", "1.14.1", "1.14")
+
+# yarn の v2 に引数名が無い版と、引数名を借りる版
+PARAMS_FROM = {"1.14.3": "1.14.4", "1.14.2": "1.14.4", "1.14.1": "1.14.4", "1.14": "1.14.4"}
 
 
 def read_tiny(data):
@@ -503,6 +510,13 @@ def merged_yarn(pw, version):
     head_i, inter = read_tiny(fetch(f"{base}/intermediary/{version}/intermediary-{version}-v2.jar"))
     head_y, yarn = read_tiny(fetch(f"{base}/yarn/{ver}/yarn-{ver}-v2.jar"))
     assert head_i[3:5] == ["official", "intermediary"] and head_y[3:5] == ["intermediary", "named"], (head_i, head_y)
+    # 1.14.3 以前の yarn の v2 は引数名を 1 つも持たない。yarn の v2 は intermediary の名前と記述子で引くので、
+    # 同じメソッドなら 1.14.4 の yarn の引数名がそのまま当たる(記述子が変わったメソッドは当たらない)
+    lend = None
+
+    if version in PARAMS_FROM:
+        lent = YARN[PARAMS_FROM[version]]
+        lend = read_tiny(fetch(f"{base}/yarn/{lent}/yarn-{lent}-v2.jar"))[1]
     to_inter = {off: names[1] for off, (names, _) in inter.items()}
 
     def inter_desc(desc):
@@ -530,9 +544,14 @@ def merged_yarn(pw, version):
             y_m = y_members.get((kind, inter_desc(desc), m_names[1]))
             named = (y_m[0][1] if y_m and len(y_m[0]) > 1 and y_m[0][1] else m_names[1])
             out.append(f"\t{kind}\t{desc}\t{name}\t{m_names[1]}\t{named}")
+            lent_params = None
 
-            if y_m:
-                for index, pname in sorted(y_m[1].items()):
+            if lend is not None and not (y_m and y_m[1]):
+                lent_m = lend.get(names[1], (None, {}))[1].get((kind, inter_desc(desc), m_names[1]))
+                lent_params = lent_m[1] if lent_m else None
+
+            if y_m or lent_params:
+                for index, pname in sorted((lent_params or y_m[1]).items()):
                     if pname:
                         out.append(f"\t\tp\t{index}\t\t\t{pname}")
                         params += 1
@@ -584,7 +603,16 @@ def paperweight_layout(pw, version, template):
     info_path = os.path.join(work, "BuildData", "info.json")
     info = json.load(io.open(info_path, encoding="utf-8"))
     manifest = json.load(io.open(os.path.join(work, "Minecraft", version, version + ".json"), encoding="utf-8-sig"))
-    info.setdefault("mappingsUrl", manifest["downloads"]["server_mappings"]["url"])
+
+    if "server_mappings" in manifest["downloads"]:
+        info.setdefault("mappingsUrl", manifest["downloads"]["server_mappings"]["url"])
+    else:
+        # 1.14.3 以前は Mojang の対応表が無い。1.14.4 の対応表から作り、雛形の build.gradle.kts の downloadMappings に渡す
+        borrowed = os.path.join(pw, "build-data", "server_mappings.txt")
+        run([sys.executable, "-u", os.path.join(os.path.dirname(os.path.abspath(__file__)), "borrow_mappings.py"),
+             version, os.path.join(work, "Minecraft", version, version + ".jar"), borrowed])
+        io.open(os.path.join(pw, "gradle.properties"), "a", encoding="utf-8", newline="\n").write(
+            "shifuServerMappings=build-data/server_mappings.txt\n")
     info.setdefault("spigotVersion", f"{version}-R0.1-SNAPSHOT")
     io.open(info_path, "w", encoding="utf-8", newline="\n").write(json.dumps(info, indent=2) + "\n")
 
@@ -874,6 +902,25 @@ def package_mappings(pw, version, info, info_path):
             line = f"{parts[0]} {flat(parts[1])}\n"
 
         cl_out.append(line)
+
+    # 入れ子の入れ子だけを書き、親の入れ子を書かない行がある(1.16.1 の `bco$a$a EntityStrider$GroupData$Rider`。bco$a の行が無い)。
+    # 親が無いと、members.csrg の EntityStrider$GroupData を引いたときに Lorenz が親を obf の名前 bco$GroupData で作り、
+    # paperweight の GenerateSpigotMappings が「Unexpected added class from Spigot」で止まる。子の行から親の行を足す
+    named = {}
+
+    for line in cl_out:
+        parts = line.split()
+
+        if len(parts) == 2 and not line.startswith("#"):
+            named[parts[0]] = parts[1]
+
+    for obf, deobf in list(named.items()):
+        while "$" in obf and "$" in deobf:
+            obf, deobf = obf.rsplit("$", 1)[0], deobf.rsplit("$", 1)[0]
+
+            if "$" in obf and obf not in named:
+                named[obf] = deobf
+                cl_out.append(f"{obf} {deobf}\n")
 
     with zipfile.ZipFile(os.path.join(pw, "work", "Minecraft", version, version + ".jar")) as jar:
         for name in sorted(jar.namelist()):

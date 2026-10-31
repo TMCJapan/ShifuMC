@@ -1,5 +1,5 @@
 // Shifu: Paper 1.17.1 の Paper-Server/build.gradle.kts(パッチを全部当てたあと)を元に、
-// 依存と CraftBukkit の版付きパッケージを 1.14.4 の Paper-Server/pom.xml(Paper の POM-Changes を当てたもの)に合わせたもの。
+// 依存と CraftBukkit の版付きパッケージを 1.14.3 の Paper-Server/pom.xml(Paper の POM-Changes を当てたもの)に合わせたもの。
 // pom の shade は net.minecraft を net.minecraft.server.v1_14_R1 へ平らに寄せるが、Shifu は
 // 実行時も mojang の名前なので寄せない(プラグインの側を dev.shifu.remap.PluginRemapper が写す)。
 import com.github.jengelman.gradle.plugins.shadow.transformers.Log4j2PluginsCacheFileTransformer
@@ -21,14 +21,14 @@ repositories {
 dependencies {
     implementation(project(":Paper-API"))
     implementation(project(":Paper-MojangAPI"))
-    implementation("net.minecrell:terminalconsoleappender:1.2.0")
-    runtimeOnly("org.jline:jline-terminal-jansi:3.12.1")
+    implementation("net.minecrell:terminalconsoleappender:1.1.1")
+    runtimeOnly("net.java.dev.jna:jna:4.5.2")
     implementation("org.apache.logging.log4j:log4j-core:2.17.0")
     annotationProcessor("org.apache.logging.log4j:log4j-core:2.17.0")
     implementation("org.apache.logging.log4j:log4j-api:2.17.0")
     implementation("org.apache.logging.log4j:log4j-iostreams:2.17.0")
     runtimeOnly("org.apache.logging.log4j:log4j-slf4j-impl:2.17.0")
-    runtimeOnly("com.lmax:disruptor:3.4.4")
+    runtimeOnly("com.lmax:disruptor:3.4.2")
     implementation("org.ow2.asm:asm:7.1")
     implementation("org.ow2.asm:asm-commons:7.1")
     implementation("org.ow2.asm:asm-tree:7.1")
@@ -37,7 +37,7 @@ dependencies {
         // This includes junit transitively for whatever reason
         isTransitive = false
     }
-    runtimeOnly("org.xerial:sqlite-jdbc:3.28.0")
+    runtimeOnly("org.xerial:sqlite-jdbc:3.27.2.1")
     runtimeOnly("mysql:mysql-connector-java:5.1.47")
 
 }
