@@ -43,7 +43,6 @@ import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityUnleashEvent;
-import org.bukkit.event.entity.VillagerCareerChangeEvent;
 
 /**
  * 動物・怪物・AI のイベント(entity-animal)。{@link ShifuEvents} と同じ作り。
@@ -222,27 +221,7 @@ public final class AnimalEvents {
                 (org.bukkit.entity.Player) player.getBukkitEntity(), sheared.getBukkitEntity()).callEvent();
     }
 
-    /** EntityPickupItemEvent に登録が無いか。{@code Fox.pickUpItem} が拾う物を読み直すかどうかに使う。 */
-    public static boolean silentPickup() {
-        return !listening(org.bukkit.event.entity.EntityPickupItemEvent.getHandlerList());
-    }
-
-    /**
-     * EntityPickupItemEvent。{@code Fox.pickUpItem} / {@code Panda.pickUpItem} で拾えると判定した直後。
-     *
-     * <p>効かないもの: 拾えないときに発火して {@code setCancelled(false)} で拾わせること
-     * (Paper はそうしているが、vanilla の判定は通せない)。
-     *
-     * @return 拾ってよいか
-     */
-    public static boolean pickupItem(final Mob mob, final ItemEntity item, final int remaining) {
-        if (silentPickup()) {
-            return true;
-        }
-
-        return !CraftEventFactory.callEntityPickupItemEvent(mob, item, remaining, false).isCancelled();
-    }
-
+    // キツネとパンダの EntityPickupItemEvent の発火は外した。1.14 の Paper は出さない
 
     // ------------------------------------------------------------ 個別の動物
 
@@ -647,17 +626,5 @@ public final class AnimalEvents {
         return message;
     }
 
-    /** VillagerCareerChangeEvent。職に就く・失う直前。 */
-    public static boolean villagerCareerChange(final net.minecraft.world.entity.npc.Villager villager,
-                                               final net.minecraft.world.entity.npc.VillagerProfession profession,
-                                               final org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason reason) {
-        if (!listening(org.bukkit.event.entity.VillagerCareerChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return !org.bukkit.craftbukkit.event.CraftEventFactory.callVillagerCareerChangeEvent(villager,
-                org.bukkit.craftbukkit.entity.CraftVillager.nmsToBukkitProfession(profession),
-                reason).isCancelled();
-    }
-
+    // VillagerCareerChangeEvent の発火は外した。1.14 の Paper-API に無い
 }

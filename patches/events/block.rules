@@ -74,13 +74,13 @@ insert:
         return true; // 1.14.4 の use は真偽値。Paper 1.14.4 も true を返す
     }
 
-# onProjectileHit(燃えている矢など)
+# 燃えている矢。1.14 は entityInside で見る(onProjectileHit は 1.14.1 から)
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
-    explode(world, blockPos, owner instanceof LivingEntity ? (LivingEntity)owner : null);
-    world.removeBlock(blockPos, false);
+    explode(world, pos, owner instanceof LivingEntity ? (LivingEntity)owner : null);
+    world.removeBlock(pos, false);
 insert:
-    if (!dev.shifu.event.ShifuEvents.tntPrime(world, blockPos,
+    if (!dev.shifu.event.ShifuEvents.tntPrime(world, pos,
             com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.PROJECTILE, abstractArrow)) {
         return;
     }

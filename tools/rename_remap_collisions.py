@@ -72,6 +72,68 @@ SAME_FILE = {
         ("this.file.toPath()", "this.regionFile.toPath()"),
     ),
     "net/minecraft/world/level/chunk/storage/RegionFileStorage.java": (("regionfile.file,", "regionfile.regionFile,"),),
+    # 1.14 の CraftBukkit の欄 ServerLevel.dimension(DimensionType)と vanilla の欄 Level.dimension(Dimension。spigot は
+    # worldProvider)。Shifu の ServerLevel は vanilla なので CraftBukkit の欄は無い。1.14.1 の CraftBukkit は欄を消して
+    # getDimension().getType() から読むので、同じ形にする
+    "net/minecraft/server/level/ServerPlayer.java": (
+        ("this.dimension = ((ServerLevel) this.level).dimension;",
+         "this.dimension = ((ServerLevel) this.level).getDimension().getType();"),
+        ("dimensionmanager = worldserver1.dimension;", "dimensionmanager = worldserver1.getDimension().getType();"),
+    ),
+    "net/minecraft/server/MinecraftServer.java": (
+        ("this.levels.put(world.dimension, world);", "this.levels.put(world.getDimension().getType(), world);"),),
+    "net/minecraft/server/players/PlayerList.java": (
+        ("((CraftWorld) newLoc.getWorld()).getHandle().dimension;",
+         "((CraftWorld) newLoc.getWorld()).getHandle().dimension.getType();"),
+        ("d3, world.dimension, world, packet);", "d3, world.dimension.getType(), world, packet);"),
+    ),
+    "net/minecraft/server/commands/ForceLoadCommand.java": (
+        ("source.getLevel().dimension; // CraftBukkit", "source.getLevel().getDimension().getType(); // CraftBukkit"),),
+    "net/minecraft/world/item/MapItem.java": (
+        ("((ServerLevel) world).dimension)", "((ServerLevel) world).dimension.getType())"),
+        ("((ServerLevel) world).dimension ==", "((ServerLevel) world).dimension.getType() =="),
+    ),
+    "org/bukkit/craftbukkit/CraftServer.java": (
+        ("server.dimension.getId() + 1", "server.getDimension().getType().getId() + 1"),
+        ("console.levels.put(internal.dimension, internal);", "console.levels.put(internal.getDimension().getType(), internal);"),
+        ("console.levels.containsKey(handle.dimension)", "console.levels.containsKey(handle.getDimension().getType())"),
+        ("if (handle.dimension == DimensionType.OVERWORLD)", "if (handle.getDimension().getType() == DimensionType.OVERWORLD)"),
+        ("console.levels.remove(handle.dimension);", "console.levels.remove(handle.getDimension().getType());"),
+    ),
+    "org/bukkit/craftbukkit/entity/CraftEntity.java": (
+        ("getHandle().dimension, new BlockPos(", "getHandle().getDimension().getType(), new BlockPos("),),
+    "org/bukkit/craftbukkit/entity/CraftPlayer.java": (
+        ("moveToWorld(entity, toWorld.dimension, true,", "moveToWorld(entity, toWorld.getDimension().getType(), true,"),),
+    "org/bukkit/craftbukkit/event/CraftEventFactory.java": (
+        ("world.getHandle().dimension != DimensionType.OVERWORLD", "world.getHandle().getDimension().getType() != DimensionType.OVERWORLD"),),
+    "org/bukkit/craftbukkit/map/CraftMapView.java": (
+        ("((CraftWorld) world).getHandle().dimension;", "((CraftWorld) world).getHandle().getDimension().getType();"),),
+    "com/destroystokyo/paper/PaperWorldMap.java": (
+        ("last.dimension.getId()+1", "last.dimension.getType().getId()+1"),
+        ("this.get(((ServerLevel) value).dimension)", "this.get(((ServerLevel) value).dimension.getType())"),
+        ("return iterator.next().dimension;", "return iterator.next().dimension.getType();"),
+        ("new SimpleEntry<>(entry.dimension, entry)", "new SimpleEntry<>(entry.dimension.getType(), entry)"),
+    ),
+    # 同じ重なりで、setEnvironment は CraftBukkit の欄 dimension を元に Dimension を差し替えていた。vanilla の
+    # Level.dimension は final で、1.14.1 の CraftBukkit はこのメソッドを消した(1.14 にも呼び手は無い)
+    "org/bukkit/craftbukkit/CraftWorld.java": (
+        ("""            switch (env) {
+                case NORMAL:
+                    world.dimension = new NormalDimension(this.world, world.dimension);
+                    break;
+                case NETHER:
+                    world.dimension = new NetherDimension(this.world, world.dimension);
+                    break;
+                case THE_END:
+                    world.dimension = new TheEndDimension(this.world, world.dimension);
+                    break;
+            }
+""", "            // Shifu - vanilla の Level.dimension は final なので Dimension は差し替えない\n"),),
+    # Paper 1.14 の欄 NodeEvaluator.world(Level)が、写したあとの引数 world(BlockGetter)に隠れる。getBlockIfLoaded は
+    # 1.14 では LevelReader にあり、BlockGetter に移るのは 1.14.1 から
+    "net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java": (
+        ("Block block = world.getBlockIfLoaded(new BlockPos(x, y - 1, z)); // Paper",
+         "Block block = this.world.getBlockIfLoaded(new BlockPos(x, y - 1, z)); // Paper"),),
 }
 
 

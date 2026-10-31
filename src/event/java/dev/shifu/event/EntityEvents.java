@@ -591,7 +591,13 @@ public final class EntityEvents {
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Mob.java.patch(equipItemIfPossible)
      */
     public static boolean mobPickupItem(final Mob mob, final ItemEntity item, final boolean canPickup) {
-        return !CraftEventFactory.callEntityPickupItemEvent(mob, item, 0, !canPickup).isCancelled();
+        // 1.14 の CraftEventFactory に callEntityPickupItemEvent は無い(1.14.1 から)。Paper 1.14 の Mob と同じく、その場で組む
+        final org.bukkit.event.entity.EntityPickupItemEvent event = new org.bukkit.event.entity.EntityPickupItemEvent(
+                (org.bukkit.entity.LivingEntity) mob.getBukkitEntity(), (org.bukkit.entity.Item) item.getBukkitEntity(), 0);
+        event.setCancelled(!canPickup);
+        event.callEvent();
+
+        return !event.isCancelled();
     }
 
     /**

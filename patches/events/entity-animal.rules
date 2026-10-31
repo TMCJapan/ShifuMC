@@ -187,30 +187,7 @@ insert:
 
 # ============================================================ 拾う・落とす
 
-# EntityPickupItemEvent(キツネ)。拾えると判定した直後。登録があれば拾う物を読み直す(Paper と同じ)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/fox/Fox.java.patch(callEntityPickupItemEvent)
-file: net/minecraft/world/entity/animal/Fox.java
-anchor:
-    if (this.canHoldItem(item1)) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.pickupItem(this, item, item1.getCount() - 1)) {
-        return;
-    }
-    if (!dev.shifu.event.AnimalEvents.silentPickup()) {
-        item1 = item.getItem();
-    }
-
-# EntityPickupItemEvent(パンダ)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/panda/Panda.java.patch(callEntityPickupItemEvent)
-file: net/minecraft/world/entity/animal/Panda.java
-anchor:
-    if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && PANDA_ITEMS.test(item)) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.pickupItem(this, item, 0)) {
-        return;
-    }
+# EntityPickupItemEvent(キツネとパンダ)の規則は外した。1.14 の Paper は出さない(callEntityPickupItemEvent は 1.14.1 から)
 
 # StriderTemperatureChangeEvent は外した。ストライダーは 1.16 から
 

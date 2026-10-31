@@ -64,3 +64,13 @@
     public LevelChunk getFullChunkNowUnchecked() {
         return this.getAvailableChunkNow() instanceof LevelChunk chunk ? chunk : null;
     }
+
+// ChunkHolder.getFullChunk
+    // 1.14 の CraftBukkit に無い(1.14.1 から)。ServerChunkCache.getChunkAtIfLoadedImmediately が呼ぶので、
+    // 1.14.1 の CraftBukkit と同じく FULL の future が済んでいればその LevelChunk を返す
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ChunkHolder.java:77-81
+    public LevelChunk getFullChunk() {
+        CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> statusFuture = this.method_13997(ChunkStatus.FULL);
+        Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure> either = statusFuture.getNow(null);
+        return either == null ? null : (LevelChunk) either.left().orElse(null);
+    }

@@ -1,4 +1,4 @@
-// Shifu: Paper 1.17.1 の Paper-API/build.gradle.kts を元に、依存を 1.14.1 の Paper-API/pom.xml に合わせたもの。
+// Shifu: Paper 1.17.1 の Paper-API/build.gradle.kts を元に、依存を 1.14 の Paper-API/pom.xml に合わせたもの。
 // bungeecord-chat は pom の 1.15-SNAPSHOT がどの repo にも無いので、Maven Central にある一番近い版(1.16.5 の Paper と同じ)にする
 import java.util.Locale
 

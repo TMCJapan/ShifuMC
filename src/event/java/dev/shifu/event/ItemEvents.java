@@ -1084,42 +1084,6 @@ public final class ItemEvents {
     }
 
 
-    /** 書見台の入れ物から Bukkit の {@code Lectern} を引く。ブロックでなければ null。 */
-    private static org.bukkit.block.Lectern lecternOf(final net.minecraft.world.Container lectern) {
-        if (!(lectern instanceof net.minecraft.world.level.block.entity.LecternBlockEntity entity)
-                || entity.getLevel() == null) {
-            return null;
-        }
-
-        final org.bukkit.block.BlockState state =
-                org.bukkit.craftbukkit.block.CraftBlock.at(entity.getLevel(), entity.getBlockPos()).getState();
-
-        return state instanceof org.bukkit.block.Lectern found ? found : null;
-    }
-
-    /**
-     * PlayerTakeLecternBookEvent。書見台から本を取る直前。
-     *
-     * @return 取ってよいか
-     */
-    public static boolean lecternTake(final net.minecraft.world.entity.player.Player player,
-                                      final net.minecraft.world.Container lectern) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        org.bukkit.event.player.PlayerTakeLecternBookEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.block.Lectern holder = lecternOf(lectern);
-
-        if (holder == null) {
-            return true;
-        }
-
-        return new org.bukkit.event.player.PlayerTakeLecternBookEvent(serverPlayer.getBukkitEntity(),
-                holder).callEvent();
-    }
-
     /** 1.18.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じく鍵で引く。 */
     private static org.bukkit.enchantments.Enchantment bukkitEnchantment(
             final net.minecraft.world.item.enchantment.Enchantment enchantment) {
@@ -1129,7 +1093,9 @@ public final class ItemEvents {
 
     /** 1.18.2 のビーコンは MobEffect を Optional で持つ。Bukkit の型へ。 */
     private static org.bukkit.potion.PotionEffectType convert(
-            final java.util.Optional<net.minecraft.world.effect.MobEffect> effect) {
+            final java.util.Optional<net.minecraft.world.effect.    // PlayerTakeLecternBookEvent の発火は外した。1.14 の Paper-API に無い
+
+MobEffect> effect) {
         return effect.map(one -> org.bukkit.potion.PotionEffectType.getById(net.minecraft.world.effect.MobEffect.getId(one)))
                 .orElse(null);
     }
