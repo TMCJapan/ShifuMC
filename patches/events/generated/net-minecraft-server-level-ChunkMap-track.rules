@@ -2,18 +2,19 @@
 
 file: net/minecraft/server/level/ChunkMap.java
 anchor:
-                        this.serverEntity.addPairing(player);
+    this.serverEntity.addPairing(players);
 insert:
-    if (!dev.shifu.event.PlayerEvents.trackEntity(player, this.entity)) {
+    if (!dev.shifu.event.PlayerEvents.trackEntity(players, this.entity)) {
         return;
     }
 
 # 見えなくなる 2 箇所(視界から外れたときと、退出したとき)
 file: net/minecraft/server/level/ChunkMap.java
 anchor:
-    this.serverEntity.removePairing(player);
+    } else if (this.seenBy.remove(players)) {
+    this.serverEntity.removePairing(players);
 insert-after:
-    dev.shifu.event.PlayerEvents.untrackEntity(player, this.entity);
+    dev.shifu.event.PlayerEvents.untrackEntity(players, this.entity);
 
 # 1.16.5 の removePlayer(退出したとき)。引数の名前が serverPlayer
 anchor:

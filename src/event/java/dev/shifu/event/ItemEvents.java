@@ -561,8 +561,13 @@ public final class ItemEvents {
             return true;
         }
 
-        // 1.18.2 の callEntityPlaceEvent は手を取らない
-        return !CraftEventFactory.callEntityPlaceEvent(level, pos, face, player, entity).isCancelled();
+        // 1.15 の CraftEventFactory.callEntityPlaceEvent は UseOnContext を取る。同じ形で組む
+        // (読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:335)
+        final org.bukkit.entity.Player who = player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity();
+
+        return new org.bukkit.event.entity.EntityPlaceEvent(entity.getBukkitEntity(), who,
+                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face)).callEvent();
     }
 
     /**

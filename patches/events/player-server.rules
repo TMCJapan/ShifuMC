@@ -58,29 +58,7 @@ insert-after:
 # ============================================================ 世界
 
 # WorldSaveEvent。保存の頭
-# TimeSkipEvent(NIGHT_SKIP)。vanilla が朝へ動かしたあとに発火し、取り消されたら戻して起こさない。
-#
-# 控えは発火層の static に置く。局所変数にすると、すぐ下の long l が公式より
-# 3 つ後ろの slot に入る(boolean 1 + long 2)。
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    if (this.allPlayersSleeping && this.players.stream().noneMatch(serverPlayer -> !serverPlayer.isSpectator() && !serverPlayer.isSleepingLongEnough())) {
-insert-after:
-    dev.shifu.event.PlayerEvents.nightBefore(this);
-
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    this.setDayTime(l - l % 24000L);
-insert-after:
-    dev.shifu.event.PlayerEvents.nightSkipped(this);
-
-file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    this.wakeUpAllPlayers();
-insert:
-    if (dev.shifu.event.PlayerEvents.shouldWake()) {
-insert-after:
-    }
+# TimeSkipEvent(NIGHT_SKIP)の 3 つの規則は外した。1.15 の Paper-API に TimeSkipEvent は無い
 
 # BlockDestroyEvent。壊す効果の前。効果の差し替えは発火層が出す。落とすかは vanilla と
 # イベントの両方が真のときだけ
