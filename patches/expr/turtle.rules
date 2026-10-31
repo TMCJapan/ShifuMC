@@ -19,15 +19,16 @@
 #   Paper-Server 1.19.4 src/main/java/net/minecraft/world/entity/animal/Turtle.java:582
 #   Paper-Server 1.18.2 src/main/java/net/minecraft/world/entity/animal/Turtle.java:563
 #
-# 1.19.4 / 1.18.2 の vanilla は `… != 0 ? false : !…closerToCenterThan(…);` の三項。
+# 1.19.4 / 1.18.2 の vanilla は `… != 0 ? false : !…closerToCenterThan(…);` の三項。1.18.1 は同じ三項を
+# 1 行に書き、距離は closerThan(closerToCenterThan は 1.18.2 から)。
 # && は ?: より強く結び付くので、末尾に足すと else の側だけに付く。
 # true の側は false なので、Paper の `(…) && event` と同じ値で、発火も同じときだけ。
 
 file: net/minecraft/world/entity/animal/Turtle.java
 replace:
-                    : !this.turtle.getHomePos().closerToCenterThan(this.turtle.position(), 64.0);
+                return this.turtle.getRandom().nextInt(reducedTickDelay(700)) != 0 ? false : !this.turtle.getHomePos().closerThan(this.turtle.position(), 64.0);
 with:
-                    : !this.turtle.getHomePos().closerToCenterThan(this.turtle.position(), 64.0) && dev.shifu.event.AnimalEvents.turtleGoHome(this.turtle);
+                return this.turtle.getRandom().nextInt(reducedTickDelay(700)) != 0 ? false : !this.turtle.getHomePos().closerThan(this.turtle.position(), 64.0) && dev.shifu.event.AnimalEvents.turtleGoHome(this.turtle);
 
 # PlayerReadyArrowEvent
 #

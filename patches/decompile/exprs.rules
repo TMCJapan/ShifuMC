@@ -46,3 +46,14 @@ with:
             double d = (double)(world.random.nextFloat() * 0.7F) + 0.15F;
             double d1 = (double)(world.random.nextFloat() * 0.7F) + 0.060000002F + 0.6;
             double d2 = (double)(world.random.nextFloat() * 0.7F) + 0.15F;
+
+# runUpdate の 2 つ目の for。公式は 1 つ目の for の数え(int)を 0 に戻して使い回す(公式の局所変数の
+# 表の int は i と j の 2 つ)。逆コンパイラが var5 という新しい変数にしたので、組み直すと int が公式より
+# 1 つ増える(tools/check_extra_locals.py が止めた。1.18.1 は relight の宣言を patches/hand に置いたので
+# このファイルを木から組む)。1 つ目の for の i を使い回す形に戻す(1.19.3 の枝と同じ直し)
+file: net/minecraft/server/level/ThreadedLevelLightEngine.java
+method: net/minecraft/server/level/ThreadedLevelLightEngine runUpdate()V
+replace:
+        for (int var5 = 0; objectListIterator.hasNext() && var5 < min; var5++) {
+with:
+        for (i = 0; objectListIterator.hasNext() && i < min; i++) {

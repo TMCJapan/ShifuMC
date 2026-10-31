@@ -26,12 +26,6 @@ with:
 
 # 同上
 replace:
-    this.getHandle().serverLevelData.worldGenSettings()
-with:
-    ((this.getHandle().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().getServer().getWorldData()).worldGenSettings()
-
-# 同上
-replace:
     world.serverLevelData.settings.hardcore = hardcore;
 with:
     ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).settings.hardcore = hardcore;
@@ -50,10 +44,11 @@ replace:
 with:
         BlockPos spawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
 
+# Paper 1.18.1 は向きを levelData から読む(getSharedSpawnAngle は 1.18.2 から)
 replace:
-        float yaw = this.world.getSharedSpawnAngle();
+        return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), world.levelData.getSpawnAngle(), 0.0F); // Paper - expose world spawn angle
 with:
-        float yaw = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : this.world.getSharedSpawnAngle(); // Shifu
+        return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : world.levelData.getSpawnAngle(), 0.0F); // Shifu
 
 replace:
             world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use WorldServer#setSpawn
@@ -86,7 +81,7 @@ with:
 # IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分の版を synchronized にしている)。
 # 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
 # (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
-# 読んだ位置: D:/.pw182/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:542
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:542
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
             net.minecraft.world.level.chunk.storage.RegionFile file;
@@ -116,7 +111,7 @@ with:
 # Shifu の vanilla の ChunkMap では shim の空の表のまま。getLoadedChunks / getChunkCount /
 # getTileEntityCount が 0、refreshChunk が常に false を返していた。
 # vanilla の visibleChunkMap(差し替えるだけの volatile の写し。patches/access で public)を読む。
-# 読んだ位置: D:/.pw182/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:165,186,373,379,489
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:165,186,373,379,489
 file: org/bukkit/craftbukkit/CraftWorld.java
 count: 5
 replace:

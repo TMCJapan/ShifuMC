@@ -43,6 +43,12 @@ final class ServerLaunch {
 		command.add("-Dshifu.vanillaJar=" + paper.vanillaJar().toAbsolutePath());
 		command.add("-Dshifu.vanillaParity=" + config.vanillaParity());
 
+		// Paper 1.18.1 の CraftBukkit の Main は、Java 17 より新しいと「Unsupported Java detected」で止まる。
+		// 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動するので、Paper の逃げ道の旗を渡す
+		// (読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/Main.java:225-227。
+		// 1.18.2 の Paper はこの上限を持たず、旗を読むのはこの判定だけ)
+		command.add("-DPaper.IgnoreJavaVersion=true");
+
 		if (namespace != null) {
 			command.addAll(namespace.jvmArgs());
 		}

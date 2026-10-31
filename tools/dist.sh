@@ -37,7 +37,7 @@ cp "$SHIFU"/shifu-bootstrap/build/libs/shifu-*.jar "$DIST/shifu.jar"
 echo "==== サーバー(paperclip)===="
 # コンパイル -> class の後処理 -> jar の順(後処理の中身は tools/postcompile.sh)。
 # gradle は出力の変化を見て再コンパイルするので、jar を作るときは compileJava を飛ばす。
-(cd "$PW" && "$GRADLEW" --no-daemon ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G")
+(cd "$PW" && "$GRADLEW" --no-daemon $GRADLE_SKIP ":paper-server:compileJava" "-Dorg.gradle.jvmargs=-Xmx6G")
 sh "$SHIFU/tools/postcompile.sh"
 # 26.x は :paper-server:createPaperclipJar の 1 つだけ。難読化があるバージョンは
 # mojmap と reobf に分かれ、タスクは根のプロジェクトにある(Shifu は実行時も mojmap)。
@@ -53,7 +53,7 @@ else
     fi
 fi
 
-(cd "$PW" && "$GRADLEW" --no-daemon -I "$(cygpath -w "$SHIFU/tools/keepfields.gradle")" \
+(cd "$PW" && "$GRADLEW" --no-daemon $GRADLE_SKIP -I "$(cygpath -w "$SHIFU/tools/keepfields.gradle")" \
     "$PAPERCLIP" -x ":paper-server:compileJava" \
     "-Dorg.gradle.jvmargs=-Xmx6G -Duser.language=en -Duser.country=US")
 cp "$(ls "$LIBS"/*paperclip*.jar | grep -v reobf | head -1)" "$DIST/shifu-server.jar"

@@ -68,8 +68,15 @@ fi
 shifu_stage_tree
 
 cd "$PW"
-"$GRADLEW" --no-daemon -I "$INIT" ":paper-server:compileJava" \
+"$GRADLEW" --no-daemon $GRADLE_SKIP -I "$INIT" ":paper-server:compileJava" \
     "-Dorg.gradle.jvmargs=-Xmx6G -Duser.language=en -Duser.country=US" 2>&1 \
     | sed "s|$SRC_PREFIX||" > "$GAP" || true
 
 echo "errors: $(grep -c 'error:' "$GAP" || true)"
+
+# gradlew が起動で落ちると error: が 0 件のまま終わり、古いクラスで次の段へ進む(1.19.1 で踏んだ)
+if ! grep -q "BUILD SUCCESSFUL" "$GAP"; then
+    grep -m 5 "What went wrong\|Could not\|Permission denied" "$GAP" || true
+    echo "BUILD SUCCESSFUL が無い($GAP)"
+    exit 1
+fi

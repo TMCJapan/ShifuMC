@@ -11,6 +11,11 @@ file: net/minecraft/commands/CommandSourceStack.java
 line:
     private final CommandSource source;
 
+# id
+file: net/minecraft/commands/arguments/blocks/BlockStateParser.java
+line:
+    private ResourceLocation id = new ResourceLocation("");
+
 # readArrayTag()
 file: net/minecraft/nbt/TagParser.java
 line:
@@ -34,7 +39,7 @@ line:
 # LOGGER
 file: net/minecraft/server/MinecraftServer.java
 line:
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = LogManager.getLogger();
 
 # executor
 file: net/minecraft/server/MinecraftServer.java
@@ -59,12 +64,12 @@ line:
 # registryHolder
 file: net/minecraft/server/MinecraftServer.java
 line:
-    private final RegistryAccess.Frozen registryHolder;
+    protected final RegistryAccess.RegistryHolder registryHolder;
 
 # resources
 file: net/minecraft/server/MinecraftServer.java
 line:
-    private MinecraftServer.ReloadableResources resources;
+    private ServerResources resources;
 
 # serverThread
 file: net/minecraft/server/MinecraftServer.java
@@ -75,6 +80,16 @@ line:
 file: net/minecraft/server/MinecraftServer.java
 line:
     protected final LevelStorageSource.LevelStorageAccess storageSource;
+
+# GSON
+file: net/minecraft/server/ServerAdvancementManager.java
+line:
+    private static final Gson GSON = new GsonBuilder().create();
+
+# advancements
+file: net/minecraft/server/ServerAdvancementManager.java
+line:
+    private AdvancementList advancements = new AdvancementList();
 
 # rconConsoleSource
 file: net/minecraft/server/dedicated/DedicatedServer.java
@@ -296,6 +311,26 @@ file: net/minecraft/server/players/PlayerList.java
 line:
     protected void updateEntireScoreboard(ServerScoreboard scoreboard, ServerPlayer player) {
 
+# runAllTasks()
+file: net/minecraft/util/thread/BlockableEventLoop.java
+line:
+    protected void runAllTasks() {
+
+# REGEX
+file: net/minecraft/util/worldupdate/WorldUpgrader.java
+line:
+    private static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
+
+# color
+file: net/minecraft/world/BossEvent.java
+line:
+    protected BossEvent.BossBarColor color;
+
+# overlay
+file: net/minecraft/world/BossEvent.java
+line:
+    protected BossEvent.BossBarOverlay overlay;
+
 # container1
 file: net/minecraft/world/CompoundContainer.java
 line:
@@ -305,6 +340,11 @@ line:
 file: net/minecraft/world/CompoundContainer.java
 line:
     private final Container container2;
+
+# key
+file: net/minecraft/world/LockCode.java
+line:
+    private final String key;
 
 # durationOnUse
 file: net/minecraft/world/entity/AreaEffectCloud.java
@@ -515,6 +555,11 @@ line:
 file: net/minecraft/world/entity/Mob.java
 line:
     protected final float[] armorDropChances = new float[4];
+
+# getDefaultLootTable()
+file: net/minecraft/world/entity/Mob.java
+line:
+    protected ResourceLocation getDefaultLootTable() {
 
 # handDropChances
 file: net/minecraft/world/entity/Mob.java
@@ -826,11 +871,6 @@ file: net/minecraft/world/entity/decoration/ItemFrame.java
 line:
     protected void setDirection(Direction facing) {
 
-# FallingBlockEntity(Level,double,double,double,BlockState)
-file: net/minecraft/world/entity/item/FallingBlockEntity.java
-line:
-    private FallingBlockEntity(Level world, double x, double y, double z, BlockState block) {
-
 # fallDamageMax
 file: net/minecraft/world/entity/item/FallingBlockEntity.java
 line:
@@ -895,6 +935,16 @@ line:
 file: net/minecraft/world/entity/monster/EnderMan.java
 line:
     protected boolean teleport() {
+
+# getWololoTarget()
+file: net/minecraft/world/entity/monster/Evoker.java
+line:
+    Sheep getWololoTarget() {
+
+# setWololoTarget(Sheep)
+file: net/minecraft/world/entity/monster/Evoker.java
+line:
+    void setWololoTarget(@Nullable Sheep sheep) {
 
 # setActiveAttackTarget(int)
 file: net/minecraft/world/entity/monster/Guardian.java
@@ -1196,6 +1246,11 @@ file: net/minecraft/world/entity/projectile/EyeOfEnder.java
 line:
     private double tz;
 
+# getItemRaw()
+file: net/minecraft/world/entity/projectile/Fireball.java
+line:
+    protected ItemStack getItemRaw() {
+
 # DATA_ID_FIREWORKS_ITEM
 file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 line:
@@ -1411,6 +1466,11 @@ file: net/minecraft/world/item/ItemCooldowns.java
 line:
     private int tickCount;
 
+# createNewSavedData(Level,int,int,int,boolean,boolean,ResourceKey<Level>)
+file: net/minecraft/world/item/MapItem.java
+line:
+    private static int createNewSavedData(Level world, int x, int z, int scale, boolean showIcons, boolean unlimitedTracking, ResourceKey<Level> dimension) {
+
 # UseOnContext(Level,Player,InteractionHand,ItemStack,BlockHitResult)
 file: net/minecraft/world/item/context/UseOnContext.java
 line:
@@ -1526,6 +1586,11 @@ file: net/minecraft/world/level/NaturalSpawner.java
 line:
     private static final MobCategory[] SPAWNING_CATEGORIES = Stream.of(MobCategory.values())
 
+# getTemperature(BlockPos)
+file: net/minecraft/world/level/biome/Biome.java
+line:
+    private float getTemperature(BlockPos blockPos) {
+
 # popExperience(ServerLevel,BlockPos,int)
 file: net/minecraft/world/level/block/Block.java
 line:
@@ -1540,6 +1605,11 @@ line:
 file: net/minecraft/world/level/block/DropperBlock.java
 line:
     protected void dispenseFrom(ServerLevel world, BlockPos pos) {
+
+# dropRecording(Level,BlockPos)
+file: net/minecraft/world/level/block/JukeboxBlock.java
+line:
+    private void dropRecording(Level world, BlockPos pos) {
 
 # shouldSignal
 file: net/minecraft/world/level/block/RedStoneWireBlock.java
@@ -1686,6 +1756,11 @@ file: net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.ja
 line:
     protected long lootTableSeed;
 
+# lastVibrationFrequency
+file: net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
+line:
+    private int lastVibrationFrequency;
+
 # isEditable
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 line:
@@ -1695,6 +1770,11 @@ line:
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 line:
     private final Component[] messages = new Component[]{TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY};
+
+# owner
+file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
+line:
+    private GameProfile owner;
 
 # age
 file: net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
@@ -1711,6 +1791,11 @@ file: net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
 line:
     private BlockPos exitPortal;
 
+# strongholdSeed
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+line:
+    private final long strongholdSeed;
+
 # level
 file: net/minecraft/world/level/chunk/LevelChunk.java
 line:
@@ -1725,6 +1810,11 @@ line:
 file: net/minecraft/world/level/chunk/PalettedContainer.java
 line:
     protected T get(int index) {
+
+# registry
+file: net/minecraft/world/level/chunk/PalettedContainer.java
+line:
+    private final IdMap<T> registry;
 
 # level
 file: net/minecraft/world/level/chunk/storage/EntityStorage.java
@@ -1796,6 +1886,16 @@ file: net/minecraft/world/level/dimension/end/EndDragonFight.java
 line:
     private void spawnExitPortal(boolean previouslyKilled) {
 
+# noises
+file: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+line:
+    private final Registry<NormalNoise.NoiseParameters> noises;
+
+# settings
+file: net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+line:
+    protected final Supplier<NoiseGeneratorSettings> settings;
+
 # SHAPE_CHECK_BLOCKS
 file: net/minecraft/world/level/levelgen/structure/StructurePiece.java
 line:
@@ -1810,6 +1910,11 @@ line:
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate.java
 line:
     private final List<StructureTemplate.Palette> palettes = Lists.newArrayList();
+
+# nodeEvaluator
+file: net/minecraft/world/level/pathfinder/PathFinder.java
+line:
+    private final NodeEvaluator nodeEvaluator;
 
 # setColorsDirty(int,int)
 file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java

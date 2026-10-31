@@ -21,12 +21,15 @@
         }
     }
 
-// DistanceManager.addRegionTicketAtDistance
+// DistanceManager.addTicketAtLevel
     // CraftBukkit は vanilla の addTicket の返り値を void から boolean(実際に増えたか)へ
     // 替えて、それをそのまま返している。vanilla の返り値は替えられないので、
     // 足す前に ticket の表を見て同じことを答える。
-    public <T> boolean addRegionTicketAtDistance(TicketType<T> ticketType, ChunkPos pos, int distance, T ticketIdentifier) {
-        final Ticket<T> ticket = new Ticket<>(ticketType, 33 - distance, ticketIdentifier);
+    // Paper 1.18.1 の版は level をそのまま取る(1.18.2 の addRegionTicketAtDistance は無い)。
+    // 呼ぶのは CraftWorld.addPluginChunkTicket、CraftEntity.teleportAsync、Paper の PlayerChunkLoader。
+    // 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/level/DistanceManager.java:337-352
+    public <T> boolean addTicketAtLevel(TicketType<T> ticketType, ChunkPos pos, int level, T ticketIdentifier) {
+        final Ticket<T> ticket = new Ticket<>(ticketType, level, ticketIdentifier);
         final long key = pos.toLong();
         final SortedArraySet<Ticket<?>> at = this.tickets.get(key);
         final boolean had = at != null && at.contains(ticket);
@@ -35,10 +38,10 @@
         return !had;
     }
 
-// DistanceManager.removeRegionTicketAtDistance
+// DistanceManager.removeTicketAtLevel
     // 同上。外す前に有ったかを答える。
-    public <T> boolean removeRegionTicketAtDistance(TicketType<T> ticketType, ChunkPos pos, int distance, T ticketIdentifier) {
-        final Ticket<T> ticket = new Ticket<>(ticketType, 33 - distance, ticketIdentifier);
+    public <T> boolean removeTicketAtLevel(TicketType<T> ticketType, ChunkPos pos, int level, T ticketIdentifier) {
+        final Ticket<T> ticket = new Ticket<>(ticketType, level, ticketIdentifier);
         final long key = pos.toLong();
         final SortedArraySet<Ticket<?>> at = this.tickets.get(key);
         final boolean had = at != null && at.contains(ticket);

@@ -15,6 +15,11 @@
 //                         EntityStorage のままで、この入口を持たない。
 //   addWorldGenChunkEntities(Stream, ChunkPos)
 //                       — Paper 1.18.2 の版は vanilla と同じ 1 引数。
+//
+// 1.18.2 から替えた塊:
+//   ServerLevel(15 引数) — 1.18.1 の次元の型は DimensionType をそのまま取る(Holder は 1.18.2 から)。
+//   findNearestMapFeature(HolderSet, …) は外した — Paper 1.18.1 の CraftWorld.locateNearestStructure は
+//                         ChunkGenerator.findNearestMapFeature(StructureFeature) を直に呼ぶ。
 
 // ServerLevel.findLightningTargetAround
     // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返す旗だが、
@@ -98,7 +103,7 @@
     // それは this(...) より前に this を要るので書けない。generator を欄に置くだけにする。
     public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
                        final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
-                       final ResourceKey<Level> worldKey, final Holder<DimensionType> dimensionType,
+                       final ResourceKey<Level> worldKey, final DimensionType dimensionType,
                        final ChunkProgressListener listener, final ChunkGenerator chunkGenerator,
                        final boolean debugWorld, final long seed,
                        final List<CustomSpawner> spawners, final boolean shouldTickTime,
@@ -108,23 +113,6 @@
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
         this.convertable = session;
         this.generator = generator;
-    }
-
-// ServerLevel.findNearestMapFeature
-    // Paper は CraftWorld.locateNearestStructure のために、tag ではなく HolderSet を取る版を
-    // 使う(StructureType から作った並びは tag ではないので TagKey に詰められない)。
-    // vanilla の tag を取る版が tag を解いたあとに呼んでいるのと同じ ChunkGenerator の口へ渡す。
-    @Nullable
-    public BlockPos findNearestMapFeature(final HolderSet<ConfiguredStructureFeature<?, ?>> structures,
-                                          final BlockPos pos, final int radius, final boolean skipExistingChunks) {
-        if (!this.server.getWorldData().worldGenSettings().generateFeatures()) {
-            return null;
-        }
-
-        final Pair<BlockPos, Holder<ConfiguredStructureFeature<?, ?>>> pair = this.getChunkSource()
-                .getGenerator()
-                .findNearestMapFeature(this, structures, pos, radius, skipExistingChunks);
-        return pair != null ? pair.getFirst() : null;
     }
 
 // ServerLevel.addFreshEntity

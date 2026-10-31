@@ -122,11 +122,6 @@ file: net/minecraft/server/level/ServerLevel.java
 line:
     private final ServerChunkCache chunkSource;
 
-# CraftServer.syncCommands が resources.managers() を読む
-file: net/minecraft/server/MinecraftServer.java
-line:
-    record ReloadableResources(CloseableResourceManager resourceManager, ReloadableServerResources managers) implements AutoCloseable {
-
 # CraftWorld と Paper のチャンク系が mainThreadProcessor を直に呼ぶ
 file: net/minecraft/server/level/ServerChunkCache.java
 line:
@@ -842,21 +837,6 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     protected void setId(String serverId) {
 
-# InternalChunkGenerator.applyBiomeDecoration を要求したので ChunkGenerator が
-# vanilla の木の版で組まれる。Paper が public にしている 3 つも広げないと、
-# CraftServer と CustomChunkGenerator が NoiseBasedChunkGenerator を作り直せない
-file: net/minecraft/world/level/chunk/ChunkGenerator.java
-line:
-    protected final Registry<StructureSet> structureSets;
-
-file: net/minecraft/world/level/chunk/ChunkGenerator.java
-line:
-    protected final Optional<HolderSet<StructureSet>> structureOverrides;
-
-file: net/minecraft/world/level/chunk/ChunkGenerator.java
-line:
-    private final long ringPlacementSeed;
-
 # Paper は BlockableEventLoop.doRunTask を public にしている。上書きは弱くできない
 file: net/minecraft/server/MinecraftServer.java
 line:
@@ -901,3 +881,75 @@ line:
 file: net/minecraft/world/item/crafting/Ingredient.java
 line:
     private void dissolve() {
+
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/animal/Chicken.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/animal/Squid.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getSoundVolume(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/animal/Squid.java
+line:
+    protected float getSoundVolume() {
+
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/monster/Drowned.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# supportsBreakDoorGoal(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/monster/Drowned.java
+line:
+    protected boolean supportsBreakDoorGoal() {
+
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/monster/Evoker.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/monster/Monster.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/monster/Silverfish.java
+line:
+    protected SoundEvent getDeathSound() {
+
+# CraftWorld.setGameRule が呼ぶ。Paper は onChanged(ServerLevel) も足していて、MinecraftServer の版は protected のまま
+# だと選べない
+file: net/minecraft/world/level/GameRules.java
+line:
+    protected void onChanged(@Nullable MinecraftServer server) {
+
+# CraftBossBar が名前を読み書きする(make_access_rules.py は宣言が 1 つに定まらないので書かない)
+file: net/minecraft/world/BossEvent.java
+line:
+    protected Component name;
+
+# CraftBlockData が状態を文字にする(同上)
+file: net/minecraft/world/level/block/state/StateHolder.java
+line:
+    private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {
+
+# CraftItemFactory が卵の表を引く(同上)
+file: net/minecraft/world/item/SpawnEggItem.java
+line:
+    private static final Map<EntityType<? extends Mob>, SpawnEggItem> BY_ID = Maps.newIdentityHashMap();
+
+# getDefaultLootTable(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+file: net/minecraft/world/entity/monster/Slime.java
+line:
+    protected ResourceLocation getDefaultLootTable() {
+
+# CraftSculkSensor.setListenerRange が書く。Paper 1.18.1 の AT は public-f
+# 読んだ位置: <Paper の作業場>/build-data/paper.at:313
+file: net/minecraft/world/level/gameevent/vibrations/VibrationListener.java
+unfinal:
+    protected final int listenerRange;

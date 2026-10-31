@@ -72,12 +72,22 @@ for round in 1 2 3 4 5 6 7 8 9 10; do
     shifu_stage_tree
 
     cd "$PW"
-    "$GRADLEW" --no-daemon -I "$INIT" ":paper-server:compileJava" \
+    "$GRADLEW" --no-daemon $GRADLE_SKIP -I "$INIT" ":paper-server:compileJava" \
         "-Dorg.gradle.jvmargs=-Xmx6G -Duser.language=en -Duser.country=US" 2>&1 \
         | sed "s|$SRC_PREFIX||" > "$GAP" || true
 
     count=$(grep -c "error:" "$GAP" || true)
     echo "round $round: $count errors"
+
+    # javac まで行かずに止まると error: は 0 件のまま(1.20.5 で adventure の SNAPSHOT が取れず、
+    # :paper-api:compileJava の依存の解決で止まったのを COMPILED と出していた)。
+    # gradlew そのものが起動で落ちると BUILD FAILED も出ない(1.19.1 で「./gradlew.bat: Permission denied」
+    # の 1 行だけの回を COMPILED と出した)ので、BUILD SUCCESSFUL があるかで見る。
+    if [ "$count" = "0" ] && ! grep -q "BUILD SUCCESSFUL" "$GAP"; then
+        grep -m 5 "What went wrong\|Could not\|Permission denied" "$GAP" || true
+        echo "BUILD FAILED(コンパイルの前で止まった。$GAP)"
+        exit 1
+    fi
 
     if [ "$count" = "0" ]; then
         echo "COMPILED"

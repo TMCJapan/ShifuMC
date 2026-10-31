@@ -8,7 +8,6 @@ import io.papermc.paper.adventure.PaperAdventure;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
@@ -975,18 +974,6 @@ public final class PlayerEvents {
                 (org.bukkit.entity.Firework) firework.getBukkitEntity()).callEvent();
     }
 
-    /** PlayerStopUsingItemEvent。使うのをやめた直後。 */
-    public static void stopUsingItem(final net.minecraft.world.entity.LivingEntity entity) {
-        if (!(entity instanceof ServerPlayer player)
-                || !ShifuEvents.listening(io.papermc.paper.event.player.PlayerStopUsingItemEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.player.PlayerStopUsingItemEvent(player.getBukkitEntity(),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(player.getUseItem()),
-                player.getTicksUsingItem()).callEvent();
-    }
-
 
     /** {@link #bedFailEnter(net.minecraft.world.entity.player.Player, net.minecraft.world.entity.player.Player.BedSleepingProblem)} が読む控え。 */
     private static net.minecraft.world.level.Level armedBedLevel;
@@ -1477,7 +1464,7 @@ public final class PlayerEvents {
             }
         }, "User Authenticator (Shifu) #" + UNIQUE_THREAD_ID.incrementAndGet());
         thread.setUncaughtExceptionHandler(new net.minecraft.DefaultUncaughtExceptionHandler(
-                com.mojang.logging.LogUtils.getLogger()));
+                org.apache.logging.log4j.LogManager.getLogger()));
         thread.start();
 
         return false;

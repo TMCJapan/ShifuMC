@@ -199,3 +199,48 @@ replace:
         return Util.IdentityStrategy.INSTANCE;
 with:
         return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
+
+# 逆コンパイラが switch の別の case の局所変数に同じ名前(ix)を付けている。case の間は
+# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(命令列は変わらない)。
+# 1.18.1 は Paper が NbtUtils を持っているので木から写す側に入る。String.format に Locale は渡さない
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                int ix = list.stream().mapToInt(String::length).max().orElse(0);
+                String stringx = Strings.repeat(" ", ix);
+with:
+                int ix1 = list.stream().mapToInt(String::length).max().orElse(0);
+                String stringx = Strings.repeat(" ", ix1);
+
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                int ix = 0;
+with:
+                int ix2 = 0;
+
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                    ix = Math.max(ix, String.format("%X", i3).length());
+with:
+                    ix2 = Math.max(ix2, String.format("%X", i3).length());
+
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+                        stringBuilder.append(String.format("0x%0" + ix + "X", asIntArray[i2]));
+with:
+                        stringBuilder.append(String.format("0x%0" + ix2 + "X", asIntArray[i2]));
+
+# RecordCodecBuilder.create(…).comapFlatMap(…) と続けて呼ぶので、create の型引数が代入先から決まらず、
+# ラムダの引数が Object になる。型引数を書く(消去したあとの命令列は同じ)
+file: net/minecraft/world/level/levelgen/WorldGenSettings.java
+replace:
+    public static final Codec<WorldGenSettings> CODEC = RecordCodecBuilder.create(
+with:
+    public static final Codec<WorldGenSettings> CODEC = RecordCodecBuilder.<WorldGenSettings>create(
+
+# 逆コンパイラが型引数を生の ImmutableList にしていて、thenCompose の結果が Object になる。推論に任せる
+# (消去したあとの型は同じ)
+file: net/minecraft/server/MinecraftServer.java
+replace:
+        CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList>supplyAsync(
+with:
+        CompletableFuture<Void> completableFuture = CompletableFuture.supplyAsync(

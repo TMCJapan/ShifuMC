@@ -203,6 +203,13 @@ with:
     java.util.List<? extends BlockPos> list = railState.getConnections();
     for (BlockPos blockPos : list) {
 
+file: net/minecraft/world/level/block/JukeboxBlock.java
+replace:
+    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+
 file: net/minecraft/world/level/block/TargetBlock.java
 replace:
     if (projectile.getOwner() instanceof ServerPlayer serverPlayer) {
@@ -216,17 +223,3 @@ replace:
 with:
     java.util.List<? extends EndCrystal> list = this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox());
     for (EndCrystal endCrystal : list) {
-
-file: net/minecraft/world/level/storage/LevelStorageSource.java
-replace:
-    if (readLightweightData(file) instanceof CompoundTag compoundTag) {
-with:
-    net.minecraft.nbt.Tag tag = readLightweightData(file);
-    if (tag instanceof CompoundTag compoundTag) {
-
-file: net/minecraft/world/level/storage/LevelStorageSource.java
-replace:
-    if (readLightweightData(file1) instanceof CompoundTag compoundTag) {
-with:
-    net.minecraft.nbt.Tag tag = readLightweightData(file1);
-    if (tag instanceof CompoundTag compoundTag) {

@@ -11,3 +11,12 @@
     // Paper は lastLavaContact という欄を同じ用途で持つ。
     // 読んだ位置: patches/sources/net/minecraft/world/entity/EntityFluidInteraction.java.patch
     public net.minecraft.core.BlockPos shifuLastLavaContact;
+
+// Entity.getMinecraftKey
+    // Paper 1.18.1 は Entity に io.papermc.paper.util.KeyedObject を実装させて、この上書きと鍵の控えの欄
+    // (entityKey / entityKeyString)を足している。Shifu は vanilla の implements を変えないので @Override を外し、
+    // 控えずに毎回引く。呼ぶのは WatchdogThread のログと /paper entity list。
+    // 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/entity/Entity.java:2350-2362
+    public net.minecraft.resources.ResourceLocation getMinecraftKey() {
+        return EntityType.getKey(this.getType());
+    }

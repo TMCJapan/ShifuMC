@@ -9,7 +9,6 @@ import java.util.List;
 import io.papermc.paper.adventure.PaperAdventure;
 import net.kyori.adventure.text.Component;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -479,20 +478,6 @@ public final class AnimalEvents {
     }
 
 
-    /** EntityDyeEvent。首輪の色を変える直前。 */
-    public static boolean dye(final net.minecraft.world.entity.Entity entity,
-                              final net.minecraft.world.item.DyeColor color,
-                              final net.minecraft.world.entity.player.Player player) {
-        if (!listening(io.papermc.paper.event.entity.EntityDyeEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.entity.EntityDyeEvent(entity.getBukkitEntity(),
-                org.bukkit.DyeColor.getByWoolData((byte) color.getId()),
-                player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                        ? serverPlayer.getBukkitEntity() : null).callEvent();
-    }
-
     /** SheepRegrowWoolEvent。草を食べて羊毛が戻る直前。 */
     public static boolean sheepRegrowWool(final net.minecraft.world.entity.animal.Sheep sheep) {
         if (!listening(org.bukkit.event.entity.SheepRegrowWoolEvent.getHandlerList())) {
@@ -721,28 +706,6 @@ public final class AnimalEvents {
         }
 
         return org.bukkit.craftbukkit.event.CraftEventFactory.handleEntitySpellCastEvent(caster, spell);
-    }
-
-    /** TameableDeathMessageEvent に登録があるか。 */
-    public static boolean tameableDeathListening() {
-        return listening(io.papermc.paper.event.entity.TameableDeathMessageEvent.getHandlerList());
-    }
-
-    /**
-     * TameableDeathMessageEvent。飼い主に死んだことを伝える直前。
-     *
-     * @return 伝える文。取り消されたら null
-     */
-    public static net.minecraft.network.chat.Component tameableDeathMessage(
-            final net.minecraft.world.entity.TamableAnimal animal,
-            final net.minecraft.network.chat.Component message) {
-        final io.papermc.paper.event.entity.TameableDeathMessageEvent event =
-                new io.papermc.paper.event.entity.TameableDeathMessageEvent(
-                        (org.bukkit.entity.Tameable) animal.getBukkitEntity(),
-                        io.papermc.paper.adventure.PaperAdventure.asAdventure(message));
-
-        return event.callEvent()
-                ? io.papermc.paper.adventure.PaperAdventure.asVanilla(event.deathMessage()) : null;
     }
 
     /** VillagerCareerChangeEvent。職に就く・失う直前。 */
