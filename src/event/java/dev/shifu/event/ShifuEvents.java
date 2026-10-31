@@ -1549,7 +1549,7 @@ public final class ShifuEvents {
 
         return CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK, pos, hitResult.getDirection(), itemStack,
-                cancelledBlock, hand, hitResult.getLocation());
+                cancelledBlock, hand);
     }
 
     /**
@@ -1981,50 +1981,6 @@ public final class ShifuEvents {
     }
 
 
-    /**
-     * WorldGameRuleChangeEvent。{@code /gamerule} で値を変える直前。
-     *
-     * <p>新しい値は Brigadier の引数から文字にして渡す。Paper は
-     * {@code setFromArgument} に鍵を足して中で出しているが、vanilla の署名は
-     * 変えられないので呼ぶ側で出す。
-     *
-     * @return 変えてよいか
-     */
-    public static boolean gameRuleChange(final net.minecraft.world.level.GameRules.Value<?> value,
-                                         final com.mojang.brigadier.context.CommandContext<
-                                                 net.minecraft.commands.CommandSourceStack> context) {
-        if (!listening(io.papermc.paper.event.world.WorldGameRuleChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final net.minecraft.commands.CommandSourceStack source = context.getSource();
-        // Value は自分の鍵を知らないので、持ち主の表から引く。聞き手がいるときだけ通る
-        final net.minecraft.world.level.GameRules.Key<?> key =
-                source.getServer().getGameRules().shifuKeyOf(value);
-
-        if (key == null) {
-            return true;
-        }
-
-        final org.bukkit.GameRule<?> rule = org.bukkit.GameRule.getByName(key.getId());
-
-        if (rule == null) {
-            return true;
-        }
-
-        final String text;
-
-        try {
-            text = String.valueOf(context.getArgument("value", Object.class));
-        } catch (final IllegalArgumentException unknown) {
-            return true;
-        }
-
-        return new io.papermc.paper.event.world.WorldGameRuleChangeEvent(source.getLevel().getWorld(),
-                source.getBukkitSender(), rule, text).callEvent();
-    }
-
-
     // ------------------------------------------------------------ 壊したブロックの落とし物
 
     /** 壊したブロックから出た落とし物。控えている最中だけ入る。 */
@@ -2098,29 +2054,6 @@ public final class ShifuEvents {
 
 
     // 1.17.1 の EntitiesLoadEvent / EntitiesUnloadEvent(entity を chunk と別に読み書きする仕組み)は 1.16.5 に無い
-
-    /**
-     * ServerResourcesReloadedEvent。データパックの読み直しが終わったところ。
-     *
-     * <p>読み直しは別の担い手で走るので、終わってから main へ積み直して出す。
-     *
-     * <p>読んだ位置(Paper 1.20.6):
-     *   Paper-Server src/main/java/net/minecraft/server/MinecraftServer.java:2281
-     */
-    public static java.util.concurrent.CompletableFuture<Void> reloaded(
-            final java.util.concurrent.CompletableFuture<Void> future,
-            final io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause cause,
-            final net.minecraft.server.MinecraftServer server) {
-        if (!listening(io.papermc.paper.event.server.ServerResourcesReloadedEvent.getHandlerList())) {
-            return future;
-        }
-
-        future.thenRunAsync(
-                () -> new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(),
-                server);
-
-        return future;
-    }
 
     /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {

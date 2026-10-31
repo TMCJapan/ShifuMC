@@ -11,7 +11,7 @@ file: org/bukkit/craftbukkit/CraftWorld.java
 # vanilla の ServerLevel に欄は無いので、vanilla の serverLevelData を読む形に戻す。下の規則はそのあとの形に当たる
 # (1.17.1 からは CraftBukkit も serverLevelData の型を狭めて使っていて、規則はその形に合わせて書いてある)。
 # 天気の setter は serverLevelData の側にもある(nether / end の DerivedLevelData では何もしない。vanilla と同じ)
-count: 10
+count: 8
 replace:
 world.worldDataServer.
 with:
@@ -59,11 +59,7 @@ replace:
 with:
         BlockPos spawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
 
-# 1.17.1 の getSpawnLocation は向きを levelData から直に読む(1.18.2 は getSharedSpawnAngle を局所変数に置く)
-replace:
-        return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), world.levelData.getSpawnAngle(), 0.0F); // Paper - expose world spawn angle
-with:
-        return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : world.levelData.getSpawnAngle(), 0.0F); // Paper - expose world spawn angle // Shifu
+# 1.16.4 までは getSpawnLocation の向きも直していた。1.16.3 の Paper は向きを返さない(Location の向きは 0)
 
 replace:
             this.world.setSpawn(new BlockPos(x, y, z), angle); // Paper - use WorldServer#setSpawn

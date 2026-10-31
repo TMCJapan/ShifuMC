@@ -552,7 +552,7 @@ public final class ItemEvents {
         }
 
         return !CraftEventFactory.callPlayerInteractEvent(player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK,
-                hit.getBlockPos(), hit.getDirection(), stack, false, hand, hit.getLocation()).isCancelled();
+                hit.getBlockPos(), hit.getDirection(), stack, false, hand).isCancelled();
     }
 
     /** EntityPlaceEvent。世界に足す前。 */
@@ -921,24 +921,6 @@ public final class ItemEvents {
     }
 
 
-    /** EntityLoadCrossbowEvent に登録があるか。 */
-    public static boolean loadCrossbowListening() {
-        return ShifuEvents.listening(io.papermc.paper.event.entity.EntityLoadCrossbowEvent.getHandlerList());
-    }
-
-    /**
-     * EntityLoadCrossbowEvent。クロスボウに矢を込める直前。
-     *
-     * <p>{@code shouldConsumeItem} は vanilla の {@code tryLoadProjectiles} が
-     * 常に矢を消すので使っていない。
-     */
-    public static boolean loadCrossbow(final net.minecraft.world.entity.LivingEntity user, final ItemStack crossbow) {
-        return new io.papermc.paper.event.entity.EntityLoadCrossbowEvent(user.getBukkitLivingEntity(),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(crossbow),
-                ShifuEvents.hand(user.getUsedItemHand())).callEvent();
-    }
-
-
     /** TradeSelectEvent。取引を選んだ直前。 */
     public static boolean tradeSelect(final net.minecraft.server.level.ServerPlayer player, final int index,
                                       final net.minecraft.world.inventory.MerchantMenu menu) {
@@ -949,33 +931,6 @@ public final class ItemEvents {
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callTradeSelectEvent(player, index, menu)
                 .isCancelled();
     }
-
-    /**
-     * PlayerLoomPatternSelectEvent。機織り機の模様を選んだ直前。
-     *
-     * <p>読んだ位置: Paper-Server@HEAD src/main/java/net/minecraft/world/inventory/LoomMenu.java:178
-     */
-    public static boolean loomSelect(final net.minecraft.world.entity.player.Player player,
-                                     final net.minecraft.world.inventory.LoomMenu menu,
-                                     final net.minecraft.world.level.block.entity.BannerPattern pattern) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerLoomPatternSelectEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.block.banner.PatternType type =
-                org.bukkit.block.banner.PatternType.getByIdentifier(pattern.getHashname());
-        final boolean allowed = new io.papermc.paper.event.player.PlayerLoomPatternSelectEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(),
-                (org.bukkit.craftbukkit.inventory.CraftInventoryLoom) menu.getBukkitView().getTopInventory(),
-                type).callEvent();
-
-        if (!allowed) {
-            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
-        }
-
-        return allowed;
-    }
-
 
     /**
      * PrepareItemCraftEvent。作業台の結果が決まった直後。
@@ -1168,34 +1123,6 @@ public final class ItemEvents {
                 org.bukkit.craftbukkit.block.CraftBlock.at(entity.getLevel(), entity.getBlockPos()).getState();
 
         return state instanceof org.bukkit.block.Lectern found ? found : null;
-    }
-
-    /**
-     * PlayerLecternPageChangeEvent。書見台のページを送る直前。
-     *
-     * @return 送ってよいか
-     */
-    public static boolean lecternPage(final net.minecraft.world.entity.player.Player player,
-                                      final net.minecraft.world.Container lectern,
-                                      final int from, final int to) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        io.papermc.paper.event.player.PlayerLecternPageChangeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final org.bukkit.block.Lectern holder = lecternOf(lectern);
-
-        if (holder == null) {
-            return true;
-        }
-
-        final io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection direction = to > from
-                ? io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.RIGHT
-                : io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.LEFT;
-
-        return new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(serverPlayer.getBukkitEntity(),
-                holder, holder.getInventory().getItem(0), direction, from, to).callEvent();
     }
 
     /**

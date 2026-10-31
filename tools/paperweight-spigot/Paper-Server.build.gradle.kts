@@ -1,5 +1,5 @@
 // Shifu: Paper 1.17.1 の Paper-Server/build.gradle.kts(パッチを全部当てたあと)を元に、
-// 依存と CraftBukkit の版付きパッケージを 1.16.4 の Paper-Server/pom.xml に合わせたもの。
+// 依存と CraftBukkit の版付きパッケージを 1.16.3 の Paper-Server/pom.xml に合わせたもの。
 // pom の shade は net.minecraft を net.minecraft.server.v1_16_R3 へ平らに寄せるが、Shifu は
 // 実行時も mojang の名前なので寄せない(プラグインの側を dev.shifu.remap.PluginRemapper が写す)。
 import com.github.jengelman.gradle.plugins.shadow.transformers.Log4j2PluginsCacheFileTransformer
@@ -39,7 +39,7 @@ dependencies {
         // This includes junit transitively for whatever reason
         isTransitive = false
     }
-    runtimeOnly("org.xerial:sqlite-jdbc:3.34.0")
+    runtimeOnly("org.xerial:sqlite-jdbc:3.32.3")
     runtimeOnly("mysql:mysql-connector-java:5.1.49")
 }
 

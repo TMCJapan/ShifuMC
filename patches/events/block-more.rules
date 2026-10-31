@@ -9,16 +9,7 @@
 
 # ------------------------------------------------------------ ディスペンサー
 
-# BlockFailedDispenseEvent(空のディスペンサー)
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/world/block/DispenserBlock.java.patch
-file: net/minecraft/world/level/block/DispenserBlock.java
-anchor:
-    serverLevel.levelEvent(1001, pos, 0);
-insert:
-    if (dev.shifu.event.BlockEvents.failedDispense(serverLevel, pos)) {
-insert-after:
-    }
+# BlockFailedDispenseEvent の規則は外した。1.16.3 の Paper-API に無い
 
 # BlockPreDispenseEvent の規則は外した。1.16.4 の Paper-API に無い
 
@@ -149,16 +140,6 @@ insert:
 # BlockDispenseEvent(水入り瓶で泥)は 1.18.2 に泥が無いので落とした
 
 # ------------------------------------------------------------ ドロッパー・ホッパー
-
-# BlockFailedDispenseEvent / InventoryMoveItemEvent(ドロッパー)
-file: net/minecraft/world/level/block/DropperBlock.java
-anchor:
-    serverLevel.levelEvent(1001, pos, 0);
-insert:
-    if (dev.shifu.event.BlockEvents.failedDispense(serverLevel, pos)) {
-insert-after:
-    }
-
 
 # HopperInventorySearchEvent の規則は外した。1.16.5 の API に無い
 
@@ -416,14 +397,14 @@ insert:
 # 1 行ずつ setMessage する。その for の手前で発火し、取り消されたら書かずに戻る。
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    for (int i = 0; i < list.size(); i++) {
-    signBlockEntity.setMessage(i, new TextComponent(list.get(i)));
+    for (int i = 0; i < lines.length; i++) {
+    signBlockEntity.setMessage(i, new TextComponent(ChatFormatting.stripFormatting(lines[i])));
 insert:
-    if (!dev.shifu.event.BlockEvents.signChange(signBlockEntity, this.player, list)) {
+    if (!dev.shifu.event.BlockEvents.signChange(signBlockEntity, this.player, java.util.Arrays.asList(lines))) {
         if (dev.shifu.event.BlockEvents.changedSignLines() == null) {
             return;
         }
-        list = dev.shifu.event.BlockEvents.changedSignLines();
+        lines = dev.shifu.event.BlockEvents.changedSignLines().toArray(new String[0]);
     }
 
 

@@ -813,50 +813,6 @@ public final class PlayerEvents {
     }
 
     /**
-     * PlayerShearBlockEvent。ハサミで蜂の巣を切る直前。
-     *
-     * <p>落とす物は vanilla の行が決めるので、<b>{@code getDrops} の
-     * 書き換えは使っていない。</b>
-     */
-    public static boolean shearBlock(final net.minecraft.world.level.Level level, final BlockPos pos,
-                                     final net.minecraft.world.entity.player.Player player,
-                                     final net.minecraft.world.InteractionHand hand,
-                                     final net.minecraft.world.item.ItemStack tool,
-                                     final net.minecraft.world.item.ItemStack drop) {
-        if (!ShifuEvents.listening(io.papermc.paper.event.block.PlayerShearBlockEvent.getHandlerList())) {
-            return true;
-        }
-
-        final java.util.List<org.bukkit.inventory.ItemStack> drops = new java.util.ArrayList<>();
-        drops.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(drop));
-
-        return new io.papermc.paper.event.block.PlayerShearBlockEvent(
-                (org.bukkit.entity.Player) player.getBukkitEntity(),
-                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
-                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(tool),
-                ShifuEvents.hand(hand), drops).callEvent();
-    }
-
-    /**
-     * PlayerItemCooldownEvent。クールダウンを入れる直前。
-     *
-     * @return 入れる長さ。取り消されたら null
-     */
-    public static Integer itemCooldown(final net.minecraft.world.item.ItemCooldowns cooldowns,
-                                       final net.minecraft.world.item.Item item, final int duration) {
-        if (!(cooldowns instanceof net.minecraft.world.item.ServerItemCooldowns server)
-                || !ShifuEvents.listening(io.papermc.paper.event.player.PlayerItemCooldownEvent.getHandlerList())) {
-            return duration;
-        }
-
-        final io.papermc.paper.event.player.PlayerItemCooldownEvent event =
-                new io.papermc.paper.event.player.PlayerItemCooldownEvent(server.player.getBukkitEntity(),
-                        org.bukkit.craftbukkit.util.CraftMagicNumbers.getMaterial(item), duration);
-
-        return event.callEvent() ? event.getCooldown() : null;
-    }
-
-    /**
      * PlayerElytraBoostEvent。エリトラ中に花火を使う直前。
      *
      * <p>1.19.4 の構築子は手を取らないので、{@code hand} は渡していない。

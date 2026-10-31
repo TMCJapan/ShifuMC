@@ -1,19 +1,21 @@
 # PlayerEditBookEvent。本を書き換えた直後。
+# 1.16.3 の handleEditBook は手に持った本へ直に pages を入れる(1.16.4 からは updateBookContents が持ち物の中の本に入れる)。
+# slot は Paper 1.16.3 の CraftEventFactory.handleEditBookEvent と同じく、利き手なら selected、もう一方は -1
 
-# 書きかけの本。1.16.5 は updateBookContents が持ち物の中の本に pages を入れる
+# 書きかけの本
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-            item.addTagElement("pages", listTag);
+    itemInHand.addTagElement("pages", book.getTag().getList("pages", 8));
 insert:
-    org.bukkit.inventory.meta.BookMeta shifuOldBook = dev.shifu.event.PlayerEvents.bookMeta(item);
+    org.bukkit.inventory.meta.BookMeta shifuOldBook = dev.shifu.event.PlayerEvents.bookMeta(itemInHand);
 insert-after:
-    dev.shifu.event.PlayerEvents.editBook(this.player, i, shifuOldBook, item, false);
+    dev.shifu.event.PlayerEvents.editBook(this.player, packet.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? this.player.inventory.selected : -1, shifuOldBook, itemInHand, false);
 
-# 署名した本。控えるのは署名前の item、渡すのは署名後の itemStack
+# 署名した本。控えるのは署名前の itemInHand、渡すのは署名後の itemStack
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-    this.player.inventory.setItem(i, itemStack);
+    this.player.setItemInHand(packet.getHand(), itemStack);
 insert:
-    org.bukkit.inventory.meta.BookMeta shifuSignedBook = dev.shifu.event.PlayerEvents.bookMeta(item);
+    org.bukkit.inventory.meta.BookMeta shifuSignedBook = dev.shifu.event.PlayerEvents.bookMeta(itemInHand);
 insert-after:
-    dev.shifu.event.PlayerEvents.editBook(this.player, i, shifuSignedBook, itemStack, true);
+    dev.shifu.event.PlayerEvents.editBook(this.player, packet.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? this.player.inventory.selected : -1, shifuSignedBook, itemStack, true);

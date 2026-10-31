@@ -28,10 +28,11 @@
     public int oldLevel = -1;
 
 // ServerPlayer.sendMessage
-    // CraftBukkit の複数行の送り(Paper の chat が呼ぶ)。1 行ずつ vanilla の sendMessage(Component, UUID) へ渡す
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerPlayer.java:1619-1623
-    public void sendMessage(final java.util.UUID uuid, final Component[] components) {
+    // CraftBukkit の複数行の送り(Paper の chat が呼ぶ)。1 行ずつ vanilla の sendMessage(Component, UUID) へ渡す。
+    // 1.16.3 は送り主を取らない(1.16.4 から UUID を取る)
+    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/ServerPlayer.java:1611-1616
+    public void sendMessage(final Component[] components) {
         for (final Component component : components) {
-            this.sendMessage(component, uuid == null ? net.minecraft.Util.NIL_UUID : uuid);
+            this.sendMessage(component, net.minecraft.Util.NIL_UUID);
         }
     }
