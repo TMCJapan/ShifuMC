@@ -249,9 +249,9 @@ public final class ItemEvents {
      * MOD の画面では MOD のメニュー自身の種類を使う(大きさが 9 の倍数でなければ引けず null になる)。
      */
     public static net.minecraft.world.inventory.MenuType<?> menuType(final AbstractContainerMenu menu,
-                                                                     final org.bukkit.inventory.Inventory top) {
+                                                                     final org.bukkit.event.inventory.InventoryType type) {
         if (OWN_VIEW.get(menu.getClass())) {
-            return org.bukkit.craftbukkit.inventory.CraftContainer.getNotchInventoryType(top);
+            return org.bukkit.craftbukkit.inventory.CraftContainer.getNotchInventoryType(type);
         }
 
         return menu.getType();

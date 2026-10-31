@@ -942,7 +942,7 @@ public final class EntityEvents {
     }
 
     /**
-     * PlayerEggThrowEvent と ThrownEggHatchEvent。卵が割れて雛が出ると決まった直後。
+     * PlayerEggThrowEvent。卵が割れて雛が出ると決まった直後。1.15.1 の Paper-API に ThrownEggHatchEvent は無い。
      *
      * <p>vanilla は 8 分の 1 の判定を通ったときだけこの中に来る。Paper は
      * 通らなかったときも出して、プラグインが孵化させられる。<b>その向きは通していない。</b>
@@ -954,8 +954,7 @@ public final class EntityEvents {
         final Entity shooter = egg.getOwner();
         final boolean player = shooter instanceof net.minecraft.server.level.ServerPlayer;
 
-        if (!listening(com.destroystokyo.paper.event.entity.ThrownEggHatchEvent.getHandlerList())
-                && !(player && listening(org.bukkit.event.player.PlayerEggThrowEvent.getHandlerList()))) {
+        if (!player || !listening(org.bukkit.event.player.PlayerEggThrowEvent.getHandlerList())) {
             return hatches;
         }
 
@@ -963,21 +962,12 @@ public final class EntityEvents {
         boolean hatching = true;
         byte count = (byte) hatches;
 
-        if (player) {
-            final org.bukkit.event.player.PlayerEggThrowEvent event = new org.bukkit.event.player.PlayerEggThrowEvent(
-                    (org.bukkit.entity.Player) shooter.getBukkitEntity(), bukkitEgg, hatching, count,
-                    org.bukkit.entity.EntityType.CHICKEN);
-            event.callEvent();
-            hatching = event.isHatching();
-            count = hatching ? event.getNumHatches() : 0;
-        }
+        final org.bukkit.event.player.PlayerEggThrowEvent event = new org.bukkit.event.player.PlayerEggThrowEvent(
+                (org.bukkit.entity.Player) shooter.getBukkitEntity(), bukkitEgg, hatching, count,
+                org.bukkit.entity.EntityType.CHICKEN);
+        event.callEvent();
 
-        final com.destroystokyo.paper.event.entity.ThrownEggHatchEvent hatch =
-                new com.destroystokyo.paper.event.entity.ThrownEggHatchEvent(bukkitEgg, hatching, count,
-                        org.bukkit.entity.EntityType.CHICKEN);
-        hatch.callEvent();
-
-        return hatch.isHatching() ? hatch.getNumHatches() : 0;
+        return event.isHatching() ? event.getNumHatches() : 0;
     }
 
     /**

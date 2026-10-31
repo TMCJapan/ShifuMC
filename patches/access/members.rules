@@ -706,10 +706,7 @@ file: net/minecraft/server/MinecraftServer.java
 line:
     protected void setId(String serverId) {
 
-# Paper は BlockableEventLoop.doRunTask を public にしている。上書きは弱くできない
-file: net/minecraft/server/MinecraftServer.java
-line:
-    protected void doRunTask(TickTask task) {
+# 1.15.2 では doRunTask の上書きも広げていた。1.15.1 の MinecraftServer は doRunTask を上書きしない
 
 # PlayerList.respawn は CraftBukkit の作りで同じ ServerPlayer を使い回す。vanilla の restoreFrom は
 # 自分自身へ recipeBook.copyOverData して落ちる(states を clear してから読む)ので、Shifu は
@@ -875,3 +872,9 @@ line:
 file: net/minecraft/world/level/block/state/AbstractStateHolder.java
 line:
     private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {
+
+# CraftStructureBlock が StructureBlockEntity.seed を直に読み書きする。
+# 生成器は createRandom の引数 seed と見分けられず書かなかったので、ここに書く
+file: net/minecraft/world/level/block/entity/StructureBlockEntity.java
+line:
+    private long seed;

@@ -26,14 +26,13 @@ anchor:
 insert-after:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
 
-# 停止時のプラグイン無効化。Paper と同じく、非同期タスクの終わりを最大 5 秒待つ
+# 停止時のプラグイン無効化。Paper 1.15.1 は非同期タスクの終わりを待たない(waitForAsyncTasksShutdown は 1.15.2 から)
 file: net/minecraft/server/MinecraftServer.java
 anchor:
             LOGGER.info("Stopping server");
 insert-after:
     if (this.server != null) {
         this.server.disablePlugins();
-        this.server.waitForAsyncTasksShutdown();
     }
 
 # MinecraftServer.hasStopped を立てる。1.20.6 は stopServer の末尾が storageSource.close()

@@ -1,7 +1,10 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 //
-// Paper は書き直したチャンク系(ChunkHolderManager)へ通す。Shifu は vanilla の
-// チャンク系のままなので、同じことを vanilla の ticket の表で行う。
+// 1.15.1 の CraftBukkit は vanilla の addTicket / removeTicket(long, Ticket)の返り値を void から boolean へ
+// 替えて、それを返す addTicketAtLevel / removeTicketAtLevel を足している(CraftWorld.addPluginChunkTicket など)。
+// vanilla の返り値は替えられないので、足す前・外す前に ticket の表を見て同じことを答える。
+// 1.15.2 の Paper にあった addRegionTicketAtDistance、addPriorityTicket は 1.15.1 の Paper に無いので置かない。
+// 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/DistanceManager.java:144-193,277
 
 // DistanceManager.removeAllTicketsFor
     // プラグインを無効にするときに、そのプラグインが立てた ticket を全部外す。
@@ -21,37 +24,7 @@
         }
     }
 
-// DistanceManager.addRegionTicketAtDistance
-    // CraftBukkit は vanilla の addTicket の返り値を void から boolean(実際に増えたか)へ
-    // 替えて、それをそのまま返している。vanilla の返り値は替えられないので、
-    // 足す前に ticket の表を見て同じことを答える。
-    public <T> boolean addRegionTicketAtDistance(TicketType<T> ticketType, ChunkPos pos, int distance, T ticketIdentifier) {
-        final Ticket<T> ticket = new Ticket<>(ticketType, 33 - distance, ticketIdentifier);
-        final long key = pos.toLong();
-        final SortedArraySet<Ticket<?>> at = this.tickets.get(key);
-        final boolean had = at != null && at.contains(ticket);
-
-        this.addTicket(key, ticket);
-        return !had;
-    }
-
-// DistanceManager.removeRegionTicketAtDistance
-    // 同上。外す前に有ったかを答える。
-    public <T> boolean removeRegionTicketAtDistance(TicketType<T> ticketType, ChunkPos pos, int distance, T ticketIdentifier) {
-        final Ticket<T> ticket = new Ticket<>(ticketType, 33 - distance, ticketIdentifier);
-        final long key = pos.toLong();
-        final SortedArraySet<Ticket<?>> at = this.tickets.get(key);
-        final boolean had = at != null && at.contains(ticket);
-
-        this.removeTicket(key, ticket);
-        return had;
-    }
-
 // DistanceManager.addTicketAtLevel
-    // CraftBukkit 1.17.1 の名前(PlayerChunkLoader と ServerChunkCache の Paper の版が呼ぶ)。
-    // addRegionTicketAtDistance と同じく、vanilla の addTicket は void なので、足す前に ticket の表を見て
-    // 実際に増えたかを答える。
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/DistanceManager.java:307
     public <T> boolean addTicketAtLevel(TicketType<T> ticketType, ChunkPos chunkcoordintpair, int level, T identifier) {
         final Ticket<T> ticket = new Ticket<>(ticketType, level, identifier);
         final long key = chunkcoordintpair.toLong();
@@ -64,7 +37,6 @@
 
 // DistanceManager.removeTicketAtLevel
     // 同上。外す前に有ったかを答える。
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/level/DistanceManager.java:317
     public <T> boolean removeTicketAtLevel(TicketType<T> ticketType, ChunkPos chunkcoordintpair, int level, T identifier) {
         final Ticket<T> ticket = new Ticket<>(ticketType, level, identifier);
         final long key = chunkcoordintpair.toLong();
@@ -73,53 +45,4 @@
 
         this.removeTicket(key, ticket);
         return had;
-    }
-// DistanceManager.addPriorityTicket
-    // Paper のチャンク優先度。呼び手は Bukkit の API だけ(CraftWorld.getChunkAtAsync の
-    // markHighPriority と CraftPlayer.teleportAsync の markAreaHighPriority)。
-    // 本体は Paper のものから 2 つ替えている。
-    //
-    // 1. addTicket の返り値。CraftBukkit は void から boolean(実際に増えたか)へ替えているが、
-    //    vanilla の返り値は替えられないので、足す前に ticket の表を見て同じことを答える。
-    // 2. 既にある ticket を updatePriorityTicket が更新したときの chunkMap.queueHolderUpdate。
-    //    それは pendingChunkUpdates に積むが、Shifu の DistanceManager.runAllUpdates は vanilla で
-    //    その列を汲まない。積むと ChunkHolder が isUpdateQueued のまま溜まり続ける
-    //    (以降その holder は二度と積まれない)。vanilla の ticket に優先度は無く、
-    //    ticket の中身も変わらないので何もしない。
-    //
-    // 最後の runDistanceManagerUpdates は delayDistanceManagerTick を見てから回す。
-    // Paper は ServerChunkCache.runDistanceManagerUpdates の頭で同じ判定をしていて
-    // (読んだ位置: Paper-Server 9c28dabcf src/main/java/net/minecraft/server/level/ServerChunkCache.java:825)、
-    // markAreaHighPriority は半径ぶんの ticket を立てる間これを true にして最後に 1 度だけ回す。
-    // Shifu の ServerChunkCache は vanilla なので見ていなかった。
-    private boolean addPriorityTicket(ChunkPos coords, TicketType<ChunkPos> ticketType, int priority) {
-        org.spigotmc.AsyncCatcher.catchOp("ChunkMapDistance::addPriorityTicket");
-        long pair = coords.toLong();
-        ChunkHolder chunk = this.chunkMap.getUpdatingChunkIfPresent(pair);
-        if ((chunk != null && chunk.isFullChunkReady())) {
-            return false;
-        }
-
-        boolean success;
-        if (!(success = this.updatePriorityTicket(coords, ticketType, priority))) {
-            Ticket<ChunkPos> ticket = new Ticket<ChunkPos>(ticketType, PRIORITY_TICKET_LEVEL, coords);
-            ticket.priority = priority;
-            final SortedArraySet<Ticket<?>> at = this.tickets.get(pair);
-            success = at == null || !at.contains(ticket);
-            this.addTicket(pair, ticket);
-        }
-
-        if (!this.delayDistanceManagerTick) {
-            this.chunkMap.level.getChunkSource().runDistanceManagerUpdates();
-        }
-
-        return success;
-    }
-
-// DistanceManager.shifuSetChunkMap
-    // Paper 1.18.2 は構築子で chunkMap を受け取る(vanilla の構築子は 2 引数)。生成器が写した欄 chunkMap は
-    // 誰も入れないので、Paper から写した addPriorityTicket / markAreaHighPriority(HuskHomes の teleportAsync →
-    // loadChunksForMoveAsync)が NPE になる。ChunkMap の構築子から入れる(patches/wire)。欄は private なのでここで。
-    public void shifuSetChunkMap(final ChunkMap chunkMap) {
-        this.chunkMap = chunkMap;
     }

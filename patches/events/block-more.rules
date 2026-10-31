@@ -236,9 +236,9 @@ insert-after:
 # BlockFormEvent(コンクリートパウダーが固まる)
 file: net/minecraft/world/level/block/ConcretePowderBlock.java
 anchor:
-    return shouldSolidify(level, clickedPos, blockState) ? this.concrete : super.getStateForPlacement(ctx);
+    return !canSolidify(level.getBlockState(clickedPos)) && !touchesLiquid(level, clickedPos) ? super.getStateForPlacement(ctx) : this.concrete;
 insert:
-    if (dev.shifu.event.BlockEvents.listeningForm() && shouldSolidify(level, clickedPos, blockState)
+    if (dev.shifu.event.BlockEvents.listeningForm() && (canSolidify(level.getBlockState(clickedPos)) || touchesLiquid(level, clickedPos))
             && !dev.shifu.event.BlockEvents.formReturn(ctx.getLevel(), clickedPos, this.concrete)) {
         return super.getStateForPlacement(ctx);
     }
@@ -528,27 +528,7 @@ insert:
 insert-after:
     }
 
-# ------------------------------------------------------------ 戦利品表を器に詰める
-#
-# LootGenerateEvent。Paper は vanilla の fill(Container, LootContext) を
-# plugin を取る fillInventory へ回して、そちらで発火する。回すのは vanilla の行の
-# 書き換えなので、Shifu は fill の同じ位置に置く。vanilla から来る方は plugin = false。
-#
-# 読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/storage/loot/LootTable.java(fillInventory)
-file: net/minecraft/world/level/storage/loot/LootTable.java
-anchor:
-    List<Integer> list = this.getAvailableSlots(inventory, random);
-    this.shuffleAndSplitItems(randomItems, list.size(), random);
-insert:
-    final org.bukkit.event.world.LootGenerateEvent shifuLoot =
-            dev.shifu.event.BlockEvents.lootGenerate(inventory, this, context, randomItems, false);
-    if (shifuLoot != null) {
-        if (shifuLoot.isCancelled()) {
-            return;
-        }
-
-        randomItems = shifuLoot.getLoot().stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asNMSCopy).collect(java.util.stream.Collectors.toList());
-    }
+# LootGenerateEvent の規則は外した。1.15.1 の Paper-API に無い
 
 # ------------------------------------------------------------ 木の育ちの控えの読み戻し
 #

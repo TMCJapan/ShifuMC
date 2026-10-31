@@ -4,10 +4,11 @@ file: org/bukkit/craftbukkit/entity/CraftLivingEntity.java
 
 # CraftBukkit は理由(EntityPotionEffectEvent.Cause)を取る addEffect を足している。1.16.5 の vanilla の addEffect は
 # 効果だけを取る(1.17 から「誰が掛けたか」の Entity も取る)。理由を PLUGIN に置いてから vanilla の版へ渡す
+# 1.15.1 の MobEffectInstance に効果のアイコンの旗は無い(5 引数)
 replace:
-    this.getHandle().addEffect(new MobEffectInstance(MobEffect.byId(effect.getType().getId()), effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.hasParticles(), effect.hasIcon()), EntityPotionEffectEvent.Cause.PLUGIN);
+    this.getHandle().addEffect(new MobEffectInstance(MobEffect.byId(effect.getType().getId()), effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.hasParticles()), EntityPotionEffectEvent.Cause.PLUGIN);
 with:
-    dev.shifu.event.EntityEvents.causedBy(EntityPotionEffectEvent.Cause.PLUGIN); this.getHandle().addEffect(new MobEffectInstance(MobEffect.byId(effect.getType().getId()), effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.hasParticles(), effect.hasIcon())); /* Shifu - 理由を PLUGIN にしてから vanilla の版へ渡す */
+    dev.shifu.event.EntityEvents.causedBy(EntityPotionEffectEvent.Cause.PLUGIN); this.getHandle().addEffect(new MobEffectInstance(MobEffect.byId(effect.getType().getId()), effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.hasParticles())); /* Shifu - 理由を PLUGIN にしてから vanilla の版へ渡す */
 
 # craftAttributes は vanilla の構築子で作れないので、初回に作る読み出しへ向ける(1.15.2 は 1 か所)
 count: 1

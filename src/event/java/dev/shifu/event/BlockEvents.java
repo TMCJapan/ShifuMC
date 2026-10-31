@@ -48,28 +48,6 @@ public final class BlockEvents {
     }
 
     /**
-     * LootGenerateEvent。器に戦利品を詰める直前。
-     *
-     * <p>登録が無ければ null を返して、呼ぶ側は vanilla の並びをそのまま使う。
-     * {@code CraftEventFactory.callLootGenerateEvent} は器のブロックエンティティの
-     * 写しと ItemStack の写しを作るので、登録を見ずに呼ぶと、チェストを開くたびに
-     * プラグイン 0 個でもその分の仕事が増えていた。
-     *
-     * @return 発火したイベント。登録が無ければ null
-     */
-    public static org.bukkit.event.world.LootGenerateEvent lootGenerate(
-            final Container inventory,
-            final net.minecraft.world.level.storage.loot.LootTable table,
-            final net.minecraft.world.level.storage.loot.LootContext context,
-            final List<ItemStack> loot, final boolean plugin) {
-        if (!listening(org.bukkit.event.world.LootGenerateEvent.getHandlerList())) {
-            return null;
-        }
-
-        return CraftEventFactory.callLootGenerateEvent(inventory, table, context, loot, plugin);
-    }
-
-    /**
      * EntityCombustByBlockEvent。火のブロックが燃やす直前。
      *
      * @return 燃やしてよいか。取り消されたら Paper と同じく残り火の時間を 1 戻す
@@ -1280,12 +1258,27 @@ public final class BlockEvents {
      *   Paper-Server src/main/java/net/minecraft/world/level/Level.java:1150
      */
     public static boolean hasCapturedTreeBlock(final Level level, final BlockPos pos) {
-        return level.capturedBlockStates.containsKey(pos);
+        return capturedAt(level, pos) != null;
     }
 
     /** 控えた状態。{@link #hasCapturedTreeBlock} が true のときだけ呼ぶ。 */
     public static BlockState capturedTreeBlock(final Level level, final BlockPos pos) {
-        return level.capturedBlockStates.get(pos).getHandle();
+        return capturedAt(level, pos).getHandle();
+    }
+
+    /**
+     * 1.15.1 の CraftBukkit は控えを位置の表ではなく CraftBlockState の並び(ArrayList)で持つ。位置で探す。
+     *
+     * <p>読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/Level.java:137,348-354,401-420
+     */
+    private static CraftBlockState capturedAt(final Level level, final BlockPos pos) {
+        for (final CraftBlockState previous : level.capturedBlockStates) {
+            if (previous.getPosition().equals(pos)) {
+                return previous;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1302,15 +1295,17 @@ public final class BlockEvents {
      */
     public static boolean captureTreeBlock(final Level level, final BlockPos pos,
                                            final BlockState state, final int flags) {
-        CraftBlockState captured = level.capturedBlockStates.get(pos);
+        // Paper 1.15.1 の Level.setBlock と同じ。同じ位置の控えは外して、新しい状態を末尾に置き直す
+        CraftBlockState captured = capturedAt(level, pos);
 
-        if (captured == null) {
-            captured = org.bukkit.craftbukkit.block.CapturedBlockState.getTreeBlockState(level, pos, flags);
-            level.capturedBlockStates.put(pos.immutable(), captured);
+        if (captured != null) {
+            level.capturedBlockStates.remove(captured);
+        } else {
+            captured = CraftBlockState.getBlockState(level, pos, flags);
         }
 
         captured.setData(state);
-        captured.setFlag(flags);
+        level.capturedBlockStates.add(captured);
 
         return true;
     }
@@ -1379,8 +1374,7 @@ public final class BlockEvents {
 
         final Object config = key.config;
 
-        if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.NORMAL_TREE_CONFIG
-                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.NORMAL_TREE_WITH_BEES_005_CONFIG) {
+        if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.NORMAL_TREE_CONFIG) {
             return org.bukkit.TreeType.TREE;
         } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.HUGE_RED_MUSHROOM_CONFIG) {
             return org.bukkit.TreeType.RED_MUSHROOM;
@@ -1396,15 +1390,13 @@ public final class BlockEvents {
             return org.bukkit.TreeType.REDWOOD;
         } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.ACACIA_TREE_CONFIG) {
             return org.bukkit.TreeType.ACACIA;
-        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.BIRCH_TREE_CONFIG
-                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.BIRCH_TREE_WITH_BEES_005_CONFIG) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.BIRCH_TREE_CONFIG) {
             return org.bukkit.TreeType.BIRCH;
-        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SUPER_BIRCH_TREE_WITH_BEES_0002_CONFIG) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SUPER_BIRCH_TREE_CONFIG) {
             return org.bukkit.TreeType.TALL_BIRCH;
         } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.SWAMP_TREE_CONFIG) {
             return org.bukkit.TreeType.SWAMP;
-        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.FANCY_TREE_CONFIG
-                || config == net.minecraft.world.level.biome.BiomeDefaultFeatures.FANCY_TREE_WITH_BEES_005_CONFIG) {
+        } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.FANCY_TREE_CONFIG) {
             return org.bukkit.TreeType.BIG_TREE;
         } else if (config == net.minecraft.world.level.biome.BiomeDefaultFeatures.JUNGLE_BUSH_CONFIG) {
             return org.bukkit.TreeType.JUNGLE_BUSH;
@@ -1439,7 +1431,7 @@ public final class BlockEvents {
         }
 
         final List<org.bukkit.block.BlockState> blocks =
-                new ArrayList<>(level.capturedBlockStates.values());
+                new ArrayList<>(level.capturedBlockStates);
         level.capturedBlockStates.clear();
 
         final org.bukkit.entity.Player who = player == null

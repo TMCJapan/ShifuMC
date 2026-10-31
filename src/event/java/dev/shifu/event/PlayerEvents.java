@@ -657,16 +657,7 @@ public final class PlayerEvents {
      */
     public static void clientOptions(final ServerPlayer player, final String oldLanguage,
                                      final net.minecraft.network.protocol.game.ServerboundClientInformationPacket options) {
-        if (ShifuEvents.listening(
-                com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.getHandlerList())) {
-            new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(player.getBukkitEntity(),
-                    options.getLanguage(), options.viewDistance,
-                    com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(options.getChatVisibility().name()),
-                    options.getChatColors(),
-                    new com.destroystokyo.paper.PaperSkinParts(options.getModelCustomisation()),
-                    options.getMainHand() == net.minecraft.world.entity.HumanoidArm.LEFT
-                            ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT).callEvent();
-        }
+        // PlayerClientOptionsChangeEvent は 1.15.1 の Paper-API に無い
 
         if (player.getMainArm() != options.getMainHand()
                 && ShifuEvents.listening(org.bukkit.event.player.PlayerChangedMainHandEvent.getHandlerList())) {
@@ -849,20 +840,6 @@ public final class PlayerEvents {
     public static boolean prePlayerAttack(final net.minecraft.world.entity.player.Player player,
                                           final net.minecraft.world.entity.Entity target) {
         return true;
-    }
-
-    /** PlayerAttackEntityCooldownResetEvent。殴ったあと攻撃力の溜めを戻す直前。 */
-    public static boolean attackCooldownReset(final net.minecraft.world.entity.player.Player player,
-                                              final net.minecraft.world.entity.Entity target) {
-        if (!(player instanceof ServerPlayer serverPlayer)
-                || !ShifuEvents.listening(
-                        com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent(
-                serverPlayer.getBukkitEntity(), target.getBukkitEntity(),
-                serverPlayer.getAttackStrengthScale(0.0F)).callEvent();
     }
 
     /** PlayerArmorChangeEvent。防具の 1 枠が変わった直後。 */
@@ -1309,45 +1286,41 @@ public final class PlayerEvents {
 
 
     /**
-     * PlayerInitialSpawnEvent(親は PlayerSpawnLocationEvent)。
-     * 出る場所が決まった直後。プラグインが直した場所へ移す。
+     * PlayerInitialSpawnEvent と PlayerSpawnLocationEvent。出る場所が決まった直後。プラグインが直した場所へ移す。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
      * 木の中の並びが変わる。
      */
     public static void initialSpawn(final ServerPlayer player) {
-        if (!ShifuEvents.listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
-            return;
+        // 1.15.1 の Paper は PlayerInitialSpawnEvent と Spigot の PlayerSpawnLocationEvent を別々に出す
+        // (PlayerInitialSpawnEvent は PlayerSpawnLocationEvent を継がない)。同じ順で 2 つ出す
+        // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/players/PlayerList.java:171-194
+        if (ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent.getHandlerList())) {
+            final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+            final com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent event =
+                    new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, bukkit.getLocation());
+            event.callEvent();
+            moveToSpawn(player, event.getSpawnLocation());
         }
 
-        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
-        final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
-                new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, bukkit.getLocation());
-        event.callEvent();
+        if (ShifuEvents.listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
+            final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+            final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
+                    new org.spigotmc.event.player.PlayerSpawnLocationEvent(bukkit, bukkit.getLocation());
+            event.callEvent();
+            moveToSpawn(player, event.getSpawnLocation());
+        }
+    }
 
-        final org.bukkit.Location to = event.getSpawnLocation();
-
-        if (to == null || to.getWorld() != bukkit.getWorld()) {
+    /** 参加の位置を差し替える。別の世界への差し替えは通さない。 */
+    private static void moveToSpawn(final ServerPlayer player, final org.bukkit.Location to) {
+        if (to == null || to.getWorld() != player.getBukkitEntity().getWorld()) {
             return;
         }
 
         player.setPosRaw(to.getX(), to.getY(), to.getZ());
         player.setRot(to.getYaw(), to.getPitch());
-    }
-
-
-    /** PlayerRecipeBookClickEvent。レシピ本から並べる直前。 */
-    public static boolean recipeBookClick(final ServerPlayer player,
-                                          final net.minecraft.resources.ResourceLocation recipe,
-                                          final boolean makeAll) {
-        if (!ShifuEvents.listening(
-                com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.getHandlerList())) {
-            return true;
-        }
-
-        return new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(player.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe), makeAll).callEvent();
     }
 
 

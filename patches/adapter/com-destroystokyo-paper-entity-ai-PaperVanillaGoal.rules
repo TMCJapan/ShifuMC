@@ -1,24 +1,2 @@
 # アダプタ層の書き換え。vanilla の行ではない。
-# Shifu の Goal は vanilla のまま(patches/vanilla-files.txt)。Paper 1.16.5 の別名(getGoalTypes / shouldActivate2 /
-# shouldStayActive2 / onTaskReset)ではなく vanilla の名前を呼ぶ
-
-file: com/destroystokyo/paper/entity/ai/PaperVanillaGoal.java
-replace:
-        this.types = MobGoalHelper.vanillaToPaper(handle.getGoalTypes());
-with:
-        this.types = MobGoalHelper.vanillaToPaper(handle.getFlags());
-
-replace:
-        return this.handle.shouldActivate2();
-with:
-        return this.handle.canUse();
-
-replace:
-        return this.handle.shouldStayActive2();
-with:
-        return this.handle.canContinueToUse();
-
-replace:
-        this.handle.onTaskReset();
-with:
-        this.handle.stop();
+# PaperVanillaGoal の規則は外した。1.15.1 の Paper に Mob Goal API(com.destroystokyo.paper.entity.ai)は無い

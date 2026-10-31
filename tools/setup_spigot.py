@@ -436,7 +436,11 @@ def paper(pw, nms, version):
 # Spigot の段の出力の場所に置き、paperweight には Spigot の段を飛ばして写すところから先をさせる。
 # Paper の段のパッチは、組み立てのファイル(build.gradle.kts)を足す 1 件だけにする。
 
-YARN = {"1.16.5": "1.16.5+build.10", "1.15.2": "1.15.2+build.17", "1.14.4": "1.14.4+build.18"}
+# 途中の版は maven.fabricmc.net の maven-metadata.xml でその版の最後の build(2026-10-31 に引いた)
+YARN = {"1.16.5": "1.16.5+build.10", "1.15.2": "1.15.2+build.17", "1.14.4": "1.14.4+build.18",
+        "1.16.4": "1.16.4+build.9", "1.16.3": "1.16.3+build.47", "1.16.2": "1.16.2+build.47", "1.16.1": "1.16.1+build.21",
+        "1.15.1": "1.15.1+build.37", "1.15": "1.15+build.2",
+        "1.14.3": "1.14.3+build.13", "1.14.2": "1.14.2+build.7", "1.14.1": "1.14.1+build.10", "1.14": "1.14+build.9"}
 
 
 def format_patch(path, content, subject):
@@ -457,7 +461,7 @@ def format_patch(path, content, subject):
 
 # maven.fabricmc.net の yarn に mergedv2(official と intermediary と named を 1 つにした tiny v2)が無い版。
 # v2(intermediary と named)しか無いので、intermediary の表と合わせて作る
-NO_MERGEDV2 = ("1.15.2", "1.14.4")
+NO_MERGEDV2 = ("1.15.2", "1.15.1", "1.15", "1.14.4", "1.14.3", "1.14.2", "1.14.1", "1.14")
 
 
 def read_tiny(data):
@@ -874,6 +878,25 @@ def package_mappings(pw, version, info, info_path):
             line = f"{parts[0]} {flat(parts[1])}\n"
 
         cl_out.append(line)
+
+    # 入れ子の入れ子だけを書き、親の入れ子を書かない行がある(1.16.1 の `bco$a$a EntityStrider$GroupData$Rider`。bco$a の行が無い)。
+    # 親が無いと、members.csrg の EntityStrider$GroupData を引いたときに Lorenz が親を obf の名前 bco$GroupData で作り、
+    # paperweight の GenerateSpigotMappings が「Unexpected added class from Spigot」で止まる。子の行から親の行を足す
+    named = {}
+
+    for line in cl_out:
+        parts = line.split()
+
+        if len(parts) == 2 and not line.startswith("#"):
+            named[parts[0]] = parts[1]
+
+    for obf, deobf in list(named.items()):
+        while "$" in obf and "$" in deobf:
+            obf, deobf = obf.rsplit("$", 1)[0], deobf.rsplit("$", 1)[0]
+
+            if "$" in obf and obf not in named:
+                named[obf] = deobf
+                cl_out.append(f"{obf} {deobf}\n")
 
     with zipfile.ZipFile(os.path.join(pw, "work", "Minecraft", version, version + ".jar")) as jar:
         for name in sorted(jar.namelist()):

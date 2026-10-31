@@ -49,14 +49,3 @@
     public LevelChunk getFullChunkNowUnchecked() {
         return this.getAvailableChunkNow() instanceof LevelChunk chunk ? chunk : null;
     }
-
-// ChunkHolder.getSendingChunk
-    // Paper は自分の chunkMap 欄(Paper のチャンク系が入れる)から辿る。vanilla の holder は
-    // ChunkMap を PlayerProvider として持っているので、そこから辿る
-    public final LevelChunk getSendingChunk() {
-        LevelChunk ret = ((ChunkMap) this.playerProvider).level.getChunkSource().getChunkAtIfLoadedImmediately(this.pos.x, this.pos.z);
-        if (ret != null && ret.areNeighboursLoaded(1)) {
-            return ret;
-        }
-        return null;
-    }

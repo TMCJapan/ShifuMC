@@ -20,16 +20,4 @@ with:
 # 読み直しのあとに syncCommands を呼んでいた(patches/wire)が、1.15.2 の読み直しは呼ばない。
 # 1.15.2 の syncCommands はプラグインを有効にしたとき(起動と /reload)だけ走る
 
-# CraftServer.removeRecipe は RecipeManager.recipes の中の表(CraftBukkit の
-# Object2ObjectLinkedOpenHashMap)から直に消す。vanilla の表は ImmutableMap で消せないので、
-# 写しを作って置き換える RecipeManager.removeRecipe(patches/hand)へ向ける
-replace:
-        for (Object2ObjectLinkedOpenHashMap<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {
-            if (recipes.remove(mcKey) != null) {
-                return true;
-            }
-        }
-
-        return false;
-with:
-        return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - vanilla の表は書き換えられない
+# removeRecipe の規則は外した。1.15.1 の Bukkit に Server.removeRecipe は無い
