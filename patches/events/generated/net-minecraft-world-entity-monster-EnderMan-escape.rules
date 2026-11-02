@@ -1,0 +1,50 @@
+# EndermanEscapeEvent。逃げる(テレポートする)直前。Paper は判定の if に足しているので、
+# vanilla の判定(乱数を含む)が済んだあとで出し、取り消されたらテレポートしない。
+#
+# 読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/world/entity/monster/EnderMan.java.patch(tryEscape)
+
+# 明るい所で日に当たったとき
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    this.setTarget(null);
+    this.teleport();
+insert:
+    if (dev.shifu.event.AnimalEvents.endermanEscape(this,
+            com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.RUNAWAY)) {
+insert-after:
+    }
+
+# 投射物と投げたポーションに当たったとき(INDIRECT)。64 回試す for を包む
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    for (int i = 0; i < 64; i++) {
+        if (this.teleport()) {
+            return true;
+        }
+    }
+insert:
+    if (dev.shifu.event.AnimalEvents.endermanEscape(this,
+            com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.INDIRECT)) {
+insert-after:
+    }
+
+# 生き物でないものに傷つけられたとき。if の中の teleport だけを飛ばす(後ろは return flag だけ)
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    if (!(damageSource.getEntity() instanceof LivingEntity) && this.random.nextInt(10) != 0) {
+insert-after:
+    if (!dev.shifu.event.AnimalEvents.endermanEscape(this, damageSource.is(DamageTypeTags.IS_DROWNING)
+            ? com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.DROWN
+            : com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.CRITICAL_HIT)) {
+        return flag;
+    }
+
+# 見つめられて近づかれたとき
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    this.enderman.teleport();
+insert:
+    if (dev.shifu.event.AnimalEvents.endermanEscape(this.enderman,
+            com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.STARE)) {
+insert-after:
+    }

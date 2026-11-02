@@ -1,0 +1,38 @@
+# PufferFishStateChangeEvent。膨らむ・しぼむ直前。取り消されたら音も状態も変えない。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/animal/Pufferfish.java.patch
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_UP);
+    this.setPuffState(1);
+insert:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_MID)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_UP);
+    this.setPuffState(2);
+insert:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_FULL)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_OUT);
+    this.setPuffState(1);
+insert:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_MID)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_OUT);
+    this.setPuffState(0);
+insert:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_SMALL)) {
+insert-after:
+    }

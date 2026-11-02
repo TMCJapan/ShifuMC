@@ -1,0 +1,16 @@
+# AreaEffectCloudApplyEvent。雲が効果をかける相手を決める直前。
+#
+# Paper は半径の内にいる相手を集めて出し、プラグインが残した相手だけにかける。Shifu は vanilla の
+# for をそのまま回すので、発火層が外された相手(取り消しなら全部)を並びから抜く。プラグインが
+# 足した相手にはかけない。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/AreaEffectCloud.java.patch
+file: net/minecraft/world/entity/AreaEffectCloud.java
+anchor:
+    if (!entitiesOfClass.isEmpty()) {
+        for (LivingEntity livingEntity : entitiesOfClass) {
+            if (!this.victims.containsKey(livingEntity)
+                && livingEntity.isAffectedByPotions()
+                && !list.stream().noneMatch(livingEntity::canBeAffected)) {
+insert:
+    dev.shifu.event.EntityEvents.areaEffectCloudApply(this, entitiesOfClass, list, radius, this.victims);
