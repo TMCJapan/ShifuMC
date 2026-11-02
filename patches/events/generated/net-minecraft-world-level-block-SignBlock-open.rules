@@ -1,0 +1,23 @@
+# PlayerOpenSignEvent と PlayerSignOpenEvent。看板の編集の画面を開く直前。取り消されたら開かない。
+# 理由は呼ぶ側で置く(触った INTERACT、置いた PLACE。置かなければ UNKNOWN)。
+#
+# 読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/world/level/block/SignBlock.java.patch(openTextEdit)
+file: net/minecraft/world/level/block/SignBlock.java
+anchor:
+    public void openTextEdit(Player player, SignBlockEntity signEntity, boolean isFrontText) {
+insert-after:
+    if (!dev.shifu.event.PlayerEvents.openSign(player, signEntity, isFrontText)) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/SignBlock.java
+anchor:
+    this.openTextEdit(player, signBlockEntity, isFacingFrontText);
+insert:
+    dev.shifu.event.PlayerEvents.signOpenCause(io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.INTERACT);
+
+file: net/minecraft/world/item/SignItem.java
+anchor:
+    signBlock.openTextEdit(player, signBlockEntity, true);
+insert:
+    dev.shifu.event.PlayerEvents.signOpenCause(io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.PLACE);

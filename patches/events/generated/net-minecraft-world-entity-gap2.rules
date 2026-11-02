@@ -1,0 +1,39 @@
+# 26.3 で抜けていた発火の続き(道を引く、地図)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/ai/navigation/PathNavigation.java.patch、
+#   world/item/EmptyMapItem.java.patch
+
+# EntityPathfindEvent。道を引く直前。取り消された行き先を外し、全部外れたら道を引かない。外れたものがあれば
+# 残りで呼び直す(中では出さない)。Paper の「世界の境界の外へ道を引かない」は Paper の挙動なので入れない。
+# 追う相手は createPath(Entity, int) の頭で置く。
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+    ProfilerFiller profilerFiller = Profiler.get();
+    profilerFiller.push("pathfind");
+insert:
+    if (dev.shifu.event.EntityEvents.pathfind(this.mob, targets) != targets) {
+        return dev.shifu.event.EntityEvents.pathfindLeft()
+                ? this.createPath(dev.shifu.event.EntityEvents.pathfindTargets(), regionOffset, offsetUpward, reachRange, followRange)
+                : null;
+    }
+
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+    public Path createPath(Entity entity, int accuracy) {
+insert-after:
+    dev.shifu.event.EntityEvents.pathfindTarget(entity);
+
+# PlayerMapFilledEvent。空の地図から地図を作った直後、持たせる前。プラグインが替えた地図を持たせる。
+# 空の地図は減らす前に写しておく(Paper と同じ)。
+file: net/minecraft/world/item/EmptyMapItem.java
+anchor:
+    itemInHand.consume(1, player);
+insert:
+    dev.shifu.event.PlayerEvents.mapFillBefore(itemInHand);
+
+file: net/minecraft/world/item/EmptyMapItem.java
+anchor:
+    if (itemInHand.isEmpty()) {
+    return InteractionResult.SUCCESS.heldItemTransformedTo(itemStack);
+insert:
+    itemStack = dev.shifu.event.PlayerEvents.mapFilled(player, itemStack);

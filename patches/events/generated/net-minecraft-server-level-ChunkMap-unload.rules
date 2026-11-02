@@ -1,0 +1,22 @@
+# ChunkUnloadEvent。チャンクを読み捨てる直前(まだ読み込み済みのうち。main の上)。
+# isSaveChunk を false にされたら保存しない(Paper は mustNotSave で isUnsaved を偽にする)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch(unloadCallback)
+file: net/minecraft/server/level/ChunkMap.java
+anchor:
+    if (latestChunk instanceof LevelChunk levelChunk) {
+    levelChunk.setLoaded(false);
+    }
+    
+    this.save(latestChunk);
+insert:
+    final boolean shifuSaveChunk = dev.shifu.event.BlockEvents.chunkUnloading(latestChunk);
+
+# 保存の文だけを囲む(ChunkMap の中で 1 か所)
+file: net/minecraft/server/level/ChunkMap.java
+anchor:
+    this.save(latestChunk);
+insert:
+    if (shifuSaveChunk) {
+insert-after:
+    }

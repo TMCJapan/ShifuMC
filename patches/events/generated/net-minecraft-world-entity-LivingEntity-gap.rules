@@ -1,0 +1,35 @@
+# LivingEntity の発火のうち、26.3 で抜けていたもの。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch
+
+# EntityAttemptSpinAttackEvent。激流の突進で相手に当たる直前。取り消されたら次の相手を見る。
+# Paper は見えない相手(プレイヤーが hideEntity した相手)も飛ばす。全部飛ばしたときに壁で止める
+# Paper の判定(horizontalCollision)は、vanilla の else if の形を変えないと入らないので入れていない。
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.doAutoAttackOnTouch((LivingEntity)entity);
+insert:
+    if (!dev.shifu.event.EntityEvents.attemptSpinAttack(this, (LivingEntity)entity)) {
+        continue;
+    }
+
+# EntityEquipmentChangedEvent。装備の変化を集め終えた直後(Paper は属性を付け直したあと)。
+# 変化が無ければ(map が null)出さない。
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    return map;
+insert:
+    dev.shifu.event.EntityEvents.equipmentChanged(this, this.lastEquipmentItems, map);
+
+# EntityResurrectEvent。トーテムを見つけて、まだ減らす前。取り消されたら守らない(トーテムも減らない)。
+# Paper はトーテムが無いときも取り消し済みで出して、取り消しを外せば蘇生する。vanilla は
+# トーテムが無ければ何もしないので、その向きは通していない(1.20.6 の枝と同じ)。
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    itemStack = itemInHand.copy();
+insert-after:
+    if (!dev.shifu.event.EntityEvents.resurrect(this, interactionHand)) {
+        itemStack = null;
+        deathProtection = null;
+        break;
+    }
