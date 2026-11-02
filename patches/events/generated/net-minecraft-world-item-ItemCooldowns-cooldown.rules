@@ -1,0 +1,24 @@
+# PlayerItemCooldownEvent と PlayerItemGroupCooldownEvent。プレイヤーの道具に冷却を付ける直前。
+#
+# Paper は ServerItemCooldowns で 2 つの addCooldown を上書きする。物から付けるときは物のイベントだけ、
+# 群れを直に付けるときは群れのイベントだけを出す。取り消されたら冷却を送り直して付けない。
+# vanilla の引数は final なので、時間が変わったら呼び直す(中では出さない)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/item/ServerItemCooldowns.java.patch
+file: net/minecraft/world/item/ItemCooldowns.java
+anchor:
+    public void addCooldown(ItemStack stack, int cooldown) {
+insert-after:
+    if (dev.shifu.event.PlayerEvents.itemCooldown(this, stack, cooldown) != cooldown) {
+        dev.shifu.event.PlayerEvents.addCooldownRedirected(this, this.getCooldownGroup(stack));
+        return;
+    }
+
+file: net/minecraft/world/item/ItemCooldowns.java
+anchor:
+    public void addCooldown(ResourceLocation group, int cooldown) {
+insert-after:
+    if (dev.shifu.event.PlayerEvents.groupCooldown(this, group, cooldown) != cooldown) {
+        dev.shifu.event.PlayerEvents.addCooldownRedirected(this, group);
+        return;
+    }

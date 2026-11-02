@@ -1,0 +1,161 @@
+# ServerGamePacketListenerImpl の発火のうち、26.3 で抜けていたもの。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+
+# InventoryCreativeEvent。クリエイティブで持ち物の枠に直に入れる(か外へ落とす)直前。Paper と同じく、
+# 落とすときと枠の中身が変わるときだけ出す。DENY なら枠とカーソルを送り直して止め、ALLOW なら数の検査を外す。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    if (flag1 && flag2) {
+    this.player.inventoryMenu.getSlot(packet.slotNum()).setByPlayer(itemStack);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryCreativeEvent.class)
+            && (flag || flag1 && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) {
+        final org.bukkit.event.inventory.InventoryCreativeEvent shifuCreative =
+                dev.shifu.event.ItemEvents.inventoryCreative(this.player, packet.slotNum(), flag, packet.itemStack());
+        itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(shifuCreative.getCursor());
+        if (shifuCreative.getResult() == org.bukkit.event.Event.Result.ALLOW) {
+            flag2 = true;
+        } else if (shifuCreative.getResult() == org.bukkit.event.Event.Result.DENY) {
+            dev.shifu.event.ItemEvents.inventoryCreativeDenied(this.player, packet.slotNum());
+            return;
+        }
+    }
+
+# PlayerClientLoadedWorldEvent。クライアントが世界を読み込み終えたと知らせたとき(timeout は false)。
+# 読んだ位置(Paper 1.21.10): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+#   (handleAcceptPlayerLoad)、world/entity/player/Player.java.patch(tickClientLoadTimeout)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.setClientLoaded(true);
+insert:
+    dev.shifu.event.PlayerEvents.clientLoadedWorld(this.player, false);
+
+# 知らせが来ないまま待ち時間が切れたとき(timeout は true)。Paper は 0 になったときに出す(減らす前の残り 1 と同じ)
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    this.clientLoadedTimeoutTimer--;
+insert:
+    dev.shifu.event.PlayerEvents.clientLoadedTimeout(this, this.clientLoadedTimeoutTimer);
+
+# PlayerConnectionReconfigureEvent。設定の段へ戻ったことをクライアントが受けた直後。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.connection
+        .setupInboundProtocol(
+            ConfigurationProtocols.SERVERBOUND,
+            new ServerConfigurationPacketListenerImpl(this.server, this.connection, this.createCookie(this.player.clientInformation()))
+        );
+insert-after:
+    dev.shifu.event.PlayerEvents.connectionReconfigure(this.connection);
+
+# PlayerFailMoveEvent(MOVED_TOO_QUICKLY)。許されたら、はねずに続ける(Paper と同じ)。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getPlainTextName(), d3, d4, d5);
+    this.teleport(
+    this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot()
+    );
+    return;
+insert:
+    if (dev.shifu.event.PlayerEvents.failMove(this.player,
+            io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
+            d, d1, d2, f, f1)) {
+insert-after:
+    }
+
+# PlayerFailMoveEvent(MOVED_WRONGLY)。許されたら fail を立てない。
+# CLIPPED_INTO_BLOCK は vanilla の if の式を変えないと入らないので入れていない。
+# MOVED_INTO_UNLOADED_CHUNK は Paper の設定(preventMovingIntoUnloadedChunks)の挙動なので入れない。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    flag2 = true;
+    LOGGER.warn("{} moved wrongly!", this.player.getPlainTextName());
+insert:
+    if (dev.shifu.event.PlayerEvents.failMove(this.player,
+            io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_WRONGLY,
+            d, d1, d2, f, f1)) {
+insert-after:
+    }
+
+# PlayerInteractEntityEvent と PlayerInteractAtEntityEvent。相手に触る直前。取り消されたら、Paper と同じく
+# 手の物と相手の見た目を送り直す。Paper 1.21.11 は performInteraction の中で出す。Shifu は位置を知っている
+# onInteraction の側で出す(手の物が使えない世界のときは発火層が出さない)。
+# 読んだ位置(Paper 1.21.11): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+#   (handleInteract)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.performInteraction(hand, Player::interactOn);
+insert:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, null)) {
+        return;
+    }
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.performInteraction(
+        hand, (player, entity, interactionHand) -> entity.interactAt(player, interactionLocation, interactionHand)
+    );
+insert:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, interactionLocation)) {
+        return;
+    }
+
+# PlayerUseUnknownEntityEvent。相手が見つからないまま触った・殴ったとき。触ったか殴ったかと手と位置は、
+# Paper 1.21.11 と同じく packet を dispatch して決める。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.setShiftKeyDown(packet.isUsingSecondaryAction());
+insert-after:
+    if (target == null) {
+        dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet);
+    }
+
+# PlayerPickBlockEvent / PlayerPickEntityEvent。手に取る物が決まって、持ち物を探した直後。
+# 何から取ったかは手前で置き、tryPickItem の中で発火する。取り消されたら何もしない。
+# Paper の targetSlot(どの枠へ置くか)は vanilla の pickSlot の中なので効かない。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    boolean flag = this.player.hasInfiniteMaterials() && packet.includeData();
+insert-after:
+    dev.shifu.event.PlayerEvents.pickFrom(serverLevel, blockPos, null, flag);
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    Entity entityOrPart = serverLevel.getEntityOrPart(packet.id());
+insert-after:
+    dev.shifu.event.PlayerEvents.pickFrom(serverLevel, null, entityOrPart, packet.includeData());
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    int i = inventory.findSlotMatchingItem(stack);
+insert-after:
+    i = dev.shifu.event.PlayerEvents.pickItem(this.player, stack, i);
+    if (dev.shifu.event.PlayerEvents.pickCancelled()) {
+        return;
+    }
+
+# PlayerToggleSprintEvent。走り始め・やめの合図を受けた直後。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
+    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+    if (this.player.hasClientLoaded()) {
+insert-after:
+    if (!dev.shifu.event.PlayerEvents.toggleSprint(this.player, packet.getAction())) {
+        return;
+    }
+
+# AsyncTabCompleteEvent。補完の要求が届いた直後、main へ渡す前(受信の担い手の上で出す。
+# main で呼び直されたときは発火層が出さずに通す)。
+# プラグインが答えを出したら(isHandled)発火層が送って止める。答えを出さずに取り消したら止める。
+# Paper の補完の連打の切断は Paper の設定の挙動なので入れない。
+# 読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+#   (handleCustomCommandSuggestions0。Paper は main へ渡さず TAB_COMPLETE_EXECUTOR で出す)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    public void handleCustomCommandSuggestions(ServerboundCommandSuggestionPacket packet) {
+insert-after:
+    if (!dev.shifu.event.PlayerEvents.asyncTabComplete(this, this.player, packet)) {
+        return;
+    }
