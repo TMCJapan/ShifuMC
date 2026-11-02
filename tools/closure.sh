@@ -73,6 +73,15 @@ for round in 1 2 3 4 5 6 7 8 9 10; do
     count=$(grep -c "error:" "$GAP" || true)
     echo "round $round: $count errors"
 
+    # javac まで行かずに止まると error: は 0 件のまま。gradlew そのものが起動で落ちると BUILD FAILED も出ない
+    # (1.19.1 と 26.3 で「./gradlew.bat: Permission denied」の 1 行だけの回を COMPILED と出した)ので、
+    # BUILD SUCCESSFUL があるかで見る。
+    if [ "$count" = "0" ] && ! grep -q "BUILD SUCCESSFUL" "$GAP"; then
+        grep -m 5 "What went wrong\|Could not\|Permission denied" "$GAP" || true
+        echo "BUILD FAILED(コンパイルの前で止まった。$GAP)"
+        exit 1
+    fi
+
     if [ "$count" = "0" ]; then
         echo "COMPILED"
         break

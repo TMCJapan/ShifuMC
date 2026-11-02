@@ -1,0 +1,18 @@
+# EntityAddToWorldEvent と EntityRemoveFromWorldEvent。エンティティが世界の追跡に入った・出たとき。
+# Paper と同じく valid を入れ替えたあとで出す(wire の規則が入れる行のあと)。
+#
+# 読んだ位置(Paper 26.3。26.2 と 26.1.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch
+#   (onTrackingStart / onTrackingEnd)
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    entity.updateDynamicGameEventListener(DynamicGameEventListener::add);
+    entity.inWorld = true;
+    entity.valid = true;
+insert-after:
+    dev.shifu.event.EntityEvents.addToWorld(entity, ServerLevel.this);
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    ServerLevel.this.debugSynchronizers.dropEntity(entity);
+insert-after:
+    dev.shifu.event.EntityEvents.removeFromWorld(entity, ServerLevel.this);

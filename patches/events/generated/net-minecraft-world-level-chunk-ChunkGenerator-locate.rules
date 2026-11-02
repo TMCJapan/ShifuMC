@@ -1,0 +1,16 @@
+# StructuresLocateEvent。構造物を探し始める直前(/locate、地図、イルカ、エンダーアイなど)。
+# 取り消されたら見つからない(null)。プラグインが答えを出したらそれを返す。探す条件(起点・半径・
+# 種類・未探索だけか)を変えられたら、引数は final なので変えた条件で呼び直す(中では出さない)。
+#
+# 読んだ位置(Paper 26.3。26.2 と 26.1.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/chunk/ChunkGenerator.java.patch
+#   (StructuresLocateEvent)
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+anchor:
+    ChunkGeneratorStructureState generatorState = level.getChunkSource().getGeneratorState();
+    Map<StructurePlacement, Set<Holder<Structure>>> placementScans = new Object2ObjectArrayMap<>();
+insert:
+    final dev.shifu.event.BlockEvents.StructureSearch shifuSearch =
+            dev.shifu.event.BlockEvents.structuresLocate(level, wantedStructures, pos, maxSearchRadius, createReference);
+    if (shifuSearch != null) {
+        return shifuSearch.run(this, level);
+    }
