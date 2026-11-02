@@ -1,0 +1,10 @@
+# PlayerConnectionCloseEvent。繋がりが切れた直後(ログイン済みか、ログインの途中で名前が決まっていた接続)。
+# Paper と同じく切断の listener を呼んだあと(PlayerQuitEvent のあと)で出す。listener は vanilla が取ったもの。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/network/Connection.java.patch(PlayerConnectionCloseEvent)
+file: net/minecraft/network/Connection.java
+anchor:
+    packetListener1.onDisconnect(disconnectionDetails);
+    }
+insert-after:
+    dev.shifu.event.PlayerEvents.connectionClose(this, packetListener);

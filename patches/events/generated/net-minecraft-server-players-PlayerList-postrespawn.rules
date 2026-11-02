@@ -1,0 +1,13 @@
+# PlayerChangedWorldEvent と PlayerPostRespawnEvent。リスポーンを終えた直後。世界が変わったときだけ
+# PlayerChangedWorldEvent を出す。Paper はこのあと次元の移動の実績(triggerDimensionChangeTriggers)も
+# 呼ぶが、vanilla の挙動なので入れない。
+#
+# Paper は respawn の最後(リスポーンアンカーの音のあと)で出す。Shifu は音の if の手前
+# (setHealth の直後)で出す。音は送るだけで、状態は変わらない。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(respawn)
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer.setHealth(serverPlayer.getHealth());
+insert-after:
+    dev.shifu.event.ShifuEvents.playerPostRespawn(player, serverPlayer, teleportTransition, keepInventory);

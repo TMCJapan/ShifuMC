@@ -1,0 +1,30 @@
+# RaidFinishEvent と RaidSpawnWaveEvent。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/raid/Raid.java.patch
+#   (callRaidFinishEvent、callRaidSpawnWaveEvent)
+
+# 負け(村でなくなった)。勝った人はいない
+file: net/minecraft/world/entity/raid/Raid.java
+anchor:
+    this.status = Raid.RaidStatus.LOSS;
+insert-after:
+    dev.shifu.event.EntityEvents.raidFinish(level, this, java.util.Set.of());
+
+# 勝ち。勝った人は村の英雄のうちのプレイヤー(Paper が winners に集めるのと同じ)
+file: net/minecraft/world/entity/raid/Raid.java
+anchor:
+    CriteriaTriggers.RAID_WIN.trigger(serverPlayer);
+    }
+    }
+    }
+insert-after:
+    dev.shifu.event.EntityEvents.raidFinish(level, this, this.heroesOfTheVillage);
+
+# 波を湧かせ終えた直後
+file: net/minecraft/world/entity/raid/Raid.java
+anchor:
+    this.groupsSpawned++;
+    this.updateBossbar();
+    this.setDirty(level);
+insert-after:
+    dev.shifu.event.EntityEvents.raidSpawnWave(level, this, this.getLeader(i), this.groupRaiderMap.get(i));

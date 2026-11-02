@@ -1,0 +1,57 @@
+# Entity の発火のうち、26.3 で抜けていたもの。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
+
+# VehicleEnterEvent と EntityMountEvent。乗れると決まった直後、前の乗り物から降りる前。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    if (force || this.canRide(entity) && entity.canAddPassenger(this)) {
+insert-after:
+    if (!dev.shifu.event.EntityEvents.mount(this, entity)) {
+        return false;
+    }
+
+# VehicleExitEvent と EntityDismountEvent。乗り物から外す直前。取り消されたら乗ったまま。
+# Paper は removePassenger の返り値で受けて vehicle を戻す。Shifu は外す前に出して抜ける。
+# Paper がテレポートのときに渡す「取り消せない」の印(suppressCancellation)は通していない。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.vehicle = null;
+    entity.removePassenger(this);
+insert:
+    if (!dev.shifu.event.EntityEvents.dismount(this, entity)) {
+        return;
+    }
+
+# VehicleBlockCollisionEvent。乗り物が横に壁へ当たったとき。Paper は動かす前の速度(originalMovement)を
+# 載せるが、Shifu は局所変数を足さない(MOD の @Local の候補が増える)ので、補正後の delta を載せる。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    if (this.canSimulateMovement()) {
+    Block block = blockState.getBlock();
+    if (movement.y != vec3.y) {
+    block.updateEntityMovementAfterFallOn(this.level(), this);
+    }
+    }
+insert-after:
+    if (this.horizontalCollision) {
+        dev.shifu.event.EntityEvents.vehicleBlockCollision(this, movement, vec3);
+    }
+
+# EntityTeleportEvent(EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。プレイヤー以外の
+# テレポート(門・コマンド)の直前。行き先が変われば作り直した行き先で teleport を呼び直す(中では出さない)。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    ServerLevel level = teleportTransition.newLevel();
+    boolean flag = level.dimension() != serverLevel.dimension();
+insert:
+    if (dev.shifu.event.EntityEvents.entityTeleport(this, teleportTransition) != teleportTransition) {
+        return dev.shifu.event.EntityEvents.entityTeleportRedirected(this);
+    }
+
+# PlayerUntrackEntityEvent。プレイヤーから見えなくなったとき(どの経路でもここを通る)。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    public void stopSeenByPlayer(ServerPlayer player) {
+insert-after:
+    dev.shifu.event.PlayerEvents.untrackEntity(player, this);

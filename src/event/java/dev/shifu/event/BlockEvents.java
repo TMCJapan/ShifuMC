@@ -1831,4 +1831,518 @@ public final class BlockEvents {
 
         return CraftEventFactory.callEntityChangeBlockEvent(lightning, pos, newState);
     }
+
+    /**
+     * ChunkLoadEvent と ChunkPopulateEvent。チャンクが FULL になって読み込み済みになった直後(main の上)。
+     * 新しく作ったチャンク(Paper の needsDecoration)なら、世界の BlockPopulator を Paper と同じ乱数で回してから
+     * ChunkPopulateEvent を出す。BlockPopulator は登録が無くても回す(プラグインが世界に足したものだけ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch(loadCallback)
+     */
+    public static void chunkLoaded(final ServerLevel level, final net.minecraft.world.level.chunk.LevelChunk chunk,
+                                   final boolean isNew) {
+        final org.bukkit.craftbukkit.CraftServer server = level.getCraftServer();
+
+        if (server == null) {
+            return;
+        }
+
+        final boolean populate = isNew && !level.getWorld().getPopulators().isEmpty();
+
+        if (!populate && !listening(org.bukkit.event.world.ChunkLoadEvent.getHandlerList())
+                && !(isNew && listening(org.bukkit.event.world.ChunkPopulateEvent.getHandlerList()))) {
+            return;
+        }
+
+        final org.bukkit.Chunk bukkitChunk = new org.bukkit.craftbukkit.CraftChunk(chunk);
+        new org.bukkit.event.world.ChunkLoadEvent(bukkitChunk, isNew).callEvent();
+
+        if (!isNew) {
+            return;
+        }
+
+        final java.util.Random random = new java.util.Random();
+        random.setSeed(level.getSeed());
+        final long xRand = random.nextLong() / 2L * 2L + 1L;
+        final long zRand = random.nextLong() / 2L * 2L + 1L;
+        random.setSeed((long) chunk.getPos().x * xRand + (long) chunk.getPos().z * zRand ^ level.getSeed());
+        final org.bukkit.World world = level.getWorld();
+
+        if (populate) {
+            level.populating = true;
+
+            try {
+                for (final org.bukkit.generator.BlockPopulator populator : world.getPopulators()) {
+                    populator.populate(world, random, bukkitChunk);
+                }
+            } finally {
+                level.populating = false;
+            }
+        }
+
+        new org.bukkit.event.world.ChunkPopulateEvent(bukkitChunk).callEvent();
+    }
+
+    /**
+     * ChunkUnloadEvent。チャンクを読み捨てる直前(まだ読み込み済みのうち)。
+     *
+     * @return 保存してよいか(isSaveChunk)。LevelChunk でないか、登録が無ければ true
+     */
+    public static boolean chunkUnloading(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        if (!(chunk instanceof net.minecraft.world.level.chunk.LevelChunk levelChunk)
+                || !listening(org.bukkit.event.world.ChunkUnloadEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean unsaved = levelChunk.isUnsaved();
+        final org.bukkit.event.world.ChunkUnloadEvent event = new org.bukkit.event.world.ChunkUnloadEvent(
+                new org.bukkit.craftbukkit.CraftChunk(levelChunk), unsaved);
+        event.callEvent();
+
+        // 止められるのは保存だけで、変わっていないチャンクの保存を足すことはできない(Paper と同じ)。
+        // 変わっていなければ vanilla の save に任せる(何も書かない)
+        return !unsaved || event.isSaveChunk();
+    }
+
+    /** PortalCreateEvent に載せる、門を通った個体(呼ぶ側で置いて、呼び終えたら null に戻す)。 */
+    private static Entity portalEntity;
+
+    /** 門を通った個体を置く。 */
+    public static void portalEntity(final Entity entity) {
+        portalEntity = entity;
+    }
+
+    /**
+     * 門を作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
+     *
+     * @return 位置ごとの前の状態。登録が無ければ null
+     */
+    public static java.util.Map<BlockPos, BlockState> portalCapture(final LevelAccessor level, final BlockPos from,
+                                                                   final BlockPos to) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        final java.util.Map<BlockPos, BlockState> before = new java.util.LinkedHashMap<>();
+
+        for (final BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            before.put(pos.immutable(), level.getBlockState(pos));
+        }
+
+        return before;
+    }
+
+    /**
+     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
+     * (見つからなかったときは origin から作り直す。作り直す高さが取れないときは vanilla も何も置かない)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/portal/PortalForcer.java.patch
+     */
+    public static java.util.Map<BlockPos, BlockState> portalForcerCapture(final ServerLevel level, final BlockPos closest,
+                                                                         final double closestDistance, final BlockPos origin,
+                                                                         final Direction direction, final int maxPlaceableY) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        BlockPos base = closest;
+
+        if (closestDistance == -1.0) {
+            final int minStartY = Math.max(level.getMinY() - -1, 70);
+            final int maxStartY = maxPlaceableY - 9;
+
+            if (maxStartY < minStartY) {
+                return null;
+            }
+
+            base = level.getWorldBorder().clampToBounds(new BlockPos(origin.getX() - direction.getStepX(),
+                    net.minecraft.util.Mth.clamp(origin.getY(), minStartY, maxStartY), origin.getZ() - direction.getStepZ()));
+        }
+
+        if (base == null) {
+            return null;
+        }
+
+        final Direction clockWise = direction.getClockWise();
+
+        return portalCapture(level,
+                base.relative(direction, -1).relative(clockWise, -1).below(),
+                base.relative(direction, 2).relative(clockWise, 1).above(3));
+    }
+
+    /** end の足場(origin のまわり 5x5、高さ -1〜2)の前の状態を控える。Paper と同じく門を通った個体があるときだけ。 */
+    public static java.util.Map<BlockPos, BlockState> endPlatformCapture(final LevelAccessor level, final BlockPos origin) {
+        if (portalEntity == null) {
+            return null;
+        }
+
+        return portalCapture(level, origin.offset(-2, -1, -2), origin.offset(2, 2, 2));
+    }
+
+    /**
+     * PortalCreateEvent。vanilla が門(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す。
+     *
+     * @return 取り消されなかったか(控えが無ければ true)
+     */
+    public static boolean portalCreated(final LevelAccessor level, final java.util.Map<BlockPos, BlockState> before,
+                                        final org.bukkit.event.world.PortalCreateEvent.CreateReason reason) {
+        if (before == null) {
+            return true;
+        }
+
+        final List<CraftBlockState> changed = new ArrayList<>();
+
+        for (final java.util.Map.Entry<BlockPos, BlockState> one : before.entrySet()) {
+            if (level.getBlockState(one.getKey()) != one.getValue()) {
+                changed.add(CraftBlockStates.getBlockState(level, one.getKey()));
+            }
+        }
+
+        final ServerLevel serverLevel = level instanceof ServerLevel server ? server
+                : level instanceof net.minecraft.world.level.ServerLevelAccessor accessor ? accessor.getLevel() : null;
+
+        if (changed.isEmpty() || serverLevel == null) {
+            return true;
+        }
+
+        final Entity entity = portalEntity;
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        final List<org.bukkit.block.BlockState> blocks = (List) changed;
+        final org.bukkit.event.world.PortalCreateEvent event = new org.bukkit.event.world.PortalCreateEvent(
+                blocks, serverLevel.getWorld(), entity == null ? null : entity.getBukkitEntity(), reason);
+        event.callEvent();
+
+        final java.util.Set<BlockPos> kept = new java.util.HashSet<>();
+
+        if (!event.isCancelled()) {
+            for (final org.bukkit.block.BlockState one : event.getBlocks()) {
+                kept.add(new BlockPos(one.getX(), one.getY(), one.getZ()));
+            }
+        }
+
+        for (final CraftBlockState one : changed) {
+            if (!kept.contains(one.getPosition())) {
+                level.setBlock(one.getPosition(), before.get(one.getPosition()), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        return !event.isCancelled();
+    }
+
+    /** SculkBloomEvent に載せる世界。触媒が addCursors を呼ぶ前後で置く(置かれていなければ出さない)。 */
+    private static ServerLevel sculkLevel;
+
+    /** スカルクの触媒の世界を置く。 */
+    public static void sculkLevel(final ServerLevel level) {
+        sculkLevel = level;
+    }
+
+    /**
+     * SculkBloomEvent。スカルクの広がりの起点を足す直前。
+     *
+     * @return 足す強さ(プラグインが変えたもの)。取り消されたら -1。出さないときは渡された強さ
+     */
+    public static int sculkBloom(final boolean worldGeneration, final BlockPos pos, final int charge) {
+        if (worldGeneration || sculkLevel == null
+                || !listening(org.bukkit.event.block.SculkBloomEvent.getHandlerList())) {
+            return charge;
+        }
+
+        final org.bukkit.event.block.SculkBloomEvent event =
+                new org.bukkit.event.block.SculkBloomEvent(CraftBlock.at(sculkLevel, pos), charge);
+
+        return event.callEvent() ? event.getCharge() : -1;
+    }
+
+    /**
+     * BlockPistonExtendEvent / BlockPistonRetractEvent。ピストンが動かすブロックを決めた直後。並びは動かす物、
+     * 続けて壊す物(Paper と同じく、読むたびに CraftBlock を作る並び)。取り消されたら、壊す・動かすはずだった
+     * 位置をクライアントへ送り直す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/piston/PistonBaseBlock.java.patch
+     *
+     * @return 動かしてよいか
+     */
+    public static boolean pistonMove(final Level level, final BlockPos pistonPos, final List<BlockPos> moved,
+                                     final List<BlockPos> broken, final Direction pushDirection, final boolean extending) {
+        if (!(extending
+                ? listening(org.bukkit.event.block.BlockPistonExtendEvent.getHandlerList())
+                : listening(org.bukkit.event.block.BlockPistonRetractEvent.getHandlerList()))) {
+            return true;
+        }
+
+        final org.bukkit.block.Block bukkitBlock = CraftBlock.at(level, pistonPos);
+        final List<org.bukkit.block.Block> blocks = new java.util.AbstractList<>() {
+            @Override
+            public int size() {
+                return moved.size() + broken.size();
+            }
+
+            @Override
+            public org.bukkit.block.Block get(final int index) {
+                if (index >= this.size() || index < 0) {
+                    throw new ArrayIndexOutOfBoundsException(index);
+                }
+
+                final BlockPos pos = index < moved.size() ? moved.get(index) : broken.get(index - moved.size());
+                return CraftBlock.at(level, pos);
+            }
+        };
+        final org.bukkit.block.BlockFace face = CraftBlock.notchToBlockFace(pushDirection);
+        final org.bukkit.event.block.BlockPistonEvent event = extending
+                ? new org.bukkit.event.block.BlockPistonExtendEvent(bukkitBlock, blocks, face)
+                : new org.bukkit.event.block.BlockPistonRetractEvent(bukkitBlock, blocks, face);
+
+        if (event.callEvent()) {
+            return true;
+        }
+
+        for (final BlockPos pos : broken) {
+            level.sendBlockUpdated(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), level.getBlockState(pos),
+                    Block.UPDATE_ALL);
+        }
+
+        for (final BlockPos pos : moved) {
+            level.sendBlockUpdated(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), level.getBlockState(pos),
+                    Block.UPDATE_ALL);
+        }
+
+        return false;
+    }
+
+    /** BlockBreakBlockEvent に載せる流体の流れてきた元(WaterFluid の beforeDestroyingBlock の手前で置く)。 */
+    private static BlockPos breakBlockSource;
+
+    /** 流体の流れてきた元を置く。 */
+    public static void breakBlockSource(final BlockPos source) {
+        breakBlockSource = source;
+    }
+
+    /**
+     * BlockBreakBlockEvent。ピストンや流体がブロックを壊して落とす直前。登録があれば、vanilla と同じ落とし物で発火し、
+     * プラグインが変えた物を落として、経験値は vanilla と同じく spawnAfterBreak に任せる(Paper の setExpToDrop は効かない)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/Block.java.patch(dropResources(…, source))
+     *
+     * @return vanilla の dropResources を回してよいか(発火したら false。落とすのは済ませてある)
+     */
+    public static boolean breakBlock(final BlockState state, final LevelAccessor level, final BlockPos pos,
+                                     final BlockEntity blockEntity, final BlockPos source) {
+        final BlockPos from = source != null ? source : breakBlockSource;
+
+        if (from == null || !(level instanceof ServerLevel serverLevel)
+                || !listening(io.papermc.paper.event.block.BlockBreakBlockEvent.getHandlerList())) {
+            return true;
+        }
+
+        final List<org.bukkit.inventory.ItemStack> items = new ArrayList<>();
+
+        for (final ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity)) {
+            items.add(CraftItemStack.asBukkitCopy(drop));
+        }
+
+        final io.papermc.paper.event.block.BlockBreakBlockEvent event = new io.papermc.paper.event.block.BlockBreakBlockEvent(
+                CraftBlock.at(level, pos), CraftBlock.at(level, from), items);
+        event.callEvent();
+
+        for (final org.bukkit.inventory.ItemStack drop : event.getDrops()) {
+            Block.popResource(serverLevel, pos, CraftItemStack.asNMSCopy(drop));
+        }
+
+        state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, true);
+
+        return false;
+    }
+
+    /**
+     * 木が育つあいだに控えた位置か。{@code Level.getBlockState} の先頭。有無と中身を別々に聞く形にして、
+     * vanilla のメソッドに局所変数を増やさない。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/Level.java.patch(getBlockState)
+     */
+    public static boolean hasCapturedTreeBlock(final Level level, final BlockPos pos) {
+        return level.capturedBlockStates.containsKey(pos);
+    }
+
+    /** 控えた状態。{@link #hasCapturedTreeBlock} が true のときだけ呼ぶ。 */
+    public static BlockState capturedTreeBlock(final Level level, final BlockPos pos) {
+        return level.capturedBlockStates.get(pos).getHandle();
+    }
+
+    /**
+     * 木が育つあいだのブロックを控える。{@code Level.setBlock} の先頭。控えるのは captureTreeGeneration を
+     * 立てているあいだだけで、立てるのは聞き手がいるときだけ。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/Level.java.patch(setBlock)
+     */
+    public static boolean captureTreeBlock(final Level level, final BlockPos pos, final BlockState state, final int flags) {
+        CraftBlockState captured = level.capturedBlockStates.get(pos);
+
+        if (captured == null) {
+            captured = org.bukkit.craftbukkit.block.CapturedBlockState.getTreeBlockState(level, pos, flags);
+            level.capturedBlockStates.put(pos.immutable(), captured);
+        }
+
+        captured.setData(state);
+        captured.setFlags(flags);
+
+        return true;
+    }
+
+    /**
+     * 育てようとしている木の種類を控える(TreeGrower.growTree の中、生成物が決まった直後)。控えている最中で
+     * なければ何もしない。Paper は知らない生成物で例外を投げるが、MOD が足した木で落ちるので、Shifu は種類を
+     * 空のままにする(StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/grower/TreeGrower.java.patch(setTreeType)
+     */
+    public static void treeType(final Level level,
+                                final net.minecraft.core.Holder<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> feature) {
+        if (!level.captureTreeGeneration) {
+            return;
+        }
+
+        net.minecraft.world.level.block.SaplingBlock.treeType = treeTypeOf(feature);
+    }
+
+    private static org.bukkit.TreeType treeTypeOf(
+            final net.minecraft.core.Holder<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> feature) {
+        if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.OAK)
+                || feature.is(net.minecraft.data.worldgen.features.TreeFeatures.OAK_BEES_005)) {
+            return org.bukkit.TreeType.TREE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.HUGE_RED_MUSHROOM)) {
+            return org.bukkit.TreeType.RED_MUSHROOM;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.HUGE_BROWN_MUSHROOM)) {
+            return org.bukkit.TreeType.BROWN_MUSHROOM;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.JUNGLE_TREE)) {
+            return org.bukkit.TreeType.COCOA_TREE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.JUNGLE_TREE_NO_VINE)) {
+            return org.bukkit.TreeType.SMALL_JUNGLE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.PINE)) {
+            return org.bukkit.TreeType.TALL_REDWOOD;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.SPRUCE)) {
+            return org.bukkit.TreeType.REDWOOD;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.ACACIA)) {
+            return org.bukkit.TreeType.ACACIA;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.BIRCH)
+                || feature.is(net.minecraft.data.worldgen.features.TreeFeatures.BIRCH_BEES_005)) {
+            return org.bukkit.TreeType.BIRCH;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.SUPER_BIRCH_BEES_0002)) {
+            return org.bukkit.TreeType.TALL_BIRCH;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.SWAMP_OAK)) {
+            return org.bukkit.TreeType.SWAMP;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.FANCY_OAK)
+                || feature.is(net.minecraft.data.worldgen.features.TreeFeatures.FANCY_OAK_BEES_005)) {
+            return org.bukkit.TreeType.BIG_TREE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.JUNGLE_BUSH)) {
+            return org.bukkit.TreeType.JUNGLE_BUSH;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.DARK_OAK)) {
+            return org.bukkit.TreeType.DARK_OAK;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.MEGA_SPRUCE)) {
+            return org.bukkit.TreeType.MEGA_REDWOOD;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.MEGA_PINE)) {
+            return org.bukkit.TreeType.MEGA_PINE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.MEGA_JUNGLE_TREE)) {
+            return org.bukkit.TreeType.JUNGLE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.AZALEA_TREE)) {
+            return org.bukkit.TreeType.AZALEA;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.MANGROVE)) {
+            return org.bukkit.TreeType.MANGROVE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.TALL_MANGROVE)) {
+            return org.bukkit.TreeType.TALL_MANGROVE;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.CHERRY)
+                || feature.is(net.minecraft.data.worldgen.features.TreeFeatures.CHERRY_BEES_005)) {
+            return org.bukkit.TreeType.CHERRY;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.PALE_OAK)
+                || feature.is(net.minecraft.data.worldgen.features.TreeFeatures.PALE_OAK_BONEMEAL)) {
+            return org.bukkit.TreeType.PALE_OAK;
+        } else if (feature.is(net.minecraft.data.worldgen.features.TreeFeatures.PALE_OAK_CREAKING)) {
+            return org.bukkit.TreeType.PALE_OAK_CREAKING;
+        }
+
+        return null;
+    }
+
+    /**
+     * 木の育ちの控えを始める。育てる呼び出しの直前。既に外側が控えているときは false(骨粉から苗木を育てるときに
+     * 二重に発火しないため)。
+     */
+    public static boolean armTreeGrow(final Level level, final boolean bonemeal) {
+        if (level.captureTreeGeneration) {
+            return false;
+        }
+
+        if (!listening(org.bukkit.event.world.StructureGrowEvent.getHandlerList())
+                && !(bonemeal && listening(org.bukkit.event.block.BlockFertilizeEvent.getHandlerList()))) {
+            return false;
+        }
+
+        level.captureTreeGeneration = true;
+
+        return true;
+    }
+
+    /** StructureGrowEvent。苗木が自分で育ったとき。 */
+    public static void treeGrow(final Level level, final BlockPos pos) {
+        fireGrow(level, pos, null, false, false);
+    }
+
+    /** StructureGrowEvent と BlockFertilizeEvent。骨粉をまいたとき。 */
+    public static void fertilize(final Level level, final BlockPos pos, final Entity user) {
+        fireGrow(level, pos, user instanceof ServerPlayer player ? player : null, true, true);
+    }
+
+    /**
+     * 控えを閉じて発火する。通ったものだけ世界へ入れる。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/SaplingBlock.java.patch、
+     *   world/item/ItemStack.java.patch(useOn)
+     */
+    private static void fireGrow(final Level level, final BlockPos pos, final ServerPlayer player,
+                                 final boolean bonemeal, final boolean fertilize) {
+        level.captureTreeGeneration = false;
+
+        final org.bukkit.TreeType type = net.minecraft.world.level.block.SaplingBlock.treeType;
+        net.minecraft.world.level.block.SaplingBlock.treeType = null;
+
+        if (level.capturedBlockStates.isEmpty()) {
+            return;
+        }
+
+        final List<CraftBlockState> captured = new ArrayList<>(level.capturedBlockStates.values());
+        level.capturedBlockStates.clear();
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        final List<org.bukkit.block.BlockState> blocks = (List) captured;
+        final org.bukkit.entity.Player who = player == null ? null : player.getBukkitEntity();
+        org.bukkit.event.world.StructureGrowEvent grow = null;
+
+        if (type != null) {
+            grow = new org.bukkit.event.world.StructureGrowEvent(
+                    org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), type, bonemeal, who, blocks);
+            grow.callEvent();
+        }
+
+        if (fertilize) {
+            final org.bukkit.event.block.BlockFertilizeEvent event =
+                    new org.bukkit.event.block.BlockFertilizeEvent(CraftBlock.at(level, pos), who, blocks);
+            event.setCancelled(grow != null && grow.isCancelled());
+
+            if (!event.callEvent()) {
+                return;
+            }
+        } else if (grow != null && grow.isCancelled()) {
+            return;
+        }
+
+        for (final org.bukkit.block.BlockState one : blocks) {
+            if (one instanceof CraftBlockState craft) {
+                craft.place(craft.getFlags());
+
+                if (level instanceof ServerLevel serverLevel) {
+                    serverLevel.checkCapturedTreeStateForObserverNotify(pos, craft);
+                }
+            }
+        }
+    }
 }

@@ -1,0 +1,10 @@
+# PaperPlayerCustomClickEvent と、Adventure のクリックの callback(ClickEvent.callback、ダイアログの callback)。
+# 独自のクリックの操作を受けた直後。callback は登録の有無に関わらず回す(プラグインが文に付けたものだけが走る)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
+#   (handleCustomClickAction)
+file: net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+anchor:
+    this.server.handleCustomClickAction(packet.id(), packet.payload());
+insert-after:
+    dev.shifu.event.PlayerEvents.customClick(this, packet);

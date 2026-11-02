@@ -1,0 +1,15 @@
+# PlayerResourcePackStatusEvent。リソースパックの結果を受けた直後(必須で断られたときの切断のあと)。
+# Paper はゲームの段(ServerGamePacketListenerImpl)だけで出し、状態を Connection.resourcePackStatus に控える
+# (CraftPlayer.getResourcePackStatus が読む)。控えは登録が無くても入れる。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+#   (handleResourcePackResponse)
+file: net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+anchor:
+    LOGGER.info("Disconnecting {} due to resource pack {} rejection", this.playerProfile().name(), packet.id());
+    this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"));
+    }
+insert-after:
+    if (this instanceof net.minecraft.server.network.ServerGamePacketListenerImpl shifuGame) {
+        dev.shifu.event.PlayerEvents.resourcePackStatus(shifuGame.player, this.connection, packet.id(), packet.action().ordinal());
+    }
