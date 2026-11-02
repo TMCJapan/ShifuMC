@@ -1452,4 +1452,843 @@ public final class PlayerEvents {
 
         return names == null ? vanilla : names;
     }
+
+    /** 次の {@code closeContainer} で InventoryCloseEvent に載せる理由。置かれていなければ UNKNOWN。 */
+    private static org.bukkit.event.inventory.InventoryCloseEvent.Reason closeReason;
+
+    /** 次の {@code ServerPlayer.closeContainer} の理由を置く(閉じる呼び出しの直前で)。 */
+    public static void closeReason(final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        closeReason = reason;
+    }
+
+    /** InventoryCloseEvent。{@code ServerPlayer.closeContainer} から。置いた理由を使って消す。 */
+    public static void inventoryClose(final ServerPlayer player) {
+        final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason = closeReason == null
+                ? org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNKNOWN : closeReason;
+        closeReason = null;
+        inventoryClose(player, reason);
+    }
+
+    /**
+     * InventoryCloseEvent。画面を閉じる直前。Paper の {@code handleInventoryCloseEvent} と同じく、
+     * 出したあと見ている人の控え(CraftInventory の viewers)を持ち物の画面へ移す。
+     * MOD の画面は {@link ItemEvents#view} の view で出す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
+     *   (handleInventoryCloseEvent)
+     */
+    public static void inventoryClose(final ServerPlayer player,
+                                      final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        if (!listening(org.bukkit.event.inventory.InventoryCloseEvent.getHandlerList())) {
+            return;
+        }
+
+        final org.bukkit.inventory.InventoryView view = ItemEvents.view(player.containerMenu, player);
+
+        if (view == null) {
+            return;
+        }
+
+        new org.bukkit.event.inventory.InventoryCloseEvent(view, reason).callEvent();
+        ItemEvents.transferTo(player.containerMenu, player.inventoryMenu, player.getBukkitEntity());
+    }
+
+    /** InventoryCloseEvent。画面を開いているときだけ出す(閉じるのは vanilla に任せる)。 */
+    public static void inventoryCloseOpen(final ServerPlayer player,
+                                          final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        if (player.containerMenu != player.inventoryMenu) {
+            inventoryClose(player, reason);
+        }
+    }
+
+    /**
+     * PlayerClientLoadedWorldEvent。クライアントが世界を読み込み終えたとき(timeout は待ち時間が切れたとき)。
+     *
+     * <p>読んだ位置(Paper 1.21.10): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+     *   (handleAcceptPlayerLoad)、patches/sources/net/minecraft/world/entity/player/Player.java.patch(tickClientLoadTimeout)
+     */
+    public static void clientLoadedWorld(final net.minecraft.world.entity.player.Player player, final boolean timeout) {
+        if (!(player instanceof ServerPlayer serverPlayer) || player.hasClientLoaded()
+                || !listening(io.papermc.paper.event.player.PlayerClientLoadedWorldEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.player.PlayerClientLoadedWorldEvent(serverPlayer.getBukkitEntity(), timeout)
+                .callEvent();
+    }
+
+    /** 待ち時間が切れる 1 つ前({@code tickClientLoadTimeout} の減らす直前で残り 1)なら、timeout として出す。 */
+    public static void clientLoadedTimeout(final net.minecraft.world.entity.player.Player player, final int timer) {
+        if (timer == 1) {
+            clientLoadedWorld(player, true);
+        }
+    }
+
+    /**
+     * PlayerFailMoveEvent。移動の packet をはねる直前。
+     *
+     * @return はねてよいか(許されなかったか、登録が無い)。許されたら false で、vanilla のはねる文を飛ばす
+     */
+    public static boolean failMove(final ServerPlayer player,
+                                   final io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason,
+                                   final double toX, final double toY, final double toZ,
+                                   final float toYaw, final float toPitch) {
+        if (!listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+        final Location to = new Location(bukkit.getWorld(), toX, toY, toZ, toYaw, toPitch);
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
+                new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, true, bukkit.getLocation(), to);
+        event.callEvent();
+
+        return !event.isAllowed();
+    }
+
+    /**
+     * PlayerInteractEntityEvent(位置があれば PlayerInteractAtEntityEvent)。相手に触る直前。取り消されたか
+     * 手の物が変わったら、Paper と同じく手の物・相手の見た目・リードを送り直す(クライアントの先読みと
+     * 食い違わないように)。手の物がこの世界で使えないときは出さない(Paper は performInteraction の中)。
+     *
+     * <p>読んだ位置(Paper 1.21.6): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+     *   (handleInteract。送り直しは選んでいる枠の物で見て、持ち物はいつも全部送り直す)
+     *
+     * @return 触ってよいか
+     */
+    public static boolean interactEntity(final ServerPlayer player, final Entity target,
+                                         final InteractionHand hand, final Vec3 location) {
+        final ItemStack tool = player.getItemInHand(hand);
+
+        if (!tool.isItemEnabled(player.level().enabledFeatures())
+                || !listening(location == null
+                        ? org.bukkit.event.player.PlayerInteractEntityEvent.getHandlerList()
+                        : org.bukkit.event.player.PlayerInteractAtEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        final ItemStack selected = player.getInventory().getSelectedItem();
+        final net.minecraft.world.item.Item itemType = selected.isEmpty() ? null : selected.getItem();
+        final boolean triggerLeashUpdate = tool.is(Items.LEAD) && target instanceof net.minecraft.world.entity.Leashable;
+        final org.bukkit.event.player.PlayerInteractEntityEvent event = location == null
+                ? new org.bukkit.event.player.PlayerInteractEntityEvent(player.getBukkitEntity(),
+                        target.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand))
+                : new org.bukkit.event.player.PlayerInteractAtEntityEvent(player.getBukkitEntity(),
+                        target.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(location),
+                        org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand));
+        event.callEvent();
+        final ItemStack after = player.getInventory().getSelectedItem();
+        final boolean resendData = event.isCancelled() || after.isEmpty() || after.getItem() != itemType;
+
+        if (itemType == Items.WATER_BUCKET && target instanceof net.minecraft.world.entity.animal.Bucketable
+                && target instanceof LivingEntity && resendData) {
+            target.resendPossiblyDesyncedEntityData(player);
+            player.containerMenu.sendAllDataToRemote();
+        }
+
+        if (triggerLeashUpdate && resendData) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(target,
+                    ((net.minecraft.world.entity.Leashable) target).getLeashHolder()));
+        }
+
+        if (resendData) {
+            target.refreshEntityData(player);
+
+            if (target instanceof net.minecraft.world.entity.animal.allay.Allay
+                    || target instanceof net.minecraft.world.entity.animal.horse.AbstractHorse) {
+                final List<com.mojang.datafixers.util.Pair<net.minecraft.world.entity.EquipmentSlot, ItemStack>> equipment =
+                        new ArrayList<>();
+
+                for (final net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+                    equipment.add(com.mojang.datafixers.util.Pair.of(slot, ((LivingEntity) target).getItemBySlot(slot).copy()));
+                }
+
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket(
+                        target.getId(), equipment));
+            }
+
+            player.containerMenu.sendAllDataToRemote();
+        }
+
+        return !event.isCancelled();
+    }
+
+    /** PlayerUseUnknownEntityEvent。相手が見つからないまま触った・殴ったとき。 */
+    public static void useUnknownEntity(final ServerPlayer player,
+                                        final net.minecraft.network.protocol.game.ServerboundInteractPacket packet) {
+        if (!listening(com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent.getHandlerList())) {
+            return;
+        }
+
+        packet.dispatch(new net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler() {
+            @Override
+            public void onInteraction(final InteractionHand hand) {
+                CraftEventFactory.callPlayerUseUnknownEntityEvent(player, packet, hand, null);
+            }
+
+            @Override
+            public void onInteraction(final InteractionHand hand, final Vec3 location) {
+                CraftEventFactory.callPlayerUseUnknownEntityEvent(player, packet, hand, location);
+            }
+
+            @Override
+            public void onAttack() {
+                CraftEventFactory.callPlayerUseUnknownEntityEvent(player, packet, InteractionHand.MAIN_HAND, null);
+            }
+        });
+    }
+
+    /** {@link #pickItem} で使う、何から手に取るか。tryPickItem の手前で置く。 */
+    private static ServerLevel pickLevel;
+    private static BlockPos pickPos;
+    private static Entity pickEntity;
+    private static boolean pickIncludeData;
+
+    /** 手に取る元を置く(ブロックなら pos、エンティティなら entity)。 */
+    public static void pickFrom(final ServerLevel level, final BlockPos pos, final Entity entity,
+                                final boolean includeData) {
+        pickLevel = level;
+        pickPos = pos;
+        pickEntity = entity;
+        pickIncludeData = includeData;
+    }
+
+    /**
+     * PlayerPickBlockEvent / PlayerPickEntityEvent。手に取る物が決まり、持ち物を探した直後。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+     *   (tryPickItem)
+     *
+     * @return 使う枠(プラグインが変えたもの)。取り消されたら {@code Integer.MIN_VALUE}
+     */
+    public static int pickItem(final ServerPlayer player, final ItemStack itemStack, final int sourceSlot) {
+        final ServerLevel level = pickLevel;
+        final BlockPos pos = pickPos;
+        final Entity entity = pickEntity;
+        final boolean includeData = pickIncludeData;
+        pickLevel = null;
+        pickPos = null;
+        pickEntity = null;
+        pickCancelled = false;
+
+        if (entity == null && pos == null
+                || !listening(io.papermc.paper.event.player.PlayerPickItemEvent.getHandlerList())
+                && !listening(io.papermc.paper.event.player.PlayerPickBlockEvent.getHandlerList())
+                && !listening(io.papermc.paper.event.player.PlayerPickEntityEvent.getHandlerList())) {
+            return sourceSlot;
+        }
+
+        final int targetSlot = net.minecraft.world.entity.player.Inventory.isHotbarSlot(sourceSlot)
+                ? sourceSlot : player.getInventory().getSuitableHotbarSlot();
+        final io.papermc.paper.event.player.PlayerPickItemEvent event = entity != null
+                ? new io.papermc.paper.event.player.PlayerPickEntityEvent(player.getBukkitEntity(),
+                        entity.getBukkitEntity(), includeData, targetSlot, sourceSlot)
+                : new io.papermc.paper.event.player.PlayerPickBlockEvent(player.getBukkitEntity(),
+                        CraftBlock.at(level, pos), includeData, targetSlot, sourceSlot);
+
+        if (!event.callEvent()) {
+            pickCancelled = true;
+            return sourceSlot;
+        }
+
+        return event.getSourceSlot();
+    }
+
+    /** 直前の {@link #pickItem} が取り消されたか。 */
+    private static boolean pickCancelled;
+
+    /** 直前の {@link #pickItem} が取り消されたか(読んだら消す)。 */
+    public static boolean pickCancelled() {
+        final boolean cancelled = pickCancelled;
+        pickCancelled = false;
+        return cancelled;
+    }
+
+    /**
+     * PlayerToggleSprintEvent。走り始め・やめの合図を受けた直後。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean toggleSprint(final ServerPlayer player,
+                                       final net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action action) {
+        if (action != net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_SPRINTING
+                && action != net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.STOP_SPRINTING
+                || !listening(org.bukkit.event.player.PlayerToggleSprintEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.player.PlayerToggleSprintEvent(player.getBukkitEntity(),
+                action == net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_SPRINTING).callEvent();
+    }
+
+    /**
+     * AsyncTabCompleteEvent。補完の要求が届いた直後、main へ渡す前(受信の担い手の上)。main で呼び直された
+     * ときは出さずに通す。プラグインが答えを出したら Paper と同じく補完を組んで
+     * AsyncPlayerSendSuggestionsEvent を出して送る。
+     *
+     * <p>読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+     *   (handleCustomCommandSuggestions0)
+     *
+     * @return vanilla の道へ進んでよいか
+     */
+    public static boolean asyncTabComplete(final ServerGamePacketListenerImpl listener, final ServerPlayer player,
+                                           final net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) {
+        if (org.bukkit.Bukkit.isPrimaryThread()
+                || !listening(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.getHandlerList())) {
+            return true;
+        }
+
+        final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent event =
+                new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(player.getBukkitEntity(),
+                        packet.getCommand(), true, null);
+        event.callEvent();
+
+        if (!event.isHandled()) {
+            return !event.isCancelled();
+        }
+
+        if (event.isCancelled() || event.completions().isEmpty()) {
+            return false;
+        }
+
+        final com.mojang.brigadier.suggestion.SuggestionsBuilder head =
+                new com.mojang.brigadier.suggestion.SuggestionsBuilder(packet.getCommand(), packet.getCommand().length());
+        final com.mojang.brigadier.suggestion.SuggestionsBuilder builder =
+                head.createOffset(head.getInput().lastIndexOf(' ') + 1);
+
+        for (final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion one : event.completions()) {
+            final Integer number = com.google.common.primitives.Ints.tryParse(one.suggestion());
+            final Component tooltip = one.tooltip() == null ? null : PaperAdventure.asVanilla(one.tooltip());
+
+            if (number != null) {
+                builder.suggest(number, tooltip);
+            } else {
+                builder.suggest(one.suggestion(), tooltip);
+            }
+        }
+
+        final com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent send =
+                new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(player.getBukkitEntity(),
+                        builder.buildFuture().join(), packet.getCommand());
+        send.setCancelled(send.getSuggestions().isEmpty());
+
+        if (send.callEvent()) {
+            final com.mojang.brigadier.suggestion.Suggestions sent = send.getSuggestions();
+            listener.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(packet.getId(),
+                    sent.getList().size() <= 1000 ? sent
+                            : new com.mojang.brigadier.suggestion.Suggestions(sent.getRange(), sent.getList().subList(0, 1000))));
+        }
+
+        return false;
+    }
+
+    /**
+     * PlayerResourcePackStatusEvent。リソースパックの結果を受けた直後。状態は登録が無くても
+     * CraftPlayer.resourcePackStatus に控える(Paper 1.21.7 と同じ。getResourcePackStatus が読む)。
+     */
+    public static void resourcePackStatus(final ServerPlayer player, final net.minecraft.network.Connection connection,
+                                          final java.util.UUID id, final int action) {
+        final org.bukkit.event.player.PlayerResourcePackStatusEvent.Status status =
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action];
+        player.getBukkitEntity().resourcePackStatus = status;
+
+        if (!listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
+            return;
+        }
+
+        new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(), id, status).callEvent();
+    }
+
+    /** PlayerTrackEntityEvent。プレイヤーに見せ始める直前。 */
+    public static boolean trackEntity(final ServerPlayer player, final Entity entity) {
+        if (!listening(io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(),
+                entity.getBukkitEntity()).callEvent();
+    }
+
+    /** PlayerUntrackEntityEvent。プレイヤーから見えなくなったとき。 */
+    public static void untrackEntity(final ServerPlayer player, final Entity entity) {
+        if (!listening(io.papermc.paper.event.player.PlayerUntrackEntityEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.player.PlayerUntrackEntityEvent(player.getBukkitEntity(),
+                entity.getBukkitEntity()).callEvent();
+    }
+
+    /** PlayerChunkUnloadEvent。プレイヤーにチャンクを忘れさせた直後。 */
+    public static void chunkUnload(final ServerPlayer player, final net.minecraft.world.level.ChunkPos pos) {
+        if (!listening(io.papermc.paper.event.packet.PlayerChunkUnloadEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.packet.PlayerChunkUnloadEvent(
+                player.getBukkitEntity().getWorld().getChunkAt(pos.x, pos.z), player.getBukkitEntity()).callEvent();
+    }
+
+    /**
+     * PlayerConnectionCloseEvent。繋がりが切れた直後。ログイン済み(ゲームか設定の段)か、ログインの途中で
+     * 名前が決まっていた(VERIFYING 以降の)接続だけ。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/network/Connection.java.patch
+     */
+    public static void connectionClose(final net.minecraft.network.Connection connection,
+                                       final net.minecraft.network.PacketListener listener) {
+        if (!listening(com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent.getHandlerList())) {
+            return;
+        }
+
+        final com.mojang.authlib.GameProfile profile;
+
+        if (listener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl common) {
+            profile = common.getOwner();
+        } else if (listener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+            switch (login.state) {
+                case VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED -> profile = login.authenticatedProfile;
+                default -> profile = null;
+            }
+        } else {
+            profile = null;
+        }
+
+        if (profile == null) {
+            return;
+        }
+
+        new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.getId(), profile.getName(),
+                ((java.net.InetSocketAddress) connection.getRemoteAddress()).getAddress(), false).callEvent();
+    }
+
+    /** {@link #inventorySlotChange} が前の物として使う、triggerSlotListeners が控えた lastSlots の値。 */
+    private static ItemStack slotChangedFrom;
+
+    /** 枠の変化を伝える直前に、前の物を控える(登録があるときだけ)。 */
+    public static void slotChangedFrom(final ItemStack before) {
+        if (listening(io.papermc.paper.event.player.PlayerInventorySlotChangeEvent.getHandlerList())) {
+            slotChangedFrom = before;
+        }
+    }
+
+    /**
+     * PlayerInventorySlotChangeEvent。持ち物の 1 枠が変わった直後。
+     *
+     * @return 実績の条件(INVENTORY_CHANGED)を見てよいか
+     */
+    public static boolean inventorySlotChange(final ServerPlayer player, final int slot, final ItemStack to) {
+        final ItemStack from = slotChangedFrom;
+        slotChangedFrom = null;
+
+        if (from == null || !listening(io.papermc.paper.event.player.PlayerInventorySlotChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final io.papermc.paper.event.player.PlayerInventorySlotChangeEvent event =
+                new io.papermc.paper.event.player.PlayerInventorySlotChangeEvent(player.getBukkitEntity(), slot,
+                        CraftItemStack.asBukkitCopy(from), CraftItemStack.asBukkitCopy(to));
+        event.callEvent();
+
+        return event.shouldTriggerAdvancements();
+    }
+
+    /** 物から冷却を付けている最中(vanilla が続けて群れの addCooldown を呼ぶ。そこでは群れのイベントを出さない)。 */
+    private static boolean itemCooldownActive;
+
+    /**
+     * PlayerItemCooldownEvent。物に冷却を付ける直前。
+     *
+     * @return 付ける時間。取り消されたら -1。変わらなければ渡された時間
+     */
+    public static int itemCooldown(final net.minecraft.world.item.ItemCooldowns cooldowns, final ItemStack item,
+                                   final int time) {
+        if (!(cooldowns instanceof net.minecraft.world.item.ServerItemCooldowns server)) {
+            return time;
+        }
+
+        itemCooldownActive = true;
+
+        if (!listening(io.papermc.paper.event.player.PlayerItemCooldownEvent.getHandlerList())) {
+            return time;
+        }
+
+        final io.papermc.paper.event.player.PlayerItemCooldownEvent event =
+                new io.papermc.paper.event.player.PlayerItemCooldownEvent(server.player.getBukkitEntity(),
+                        org.bukkit.craftbukkit.inventory.CraftItemType.minecraftToBukkit(item.getItem()),
+                        org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(cooldowns.getCooldownGroup(item)),
+                        time);
+        cooldownTime = event.callEvent() ? event.getCooldown() : -1;
+
+        return cooldownTime;
+    }
+
+    /** {@link #itemCooldown} / {@link #groupCooldown} が決めた時間(取り消しは -1)。呼び直しで使う。 */
+    private static int cooldownTime;
+
+    /** 決めた時間で群れの冷却を付け直す(取り消しなら付けずに送り直す)。 */
+    public static void addCooldownRedirected(final net.minecraft.world.item.ItemCooldowns cooldowns,
+                                             final net.minecraft.resources.ResourceLocation group) {
+        addCooldownAgain(cooldowns, group, cooldownTime);
+    }
+
+    /**
+     * PlayerItemGroupCooldownEvent。群れを直に冷却する直前(物から付けているときは出さない)。
+     *
+     * @return 付ける時間。取り消されたら -1。変わらなければ渡された時間
+     */
+    public static int groupCooldown(final net.minecraft.world.item.ItemCooldowns cooldowns,
+                                    final net.minecraft.resources.ResourceLocation group, final int time) {
+        if (itemCooldownActive) {
+            itemCooldownActive = false;
+            return time;
+        }
+
+        if (!(cooldowns instanceof net.minecraft.world.item.ServerItemCooldowns server)
+                || !listening(io.papermc.paper.event.player.PlayerItemGroupCooldownEvent.getHandlerList())) {
+            return time;
+        }
+
+        final io.papermc.paper.event.player.PlayerItemGroupCooldownEvent event =
+                new io.papermc.paper.event.player.PlayerItemGroupCooldownEvent(server.player.getBukkitEntity(),
+                        org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(group), time);
+        cooldownTime = event.callEvent() ? event.getCooldown() : -1;
+
+        return cooldownTime;
+    }
+
+    /**
+     * プラグインが変えた時間で群れの冷却を付け直す(中ではイベントを出さない)。取り消されたら(時間が負)
+     * 付けずに、今の冷却をクライアントへ送り直す(Paper と同じ)。
+     */
+    public static void addCooldownAgain(final net.minecraft.world.item.ItemCooldowns cooldowns,
+                                        final net.minecraft.resources.ResourceLocation group, final int time) {
+        if (time < 0) {
+            itemCooldownActive = false;
+
+            if (cooldowns instanceof net.minecraft.world.item.ServerItemCooldowns server) {
+                server.player.connection.send(new net.minecraft.network.protocol.game.ClientboundCooldownPacket(group,
+                        cooldowns.cooldowns.get(group) == null ? 0
+                                : Math.max(0, cooldowns.cooldowns.get(group).endTime() - cooldowns.tickCount)));
+            }
+
+            return;
+        }
+
+        itemCooldownActive = true;
+        cooldowns.addCooldown(group, time);
+    }
+
+    /** 次の PlayerKickEvent の理由。hand の disconnect(理由, Cause) が置く。置かれていなければ UNKNOWN。 */
+    private static org.bukkit.event.player.PlayerKickEvent.Cause kickCause;
+
+    /** キックの理由を置く(切る直前に)。 */
+    public static void kickCause(final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        kickCause = cause;
+    }
+
+    /** {@link #disconnectAgain} で disconnect を呼び直している最中の listener。呼び直しでは出さない。 */
+    private static net.minecraft.server.network.ServerCommonPacketListenerImpl disconnectAgain;
+
+    /** PlayerKickEvent が決めた退出の文(PlayerQuitEvent が使う)。プラグインが変えたときだけ。 */
+    private static final java.util.Map<java.util.UUID, net.kyori.adventure.text.Component> KICK_LEAVE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** キックで抜けたプレイヤー(PlayerQuitEvent の QuitReason.KICKED に使う)。 */
+    private static final java.util.Set<java.util.UUID> KICKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * PlayerKickEvent。ゲーム中のプレイヤーを切る直前(main の上だけ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
+     *   (disconnect(DisconnectionDetails))
+     *
+     * @return 切るときの中身。取り消されたら null。変わらなければ渡されたもの
+     */
+    public static boolean kickHandled(final net.minecraft.server.network.ServerCommonPacketListenerImpl listener,
+                                      final net.minecraft.network.DisconnectionDetails details) {
+        final org.bukkit.event.player.PlayerKickEvent.Cause cause = kickCause == null
+                ? org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN : kickCause;
+        kickCause = null;
+
+        if (disconnectAgain == listener) {
+            disconnectAgain = null;
+            return false;
+        }
+
+        if (!(listener instanceof ServerGamePacketListenerImpl game) || !game.connection.isConnected()) {
+            return false;
+        }
+
+        final ServerPlayer player = game.player;
+        final MinecraftServer server = player.level().getServer();
+
+        if (!server.isSameThread() || !server.isRunning()) {
+            return false;
+        }
+
+        KICKED.add(player.getUUID());
+
+        if (!listening(org.bukkit.event.player.PlayerKickEvent.getHandlerList())) {
+            return false;
+        }
+
+        final net.kyori.adventure.text.Component leave = PaperAdventure.asAdventure(
+                Component.translatable("multiplayer.player.left", player.getDisplayName())
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        final org.bukkit.event.player.PlayerKickEvent event = new org.bukkit.event.player.PlayerKickEvent(
+                player.getBukkitEntity(), PaperAdventure.asAdventure(details.reason()), leave, cause);
+        event.callEvent();
+
+        if (event.isCancelled()) {
+            KICKED.remove(player.getUUID());
+            return true;
+        }
+
+        if (event.leaveMessage() != leave) {
+            KICK_LEAVE.put(player.getUUID(), event.leaveMessage() == null
+                    ? net.kyori.adventure.text.Component.empty() : event.leaveMessage());
+        }
+
+        final Component reason = PaperAdventure.asVanilla(event.reason());
+
+        if (reason.equals(details.reason())) {
+            return false;
+        }
+
+        disconnectAgain(listener, new net.minecraft.network.DisconnectionDetails(reason, details.report(),
+                details.bugReportLink()));
+
+        return true;
+    }
+
+    /** プラグインが変えた中身で disconnect を呼び直す(中では出さない)。 */
+    public static void disconnectAgain(final net.minecraft.server.network.ServerCommonPacketListenerImpl listener,
+                                       final net.minecraft.network.DisconnectionDetails details) {
+        disconnectAgain = listener;
+        listener.disconnect(details);
+    }
+
+    /**
+     * キックで抜けたか(PlayerQuitEvent が QuitReason.KICKED にするため)。読んだら消す。
+     */
+    public static boolean takeKicked(final ServerPlayer player) {
+        return KICKED.remove(player.getUUID());
+    }
+
+    /** PlayerKickEvent で変えられた退出の文。変えられていなければ null。読んだら消す。 */
+    public static net.kyori.adventure.text.Component takeKickLeave(final ServerPlayer player) {
+        return KICK_LEAVE.remove(player.getUUID());
+    }
+
+    /**
+     * PlayerClientOptionsChangeEvent・PlayerChangedMainHandEvent・PlayerLocaleChangeEvent。クライアントの設定を
+     * 書き換える直前。ログインのとき(構築子から呼ばれ、接続がまだ無い)は出さない(Paper と同じ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(updateOptions)
+     */
+    public static void clientOptions(final ServerPlayer player, final net.minecraft.server.level.ClientInformation information,
+                                     final String language) {
+        if (player.connection == null) {
+            return;
+        }
+
+        if (listening(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.getHandlerList())) {
+            final java.util.Map<com.destroystokyo.paper.ClientOption<?>, Object> options = new java.util.IdentityHashMap<>();
+            options.put(com.destroystokyo.paper.ClientOption.LOCALE, information.language());
+            options.put(com.destroystokyo.paper.ClientOption.VIEW_DISTANCE, information.viewDistance());
+            options.put(com.destroystokyo.paper.ClientOption.CHAT_VISIBILITY,
+                    com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(information.chatVisibility().name()));
+            options.put(com.destroystokyo.paper.ClientOption.CHAT_COLORS_ENABLED, information.chatColors());
+            options.put(com.destroystokyo.paper.ClientOption.SKIN_PARTS,
+                    new com.destroystokyo.paper.PaperSkinParts(information.modelCustomisation()));
+            options.put(com.destroystokyo.paper.ClientOption.MAIN_HAND,
+                    information.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT
+                            ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT);
+            options.put(com.destroystokyo.paper.ClientOption.TEXT_FILTERING_ENABLED, information.textFilteringEnabled());
+            options.put(com.destroystokyo.paper.ClientOption.ALLOW_SERVER_LISTINGS, information.allowsListing());
+            options.put(com.destroystokyo.paper.ClientOption.PARTICLE_VISIBILITY,
+                    com.destroystokyo.paper.ClientOption.ParticleVisibility.valueOf(information.particleStatus().name()));
+            new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(player.getBukkitEntity(), options)
+                    .callEvent();
+        }
+
+        if (player.getMainArm() != information.mainHand()
+                && listening(org.bukkit.event.player.PlayerChangedMainHandEvent.getHandlerList())) {
+            new org.bukkit.event.player.PlayerChangedMainHandEvent(player.getBukkitEntity(),
+                    information.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT
+                            ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT).callEvent();
+        }
+
+        if ((language == null || !language.equals(information.language()))
+                && listening(org.bukkit.event.player.PlayerLocaleChangeEvent.getHandlerList())) {
+            new org.bukkit.event.player.PlayerLocaleChangeEvent(player.getBukkitEntity(), information.language())
+                    .callEvent();
+        }
+    }
+
+    /** {@link #bedFailEnter} が使うベッドの位置。眠ろうとする直前に置く。 */
+    private static BlockPos bedPos;
+
+    /** ベッドの位置を置く。 */
+    public static void bedAt(final BlockPos pos) {
+        bedPos = pos;
+    }
+
+    /**
+     * PlayerBedFailEnterEvent。ベッドで眠れなかったとき。
+     *
+     * @return 知らせを済ませたか(取り消されたら出さずに true、出したら true)。登録が無ければ false で vanilla が出す
+     */
+    public static boolean bedFailEnter(final net.minecraft.world.entity.player.Player player,
+                                       final net.minecraft.world.entity.player.Player.BedSleepingProblem problem) {
+        final BlockPos pos = bedPos;
+        bedPos = null;
+
+        if (pos == null || !listening(io.papermc.paper.event.player.PlayerBedFailEnterEvent.getHandlerList())) {
+            return false;
+        }
+
+        // 読んだ位置(Paper 1.21.10): paper-server patches/sources/net/minecraft/world/level/block/BedBlock.java.patch
+        final io.papermc.paper.event.player.PlayerBedFailEnterEvent event = new io.papermc.paper.event.player.PlayerBedFailEnterEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(),
+                io.papermc.paper.event.player.PlayerBedFailEnterEvent.FailReason.values()[problem.ordinal()],
+                CraftBlock.at(player.level(), pos), !player.level().dimensionType().bedWorks(),
+                PaperAdventure.asAdventure(problem.getMessage()));
+
+        if (event.callEvent() && problem.getMessage() != null && event.getMessage() != null) {
+            player.displayClientMessage(PaperAdventure.asVanilla(event.getMessage()), true);
+        }
+
+        return true;
+    }
+
+    /** 次の看板の編集の画面を開く理由。置かれていなければ UNKNOWN。 */
+    private static io.papermc.paper.event.player.PlayerOpenSignEvent.Cause signOpenCause;
+
+    /** 看板の編集の画面を開く理由を置く(開く呼び出しの直前に)。 */
+    public static void signOpenCause(final io.papermc.paper.event.player.PlayerOpenSignEvent.Cause cause) {
+        signOpenCause = cause;
+    }
+
+    /**
+     * PlayerOpenSignEvent と PlayerSignOpenEvent。看板の編集の画面を開く直前。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/SignBlock.java.patch(openTextEdit)
+     *
+     * @return 開いてよいか
+     */
+    public static boolean openSign(final net.minecraft.world.entity.player.Player player,
+                                   final net.minecraft.world.level.block.entity.SignBlockEntity sign,
+                                   final boolean isFrontText) {
+        final io.papermc.paper.event.player.PlayerOpenSignEvent.Cause cause = signOpenCause == null
+                ? io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.UNKNOWN : signOpenCause;
+        signOpenCause = null;
+
+        if (listening(io.papermc.paper.event.player.PlayerOpenSignEvent.getHandlerList())) {
+            final org.bukkit.block.Block block = CraftBlock.at(sign.getLevel(), sign.getBlockPos());
+            final org.bukkit.craftbukkit.block.CraftSign<?> bukkitSign =
+                    (org.bukkit.craftbukkit.block.CraftSign<?>) CraftBlockStates.getBlockState(block);
+
+            if (!new io.papermc.paper.event.player.PlayerOpenSignEvent((org.bukkit.entity.Player) player.getBukkitEntity(),
+                    bukkitSign, isFrontText ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK, cause).callEvent()) {
+                return false;
+            }
+        }
+
+        if (!listening(org.bukkit.event.player.PlayerSignOpenEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.player.PlayerSignOpenEvent.Cause legacy = switch (cause) {
+            case PLACE -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.PLACE;
+            case PLUGIN -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.PLUGIN;
+            case INTERACT -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.INTERACT;
+            case UNKNOWN -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.UNKNOWN;
+        };
+
+        return CraftEventFactory.callPlayerSignOpenEvent(player, sign, isFrontText, legacy);
+    }
+
+    /** PlayerMapFilledEvent に載せる、減らす前の空の地図の写しを控える(登録があるときだけ)。 */
+    public static void mapFillBefore(final ItemStack emptyMap) {
+        mapEmpty = listening(io.papermc.paper.event.player.PlayerMapFilledEvent.getHandlerList()) ? emptyMap.copy() : null;
+    }
+
+    /** PlayerMapFilledEvent に載せる、減らす前の空の地図の写し。 */
+    private static ItemStack mapEmpty;
+
+    /**
+     * PlayerMapFilledEvent。空の地図から地図を作った直後、持たせる前。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/item/EmptyMapItem.java.patch
+     *
+     * @return 持たせる地図(プラグインが替えたもの)。登録が無ければ渡された地図
+     */
+    public static ItemStack mapFilled(final net.minecraft.world.entity.player.Player player, final ItemStack map) {
+        final ItemStack emptyMap = mapEmpty;
+        mapEmpty = null;
+
+        if (emptyMap == null) {
+            return map;
+        }
+
+        final io.papermc.paper.event.player.PlayerMapFilledEvent event = new io.papermc.paper.event.player.PlayerMapFilledEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), CraftItemStack.asBukkitCopy(emptyMap),
+                CraftItemStack.asCraftMirror(map));
+        event.callEvent();
+
+        return CraftItemStack.unwrap(event.getCreatedMap());
+    }
+
+    /**
+     * PlayerReadyArrowEvent。矢の選び方の述語を包む(登録が無ければ渡したものを返す)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch
+     *   (tryReadyArrow)
+     */
+    public static java.util.function.Predicate<ItemStack> readyArrowHeld(
+            final java.util.function.Predicate<ItemStack> supported, final net.minecraft.world.entity.player.Player player,
+            final ItemStack bow) {
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || !listening(com.destroystokyo.paper.event.player.PlayerReadyArrowEvent.getHandlerList())) {
+            return supported;
+        }
+
+        return supported.and(arrow -> new com.destroystokyo.paper.event.player.PlayerReadyArrowEvent(
+                serverPlayer.getBukkitEntity(), CraftItemStack.asCraftMirror(bow), CraftItemStack.asCraftMirror(arrow))
+                .callEvent());
+    }
+
+    /**
+     * PlayerArmorStandManipulateEvent。防具立ての持ち物を入れ替える直前。取り出しや入れ替えを止めた枠なら
+     * vanilla が断るので出さない(Paper も断る判定のあとで出す)。
+     *
+     * <p>読んだ位置(Paper 1.21.11): paper-server patches/sources/net/minecraft/world/entity/decoration/ArmorStand.java.patch
+     *   (swapItem)
+     *
+     * @return 取り消されたか(取り消されたら Paper と同じく入れ替えずに true を返す)
+     */
+    public static boolean armorStandManipulateCancelled(final net.minecraft.world.entity.decoration.ArmorStand stand,
+                                                        final net.minecraft.world.entity.player.Player player,
+                                                        final net.minecraft.world.entity.EquipmentSlot slot,
+                                                        final ItemStack stack, final InteractionHand hand) {
+        if (!listening(org.bukkit.event.player.PlayerArmorStandManipulateEvent.getHandlerList())) {
+            return false;
+        }
+
+        final ItemStack itemBySlot = stand.getItemBySlot(slot);
+
+        if (!itemBySlot.isEmpty() && (stand.disabledSlots & 1 << slot.getFilterBit(8)) != 0
+                || itemBySlot.isEmpty() && (stand.disabledSlots & 1 << slot.getFilterBit(16)) != 0) {
+            return false;
+        }
+
+        return !new org.bukkit.event.player.PlayerArmorStandManipulateEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(),
+                (org.bukkit.entity.ArmorStand) stand.getBukkitEntity(),
+                CraftItemStack.asCraftMirror(stack), CraftItemStack.asCraftMirror(itemBySlot),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getSlot(slot),
+                org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)).callEvent();
+    }
 }

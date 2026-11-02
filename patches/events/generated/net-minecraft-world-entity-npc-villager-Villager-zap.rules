@@ -1,0 +1,21 @@
+# EntityZapEvent。雷に打たれた村人が魔女に変わるとき(魔女を作った直後、仕上げる前)。取り消されたら変わらない
+# (村人は普通に雷を受ける)。Paper は変換の仕上げの中で false を返して止める。vanilla の仕上げは値を返さないので、
+# 仕上げを飛ばして印を付け、Mob.convertTo の規則(events/entity-conversion.rules)が null を返して止める。
+# 雷はラムダが捕まえていないので(捕まえる値を増やすと合成のメソッドの記述子が変わる)、呼ぶ前に置く。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/npc/Villager.java.patch(thunderHit)
+file: net/minecraft/world/entity/npc/Villager.java
+anchor:
+    Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), witch1 -> {
+insert:
+    dev.shifu.event.EntityEvents.zapBy(lightning);
+
+file: net/minecraft/world/entity/npc/Villager.java
+anchor:
+    witch1.finalizeSpawn(level, level.getCurrentDifficultyAt(witch1.blockPosition()), EntitySpawnReason.CONVERSION, null);
+    witch1.setPersistenceRequired();
+    this.releaseAllPois();
+insert:
+    if (!dev.shifu.event.EntityEvents.zap(this, witch1)) {
+        return;
+    }

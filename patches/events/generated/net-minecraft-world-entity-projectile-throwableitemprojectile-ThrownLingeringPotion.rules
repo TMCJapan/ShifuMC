@@ -1,0 +1,13 @@
+# LingeringPotionSplashEvent。残留ポーションの雲を置く直前。取り消されたら雲を置かない。
+#
+# 効かないもの: 効果の無いポーション(Paper は出す。vanilla は onHitAsPotion を呼ばない)と、
+# 取り消したときの飛沫の粒子の抑制(Paper は出さない)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/projectile/ThrownLingeringPotion.java.patch
+file: net/minecraft/world/entity/projectile/ThrownLingeringPotion.java
+anchor:
+    level.addFreshEntity(areaEffectCloud);
+insert:
+    if (dev.shifu.event.EntityEvents.lingeringSplash(this, hitResult, areaEffectCloud)) {
+insert-after:
+    }
