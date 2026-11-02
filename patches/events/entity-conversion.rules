@@ -1,0 +1,13 @@
+# 変換の仕上げの中で取り消されたイベント(EntityZapEvent)。Paper は仕上げの中で false を返して変換を止める。
+# vanilla の仕上げ(finalizeConversion)は値を返さないので、取り消しは発火層の印で受けてここで null を返す。
+# EntityTransformEvent(entity-core.rules)より前に置く(Paper も取り消されたら EntityTransformEvent を出さない)。
+# このファイルの名前は entity-core.rules より前に並ぶようにしてある(同じ行への差し込みは名前の順)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/npc/Villager.java.patch(thunderHit)
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    afterConversion.finalizeConversion(mob);
+insert-after:
+    if (dev.shifu.event.EntityEvents.conversionCancelled(mob)) {
+        return null;
+    }

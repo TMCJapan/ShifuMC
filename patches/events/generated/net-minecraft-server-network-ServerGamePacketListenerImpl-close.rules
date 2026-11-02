@@ -1,0 +1,21 @@
+# InventoryCloseEvent。プレイヤーが画面を閉じた(パケット)。理由は PLAYER。
+# Paper はこの前に動けないプレイヤー(isImmobile)を飛ばす。vanilla の挙動なので入れない。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(handleContainerClose)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.doCloseContainer();
+insert:
+    dev.shifu.event.PlayerEvents.inventoryClose(this.player,
+            org.bukkit.event.inventory.InventoryCloseEvent.Reason.PLAYER);
+
+# InventoryCloseEvent(DISCONNECT)。画面を開いたまま抜けたとき、PlayerQuitEvent の前。
+# Paper はここで閉じるが、vanilla は Player.remove で閉じるので、出すだけにする。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(remove)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.server.invalidateStatus();
+insert-after:
+    dev.shifu.event.PlayerEvents.inventoryCloseOpen(this.player,
+            org.bukkit.event.inventory.InventoryCloseEvent.Reason.DISCONNECT);

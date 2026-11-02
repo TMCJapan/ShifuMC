@@ -3,14 +3,16 @@
 // ServerLevelData.setRaining
     // Paper は理由つきの版を interface に足して、CraftWorld から呼ぶ。
     // 抽象で足すと vanilla の中の実装が軒並み落ちるので default で足す。
-    // 理由は使わない。WeatherChangeEvent は発火層が別に出す。
+    // 理由は WeatherChangeEvent の理由として置き、vanilla の setRaining へ渡す(イベントは PrimaryLevelData で出る)。
     // 読んだ位置: patches/sources/net/minecraft/world/level/storage/ServerLevelData.java.patch
     default void setRaining(final boolean raining, final org.bukkit.event.weather.WeatherChangeEvent.Cause cause) {
+        dev.shifu.event.ShifuEvents.weatherCause(cause);
         this.setRaining(raining);
     }
 
 // ServerLevelData.setThundering
     // 同上(ThunderChangeEvent)。
     default void setThundering(final boolean thundering, final org.bukkit.event.weather.ThunderChangeEvent.Cause cause) {
+        dev.shifu.event.ShifuEvents.thunderCause(cause);
         this.setThundering(thundering);
     }
