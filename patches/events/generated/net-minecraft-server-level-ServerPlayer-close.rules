@@ -1,0 +1,32 @@
+# InventoryCloseEvent。サーバーが画面を閉じる直前(vanilla の closeContainer)。
+#
+# 理由は呼ぶ側で置いてから閉じる(置かなければ UNKNOWN。プラグインの closeInventory(理由) は
+# hand の ServerPlayer.closeContainer(理由) が置く)。Paper が vanilla に無い閉じ方を足している所
+# (死んだとき、チャンクの読み捨て)は閉じない。切断は下の規則と ServerGamePacketListenerImpl の規則。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch
+#   (closeContainer(Reason)、CANT_USE、OPEN_NEW)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.connection.send(new ClientboundContainerClosePacket(this.containerMenu.containerId));
+    this.doCloseContainer();
+insert:
+    dev.shifu.event.PlayerEvents.inventoryClose(this);
+
+# 開いている画面が使えなくなったとき(tick と doTick の 2 か所)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.closeContainer();
+    this.containerMenu = this.inventoryMenu;
+count: 2
+insert:
+    dev.shifu.event.PlayerEvents.closeReason(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE);
+
+# 別の画面を開くとき(openMenu・馬・オウムガイの 3 か所)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.closeContainer();
+    }
+count: 3
+insert:
+    dev.shifu.event.PlayerEvents.closeReason(org.bukkit.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);

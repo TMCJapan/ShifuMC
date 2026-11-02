@@ -1,0 +1,22 @@
+# PlayerInventorySlotChangeEvent。持ち物の 1 枠が変わった直後。shouldTriggerAdvancements が false なら
+# 実績の条件(INVENTORY_CHANGED)を見ない。
+#
+# Paper は ContainerListener に前の物も渡す版を足している。Shifu は vanilla の triggerSlotListeners で
+# 前の物(lastSlots の値)を発火層に控え、vanilla の 3 引数の slotChanged の中で出す。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch
+#   (slotChanged 4 引数)、patches/sources/net/minecraft/world/inventory/AbstractContainerMenu.java.patch
+file: net/minecraft/world/inventory/AbstractContainerMenu.java
+anchor:
+    ItemStack newItem = currentCopy.get();
+    this.lastSlots.set(i, newItem);
+insert:
+    dev.shifu.event.PlayerEvents.slotChangedFrom(localExpected);
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    CriteriaTriggers.INVENTORY_CHANGED.trigger(ServerPlayer.this, ServerPlayer.this.getInventory(), changedItem);
+insert:
+    if (dev.shifu.event.PlayerEvents.inventorySlotChange(ServerPlayer.this, slotIndex, changedItem)) {
+insert-after:
+    }

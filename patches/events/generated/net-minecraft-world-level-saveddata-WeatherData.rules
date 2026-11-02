@@ -1,0 +1,51 @@
+# WeatherChangeEvent と ThunderChangeEvent。雨・雷の状態が変わる直前。取り消されたら変えない。
+#
+# Paper 26.3 は WeatherData を世界ごとに分けているが(per-level WeatherData)、vanilla は 1 つを全部の世界で
+# 共有する。Shifu は vanilla のまま共有し、イベントの世界は主世界にする。
+# 理由(NATURAL / SLEEP / COMMAND / PLUGIN)は呼ぶ側で置く(置かなければ UNKNOWN)。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch、
+#   patches/sources/net/minecraft/server/level/ServerLevel.java.patch(Cause.NATURAL / SLEEP)、
+#   patches/sources/net/minecraft/server/MinecraftServer.java.patch(Cause.COMMAND)
+file: net/minecraft/world/level/saveddata/WeatherData.java
+anchor:
+    public void setRaining(final boolean raining) {
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.weatherChange(this.raining, raining)) {
+        return;
+    }
+
+file: net/minecraft/world/level/saveddata/WeatherData.java
+anchor:
+    public void setThundering(final boolean thundering) {
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.thunderChange(this.thundering, thundering)) {
+        return;
+    }
+
+# 天気の巡り(NATURAL)
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    weatherData.setThundering(thundering);
+    weatherData.setRaining(raining);
+insert:
+    dev.shifu.event.ShifuEvents.weatherCauses(org.bukkit.event.weather.WeatherChangeEvent.Cause.NATURAL,
+            org.bukkit.event.weather.ThunderChangeEvent.Cause.NATURAL);
+
+# 眠って朝にしたとき(SLEEP)
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    weatherData.setRainTime(0);
+    weatherData.setRaining(false);
+insert:
+    dev.shifu.event.ShifuEvents.weatherCauses(org.bukkit.event.weather.WeatherChangeEvent.Cause.SLEEP,
+            org.bukkit.event.weather.ThunderChangeEvent.Cause.SLEEP);
+
+# /weather(COMMAND)
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    weatherData.setRaining(raining);
+    weatherData.setThundering(thundering);
+insert:
+    dev.shifu.event.ShifuEvents.weatherCauses(org.bukkit.event.weather.WeatherChangeEvent.Cause.COMMAND,
+            org.bukkit.event.weather.ThunderChangeEvent.Cause.COMMAND);

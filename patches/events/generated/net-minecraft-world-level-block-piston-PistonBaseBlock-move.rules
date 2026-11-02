@@ -1,0 +1,22 @@
+# BlockPistonExtendEvent と BlockPistonRetractEvent(動かすブロックがあるとき)。ピストンが押す・引くブロックを
+# 決めた直後、何も動かす前。取り消されたら動かさず、壊すはずだった・動かすはずだったブロックをクライアントへ
+# 送り直す(Paper と同じ)。何も無いときの引く方のイベントは同じファイルの generated の規則が出す。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/block/piston/PistonBaseBlock.java.patch(moveBlocks)
+file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
+anchor:
+    Direction pushDirection = extending ? direction : direction.getOpposite();
+    int updateIndex = 0;
+insert-after:
+    if (!dev.shifu.event.BlockEvents.pistonMove(level, pistonPos, toPush, toDestroy, pushDirection, extending)) {
+        return false;
+    }
+
+# BlockBreakBlockEvent。ピストンがブロックを壊して落とす直前。プラグインが変えた物を落とす。
+file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
+anchor:
+    dropResources(state, level, pos, blockEntity);
+insert:
+    if (dev.shifu.event.BlockEvents.breakBlock(state, level, pos, blockEntity, pistonPos)) {
+insert-after:
+    }

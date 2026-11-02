@@ -1,0 +1,79 @@
+# PortalCreateEvent。ネザーの門(火を付けた FIRE、行き先に作る NETHER_PAIR)と end の足場(END_PLATFORM)を作るとき。
+#
+# Paper は置くブロックを並べてから発火し、取り消されなければ置く。Shifu は vanilla の行を残すので、
+# 置く範囲の前の状態を控えてから vanilla に置かせ、変わったブロックで発火する。取り消されたら(並びから
+# 外されたブロックも)前の状態に戻す。end の足場は vanilla がブロックを壊して落としたあとなので、
+# 落ちた物は戻らない。誰が作ったか(entity)は、門を通った個体を呼ぶ側で置く(火を付けた人は渡さない)。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/portal/PortalShape.java.patch、
+#   PortalForcer.java.patch、levelgen/feature/EndPlatformFeature.java.patch、block/EndPortalBlock.java.patch
+
+# 火を付けて門ができたとき(FIRE)
+file: net/minecraft/world/level/portal/PortalShape.java
+anchor:
+    public void createPortalBlocks(final LevelAccessor level) {
+insert-after:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalCapture(level, this.bottomLeft,
+                    this.bottomLeft.relative(Direction.UP, this.height - 1).relative(this.rightDir, this.width - 1));
+
+file: net/minecraft/world/level/portal/PortalShape.java
+anchor:
+    .forEach(pos -> level.setBlock(pos, portalState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE);
+
+# 行き先に門を作るとき(NETHER_PAIR)。置く範囲は vanilla と同じ式で決める(足場と枠を含む)
+file: net/minecraft/world/level/portal/PortalForcer.java
+anchor:
+    if (closestFullDistanceSqr == -1.0) {
+        int minStartY = Math.max(this.level.getMinY() - -1, 70);
+insert:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalForcerCapture(this.level, closestFullPosition, closestFullDistanceSqr,
+                    origin, direction, maxPlaceableY);
+
+file: net/minecraft/world/level/portal/PortalForcer.java
+anchor:
+    return Optional.of(new BlockUtil.FoundRectangle(closestFullPosition.immutable(), 2, 3));
+insert:
+    if (!dev.shifu.event.BlockEvents.portalCreated(this.level, shifuPortal,
+            org.bukkit.event.world.PortalCreateEvent.CreateReason.NETHER_PAIR)) {
+        return Optional.empty();
+    }
+
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    Optional<BlockUtil.FoundRectangle> createdExit = newLevel.getPortalForcer().createPortal(approximateExitPos, sourcePortalAxis);
+insert:
+    dev.shifu.event.BlockEvents.portalEntity(entity);
+insert-after:
+    dev.shifu.event.BlockEvents.portalEntity(null);
+
+# end の足場(END_PLATFORM)。Paper は門を通った個体があるときだけ出す(世界の生成では出さない)
+file: net/minecraft/world/level/levelgen/feature/EndPlatformFeature.java
+anchor:
+    public static void createEndPlatform(final ServerLevelAccessor newLevel, final BlockPos origin, final boolean dropResources) {
+        BlockPos.MutableBlockPos pos = origin.mutable();
+insert-after:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
+            dev.shifu.event.BlockEvents.endPlatformCapture(newLevel, origin);
+
+file: net/minecraft/world/level/levelgen/feature/EndPlatformFeature.java
+anchor:
+    newLevel.setBlock(blockPos, block.defaultBlockState(), Block.UPDATE_ALL);
+    }
+    }
+    }
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(newLevel, shifuPlatform,
+            org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);
+
+file: net/minecraft/world/level/block/EndPortalBlock.java
+anchor:
+    EndPlatformFeature.createEndPlatform(newLevel, BlockPos.containing(spawnPos).below(), true);
+insert:
+    dev.shifu.event.BlockEvents.portalEntity(entity);
+insert-after:
+    dev.shifu.event.BlockEvents.portalEntity(null);

@@ -1,0 +1,14 @@
+# LootGenerateEvent。入れ物の戦利品を引いた直後、詰める前。取り消されたら詰めない。プラグインが変えた並びを詰める。
+# プラグインの fillInventory から来たか(plugin)は hand の LootTable.fill(…, plugin) が自分で渡す。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/storage/loot/LootTable.java.patch(fill)
+file: net/minecraft/world/level/storage/loot/LootTable.java
+anchor:
+    LootContext context = new LootContext.Builder(params).withOptionalRandomSeed(optionalRandomSeed).create(this.randomSequence);
+    ObjectArrayList<ItemStack> itemStacks = this.getRandomItems(context);
+    RandomSource random = context.getRandom();
+insert-after:
+    itemStacks = dev.shifu.event.ItemEvents.lootGenerate(container, this, context, itemStacks, false);
+    if (dev.shifu.event.ItemEvents.lootCancelled()) {
+        return;
+    }

@@ -1,0 +1,10 @@
+# PlayerClientOptionsChangeEvent・PlayerChangedMainHandEvent・PlayerLocaleChangeEvent。
+# クライアントの設定(ClientInformation)を受けて書き換える直前。Paper はログインのときは出さない
+# (updateOptionsNoEvents)。vanilla はそのとき構築子から呼ぶので、接続がまだ無いことで見分ける。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(updateOptions)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    public void updateOptions(final ClientInformation information) {
+insert-after:
+    dev.shifu.event.PlayerEvents.clientOptions(this, information, this.language);
