@@ -1,0 +1,19 @@
+# MinecraftServer の発火のうち、26.3 で抜けていたもの。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/MinecraftServer.java.patch
+
+# ServerResourcesReloadedEvent。データパックの読み直しを全部終えた直後(main の上)。
+# 理由は vanilla の /reload なら COMMAND(ReloadCommand の規則が置く)、それ以外は PLUGIN。
+# Paper はこの前にコマンドの登録の LifecycleEvents.COMMANDS とヘルプの作り直しをするが、
+# Shifu の読み直しの扱いはそのまま(ここでは出すだけ)。
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.structureTemplateManager.onResourceManagerReload(this.resources.resourceManager);
+insert-after:
+    dev.shifu.event.ShifuEvents.serverResourcesReloaded();
+
+file: net/minecraft/server/commands/ReloadCommand.java
+anchor:
+    source.getServer().reloadResources(selectedIds).exceptionally(throwable -> {
+insert:
+    dev.shifu.event.ShifuEvents.resourcesReloadCause(io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.COMMAND);
