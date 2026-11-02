@@ -1,0 +1,80 @@
+# StructureGrowEvent と BlockFertilizeEvent。
+#
+# どの位置が変わったかをプラグインへ渡す催しなので、生成の中で置かれるブロックを押さえるほかない。
+# 押さえるのは Level.captureTreeGeneration(shim が足す Paper の欄)を立てているあいだだけで、
+# 立てるのは聞き手がいるときだけ。1.20.6 の枝(ver/1.21.1)の形を 26.3 の木へ写した。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/Level.java.patch(captureTreeGeneration)、
+#   world/level/block/SaplingBlock.java.patch、world/level/block/grower/TreeGrower.java.patch(setTreeType)、
+#   world/item/ItemStack.java.patch(useOn)、core/dispenser/DispenseItemBehavior.java.patch
+
+# 控える。置く代わりに控えに入れる
+file: net/minecraft/world/level/Level.java
+anchor:
+    public boolean setBlock(final BlockPos pos, final BlockState blockState, @Block.UpdateFlags final int updateFlags, final int updateLimit) {
+insert-after:
+    if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.captureTreeBlock(this, pos, blockState, updateFlags)) {
+        return true;
+    }
+
+# 控えの読み戻し。無いと控えた位置に古いブロック(苗木)が見えて、生成が「上が塞がっている」と止まる
+file: net/minecraft/world/level/Level.java
+anchor:
+    public BlockState getBlockState(final BlockPos pos) {
+insert-after:
+    if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.hasCapturedTreeBlock(this, pos)) {
+        return dev.shifu.event.BlockEvents.capturedTreeBlock(this, pos);
+    }
+
+# 苗木が自分で育つとき
+file: net/minecraft/world/level/block/SaplingBlock.java
+anchor:
+    this.treeGrower.growTree(level, level.getChunkSource().getGenerator(), pos, state, random);
+insert:
+    final boolean shifuGrow = dev.shifu.event.BlockEvents.armTreeGrow(level, false);
+insert-after:
+    if (shifuGrow) {
+        dev.shifu.event.BlockEvents.treeGrow(level, pos);
+    }
+
+# 育てる木の種類(StructureGrowEvent が要る)。2x2 の大きな木と、ふつうの木
+file: net/minecraft/world/level/block/grower/TreeGrower.java
+anchor:
+    ConfiguredFeature<?, ?> feature = featureHolder.value();
+    BlockState air = Blocks.AIR.defaultBlockState();
+insert:
+    dev.shifu.event.BlockEvents.treeType(level, featureHolder);
+
+file: net/minecraft/world/level/block/grower/TreeGrower.java
+anchor:
+    ConfiguredFeature<?, ?> feature = featureHolder.value();
+    BlockState emptyBlock = level.getFluidState(pos).createLegacyBlock();
+insert:
+    dev.shifu.event.BlockEvents.treeType(level, featureHolder);
+
+# 骨粉。手で使ったとき
+file: net/minecraft/world/item/ItemStack.java
+anchor:
+    InteractionResult result = usedItem.useOn(context);
+insert:
+    final boolean shifuFertilize = usedItem == net.minecraft.world.item.Items.BONE_MEAL
+            && dev.shifu.event.BlockEvents.armTreeGrow(context.getLevel(), true);
+insert-after:
+    if (shifuFertilize) {
+        dev.shifu.event.BlockEvents.fertilize(context.getLevel(), context.getClickedPos(), context.getPlayer());
+    }
+
+# 骨粉。ディスペンサーが撒いたとき
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor:
+    if (!BoneMealItem.growCrop(dispensed, level, target) && !BoneMealItem.growWaterPlant(dispensed, level, target, null)) {
+        this.setSuccess(false);
+    } else if (!level.isClientSide()) {
+        level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, target, 15);
+    }
+insert:
+    final boolean shifuFertilize = dev.shifu.event.BlockEvents.armTreeGrow(level, true);
+insert-after:
+    if (shifuFertilize) {
+        dev.shifu.event.BlockEvents.fertilize(level, target, null);
+    }

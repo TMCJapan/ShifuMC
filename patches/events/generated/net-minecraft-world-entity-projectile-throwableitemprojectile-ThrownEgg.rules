@@ -1,0 +1,18 @@
+# PlayerEggThrowEvent と ThrownEggHatchEvent。卵が割れたとき。
+#
+# Paper は孵るかどうかを引いたあと、孵らないときも 2 つのイベントを出し(プラグインが孵すこともある)、
+# 孵す数と種類を受け取る。vanilla は孵らないとき数を引かないので、Paper の乱数の引き方は vanilla と違う。
+# 登録があるときだけ、発火層が Paper と同じ手順で引いて孵し、vanilla の本体は飛ばす。
+# 登録が無ければ vanilla のまま。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java.patch
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
+anchor:
+    if (this.random.nextInt(8) == 0) {
+insert:
+    if (dev.shifu.event.EntityEvents.eggHatchListening()) {
+        dev.shifu.event.EntityEvents.eggHit(this);
+        this.level().broadcastEntityEvent(this, EntityEvent.DEATH);
+        this.discard();
+        return;
+    }

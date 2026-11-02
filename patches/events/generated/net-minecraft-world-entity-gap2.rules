@@ -1,0 +1,51 @@
+# 26.3 で抜けていた発火の続き(ウォーデン、道を引く、地図)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/monster/warden/Warden.java.patch、
+#   ai/navigation/PathNavigation.java.patch、world/item/EmptyMapItem.java.patch
+
+# WardenAngerChangeEvent。ウォーデンの怒りを足す直前。取り消されたら足さない。プラグインが変えた怒りにするため、
+# 引数は final なので変えた量で呼び直す(中では出さない)。
+file: net/minecraft/world/entity/monster/warden/Warden.java
+anchor:
+    WardenAi.setDigCooldown(this);
+    boolean maybeSwitchTarget = !(this.getTarget() instanceof Player);
+insert:
+    if (dev.shifu.event.EntityEvents.wardenAnger(this, entity, this.angerManagement.getActiveAnger(entity), amount) != amount) {
+        dev.shifu.event.EntityEvents.wardenAngerRedirected(this, entity, playSound);
+        return;
+    }
+
+# EntityPathfindEvent。道を引く直前。取り消された行き先を外し、全部外れたら道を引かない。外れたものがあれば
+# 残りで呼び直す(中では出さない)。Paper の「世界の境界の外へ道を引かない」は Paper の挙動なので入れない。
+# 追う相手は createPath(Entity, int) の頭で置く。
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+    ProfilerFiller profiler = Profiler.get();
+    profiler.push("pathfind");
+insert:
+    if (dev.shifu.event.EntityEvents.pathfind(this.mob, targets) != targets) {
+        return dev.shifu.event.EntityEvents.pathfindLeft()
+                ? this.createPath(dev.shifu.event.EntityEvents.pathfindTargets(), radiusOffset, above, reachRange, maxPathLength)
+                : null;
+    }
+
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+    public @Nullable Path createPath(final Entity target, final int reachRange) {
+insert-after:
+    dev.shifu.event.EntityEvents.pathfindTarget(target);
+
+# PlayerMapFilledEvent。空の地図から地図を作った直後、持たせる前。プラグインが替えた地図を持たせる。
+# 空の地図は減らす前に写しておく(Paper と同じ)。
+file: net/minecraft/world/item/EmptyMapItem.java
+anchor:
+    itemStack.consume(1, player);
+insert:
+    dev.shifu.event.PlayerEvents.mapFillBefore(itemStack);
+
+file: net/minecraft/world/item/EmptyMapItem.java
+anchor:
+    if (itemStack.isEmpty()) {
+        return InteractionResult.SUCCESS.heldItemTransformedTo(map);
+insert:
+    map = dev.shifu.event.PlayerEvents.mapFilled(player, map);

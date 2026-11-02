@@ -1,0 +1,13 @@
+# VillagerAcquireTradeEvent。村人(と行商人)が新しい取引を覚える直前。取り消されたら覚えない
+# (覚えた数には数える。Paper と同じ)。プラグインが変えた取引を覚える。世界の生成の途中では出さない。
+# 村人は戦利品の文脈の THIS_ENTITY から取る(vanilla の static メソッドは村人を受けない)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/npc/villager/AbstractVillager.java.patch(tryAcquireTrade)
+file: net/minecraft/world/entity/npc/villager/AbstractVillager.java
+anchor:
+    merchantOffers.add(offer);
+count: 2
+insert:
+    if (dev.shifu.event.AnimalEvents.villagerAcquireTrade(lootContext, merchantOffers, offer)) {
+insert-after:
+    }

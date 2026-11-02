@@ -1,0 +1,11 @@
+# EnderDragonFireballHitEvent。ドラゴンの火の玉が雲を置く直前。取り消されたら雲を置かない。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball.java.patch
+file: net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball.java
+anchor:
+    this.level().levelEvent(LevelEvent.PARTICLES_DRAGON_FIREBALL_SPLASH, this.blockPosition(), this.isSilent() ? -1 : 1);
+    this.level().addFreshEntity(cloud);
+insert:
+    if (dev.shifu.event.EntityEvents.dragonFireballHit(this, entitiesOfClass, cloud)) {
+insert-after:
+    }

@@ -1,0 +1,15 @@
+# EnderDragonChangePhaseEvent。前の段階を終えて、次の段階に移る直前。
+#
+# 引数の target は final なので、プラグインが段階を変えたら setPhase を呼び直す。呼び直しの中では
+# 発火しない。end() は 2 回呼ばれるが、中身は片付けだけで 2 回目は何もしない。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager.java.patch
+file: net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager.java
+anchor:
+    this.currentPhase = this.getPhase((EnderDragonPhase<DragonPhaseInstance>)target);
+insert:
+    if (dev.shifu.event.EntityEvents.dragonChangePhase(this.dragon,
+            this.currentPhase == null ? null : this.currentPhase.getPhase(), target) != target) {
+        dev.shifu.event.EntityEvents.dragonPhaseRedirected(this);
+        return;
+    }
