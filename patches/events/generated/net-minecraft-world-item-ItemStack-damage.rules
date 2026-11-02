@@ -1,0 +1,24 @@
+# EntityDamageItemEvent。プレイヤーでない生き物の持ち物が傷む直前。取り消されたら傷まない。
+# プラグインが変えた量で傷む。プレイヤーは PlayerItemDamageEvent(item-menu.rules)が受ける。
+#
+# vanilla の hurtAndBreak(…, ServerPlayer, …) は持ち主がプレイヤーでなければ null を受ける(Paper は LivingEntity に
+# 広げている)。持ち主は hurtAndBreak(…, LivingEntity, EquipmentSlot) が呼ぶ前後で発火層に置く。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/item/ItemStack.java.patch(EntityDamageItemEvent)
+file: net/minecraft/world/item/ItemStack.java
+anchor:
+    this.hurtAndBreak(
+    amount, serverLevel, entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, item -> entity.onEquippedItemBroken(item, slot)
+    );
+insert:
+    dev.shifu.event.ItemEvents.damageItemOwner(entity);
+insert-after:
+    dev.shifu.event.ItemEvents.damageItemOwner(null);
+
+file: net/minecraft/world/item/ItemStack.java
+anchor:
+    int i = this.processDurabilityChange(damage, level, player);
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityDamageItemEvent.class) && i > 0 && player == null) {
+        i = dev.shifu.event.ItemEvents.entityItemDamage(this, i);
+    }

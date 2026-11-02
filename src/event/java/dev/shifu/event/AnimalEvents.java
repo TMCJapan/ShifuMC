@@ -735,4 +735,117 @@ public final class AnimalEvents {
     public static boolean slimeWander(final Slime cube) {
         return new com.destroystokyo.paper.event.entity.SlimeWanderEvent((org.bukkit.entity.Slime) cube.getBukkitEntity()).callEvent();
     }
+
+    /**
+     * EndermanEscapeEvent。エンダーマンが逃げる(テレポートする)直前。
+     *
+     * @return 逃げてよいか
+     */
+    public static boolean endermanEscape(final net.minecraft.world.entity.monster.EnderMan enderman,
+                                         final com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason reason) {
+        if (!listening(com.destroystokyo.paper.event.entity.EndermanEscapeEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new com.destroystokyo.paper.event.entity.EndermanEscapeEvent(
+                (org.bukkit.craftbukkit.entity.CraftEnderman) enderman.getBukkitEntity(), reason).callEvent();
+    }
+
+    /**
+     * PufferFishStateChangeEvent。膨らむ・しぼむ直前。
+     *
+     * @return 変わってよいか
+     */
+    public static boolean pufferState(final net.minecraft.world.entity.animal.fish.Pufferfish fish, final int state) {
+        if (!listening(io.papermc.paper.event.entity.PufferFishStateChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.entity.PufferFishStateChangeEvent(
+                (org.bukkit.entity.PufferFish) fish.getBukkitEntity(), state).callEvent();
+    }
+
+    /**
+     * SlimeChangeDirectionEvent。スライム・マグマキューブが向きを決め直した直後。
+     *
+     * @return 向き(プラグインが変えたものを含む)。取り消されたら null
+     */
+    public static Float slimeChangeDirection(final net.minecraft.world.entity.monster.Slime cubeMob,
+                                             final float yaw) {
+        if (!listening(com.destroystokyo.paper.event.entity.SlimeChangeDirectionEvent.getHandlerList())) {
+            return yaw;
+        }
+
+        final com.destroystokyo.paper.event.entity.SlimeChangeDirectionEvent event =
+                new com.destroystokyo.paper.event.entity.SlimeChangeDirectionEvent(
+                        (org.bukkit.entity.Slime) cubeMob.getBukkitEntity(), yaw);
+
+        return event.callEvent() ? event.getNewYaw() : null;
+    }
+
+    /**
+     * TurtleLayEggEvent。卵を産む直前。数は Paper と同じく亀の乱数で先に引く(登録があるときだけ)。
+     *
+     * @return 置く数。取り消されたら 0。登録が無ければ -1(vanilla の数のまま)
+     */
+    public static int turtleLayEgg(final net.minecraft.world.entity.animal.turtle.Turtle turtle,
+                                   final net.minecraft.core.BlockPos pos) {
+        if (!listening(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.getHandlerList())) {
+            return -1;
+        }
+
+        final com.destroystokyo.paper.event.entity.TurtleLayEggEvent event =
+                new com.destroystokyo.paper.event.entity.TurtleLayEggEvent(
+                        (org.bukkit.entity.Turtle) turtle.getBukkitEntity(),
+                        org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, turtle.level()),
+                        turtle.getRandom().nextInt(4) + 1);
+
+        if (!event.callEvent() || event.getEggCount() < 1) {
+            return 0;
+        }
+
+        return Math.min(event.getEggCount(), 4);
+    }
+
+    /**
+     * VillagerAcquireTradeEvent。村人・行商人が新しい取引を覚える直前。
+     * 世界の生成の途中(valid でない)は出さない。プラグインが取引を変えたら変えたものを足す。
+     *
+     * <p>読んだ位置(Paper 1.21.11): paper-server patches/sources/net/minecraft/world/entity/npc/villager/AbstractVillager.java.patch
+     *   (addOffersFromItemListings)
+     *
+     * @return vanilla が渡された取引を足してよいか(取り消し・変えた取引を足し済みなら false)
+     */
+    public static boolean villagerAcquireTrade(final net.minecraft.world.entity.npc.villager.AbstractVillager villager,
+                                               final net.minecraft.world.item.trading.MerchantOffers offers,
+                                               final net.minecraft.world.item.trading.MerchantOffer offer) {
+        if (!villager.valid
+                || !listening(org.bukkit.event.entity.VillagerAcquireTradeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.entity.VillagerAcquireTradeEvent event = new org.bukkit.event.entity.VillagerAcquireTradeEvent(
+                (org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit());
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        final org.bukkit.craftbukkit.inventory.CraftMerchantRecipe recipe =
+                org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getRecipe());
+
+        if (recipe.getIngredients().isEmpty()) {
+            return false;
+        }
+
+        final net.minecraft.world.item.trading.MerchantOffer result = recipe.toMinecraft();
+
+        if (result == offer) {
+            return true;
+        }
+
+        offers.add(result);
+
+        return false;
+    }
 }

@@ -1754,4 +1754,756 @@ public final class EntityEvents {
 
     // io.papermc.paper.event.entity.EntityIgniteEvent は 26.x で入った Paper のイベントで、
     // 1.21.11 の API には無い。
+
+    /**
+     * AreaEffectCloudApplyEvent。雲が効果をかける相手を決める直前({@code AreaEffectCloud.tick})。
+     *
+     * <p>vanilla と同じ判定(まだかけていない・効く・半径の内)で相手を集めて発火し、プラグインが
+     * 外した相手(取り消しなら全部)を vanilla の並びから抜く。相手が 0 でも出す(Paper と同じ)。
+     * プラグインが足した相手にはかけない。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/AreaEffectCloud.java.patch
+     */
+    public static void areaEffectCloudApply(final net.minecraft.world.entity.AreaEffectCloud cloud,
+                                            final List<LivingEntity> entities, final List<MobEffectInstance> effects,
+                                            final float radius, final Map<Entity, Integer> victims) {
+        if (entities.isEmpty() || !listening(org.bukkit.event.entity.AreaEffectCloudApplyEvent.getHandlerList())) {
+            return;
+        }
+
+        final List<LivingEntity> affected = new ArrayList<>();
+        final List<org.bukkit.entity.LivingEntity> bukkit = new ArrayList<>();
+
+        for (final LivingEntity entity : entities) {
+            if (victims.containsKey(entity) || !entity.isAffectedByPotions()
+                    || effects.stream().noneMatch(entity::canBeAffected)) {
+                continue;
+            }
+
+            final double xd = entity.getX() - cloud.getX();
+            final double zd = entity.getZ() - cloud.getZ();
+
+            if (xd * xd + zd * zd <= radius * radius) {
+                affected.add(entity);
+                bukkit.add(entity.getBukkitLivingEntity());
+            }
+        }
+
+        final org.bukkit.event.entity.AreaEffectCloudApplyEvent event =
+                CraftEventFactory.callAreaEffectCloudApplyEvent(cloud, bukkit);
+
+        if (event.isCancelled()) {
+            entities.removeAll(affected);
+            return;
+        }
+
+        final Set<Entity> kept = new HashSet<>();
+
+        for (final org.bukkit.entity.LivingEntity one : event.getAffectedEntities()) {
+            if (one instanceof CraftLivingEntity craft) {
+                kept.add(craft.getHandle());
+            }
+        }
+
+        for (final LivingEntity one : affected) {
+            if (!kept.contains(one)) {
+                entities.remove(one);
+            }
+        }
+    }
+
+    /**
+     * EnderDragonFireballHitEvent。ドラゴンの火の玉が雲を置く直前。
+     *
+     * @return 雲を置いてよいか
+     */
+    public static boolean dragonFireballHit(
+            final net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball fireball,
+            final List<LivingEntity> hit, final net.minecraft.world.entity.AreaEffectCloud cloud) {
+        if (!listening(com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent.getHandlerList())) {
+            return true;
+        }
+
+        final List<org.bukkit.entity.LivingEntity> targets = new ArrayList<>();
+
+        for (final LivingEntity one : hit) {
+            targets.add(one.getBukkitLivingEntity());
+        }
+
+        return new com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent(
+                (org.bukkit.entity.DragonFireball) fireball.getBukkitEntity(), targets,
+                (org.bukkit.entity.AreaEffectCloud) cloud.getBukkitEntity()).callEvent();
+    }
+
+    /**
+     * EntityAttemptSpinAttackEvent。激流の突進で相手に当たる直前。プレイヤーから見えない相手
+     * (hideEntity)は Paper と同じく、出さずに飛ばす。
+     *
+     * @return 当ててよいか
+     */
+    public static boolean attemptSpinAttack(final LivingEntity entity, final LivingEntity target) {
+        if (entity instanceof ServerPlayer player && !player.getBukkitEntity().canSee(target.getBukkitEntity())) {
+            return false;
+        }
+
+        if (!listening(io.papermc.paper.event.entity.EntityAttemptSpinAttackEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.entity.EntityAttemptSpinAttackEvent(
+                entity.getBukkitLivingEntity(), target.getBukkitLivingEntity()).callEvent();
+    }
+
+    /** {@link #equipmentChanged} が渡す前後の物。Paper の EquipmentChangeImpl と同じく読むたびに写しを返す。 */
+    private record EquipmentChange(org.bukkit.inventory.ItemStack oldItem, org.bukkit.inventory.ItemStack newItem)
+            implements io.papermc.paper.event.entity.EntityEquipmentChangedEvent.EquipmentChange {
+        @Override
+        public org.bukkit.inventory.ItemStack oldItem() {
+            return this.oldItem.clone();
+        }
+
+        @Override
+        public org.bukkit.inventory.ItemStack newItem() {
+            return this.newItem.clone();
+        }
+    }
+
+    /**
+     * EntityEquipmentChangedEvent。{@code collectEquipmentChanges} が変化を集め終えた直後。
+     * 前の物は vanilla がまだ書き換えていない {@code lastEquipmentItems} から読む。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch
+     */
+    public static void equipmentChanged(final LivingEntity entity, final Map<EquipmentSlot, ItemStack> last,
+                                        final Map<EquipmentSlot, ItemStack> changed) {
+        if (changed == null
+                || !listening(io.papermc.paper.event.entity.EntityEquipmentChangedEvent.getHandlerList())) {
+            return;
+        }
+
+        final Map<org.bukkit.inventory.EquipmentSlot, io.papermc.paper.event.entity.EntityEquipmentChangedEvent.EquipmentChange>
+                changes = new java.util.EnumMap<>(org.bukkit.inventory.EquipmentSlot.class);
+
+        for (final Map.Entry<EquipmentSlot, ItemStack> one : changed.entrySet()) {
+            final ItemStack before = last.get(one.getKey());
+            changes.put(CraftEquipmentSlot.getSlot(one.getKey()), new EquipmentChange(
+                    CraftItemStack.asBukkitCopy(before == null ? ItemStack.EMPTY : before),
+                    CraftItemStack.asBukkitCopy(one.getValue())));
+        }
+
+        new io.papermc.paper.event.entity.EntityEquipmentChangedEvent(entity.getBukkitLivingEntity(), changes).callEvent();
+    }
+
+    /**
+     * EntityResurrectEvent。トーテムを見つけて、まだ減らす前。
+     *
+     * @return 守ってよいか。取り消されたら false(トーテムは減らない)
+     */
+    public static boolean resurrect(final LivingEntity entity, final InteractionHand hand) {
+        if (!listening(org.bukkit.event.entity.EntityResurrectEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityResurrectEvent(entity.getBukkitLivingEntity(),
+                CraftEquipmentSlot.getHand(hand)).callEvent();
+    }
+
+    /**
+     * WitchReadyPotionEvent。飲むポーションを手に持たせた直後。
+     *
+     * @return 持ち替える物(取り消しなら空)。登録が無ければ null
+     */
+    public static ItemStack witchReadyPotion(final net.minecraft.world.entity.monster.Witch witch,
+                                             final ItemStack potion) {
+        if (!listening(com.destroystokyo.paper.event.entity.WitchReadyPotionEvent.getHandlerList())) {
+            return null;
+        }
+
+        return CraftEventFactory.handleWitchReadyPotionEvent(witch, potion);
+    }
+
+    /**
+     * PhantomPreSpawnEvent。群れの 1 体を作る直前。
+     *
+     * @return 0 は作る、1 はこの 1 体を飛ばす、2 は群れの残りもやめる(shouldAbortSpawn)
+     */
+    public static int phantomPreSpawn(final ServerLevel level, final net.minecraft.core.BlockPos pos,
+                                      final ServerPlayer player) {
+        phantomAbort = false;
+
+        if (!listening(com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent.getHandlerList())) {
+            return 0;
+        }
+
+        final com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent event =
+                new com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent(
+                        org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), player.getBukkitEntity(),
+                        org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+
+        if (event.callEvent()) {
+            return 0;
+        }
+
+        phantomAbort = event.shouldAbortSpawn();
+
+        return 1;
+    }
+
+    /** 直前の {@link #phantomPreSpawn} が群れの残りもやめさせたか。 */
+    private static boolean phantomAbort;
+
+    /** 群れの残りもやめるか(shouldAbortSpawn)。 */
+    public static boolean phantomAbort() {
+        return phantomAbort;
+    }
+
+    /** 卵が割れたときのイベント(PlayerEggThrowEvent か ThrownEggHatchEvent)に登録があるか。 */
+    public static boolean eggHatchListening() {
+        return listening(org.bukkit.event.player.PlayerEggThrowEvent.getHandlerList())
+                || listening(com.destroystokyo.paper.event.entity.ThrownEggHatchEvent.getHandlerList());
+    }
+
+    /**
+     * 卵が割れたとき、Paper と同じ手順で孵す({@link #eggHatchListening} のときだけ。vanilla の本体は飛ばす)。
+     *
+     * <p>孵るかを引き、数は孵らないときも引く。投げたのがプレイヤーなら PlayerEggThrowEvent、
+     * 続けて ThrownEggHatchEvent を出し、受け取った種類と数で生む。生むときの理由は EGG。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java.patch
+     */
+    public static void eggHit(final net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEgg egg) {
+        final net.minecraft.util.RandomSource random = egg.getRandom();
+        boolean hatching = random.nextInt(8) == 0;
+        int count = 1;
+
+        if (random.nextInt(32) == 0) {
+            count = 4;
+        }
+
+        if (!hatching) {
+            count = 0;
+        }
+
+        org.bukkit.entity.EntityType hatchingType = org.bukkit.entity.EntityType.CHICKEN;
+
+        if (egg.getOwner() instanceof ServerPlayer shooter) {
+            final org.bukkit.event.player.PlayerEggThrowEvent event = new org.bukkit.event.player.PlayerEggThrowEvent(
+                    shooter.getBukkitEntity(), (org.bukkit.entity.Egg) egg.getBukkitEntity(), hatching, (byte) count,
+                    hatchingType);
+            event.callEvent();
+            hatching = event.isHatching();
+            count = hatching ? event.getNumHatches() : 0;
+            hatchingType = event.getHatchingType();
+        }
+
+        final com.destroystokyo.paper.event.entity.ThrownEggHatchEvent event =
+                new com.destroystokyo.paper.event.entity.ThrownEggHatchEvent(
+                        (org.bukkit.entity.Egg) egg.getBukkitEntity(), hatching, (byte) count, hatchingType);
+        event.callEvent();
+        hatching = event.isHatching();
+        count = hatching ? event.getNumHatches() : 0;
+        hatchingType = event.getHatchingType();
+
+        final net.minecraft.world.entity.EntityType<?> type =
+                org.bukkit.craftbukkit.entity.CraftEntityType.bukkitToMinecraft(hatchingType);
+        final net.minecraft.world.entity.EntityDimensions zero =
+                net.minecraft.world.entity.EntityDimensions.fixed(0.0F, 0.0F);
+
+        for (int i = 0; i < count; i++) {
+            final Entity chick = type.create(egg.level(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+
+            if (chick == null) {
+                continue;
+            }
+
+            if (chick.getBukkitEntity() instanceof org.bukkit.entity.Ageable ageable) {
+                ageable.setBaby();
+            }
+
+            chick.snapTo(egg.getX(), egg.getY(), egg.getZ(), egg.getYRot(), 0.0F);
+
+            if (chick instanceof net.minecraft.world.entity.animal.chicken.Chicken chicken) {
+                java.util.Optional.ofNullable(egg.getItem().get(net.minecraft.core.component.DataComponents.CHICKEN_VARIANT))
+                        .flatMap(eitherHolder -> eitherHolder.unwrap(egg.registryAccess()))
+                        .ifPresent(chicken::setVariant);
+            }
+
+            if (!chick.fudgePositionAfterSizeChange(zero)) {
+                break;
+            }
+
+            chick.spawnReason = org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EGG;
+            egg.level().addFreshEntity(chick);
+        }
+    }
+
+    /**
+     * LingeringPotionSplashEvent。残留ポーションの雲を置く直前。
+     *
+     * @return 雲を置いてよいか
+     */
+    public static boolean lingeringSplash(
+            final net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownLingeringPotion potion,
+            final HitResult hit, final net.minecraft.world.entity.AreaEffectCloud cloud) {
+        if (!listening(org.bukkit.event.entity.LingeringPotionSplashEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.entity.LingeringPotionSplashEvent event =
+                CraftEventFactory.callLingeringPotionSplashEvent(potion, hit, cloud);
+
+        return !event.isCancelled() && !cloud.isRemoved();
+    }
+
+    /**
+     * VehicleEnterEvent と EntityMountEvent。乗れると決まった直後。Paper と同じく世界の生成中
+     * (valid でない)は出さない。
+     *
+     * @return 乗ってよいか
+     */
+    public static boolean mount(final Entity entity, final Entity vehicle) {
+        if (!entity.valid) {
+            return true;
+        }
+
+        if (entity instanceof LivingEntity entered
+                && listening(org.bukkit.event.vehicle.VehicleEnterEvent.getHandlerList())
+                && vehicle.getBukkitEntity() instanceof org.bukkit.entity.Vehicle bukkitVehicle
+                && !new org.bukkit.event.vehicle.VehicleEnterEvent(bukkitVehicle, entered.getBukkitEntity()).callEvent()) {
+            return false;
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityMountEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityMountEvent(entity.getBukkitEntity(), vehicle.getBukkitEntity())
+                .callEvent();
+    }
+
+    /**
+     * VehicleExitEvent と EntityDismountEvent。乗り物から外す直前。Paper と同じく世界の生成中は出さず、
+     * プラグインが別の乗り物に乗せ替えたら(乗り物が変わったら)取り消しと同じに扱う。
+     *
+     * @return 降りてよいか
+     */
+    public static boolean dismount(final Entity passenger, final Entity vehicle) {
+        if (!passenger.valid) {
+            return true;
+        }
+
+        if (passenger instanceof LivingEntity exited
+                && listening(org.bukkit.event.vehicle.VehicleExitEvent.getHandlerList())
+                && vehicle.getBukkitEntity() instanceof org.bukkit.entity.Vehicle bukkitVehicle) {
+            final org.bukkit.event.vehicle.VehicleExitEvent event =
+                    new org.bukkit.event.vehicle.VehicleExitEvent(bukkitVehicle, exited.getBukkitLivingEntity(), true);
+            event.callEvent();
+
+            if (event.isCancelled() || passenger.getVehicle() != vehicle) {
+                return false;
+            }
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityDismountEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityDismountEvent(passenger.getBukkitEntity(), vehicle.getBukkitEntity(),
+                true).callEvent();
+    }
+
+    /** VehicleBlockCollisionEvent。乗り物が横に壁へ当たったとき。当たったブロックの決め方は Paper と同じ。 */
+    public static void vehicleBlockCollision(final Entity entity, final net.minecraft.world.phys.Vec3 wanted,
+                                            final net.minecraft.world.phys.Vec3 moved) {
+        if (!listening(org.bukkit.event.vehicle.VehicleBlockCollisionEvent.getHandlerList())
+                || !(entity.getBukkitEntity() instanceof org.bukkit.entity.Vehicle vehicle)) {
+            return;
+        }
+
+        org.bukkit.block.Block block = entity.level().getWorld().getBlockAt(
+                Mth.floor(entity.getX()), Mth.floor(entity.getY()), Mth.floor(entity.getZ()));
+
+        if (wanted.x > moved.x) {
+            block = block.getRelative(org.bukkit.block.BlockFace.EAST);
+        } else if (wanted.x < moved.x) {
+            block = block.getRelative(org.bukkit.block.BlockFace.WEST);
+        } else if (wanted.z > moved.z) {
+            block = block.getRelative(org.bukkit.block.BlockFace.SOUTH);
+        } else if (wanted.z < moved.z) {
+            block = block.getRelative(org.bukkit.block.BlockFace.NORTH);
+        }
+
+        if (block.getType().isAir()) {
+            return;
+        }
+
+        new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block,
+                org.bukkit.craftbukkit.util.CraftVector.toBukkit(wanted)).callEvent();
+    }
+
+    /** {@link #entityTeleport} が作り直した行き先で teleport を呼び直している個体。呼び直しでは出さない。 */
+    private static Entity entityTeleportAgain;
+
+    /**
+     * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
+     * プレイヤー以外のテレポートの直前。Paper と同じく、門から出るときだけ EntityPortalExitEvent も出し、
+     * その取り消しはテレポートを止めずに位置と速度を元へ戻す(Paper の古い癖)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
+     *   (teleport(TeleportTransition))
+     *
+     * @return 行き先。取り消されたら null。変わらなければ渡されたもの
+     */
+    public static net.minecraft.world.level.portal.TeleportTransition entityTeleport(
+            final Entity entity, final net.minecraft.world.level.portal.TeleportTransition transition) {
+        if (entityTeleportAgain == entity) {
+            entityTeleportAgain = null;
+            return transition;
+        }
+
+        final boolean teleportListened = listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList());
+        final boolean exitListened = entity.portalProcess != null
+                && listening(org.bukkit.event.entity.EntityPortalExitEvent.getHandlerList());
+
+        if (!teleportListened && !exitListened) {
+            return transition;
+        }
+
+        final net.minecraft.world.entity.PositionMoveRotation absolute =
+                net.minecraft.world.entity.PositionMoveRotation.calculateAbsolute(
+                        net.minecraft.world.entity.PositionMoveRotation.of(entity),
+                        net.minecraft.world.entity.PositionMoveRotation.of(transition), transition.relatives());
+        net.minecraft.world.phys.Vec3 velocity = absolute.deltaMovement();
+        org.bukkit.Location to = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(absolute.position(),
+                transition.newLevel(), absolute.yRot(), absolute.xRot());
+        boolean changed = false;
+
+        if (teleportListened) {
+            final org.bukkit.event.entity.EntityTeleportEvent event;
+
+            if (entity.portalProcess != null
+                    && entity.portalProcess.isSamePortal((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)
+                    && entity.level().getBlockEntity(entity.portalProcess.getEntryPosition())
+                            instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity gateway) {
+                event = new com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent(entity.getBukkitEntity(),
+                        entity.getBukkitEntity().getLocation(), to,
+                        new org.bukkit.craftbukkit.block.CraftEndGateway(to.getWorld(), gateway));
+                event.callEvent();
+            } else {
+                event = CraftEventFactory.callEntityTeleportEvent(entity, to);
+            }
+
+            if (event.isCancelled() || event.getTo() == null) {
+                entityTeleportResult = null;
+                return null;
+            }
+
+            if (!to.equals(event.getTo())) {
+                to = event.getTo();
+                velocity = net.minecraft.world.phys.Vec3.ZERO;
+                changed = true;
+            }
+        }
+
+        if (entity.portalProcess != null && listening(org.bukkit.event.entity.EntityPortalExitEvent.getHandlerList())) {
+            final org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+            final org.bukkit.util.Vector before = bukkit.getVelocity();
+            final org.bukkit.util.Vector after = org.bukkit.craftbukkit.util.CraftVector.toBukkit(velocity);
+            final org.bukkit.event.entity.EntityPortalExitEvent event = new org.bukkit.event.entity.EntityPortalExitEvent(
+                    bukkit, bukkit.getLocation(), to.clone(), before, after);
+            event.callEvent();
+
+            if (event.isCancelled() || !to.equals(event.getTo()) || !after.equals(event.getAfter())) {
+                if (event.isCancelled() || event.getTo() == null) {
+                    final org.bukkit.World world = to.getWorld();
+                    to = event.getFrom().clone();
+                    to.setWorld(world);
+                    velocity = org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getBefore());
+                } else {
+                    to = event.getTo().clone();
+                    velocity = org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getAfter());
+                }
+
+                changed = true;
+            }
+        }
+
+        if (entity.isRemoved()) {
+            entityTeleportResult = null;
+            return null;
+        }
+
+        if (!changed) {
+            return transition;
+        }
+
+        entityTeleportAgain = entity;
+        entityTeleportResult = new net.minecraft.world.level.portal.TeleportTransition(
+                ((org.bukkit.craftbukkit.CraftWorld) to.getWorld()).getHandle(),
+                org.bukkit.craftbukkit.util.CraftLocation.toVec3(to), velocity, to.getYaw(), to.getPitch(),
+                transition.missingRespawnBlock(), transition.asPassenger(), java.util.Set.of(),
+                transition.postTeleportTransition());
+
+        return entityTeleportResult;
+    }
+
+    /** {@link #entityTeleport} が渡されたものと違う値を返したときに呼ぶ。取り消しなら null、変わったなら呼び直した結果。 */
+    public static Entity entityTeleportRedirected(final Entity entity) {
+        final net.minecraft.world.level.portal.TeleportTransition changed = entityTeleportResult;
+        entityTeleportResult = null;
+
+        return changed == null ? null : entity.teleport(changed);
+    }
+
+    /** {@link #entityTeleport} が決めた行き先(取り消しは null)。 */
+    private static net.minecraft.world.level.portal.TeleportTransition entityTeleportResult;
+
+    /** EntityAddToWorldEvent。エンティティが世界の追跡に入った直後(valid を立てたあと)。 */
+    public static void addToWorld(final Entity entity, final ServerLevel level) {
+        if (!listening(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent.getHandlerList())) {
+            return;
+        }
+
+        new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(entity.getBukkitEntity(), level.getWorld())
+                .callEvent();
+    }
+
+    /** EntityRemoveFromWorldEvent。エンティティが世界の追跡から出た直後。 */
+    public static void removeFromWorld(final Entity entity, final ServerLevel level) {
+        if (!listening(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent.getHandlerList())) {
+            return;
+        }
+
+        new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(entity.getBukkitEntity(), level.getWorld())
+                .callEvent();
+    }
+
+    /**
+     * EntitiesLoadEvent。チャンクのエンティティを読み込んで並べた直後。Paper と同じく、そのチャンクに
+     * 今いるエンティティ(読み込んだもののうち消えていないもの)を渡す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/entity/PersistentEntitySectionManager.java.patch
+     */
+    public static void entitiesLoaded(final net.minecraft.world.level.entity.EntityPersistentStorage<?> storage,
+                                      final net.minecraft.world.level.entity.ChunkEntities<?> loaded) {
+        if (!(storage instanceof net.minecraft.world.level.chunk.storage.EntityStorage entityStorage)
+                || !listening(org.bukkit.event.world.EntitiesLoadEvent.getHandlerList())) {
+            return;
+        }
+
+        final List<Entity> entities = new ArrayList<>();
+
+        loaded.getEntities().forEach(one -> {
+            if (one instanceof Entity entity && !entity.isRemoved()) {
+                entities.add(entity);
+            }
+        });
+
+        CraftEventFactory.callEntitiesLoadEvent(entityStorage.level, loaded.getPos(), entities);
+    }
+
+    /** チャンクの読み捨てで、エンティティを書き出している最中か(自動保存では EntitiesUnloadEvent を出さない)。 */
+    private static boolean entitiesUnloading;
+
+    /** 読み捨ての書き出しの前後で印を立てる。 */
+    public static void entitiesUnloading(final boolean unloading) {
+        entitiesUnloading = unloading;
+    }
+
+    /** EntitiesUnloadEvent。読み捨てで、チャンクのエンティティを書き出す直前。 */
+    public static void entitiesUnload(final net.minecraft.world.level.entity.EntityPersistentStorage<?> storage,
+                                      final long chunkPos, final List<?> saved) {
+        if (!entitiesUnloading
+                || !(storage instanceof net.minecraft.world.level.chunk.storage.EntityStorage entityStorage)
+                || !listening(org.bukkit.event.world.EntitiesUnloadEvent.getHandlerList())) {
+            return;
+        }
+
+        final List<Entity> entities = new ArrayList<>();
+
+        for (final Object one : saved) {
+            entities.add((Entity) one);
+        }
+
+        CraftEventFactory.callEntitiesUnloadEvent(entityStorage.level,
+                new net.minecraft.world.level.ChunkPos(chunkPos), entities);
+    }
+
+    /**
+     * RaidFinishEvent。襲撃が勝ちか負けで終わったとき。勝った人は村の英雄のうち、観戦でないプレイヤー。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/raid/Raid.java.patch
+     */
+    public static void raidFinish(final ServerLevel level, final net.minecraft.world.entity.raid.Raid raid,
+                                  final java.util.Set<java.util.UUID> heroes) {
+        if (!listening(org.bukkit.event.raid.RaidFinishEvent.getHandlerList())) {
+            return;
+        }
+
+        final List<org.bukkit.entity.Player> winners = new ArrayList<>();
+
+        for (final java.util.UUID id : heroes) {
+            if (level.getEntity(id) instanceof ServerPlayer player && !player.isSpectator()) {
+                winners.add(player.getBukkitEntity());
+            }
+        }
+
+        CraftEventFactory.callRaidFinishEvent(level, raid, winners);
+    }
+
+    /** RaidSpawnWaveEvent。襲撃の波を湧かせ終えた直後。 */
+    public static void raidSpawnWave(final ServerLevel level, final net.minecraft.world.entity.raid.Raid raid,
+                                     final net.minecraft.world.entity.raid.Raider leader,
+                                     final Set<net.minecraft.world.entity.raid.Raider> raiders) {
+        if (leader == null || raiders == null
+                || !listening(org.bukkit.event.raid.RaidSpawnWaveEvent.getHandlerList())) {
+            return;
+        }
+
+        CraftEventFactory.callRaidSpawnWaveEvent(level, raid, leader, raiders);
+    }
+
+    /** EntityZapEvent に載せる雷(thunderHit が convertTo を呼ぶ前に置く)。 */
+    private static LightningBolt zapBy;
+
+    /** 変換の仕上げの中で取り消された、変換後の個体(Mob.convertTo が見て null を返す)。 */
+    private static Entity conversionCancelled;
+
+    /** 村人を打った雷を置く。 */
+    public static void zapBy(final LightningBolt lightning) {
+        zapBy = lightning;
+    }
+
+    /**
+     * EntityZapEvent。雷に打たれた村人が魔女に変わるとき(魔女を作った直後、仕上げる前)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/npc/villager/Villager.java.patch(thunderHit)
+     *
+     * @return 変わってよいか。取り消されたら false で、変換も止める印を付ける
+     */
+    public static boolean zap(final Entity villager, final Entity witch) {
+        final LightningBolt lightning = zapBy;
+        zapBy = null;
+
+        if (lightning == null || !listening(com.destroystokyo.paper.event.entity.EntityZapEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (!CraftEventFactory.callEntityZapEvent(villager, lightning, witch).isCancelled()) {
+            return true;
+        }
+
+        conversionCancelled = witch;
+
+        return false;
+    }
+
+    /** 変換の仕上げの中で取り消されたか(読んだら消す)。 */
+    public static boolean conversionCancelled(final Entity converted) {
+        if (conversionCancelled != converted) {
+            return false;
+        }
+
+        conversionCancelled = null;
+
+        return true;
+    }
+
+    /** EntityPathfindEvent に載せる追う相手(createPath(Entity, int) の頭で置く)。 */
+    private static Entity pathfindTarget;
+
+    /** 呼び直した createPath では出さない。 */
+    private static boolean pathfindAgain;
+
+    /** 追う相手を置く。 */
+    public static void pathfindTarget(final Entity target) {
+        pathfindTarget = target;
+    }
+
+    /**
+     * EntityPathfindEvent。道を引く直前。行き先ごとに出し、取り消された行き先を外す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/ai/navigation/PathNavigation.java.patch
+     *
+     * @return 行き先の集まり。外れたものがあれば残りの写し(空なら道を引かない)、無ければ渡されたもの
+     */
+    public static Set<net.minecraft.core.BlockPos> pathfind(final Mob mob, final Set<net.minecraft.core.BlockPos> targets) {
+        final Entity target = pathfindTarget;
+        pathfindTarget = null;
+
+        if (pathfindAgain) {
+            pathfindAgain = false;
+            return targets;
+        }
+
+        if (!listening(com.destroystokyo.paper.event.entity.EntityPathfindEvent.getHandlerList())) {
+            return targets;
+        }
+
+        Set<net.minecraft.core.BlockPos> kept = targets;
+
+        for (final net.minecraft.core.BlockPos pos : targets) {
+            if (!new com.destroystokyo.paper.event.entity.EntityPathfindEvent(mob.getBukkitEntity(),
+                    org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, mob.level()),
+                    target == null ? null : target.getBukkitEntity()).callEvent()) {
+                if (kept == targets) {
+                    kept = new HashSet<>(targets);
+                }
+
+                kept.remove(pos);
+            }
+        }
+
+        if (kept != targets) {
+            pathfindChanged = kept;
+            pathfindAgain = !kept.isEmpty();
+        }
+
+        return kept;
+    }
+
+    /** {@link #pathfind} が行き先を外したあと、残りがあるか。 */
+    public static boolean pathfindLeft() {
+        return pathfindChanged != null && !pathfindChanged.isEmpty();
+    }
+
+    /** {@link #pathfind} が残した行き先(読んだら消す)。 */
+    public static Set<net.minecraft.core.BlockPos> pathfindTargets() {
+        final Set<net.minecraft.core.BlockPos> left = pathfindChanged;
+        pathfindChanged = null;
+        return left;
+    }
+
+    /** {@link #pathfind} が外したあとの行き先。 */
+    private static Set<net.minecraft.core.BlockPos> pathfindChanged;
+
+    /** {@link #projectileHit} で preHitTargetOrDeflectSelf へ渡している最中の投射物(中から呼び直された命中では渡さない)。 */
+    private static Entity projectileHitting;
+
+    /** 命中を preHitTargetOrDeflectSelf へ渡すか(ProjectileHitEvent に登録があり、呼び直しの中でない)。 */
+    public static boolean projectileHitListening(final net.minecraft.world.entity.projectile.Projectile projectile) {
+        return projectileHitting != projectile && listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList());
+    }
+
+    /**
+     * ProjectileHitEvent。投射物が何かに当たる直前。Paper の preHitTargetOrDeflectSelf(shim が写した本体)を呼ぶ。
+     * 本体は発火して hitCancelled を置き、エンティティへの命中が取り消されなければ hitTargetOrDeflectSelf を呼び直す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
+     */
+    public static net.minecraft.world.entity.projectile.ProjectileDeflection projectileHit(
+            final net.minecraft.world.entity.projectile.Projectile projectile, final HitResult hitResult) {
+        projectileHitting = projectile;
+
+        try {
+            return projectile.preHitTargetOrDeflectSelf(hitResult);
+        } finally {
+            projectileHitting = null;
+        }
+    }
+
+    /** ブロックへの命中が取り消されたか(取り消されたら onHitBlock でブロックの onProjectileHit を呼ばない)。 */
+    public static boolean projectileHitCancelled(final net.minecraft.world.entity.projectile.Projectile projectile) {
+        return listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList()) && projectile.shifuHitCancelled();
+    }
 }

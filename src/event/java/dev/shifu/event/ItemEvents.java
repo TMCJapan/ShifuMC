@@ -1174,4 +1174,75 @@ public final class ItemEvents {
 
         return damage == 0 ? CANCELLED : Math.min(stack.getDamageValue() + damage, stack.getMaxDamage() - 1);
     }
+
+    /**
+     * InventoryCreativeEvent。クリエイティブで持ち物の枠に直に入れる(か外へ落とす)直前。
+     * 枠の種類の決め方は Paper と同じ(落とすなら OUTSIDE、5〜8 は防具、36 未満は CONTAINER、ほかは QUICKBAR)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+     *   (handleSetCreativeModeSlot)
+     *
+     * @return 出したイベント(呼び側がカーソルと結果を読む)
+     */
+    public static org.bukkit.event.inventory.InventoryCreativeEvent inventoryCreative(
+            final net.minecraft.server.level.ServerPlayer player, final int slot, final boolean drop,
+            final ItemStack stack) {
+        org.bukkit.event.inventory.InventoryType.SlotType type = org.bukkit.event.inventory.InventoryType.SlotType.QUICKBAR;
+
+        if (drop) {
+            type = org.bukkit.event.inventory.InventoryType.SlotType.OUTSIDE;
+        } else if (slot < 36) {
+            type = slot >= 5 && slot < 9
+                    ? org.bukkit.event.inventory.InventoryType.SlotType.ARMOR
+                    : org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER;
+        }
+
+        final org.bukkit.event.inventory.InventoryCreativeEvent event = new org.bukkit.event.inventory.InventoryCreativeEvent(
+                player.inventoryMenu.getBukkitView(), type,
+                drop ? AbstractContainerMenu.SLOT_CLICKED_OUTSIDE : slot,
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(stack));
+        event.callEvent();
+
+        return event;
+    }
+
+    /** InventoryCreativeEvent が DENY のとき、枠とカーソルを送り直す(Paper と同じ)。 */
+    public static void inventoryCreativeDenied(final net.minecraft.server.level.ServerPlayer player, final int slot) {
+        if (slot < 0) {
+            return;
+        }
+
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
+                player.inventoryMenu.containerId, player.inventoryMenu.incrementStateId(), slot,
+                player.inventoryMenu.getSlot(slot).getItem()));
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket(ItemStack.EMPTY.copy()));
+    }
+
+    /** EntityDamageItemEvent に載せる持ち主(プレイヤーでない生き物)。hurtAndBreak の前後で置く。 */
+    private static net.minecraft.world.entity.LivingEntity damageItemOwner;
+
+    /** 持ち物の持ち主を置く。 */
+    public static void damageItemOwner(final net.minecraft.world.entity.LivingEntity owner) {
+        damageItemOwner = owner instanceof net.minecraft.server.level.ServerPlayer ? null : owner;
+    }
+
+    /**
+     * EntityDamageItemEvent。プレイヤーでない生き物の持ち物が傷む直前。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/item/ItemStack.java.patch
+     *
+     * @return 傷む量(プラグインが変えたもの)。取り消されたら 0
+     */
+    public static int entityItemDamage(final ItemStack item, final int amount) {
+        final net.minecraft.world.entity.LivingEntity owner = damageItemOwner;
+
+        if (owner == null) {
+            return amount;
+        }
+
+        final io.papermc.paper.event.entity.EntityDamageItemEvent event = new io.papermc.paper.event.entity.EntityDamageItemEvent(
+                owner.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item), amount);
+
+        return event.callEvent() ? event.getDamage() : 0;
+    }
 }
