@@ -1,0 +1,13 @@
+# WitchReadyPotionEvent。飲むポーションを手に持たせた直後。プラグインが替えたもの(取り消しなら空)に
+# 持ち替える。続く vanilla の行は手の物から飲む時間を決めるので、Paper と同じ値になる。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/monster/Witch.java.patch(setDrinkingPotion)
+#   CraftEventFactory.handleWitchReadyPotionEvent
+file: net/minecraft/world/entity/monster/Witch.java
+anchor:
+    this.setItemSlot(EquipmentSlot.MAINHAND, PotionContents.createItemStack(Items.POTION, potion));
+insert-after:
+    final ItemStack shifuPotion = dev.shifu.event.EntityEvents.witchReadyPotion(this, this.getMainHandItem());
+    if (shifuPotion != null) {
+        this.setItemSlot(EquipmentSlot.MAINHAND, shifuPotion);
+    }

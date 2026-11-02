@@ -1,24 +1,38 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# 26.3 で作り直した(26.2 の HangingBreakEvent だけの版から。26.3 の Paper は続けて EntityBreakEvent も出し、
+# 前の取り消しを引き継ぐ。掛け物でないもの(リードの結び目)は EntityBreakEvent だけ)。
 
-# HangingBreakByEntityEvent, HangingBreakEvent
+# EntityBreakByEntityEvent, EntityBreakEvent, HangingBreakByEntityEvent, HangingBreakEvent
 file: net/minecraft/world/entity/decoration/BlockAttachedEntity.java
 anchor:
     this.kill(level, source.getEntity());
     this.markHurt();
 insert:
-    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakEvent.class))) { // Shifu - 登録が無ければ組み立てない
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityBreakEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire break events
+        boolean cancelled = false;
         Entity damager = source.getDirectEntity();
-        final org.bukkit.event.hanging.HangingBreakEvent event;
-        if (damager != null) {
-            event = new org.bukkit.event.hanging.HangingBreakByEntityEvent((org.bukkit.entity.Hanging) this.getBukkitEntity(), damager.getBukkitEntity(), new org.bukkit.craftbukkit.damage.CraftDamageSource(source), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
-        } else {
-            event = new org.bukkit.event.hanging.HangingBreakEvent((org.bukkit.entity.Hanging) this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
+        org.bukkit.damage.DamageSource craftDamageSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
+        if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
+            final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent;
+            if (damager != null) {
+                bukkitEvent = new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
+            } else {
+                bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
+            }
+            cancelled = !bukkitEvent.callEvent();
         }
 
-        event.callEvent();
+        final io.papermc.paper.event.entity.EntityBreakEvent event;
+        if (damager != null) {
+            event = new io.papermc.paper.event.entity.EntityBreakByEntityEvent(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY);
+        } else {
+            event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT);
+        }
+        event.setCancelled(cancelled);
+        cancelled = !event.callEvent();
 
-        if (this.isRemoved() || event.isCancelled()) {
+        if (this.isRemoved() || cancelled) {
             return true;
         }
         // CraftBukkit end

@@ -1,0 +1,22 @@
+# PlayerBedFailEnterEvent。ベッドで眠れなかったとき。取り消されたら知らせの文を出さない。
+# プラグインが文を変えたらそれを出す。Paper の willExplode(爆発させる)は通していない
+# (26.3 の爆発は BedRule.destroyOnUse の手前の道で、ここへは来ない)。
+#
+# ベッドの位置と BedRule はラムダが捕まえていないので(pos は書き換えられる)、呼ぶ前に発火層へ置く。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/AbstractBedBlock.java.patch
+file: net/minecraft/world/level/block/AbstractBedBlock.java
+anchor:
+    player.startSleepInBed(this, state, bedRule, pos).ifLeft(problem -> {
+insert:
+    dev.shifu.event.PlayerEvents.bedAt(pos, bedRule);
+
+file: net/minecraft/world/level/block/AbstractBedBlock.java
+anchor:
+    if (problem.message() != null) {
+        player.sendOverlayMessage(problem.message());
+    }
+insert:
+    if (dev.shifu.event.PlayerEvents.bedFailEnter(player, problem)) {
+        return;
+    }

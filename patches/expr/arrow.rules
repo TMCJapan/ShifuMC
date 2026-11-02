@@ -1,0 +1,18 @@
+# PlayerReadyArrowEvent。弓・クロスボウが使う矢を選ぶとき、候補の 1 本ごと。取り消された矢は選ばない。
+#
+# Paper は矢の選び方の述語に発火を足している(getSupportedHeldProjectiles / getAllSupportedProjectiles の
+# .and(...))。Shifu は述語を発火層に渡して包む(登録が無ければ渡したものをそのまま返す)。
+# Paper の「全部取り消されたらクリエイティブの無限の矢も出さない」は入れていない。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch(PlayerReadyArrowEvent)
+file: net/minecraft/world/entity/player/Player.java
+replace:
+    Predicate<ItemStack> supportedProjectiles = ((ProjectileWeaponItem)heldWeapon.getItem()).getSupportedHeldProjectiles();
+with:
+    Predicate<ItemStack> supportedProjectiles = dev.shifu.event.PlayerEvents.readyArrowHeld(((ProjectileWeaponItem)heldWeapon.getItem()).getSupportedHeldProjectiles(), this, heldWeapon);
+
+file: net/minecraft/world/entity/player/Player.java
+replace:
+    supportedProjectiles = ((ProjectileWeaponItem)heldWeapon.getItem()).getAllSupportedProjectiles();
+with:
+    supportedProjectiles = dev.shifu.event.PlayerEvents.readyArrowHeld(((ProjectileWeaponItem)heldWeapon.getItem()).getAllSupportedProjectiles(), this, heldWeapon);

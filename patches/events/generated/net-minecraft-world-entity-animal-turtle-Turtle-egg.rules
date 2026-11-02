@@ -1,0 +1,32 @@
+# TurtleLayEggEvent。卵を産む直前。取り消されたら産まない(音も卵も、産み終えた後の状態の変化も無い)。
+#
+# Paper は数を先に引いてイベントに載せ、プラグインが変えた数で置く。Shifu は登録があるときだけ
+# 発火層で数を引くので、そのときは亀の乱数を 1 回多く引く(登録が無ければ vanilla と同じ)。
+# 卵の置き換えの EntityChangeBlockEvent は block-change の規則が出している。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/animal/turtle/Turtle.java.patch(TurtleLayEggEvent)
+file: net/minecraft/world/entity/animal/turtle/Turtle.java
+anchor:
+    Level level = this.turtle.level();
+    level.playSound(null, turtlePos, SoundEvents.TURTLE_LAY_EGG, SoundSource.BLOCKS, 0.3F, 0.9F + level.getRandom().nextFloat() * 0.2F);
+    BlockPos eggPos = this.blockPos.above();
+    BlockState eggState = Blocks.TURTLE_EGG.defaultBlockState().setValue(TurtleEggBlock.EGGS, this.turtle.random.nextInt(4) + 1);
+    level.setBlockAndUpdate(eggPos, eggState);
+    level.gameEvent(GameEvent.BLOCK_PLACE, eggPos, GameEvent.Context.of(this.turtle, eggState));
+    this.turtle.setHasEgg(false);
+    this.turtle.setLayingEgg(false);
+    this.turtle.setInLoveTime(600);
+insert:
+    final int shifuEggs = dev.shifu.event.AnimalEvents.turtleLayEgg(this.turtle, this.blockPos.above());
+    if (shifuEggs != 0) {
+insert-after:
+    }
+
+# プラグインが変えた数で置く(登録が無ければ shifuEggs は -1)
+file: net/minecraft/world/entity/animal/turtle/Turtle.java
+anchor:
+    BlockState eggState = Blocks.TURTLE_EGG.defaultBlockState().setValue(TurtleEggBlock.EGGS, this.turtle.random.nextInt(4) + 1);
+insert-after:
+    if (shifuEggs > 0) {
+        eggState = eggState.setValue(TurtleEggBlock.EGGS, shifuEggs);
+    }

@@ -1,0 +1,20 @@
+# BlockBreakBlockEvent。水が流れ込んでブロックを壊して落とす直前。プラグインが変えた物を落とす。
+# 流れてきた元(Paper は spreadTo で pos.relative(direction.getOpposite()) を渡す)は、呼ぶ前に発火層へ置く。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/material/FlowingFluid.java.patch、
+#   WaterFluid.java.patch(beforeDestroyingBlock(…, source))
+file: net/minecraft/world/level/material/FlowingFluid.java
+anchor:
+    this.beforeDestroyingBlock(level, pos, state);
+insert:
+    dev.shifu.event.BlockEvents.breakBlockSource(pos.relative(direction.getOpposite()));
+insert-after:
+    dev.shifu.event.BlockEvents.breakBlockSource(null);
+
+file: net/minecraft/world/level/material/WaterFluid.java
+anchor:
+    Block.dropResources(state, level, pos, blockEntity);
+insert:
+    if (dev.shifu.event.BlockEvents.breakBlock(state, level, pos, blockEntity, null)) {
+insert-after:
+    }

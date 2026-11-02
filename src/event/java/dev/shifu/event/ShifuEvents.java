@@ -866,12 +866,21 @@ public final class ShifuEvents {
      * <p>参加と同じで、取り消せないがメッセージは差し替えられる。
      */
     public static boolean playerQuit(final ServerPlayer player, final Component message) {
+        // PlayerKickEvent で抜けたなら QuitReason.KICKED、退出の文を変えられていればそれを使う(Paper と同じ)。
+        // 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(remove)
+        final boolean kicked = PlayerEvents.takeKicked(player);
+        final net.kyori.adventure.text.Component kickLeave = PlayerEvents.takeKickLeave(player);
+        net.kyori.adventure.text.Component original = PaperAdventure.asAdventure(message);
+        final net.kyori.adventure.text.Component leave = kickLeave == null
+                ? original
+                : kickLeave.equals(net.kyori.adventure.text.Component.empty()) ? null : kickLeave;
+
         if (!listening(PlayerQuitEvent.getHandlerList())) {
-            return true;
+            return kickLeave == null || announce(player, original, leave);
         }
 
-        net.kyori.adventure.text.Component original = PaperAdventure.asAdventure(message);
-        PlayerQuitEvent event = new PlayerQuitEvent(player.getBukkitEntity(), original);
+        PlayerQuitEvent event = new PlayerQuitEvent(player.getBukkitEntity(), leave, kicked
+                ? PlayerQuitEvent.QuitReason.KICKED : PlayerQuitEvent.QuitReason.DISCONNECTED);
         event.callEvent();
 
         return announce(player, original, event.quitMessage());
@@ -1102,7 +1111,21 @@ public final class ShifuEvents {
                 PositionMoveRotation.of(player), PositionMoveRotation.of(transition), transition.relatives());
         final Location exit = CraftLocation.toBukkit(
                 absolute.position(), transition.newLevel(), absolute.yRot(), absolute.xRot());
-        final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), enter, exit.clone(), reason);
+        // end gateway の中からなら PlayerTeleportEndGatewayEvent(PlayerTeleportEvent の子。同じ登録に届く)。
+        // 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch
+        //   (gateway-specific teleport event)
+        final PlayerTeleportEvent event;
+
+        if (player.portalProcess != null
+                && player.portalProcess.isSamePortal((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)
+                && player.level().getBlockEntity(player.portalProcess.getEntryPosition())
+                        instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity gateway) {
+            event = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(player.getBukkitEntity(),
+                    enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(player.level().getWorld(), gateway, true));
+        } else {
+            event = new PlayerTeleportEvent(player.getBukkitEntity(), enter, exit.clone(), reason);
+        }
+
         event.callEvent();
         redirectTransition = null;
 
@@ -2308,5 +2331,154 @@ public final class ShifuEvents {
         final long endTime = System.nanoTime();
         new com.destroystokyo.paper.event.server.ServerTickEndEvent(
                 tickCount, (double) (endTime - tickStart) / 1000000D, nextTickTimeNanos - endTime).callEvent();
+    }
+
+    /** 次の WeatherData.setRaining / setThundering の理由。置かれていなければ UNKNOWN。 */
+    private static org.bukkit.event.weather.WeatherChangeEvent.Cause weatherCause;
+    private static org.bukkit.event.weather.ThunderChangeEvent.Cause thunderCause;
+
+    /** 雨と雷の理由を置く(呼ぶ側で、setRaining / setThundering の直前に)。 */
+    public static void weatherCauses(final org.bukkit.event.weather.WeatherChangeEvent.Cause rain,
+                                     final org.bukkit.event.weather.ThunderChangeEvent.Cause thunder) {
+        weatherCause = rain;
+        thunderCause = thunder;
+    }
+
+    /** 雨の理由だけを置く(hand の setRaining(雨, 理由) から)。 */
+    public static void weatherCause(final org.bukkit.event.weather.WeatherChangeEvent.Cause rain) {
+        weatherCause = rain;
+    }
+
+    /** 雷の理由だけを置く(hand の setThundering(雷, 理由) から)。 */
+    public static void thunderCause(final org.bukkit.event.weather.ThunderChangeEvent.Cause thunder) {
+        thunderCause = thunder;
+    }
+
+    /**
+     * WeatherChangeEvent。雨の状態が変わる直前。vanilla は天気を全部の世界で共有するので、
+     * イベントの世界は主世界(Paper 26.3 は世界ごとに分けている)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch
+     *
+     * @return 変えてよいか
+     */
+    public static boolean weatherChange(final boolean current, final boolean raining) {
+        final org.bukkit.event.weather.WeatherChangeEvent.Cause cause = weatherCause == null
+                ? org.bukkit.event.weather.WeatherChangeEvent.Cause.UNKNOWN : weatherCause;
+        weatherCause = null;
+
+        if (current == raining || !listening(org.bukkit.event.weather.WeatherChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+        final ServerLevel overworld = server == null ? null : server.overworld();
+
+        if (overworld == null) {
+            return true;
+        }
+
+        return new org.bukkit.event.weather.WeatherChangeEvent(overworld.getWorld(), raining, cause).callEvent();
+    }
+
+    /**
+     * ThunderChangeEvent。雷の状態が変わる直前。世界は {@link #weatherChange} と同じく主世界。
+     *
+     * @return 変えてよいか
+     */
+    public static boolean thunderChange(final boolean current, final boolean thundering) {
+        final org.bukkit.event.weather.ThunderChangeEvent.Cause cause = thunderCause == null
+                ? org.bukkit.event.weather.ThunderChangeEvent.Cause.UNKNOWN : thunderCause;
+        thunderCause = null;
+
+        if (current == thundering || !listening(org.bukkit.event.weather.ThunderChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+        final ServerLevel overworld = server == null ? null : server.overworld();
+
+        if (overworld == null) {
+            return true;
+        }
+
+        return new org.bukkit.event.weather.ThunderChangeEvent(overworld.getWorld(), thundering, cause).callEvent();
+    }
+
+    /**
+     * PlayerChangedWorldEvent(世界が変わったときだけ)と PlayerPostRespawnEvent。リスポーンを終えた直後。
+     * ベッドとリスポーンアンカーの判定は {@link #playerRespawn} と同じ。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(respawn)
+     */
+    public static void playerPostRespawn(final ServerPlayer before, final ServerPlayer player,
+                                         final TeleportTransition respawn, final boolean keepAllPlayerData) {
+        final ServerLevel from = before.level();
+        final ServerLevel level = player.level();
+
+        if (from != level && listening(org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList())) {
+            new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), from.getWorld()).callEvent();
+        }
+
+        if (!listening(com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.getHandlerList())) {
+            return;
+        }
+
+        boolean bed = false;
+        boolean anchor = false;
+
+        if (!respawn.missingRespawnBlock()) {
+            final ServerPlayer.RespawnConfig config = before.getRespawnConfig();
+            final ServerLevel spawnLevel = config == null
+                    ? null
+                    : level.getServer().getLevel(config.respawnData().dimension());
+
+            if (spawnLevel != null) {
+                final net.minecraft.world.level.block.Block block =
+                        spawnLevel.getBlockState(config.respawnData().pos()).getBlock();
+                bed = block instanceof net.minecraft.world.level.block.BedBlock;
+                anchor = block instanceof net.minecraft.world.level.block.RespawnAnchorBlock;
+            }
+        }
+
+        new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(
+                player.getBukkitEntity(),
+                CraftLocation.toBukkit(respawn.position(), level, respawn.yRot(), respawn.xRot()),
+                bed,
+                anchor,
+                respawn.missingRespawnBlock(),
+                keepAllPlayerData
+                        ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
+                        : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH).callEvent();
+    }
+
+    /** 次の ServerResourcesReloadedEvent の理由。置かれていなければ PLUGIN。 */
+    private static io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause reloadCause;
+
+    /** 読み直しの理由を置く(vanilla の /reload の手前で)。 */
+    public static void resourcesReloadCause(final io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause cause) {
+        reloadCause = cause;
+    }
+
+    /** ServerResourcesReloadedEvent。データパックの読み直しを全部終えた直後。 */
+    public static void serverResourcesReloaded() {
+        final io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause cause = reloadCause == null
+                ? io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN : reloadCause;
+        reloadCause = null;
+
+        if (!listening(io.papermc.paper.event.server.ServerResourcesReloadedEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent();
+    }
+
+    /** RegionizedServerInitEvent。起動を終えて tick の繰り返しに入る直前。 */
+    public static void regionizedServerInit() {
+        if (!listening(io.papermc.paper.threadedregions.RegionizedServerInitEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.threadedregions.RegionizedServerInitEvent().callEvent();
     }
 }
