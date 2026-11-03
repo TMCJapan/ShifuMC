@@ -1755,8 +1755,24 @@ public final class PlayerEvents {
             }
         }
 
-        listener.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(
-                packet.getId(), builder.buildFuture().join()));
+        final com.mojang.brigadier.suggestion.Suggestions suggestions = builder.buildFuture().join();
+
+        // AsyncPlayerSendSuggestionsEvent。プラグインが出した候補を送る直前(Paper も同じ経路で出す)
+        if (listening(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.getHandlerList())) {
+            final com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent send =
+                    new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(
+                            player.getBukkitEntity(), suggestions, packet.getCommand());
+            send.setCancelled(suggestions.isEmpty());
+
+            if (send.callEvent()) {
+                listener.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(
+                        packet.getId(), send.getSuggestions()));
+            }
+
+            return false;
+        }
+
+        listener.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(packet.getId(), suggestions));
 
         return false;
     }
@@ -2109,5 +2125,33 @@ public final class PlayerEvents {
     /** PlayerKickEvent で変えられた退出の文。変えられていなければ null。読んだら消す。 */
     public static net.kyori.adventure.text.Component takeKickLeave(final ServerPlayer player) {
         return KICK_LEAVE.remove(player.getUUID());
+    }
+
+    /**
+     * AsyncPlayerSendSuggestionsEvent。補完候補をクライアントへ送る直前。送る候補を返す。
+     *
+     * 候補が空のときは既定で取り消し済みにして渡す(Paper と同じ)。取り消されたら空の候補を返す
+     * (Paper は送らない。どちらもクライアントには何も出ない)。登録が無ければ渡された候補をそのまま返す。
+     *
+     * 読んだ位置(Paper 1.20.4): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(sendServerSuggestions)
+     */
+    public static com.mojang.brigadier.suggestion.Suggestions suggestionsToSend(
+            final com.mojang.brigadier.suggestion.Suggestions suggestions,
+            final ServerGamePacketListenerImpl connection,
+            final net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) {
+        if (!listening(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.getHandlerList())) {
+            return suggestions;
+        }
+
+        final com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent event =
+                new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(
+                        connection.player.getBukkitEntity(), suggestions, packet.getCommand());
+        event.setCancelled(suggestions.isEmpty());
+
+        if (!event.callEvent()) {
+            return new com.mojang.brigadier.suggestion.Suggestions(suggestions.getRange(), java.util.List.of());
+        }
+
+        return event.getSuggestions();
     }
 }
