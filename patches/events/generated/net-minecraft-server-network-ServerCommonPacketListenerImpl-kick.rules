@@ -1,0 +1,16 @@
+
+
+# PlayerKickEvent。ゲーム中のプレイヤーを切る直前(main の上だけ)。取り消されたら切らない。
+# 理由と退出の文を変えられたら、変えたもので disconnect を呼び直す(中では出さない)。
+# 退出の文と QuitReason.KICKED は PlayerQuitEvent が受け取る(ShifuEvents.playerQuit)。
+# 理由(PlayerKickEvent.Cause)は hand の disconnect(理由, Cause) が置く(置かなければ UNKNOWN)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3・1.21.1・1.21 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
+#   (disconnect(DisconnectionDetails))
+file: net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+anchor:
+    public void disconnect(DisconnectionDetails disconnectionInfo) {
+insert-after:
+    if (dev.shifu.event.PlayerEvents.kickHandled(this, disconnectionInfo)) {
+        return;
+    }

@@ -79,6 +79,18 @@ insert-after:
         return;
     }
 
+# PlayerTeleportEvent(別の世界へ)と PlayerTeleportEndGatewayEvent。門・エンダーパールで次元を移る直前。
+# 取り消されたら何もせずに null を返す。行き先が変われば、作り直した行き先で changeDimension を呼び直す。
+# teleportTo(ServerLevel, ...) から来たときは先の規則で出し終えているので、発火層が出さない。
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/server/level/ServerPlayer.java(changeDimension)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    public Entity changeDimension(DimensionTransition teleportTarget) {
+insert-after:
+    if (dev.shifu.event.ShifuEvents.playerChangeDimension(this, teleportTarget) != teleportTarget) {
+        return dev.shifu.event.ShifuEvents.playerChangeDimensionRedirected(this);
+    }
+
 # ポータルとリスポーンの位置合わせは PlayerTeleportEvent を出さない(Paper は internalTeleport)。
 # ポータルでは世界を移したあとなので、動かす前の場所が行き先の世界の座標になる。
 # リスポーンでは connection.player がまだ死んだ方の ServerPlayer。
@@ -267,5 +279,51 @@ anchor:
     this.player.getAbilities().flying = packet.isFlying() && this.player.getAbilities().mayfly;
 insert:
     if (dev.shifu.event.ShifuEvents.toggleFlight(this.player, packet.isFlying() && this.player.getAbilities().mayfly)) {
+insert-after:
+    }
+
+# PlayerChangedWorldEvent。1.21.5 の Paper は移し終えて return する直前に出す(観戦者の付け替えは 1.21.6 から)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.lastSentFood = -1;
+    return this;
+insert:
+    dev.shifu.event.ShifuEvents.playerChangedWorld(this, serverLevel2);
+
+# PlayerRespawnEvent
+#
+# vanilla がリスポーン先を決めた直後。Paper と同じ位置(Paper は決める側の
+# メソッドの中で発火するが、そこは return が 3 つあって囲めない)。
+# 変えられたときだけ差し替える。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:607
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    DimensionTransition dimensionTransition = player.findRespawnPositionAndUseSpawnBlock(alive, DimensionTransition.DO_NOTHING);
+insert-after:
+    if (dev.shifu.event.ShifuEvents.playerRespawn(player, dimensionTransition, alive)) {
+        dimensionTransition = dev.shifu.event.ShifuEvents.changedRespawn();
+    }
+
+# リスポーンで作り直された ServerPlayer へ、Bukkit の Player を付け替える。
+# 死亡イベントが決めた持ち物と経験値の扱いもここで写す。
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer.restoreFrom(player, alive);
+insert-after:
+    dev.shifu.event.ShifuEvents.playerRespawned(player, serverPlayer, alive);
+
+# ---------------------------------------------------------------- AsyncPlayerSendSuggestionsEvent
+#
+# 補完候補を送る直前。候補の差し替えと取り消しが効く。
+# vanilla の送信行はそのまま残し、差し替えられたときは発火層が送る(戻り値を局所変数に
+# 受けると、公式のラムダにもある Suggestions の @Local の候補が増える)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.send(new ClientboundCommandSuggestionsPacket(packet.getId(), suggestions2));
+insert:
+    if (dev.shifu.event.PlayerEvents.sendSuggestions(this, packet, suggestions2)) {
 insert-after:
     }

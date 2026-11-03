@@ -473,3 +473,76 @@ insert:
     if (!dev.shifu.event.ShifuEvents.awardGoesOn(pos, i)) {
         continue;
     }
+
+# ============================================================ Entity
+
+# WaterBottleSplashEvent・PotionSplashEvent・LingeringPotionSplashEvent。割れた位置を置いてから、
+# applyWater の本体、applySplash の効果を与える塊、雲を世界に入れる行を囲む。1.21.4 は ThrownPotion が
+# 水・飛沫・残留の 3 つを持ち、applySplash も makeAreaOfEffectCloud も割れた位置を受けないので、枝の前で置く。
+# 1.21 も 3 つとも割れた位置を受けない。
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(splash、applyWater、applySplash、makeAreaOfEffectCloud)
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    PotionContents potionContents = itemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+    if (potionContents.is(Potions.WATER)) {
+    this.applyWater();
+insert:
+    dev.shifu.event.EntityEvents.splashHit(hitResult);
+
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    AABB aABB = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
+    
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, aABB, WATER_SENSITIVE_OR_ON_FIRE)) {
+    double d = this.distanceToSqr(livingEntity);
+    if (d < 16.0) {
+    if (livingEntity.isSensitiveToWater()) {
+    livingEntity.hurt(this.damageSources().indirectMagic(this, this.getOwner()), 1.0F);
+    }
+    
+    if (livingEntity.isOnFire() && livingEntity.isAlive()) {
+    livingEntity.extinguishFire();
+    }
+    }
+    }
+    
+    for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, aABB)) {
+    axolotl.rehydrate();
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.waterSplash(this)) {
+insert-after:
+    }
+
+# PotionSplashEvent。効果を与える塊を囲む。
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    if (!list.isEmpty()) {
+    Entity entity2 = this.getEffectSource();
+insert:
+    if (!dev.shifu.event.EntityEvents.potionSplashListening()
+        || dev.shifu.event.EntityEvents.potionSplash(this, effects, list, entity, this.getEffectSource())) {
+
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    if (!mobEffectInstance2.endsWithin(20)) {
+    livingEntity.addEffect(mobEffectInstance2, entity2);
+    }
+    }
+    }
+    }
+    }
+    }
+insert-after:
+    }
+
+# LingeringPotionSplashEvent。雲を世界に入れる行を囲む。取り消されたら雲は入れない
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    areaEffectCloud.setPotionContents(potion);
+    this.level().addFreshEntity(areaEffectCloud);
+insert:
+    if (dev.shifu.event.EntityEvents.lingeringSplash(this, areaEffectCloud, potion)) {
+insert-after:
+    }
