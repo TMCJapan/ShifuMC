@@ -2472,4 +2472,12 @@ public final class ShifuEvents {
                 CraftLocation.toBukkit(respawn.pos(), respawn.newLevel().getWorld(), respawn.yRot(), respawn.xRot()),
                 bed).callEvent();
     }
+
+    /**
+     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * (1.21.4 より前の CraftBlockState には無い)。
+     */
+    static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
+        return state.isPlaced() && state.getWorldHandle().setBlock(state.getPosition(), state.getHandle(), flags);
+    }
 }

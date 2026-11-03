@@ -546,3 +546,58 @@ insert:
     if (dev.shifu.event.EntityEvents.lingeringSplash(this, areaEffectCloud, potion)) {
 insert-after:
     }
+
+# EntityUnleashEvent(次元を移った)。既定はリードを落とさない
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/entity/Entity.java(removeAfterChangingDimensions)
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    leashable.dropLeash(true, false);
+insert:
+    if (dev.shifu.event.EntityEvents.unleashDimension(this, leashable)) {
+insert-after:
+    }
+
+# EntityUnleashEvent(持ち主か本人が消えた)
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/entity/Leashable.java(tickLeash)
+file: net/minecraft/world/entity/Leashable.java
+anchor:
+    dropLeash(entity, true, true);
+insert:
+    if (dev.shifu.event.EntityEvents.unleashGone(entity, entity)) {
+insert-after:
+    }
+
+# EntityUnleashEvent(遠すぎる)。取り消されたら外さない
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/entity/Leashable.java(leashTooFarBehaviour)
+file: net/minecraft/world/entity/Leashable.java
+anchor:
+    this.dropLeash(true, true);
+insert:
+    if (dev.shifu.event.EntityEvents.dropLeash(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE, true)) {
+insert-after:
+    }
+
+# EntityUnleashEvent(乗り物に乗った)
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/entity/Mob.java(startRiding)
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, true);
+insert:
+    if (dev.shifu.event.EntityEvents.dropLeash(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.UNKNOWN, true)) {
+insert-after:
+    }
+
+# PlayerPickupArrowEvent
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java(playerTouch)
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    if (this.tryPickup(player)) {
+insert:
+    if (dev.shifu.event.EntityEvents.arrowPickupListening() && !dev.shifu.event.EntityEvents.pickupArrow(this, player, this.getPickupItem())) {
+        return;
+    }

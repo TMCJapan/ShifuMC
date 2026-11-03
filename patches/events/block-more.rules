@@ -352,6 +352,15 @@ count: 2
 insert:
     dev.shifu.event.BlockEvents.spongeBefore(world, currentPos);
 
+# 1.20.6 の系統は吸う前の控えまでで、発火が無かった
+file: net/minecraft/world/level/block/SpongeBlock.java
+anchor:
+    world.setBlock(pos, Blocks.WET_SPONGE.defaultBlockState(), 2);
+insert:
+    if (dev.shifu.event.BlockEvents.spongeAbsorb(world, pos)) {
+insert-after:
+    }
+
 file: net/minecraft/world/level/block/CakeBlock.java
 anchor:
     if (stack.is(ItemTags.CANDLES) && state.getValue(BITES) == 0 && Block.byItem(item) instanceof CandleBlock candleBlock) {
@@ -800,3 +809,28 @@ insert:
     if (!dev.shifu.event.BlockEvents.trialSpawn(entity, pos)) {
         return Optional.empty();
     }
+
+# BlockLockCheckEvent。鍵つきの入れ物と信号灯を開く直前。Paper は canUnlock にブロックエンティティを渡す版を足し、
+# 中で発火して結果を返す。Shifu は canUnlock を呼ぶ行の前で発火して結果を置き、canUnlock の頭で置いた結果を返す
+# (vanilla の鍵の判定と文と音はそのとき走らない)。登録が無ければ何も置かない。
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java(canUnlock)、BeaconBlockEntity.java(createMenu)
+file: net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
+anchor:
+    public static boolean canUnlock(Player player, LockCode lock, Component containerName) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.lockDecided()) {
+        return dev.shifu.event.BlockEvents.takeLockDecision();
+    }
+
+file: net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
+anchor:
+    return canUnlock(player, this.lockKey, this.getDisplayName());
+insert:
+    dev.shifu.event.BlockEvents.lockCheck(this, player, this.lockKey, this.getDisplayName());
+
+file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
+anchor:
+    return BaseContainerBlockEntity.canUnlock(player, this.lockKey, this.getDisplayName())
+insert:
+    dev.shifu.event.BlockEvents.lockCheck(this, player, this.lockKey, this.getDisplayName());

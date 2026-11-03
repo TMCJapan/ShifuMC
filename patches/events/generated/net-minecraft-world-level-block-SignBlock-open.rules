@@ -1,9 +1,24 @@
-# PlayerOpenSignEvent と PlayerSignOpenEvent。看板を開く直前。
+# PlayerOpenSignEvent と PlayerSignOpenEvent。看板の編集の画面を開く直前。
+# 理由は呼ぶ直前に置く(手で触った、置いた)。置かれていなければ UNKNOWN。
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/level/block/SignBlock.java(openTextEdit)、net/minecraft/world/item/SignItem.java
 
 file: net/minecraft/world/level/block/SignBlock.java
 anchor:
     public void openTextEdit(Player player, SignBlockEntity blockEntity, boolean front) {
 insert-after:
-    if (!dev.shifu.event.PlayerEvents.signOpen(player, blockEntity, front)) {
+    if (!dev.shifu.event.PlayerEvents.openSign(player, blockEntity, front)) {
         return;
     }
+
+file: net/minecraft/world/level/block/SignBlock.java
+anchor:
+    this.openTextEdit(player, signBlockEntity, bl);
+insert:
+    dev.shifu.event.PlayerEvents.signOpenCause(io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.INTERACT);
+
+file: net/minecraft/world/item/SignItem.java
+anchor:
+    signBlock.openTextEdit(player, signBlockEntity, true);
+insert:
+    dev.shifu.event.PlayerEvents.signOpenCause(io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.PLACE);
