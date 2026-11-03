@@ -807,4 +807,52 @@ public final class AnimalEvents {
                 reason).isCancelled();
     }
 
+    /**
+     * RaidTriggerEvent に登録があるか。{@code Raids.createOrExtendRaid} が、この呼び出しで
+     * 襲撃を登録したかどうかを控えるのに使う。
+     */
+    public static boolean raidTriggerListening() {
+        return listening(org.bukkit.event.raid.RaidTriggerEvent.getHandlerList());
+    }
+
+    /**
+     * この呼び出しで vanilla が襲撃を登録したか。{@link #raidNew} が控え、{@link #takeRaidNew} が読む。
+     * 呼ぶ側の局所変数に置くと、公式の {@code createOrExtendRaid} にもある boolean の局所変数が増え、
+     * MixinExtras の {@code @Local boolean} の候補が 2 つになる。
+     */
+    private static boolean raidNew;
+
+    public static void raidNew(final boolean created) {
+        raidNew = created;
+    }
+
+    /** 控えた「この呼び出しで登録した」を返して消す。登録が無ければ控えていないので false。 */
+    public static boolean takeRaidNew() {
+        final boolean created = raidNew;
+        raidNew = false;
+
+        return created;
+    }
+
+    /**
+     * RaidTriggerEvent。{@code Raids.createOrExtendRaid} で不吉な予感を吸わせる直前。
+     *
+     * <p>Paper は襲撃の登録をイベントのあとに回している。Shifu は vanilla が先に登録するので、
+     * 取り消されたら呼ぶ側が登録を外す。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean raidTrigger(final ServerLevel level, final Raid raid, final ServerPlayer player) {
+        if (!raidTriggerListening()) {
+            return true;
+        }
+
+        if (CraftEventFactory.callRaidTriggerEvent(raid, player)) {
+            raidNew = false;
+
+            return true;
+        }
+
+        return false;
+    }
 }

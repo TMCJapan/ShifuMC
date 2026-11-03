@@ -1976,4 +1976,271 @@ public final class BlockEvents {
         }
     }
 
+    /**
+     * PlayerInsertLecternBookEvent。本を置く直前。
+     *
+     * <p>効かないもの: {@code setBook} での差し替え(vanilla の行が渡す本を変えられない)。
+     *
+     * @return 置いてよいか
+     */
+    public static boolean insertLecternBook(final LivingEntity sourceEntity, final Level level, final BlockPos pos, final ItemStack book) {
+        if (!(sourceEntity instanceof ServerPlayer player)
+                || !listening(io.papermc.paper.event.player.PlayerInsertLecternBookEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(player.getBukkitEntity(), bukkit(level, pos),
+                CraftItemStack.asCraftMirror(book.copyWithCount(1))).callEvent();
+    }
+
+    /**
+     * TrialSpawnerSpawnEvent。世界に足す直前。
+     *
+     * @return 足してよいか
+     */
+    public static boolean trialSpawn(final Entity entity, final BlockPos spawnerPos) {
+        if (!listening(org.bukkit.event.entity.TrialSpawnerSpawnEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !CraftEventFactory.callTrialSpawnerSpawnEvent(entity, spawnerPos).isCancelled();
+    }
+
+    /**
+     * BlockDispenseLootEvent。トライアルスポナーと宝物庫が報酬を出す直前。
+     *
+     * @return 出す物。取り消されたら null
+     */
+    public static List<ItemStack> dispenseLoot(final ServerLevel level, final BlockPos pos, final net.minecraft.world.entity.player.Player player,
+                                               final List<ItemStack> loot) {
+        if (!listening(org.bukkit.event.block.BlockDispenseLootEvent.getHandlerList())) {
+            return loot;
+        }
+
+        // Paper 1.21.1 は戦利品の表を渡さない(BlockDispenseLootEvent に表が載るのは 1.21.8 から)
+        final org.bukkit.event.block.BlockDispenseLootEvent event = CraftEventFactory.callBlockDispenseLootEvent(level, pos, player, loot);
+
+        if (event.isCancelled()) {
+            return null;
+        }
+
+        return event.getDispensedLoot().stream().map(CraftItemStack::asNMSCopy).toList();
+    }
+
+    /**
+     * VaultDisplayItemEvent。飾るアイテムを決めた直後。
+     *
+     * @return 飾る物。取り消されたら null
+     */
+    public static ItemStack vaultDisplay(final ServerLevel level, final BlockPos pos, final ItemStack displayItem) {
+        if (!listening(org.bukkit.event.block.VaultDisplayItemEvent.getHandlerList())) {
+            return displayItem;
+        }
+
+        final org.bukkit.event.block.VaultDisplayItemEvent event = CraftEventFactory.callVaultDisplayItemEvent(level, pos, displayItem);
+
+        if (event.isCancelled()) {
+            return null;
+        }
+
+        return CraftItemStack.asNMSCopy(event.getDisplayItem());
+    }
+
+    /**
+     * ChunkLoadEvent と ChunkPopulateEvent。チャンクが FULL になって読み込み済みになった直後(main の上)。
+     * 新しく作ったチャンク(Paper の needsDecoration)なら、世界の BlockPopulator を Paper と同じ乱数で回してから
+     * ChunkPopulateEvent を出す。BlockPopulator は登録が無くても回す(プラグインが世界に足したものだけ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch(loadCallback)
+     */
+    public static void chunkLoaded(final ServerLevel level, final net.minecraft.world.level.chunk.LevelChunk chunk,
+                                   final boolean isNew) {
+        final org.bukkit.craftbukkit.CraftServer server = level.getCraftServer();
+
+        if (server == null) {
+            return;
+        }
+
+        final boolean populate = isNew && !level.getWorld().getPopulators().isEmpty();
+
+        if (!populate && !listening(org.bukkit.event.world.ChunkLoadEvent.getHandlerList())
+                && !(isNew && listening(org.bukkit.event.world.ChunkPopulateEvent.getHandlerList()))) {
+            return;
+        }
+
+        final org.bukkit.Chunk bukkitChunk = new org.bukkit.craftbukkit.CraftChunk(chunk);
+        new org.bukkit.event.world.ChunkLoadEvent(bukkitChunk, isNew).callEvent();
+
+        if (!isNew) {
+            return;
+        }
+
+        final java.util.Random random = new java.util.Random();
+        random.setSeed(level.getSeed());
+        final long xRand = random.nextLong() / 2L * 2L + 1L;
+        final long zRand = random.nextLong() / 2L * 2L + 1L;
+        random.setSeed((long) chunk.getPos().x * xRand + (long) chunk.getPos().z * zRand ^ level.getSeed());
+        final org.bukkit.World world = level.getWorld();
+
+        if (populate) {
+            level.populating = true;
+
+            try {
+                for (final org.bukkit.generator.BlockPopulator populator : world.getPopulators()) {
+                    populator.populate(world, random, bukkitChunk);
+                }
+            } finally {
+                level.populating = false;
+            }
+        }
+
+        new org.bukkit.event.world.ChunkPopulateEvent(bukkitChunk).callEvent();
+    }
+
+    /**
+     * ChunkUnloadEvent。チャンクを読み捨てる直前(まだ読み込み済みのうち)。
+     *
+     * @return 保存してよいか(isSaveChunk)。LevelChunk でないか、登録が無ければ true
+     */
+    public static boolean chunkUnloading(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        if (!(chunk instanceof net.minecraft.world.level.chunk.LevelChunk levelChunk)
+                || !listening(org.bukkit.event.world.ChunkUnloadEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean unsaved = levelChunk.isUnsaved();
+        final org.bukkit.event.world.ChunkUnloadEvent event = new org.bukkit.event.world.ChunkUnloadEvent(
+                new org.bukkit.craftbukkit.CraftChunk(levelChunk), unsaved);
+        event.callEvent();
+
+        // 止められるのは保存だけで、変わっていないチャンクの保存を足すことはできない(Paper と同じ)。
+        // 変わっていなければ vanilla の save に任せる(何も書かない)
+        return !unsaved || event.isSaveChunk();
+    }
+
+    /** PortalCreateEvent に載せる、門を通った個体(呼ぶ側で置いて、呼び終えたら null に戻す)。 */
+    private static Entity portalEntity;
+
+    /** 門を通った個体を置く。 */
+    public static void portalEntity(final Entity entity) {
+        portalEntity = entity;
+    }
+
+    /**
+     * 門を作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
+     *
+     * @return 位置ごとの前の状態。登録が無ければ null
+     */
+    public static java.util.Map<BlockPos, BlockState> portalCapture(final LevelAccessor level, final BlockPos from,
+                                                                   final BlockPos to) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        final java.util.Map<BlockPos, BlockState> before = new java.util.LinkedHashMap<>();
+
+        for (final BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            before.put(pos.immutable(), level.getBlockState(pos));
+        }
+
+        return before;
+    }
+
+    /**
+     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
+     * (見つからなかったときは origin から作り直す。作り直す高さが取れないときは vanilla も何も置かない)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/portal/PortalForcer.java.patch
+     */
+    public static java.util.Map<BlockPos, BlockState> portalForcerCapture(final ServerLevel level, final BlockPos closest,
+                                                                         final double closestDistance, final BlockPos origin,
+                                                                         final Direction direction, final int maxPlaceableY) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        BlockPos base = closest;
+
+        if (closestDistance == -1.0) {
+            final int minStartY = Math.max(level.getMinBuildHeight() - -1, 70);
+            final int maxStartY = maxPlaceableY - 9;
+
+            if (maxStartY < minStartY) {
+                return null;
+            }
+
+            base = level.getWorldBorder().clampToBounds(new BlockPos(origin.getX() - direction.getStepX(),
+                    net.minecraft.util.Mth.clamp(origin.getY(), minStartY, maxStartY), origin.getZ() - direction.getStepZ()));
+        }
+
+        if (base == null) {
+            return null;
+        }
+
+        final Direction clockWise = direction.getClockWise();
+
+        return portalCapture(level,
+                base.relative(direction, -1).relative(clockWise, -1).below(),
+                base.relative(direction, 2).relative(clockWise, 1).above(3));
+    }
+
+    /** end の足場(origin のまわり 5x5、高さ -1〜2)の前の状態を控える。Paper と同じく門を通った個体があるときだけ。 */
+    public static java.util.Map<BlockPos, BlockState> endPlatformCapture(final LevelAccessor level, final BlockPos origin) {
+        if (portalEntity == null) {
+            return null;
+        }
+
+        return portalCapture(level, origin.offset(-2, -1, -2), origin.offset(2, 2, 2));
+    }
+
+    /**
+     * PortalCreateEvent。vanilla が門(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す。
+     *
+     * @return 取り消されなかったか(控えが無ければ true)
+     */
+    public static boolean portalCreated(final LevelAccessor level, final java.util.Map<BlockPos, BlockState> before,
+                                        final org.bukkit.event.world.PortalCreateEvent.CreateReason reason) {
+        if (before == null) {
+            return true;
+        }
+
+        final List<CraftBlockState> changed = new ArrayList<>();
+
+        for (final java.util.Map.Entry<BlockPos, BlockState> one : before.entrySet()) {
+            if (level.getBlockState(one.getKey()) != one.getValue()) {
+                changed.add(CraftBlockStates.getBlockState(level, one.getKey()));
+            }
+        }
+
+        final ServerLevel serverLevel = level instanceof ServerLevel server ? server
+                : level instanceof net.minecraft.world.level.ServerLevelAccessor accessor ? accessor.getLevel() : null;
+
+        if (changed.isEmpty() || serverLevel == null) {
+            return true;
+        }
+
+        final Entity entity = portalEntity;
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        final List<org.bukkit.block.BlockState> blocks = (List) changed;
+        final org.bukkit.event.world.PortalCreateEvent event = new org.bukkit.event.world.PortalCreateEvent(
+                blocks, serverLevel.getWorld(), entity == null ? null : entity.getBukkitEntity(), reason);
+        event.callEvent();
+
+        final java.util.Set<BlockPos> kept = new java.util.HashSet<>();
+
+        if (!event.isCancelled()) {
+            for (final org.bukkit.block.BlockState one : event.getBlocks()) {
+                kept.add(new BlockPos(one.getX(), one.getY(), one.getZ()));
+            }
+        }
+
+        for (final CraftBlockState one : changed) {
+            if (!kept.contains(one.getPosition())) {
+                level.setBlock(one.getPosition(), before.get(one.getPosition()), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        return !event.isCancelled();
+    }
 }

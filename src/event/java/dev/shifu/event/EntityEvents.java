@@ -1598,4 +1598,361 @@ public final class EntityEvents {
         return source.customEventDamager(skull);
     }
 
+    // ------------------------------------------------------------ ポーションの飛沫
+
+    private static net.minecraft.world.phys.HitResult splashHit;
+
+    /**
+     * 割れた位置を置く({@code onHit} から。水・飛沫・残留のイベントに載せる)。
+     * 1.21.1 の vanilla の {@code applyWater}、{@code applySplash}、{@code makeAreaOfEffectCloud} は割れた位置を受けないので、ここで控える。
+     */
+    public static void splashHit(final net.minecraft.world.phys.HitResult hitResult) {
+        if (listening(io.papermc.paper.event.entity.WaterBottleSplashEvent.getHandlerList())
+                || listening(org.bukkit.event.entity.PotionSplashEvent.getHandlerList())
+                || listening(org.bukkit.event.entity.LingeringPotionSplashEvent.getHandlerList())) {
+            splashHit = hitResult;
+        }
+    }
+
+    /**
+     * WaterBottleSplashEvent。{@code net.minecraft.world.entity.projectile.ThrownPotion.applyWater} の本体を囲む。登録があれば
+     * vanilla と同じ範囲・同じ判定で相手を集めて発火し、イベントの結果で傷つける・消火する・潤す。
+     *
+     * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(applyWater)
+     *
+     * @return vanilla の本体へ進んでよいか
+     */
+    public static boolean waterSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion) {
+        final net.minecraft.world.phys.HitResult hit = splashHit;
+        splashHit = null;
+
+        if (!listening(io.papermc.paper.event.entity.WaterBottleSplashEvent.getHandlerList())) {
+            return true;
+        }
+
+        final AABB aabb = potion.getBoundingBox().inflate(4.0, 2.0, 4.0);
+        final Map<org.bukkit.entity.LivingEntity, Double> affected = new HashMap<>();
+        final Set<org.bukkit.entity.LivingEntity> rehydrate = new HashSet<>();
+        final Set<org.bukkit.entity.LivingEntity> extinguish = new HashSet<>();
+
+        for (LivingEntity entity : potion.level().getEntitiesOfClass(LivingEntity.class, aabb,
+                e -> net.minecraft.world.entity.projectile.ThrownPotion.WATER_SENSITIVE_OR_ON_FIRE.test(e) || e instanceof Axolotl)) {
+            final org.bukkit.entity.LivingEntity bukkit = (org.bukkit.entity.LivingEntity) entity.getBukkitEntity();
+
+            if (entity instanceof Axolotl) {
+                rehydrate.add(bukkit);
+            }
+
+            if (potion.distanceToSqr(entity) < 16.0) {
+                if (entity.isSensitiveToWater()) {
+                    affected.put(bukkit, 1.0);
+                }
+
+                if (entity.isOnFire() && entity.isAlive()) {
+                    extinguish.add(bukkit);
+                }
+            }
+        }
+
+        final io.papermc.paper.event.entity.WaterBottleSplashEvent event =
+                CraftEventFactory.callWaterBottleSplashEvent(potion, hit, affected, rehydrate, extinguish);
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
+        for (org.bukkit.entity.LivingEntity toDamage : event.getToDamage()) {
+            ((CraftLivingEntity) toDamage).getHandle().hurt(potion.damageSources().indirectMagic(potion, potion.getOwner()), 1.0F);
+        }
+
+        for (org.bukkit.entity.LivingEntity toExtinguish : event.getToExtinguish()) {
+            ((CraftLivingEntity) toExtinguish).getHandle().extinguishFire();
+        }
+
+        for (org.bukkit.entity.LivingEntity toRehydrate : event.getToRehydrate()) {
+            if (((CraftLivingEntity) toRehydrate).getHandle() instanceof Axolotl axolotl) {
+                axolotl.rehydrate();
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
+     *
+     * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code applySplash} を呼ばない)。
+     * Paper の PvP の設定による効果の除外(CraftBukkit の挙動の変更)は入れていない。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(applySplash)
+     *
+     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     */
+    public static boolean potionSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion,
+                                       final Iterable<MobEffectInstance> mobEffects,
+                                       final List<LivingEntity> entities, final Entity directHit, final Entity effectSource) {
+        final net.minecraft.world.phys.HitResult hitResult = splashHit;
+        splashHit = null;
+        final Map<org.bukkit.entity.LivingEntity, Double> affected = new HashMap<>();
+
+        // 強さは 1.21.1 の vanilla と同じ(投げた物との距離、当たった相手は 1.0)
+        for (LivingEntity entity : entities) {
+            if (entity.isAffectedByPotions()) {
+                final double dist = potion.distanceToSqr(entity);
+
+                if (dist < 16.0) {
+                    affected.put((org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), entity == directHit ? 1.0 : 1.0 - Math.sqrt(dist) / 4.0);
+                }
+            }
+        }
+
+        final org.bukkit.event.entity.PotionSplashEvent event = CraftEventFactory.callPotionSplashEvent(potion, hitResult, affected);
+
+        if (event.isCancelled() || entities.isEmpty()) {
+            return false;
+        }
+
+        for (org.bukkit.entity.LivingEntity victim : event.getAffectedEntities()) {
+            if (!(victim instanceof CraftLivingEntity craft)) {
+                continue;
+            }
+
+            final LivingEntity entity = craft.getHandle();
+            final double scale = event.getIntensity(victim);
+
+            for (MobEffectInstance effectInstance : mobEffects) {
+                final Holder<MobEffect> effect = effectInstance.getEffect();
+
+                if (effect.value().isInstantenous()) {
+                    effect.value().applyInstantenousEffect(potion, potion.getOwner(), entity, effectInstance.getAmplifier(), scale);
+                } else {
+                    final int duration = effectInstance.mapDuration(d -> (int) (scale * d + 0.5));
+                    final MobEffectInstance newEffect = new MobEffectInstance(
+                            effect, duration, effectInstance.getAmplifier(), effectInstance.isAmbient(), effectInstance.isVisible());
+
+                    if (!newEffect.endsWithin(20)) {
+                        entity.addEffect(newEffect, effectSource);
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * LingeringPotionSplashEvent。{@code net.minecraft.world.entity.projectile.ThrownPotion.makeAreaOfEffectCloud} の、雲を世界に入れる行を囲む。
+     * Paper と同じく、取り消されたとき・雲が消されたとき・効果が空になったとき(空を許していなければ)は入れない。
+     *
+     * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(makeAreaOfEffectCloud)
+     *
+     * @return vanilla のとおり雲を世界に入れてよいか
+     */
+    public static boolean lingeringSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion, final net.minecraft.world.entity.AreaEffectCloud cloud,
+                                          final net.minecraft.world.item.alchemy.PotionContents contents) {
+        final net.minecraft.world.phys.HitResult hit = splashHit;
+        splashHit = null;
+
+        if (!listening(org.bukkit.event.entity.LingeringPotionSplashEvent.getHandlerList())) {
+            return true;
+        }
+
+        // Paper の名前は noEffects だが、中身は「効果があったか」
+        final boolean hadEffects = contents.hasEffects();
+        final org.bukkit.event.entity.LingeringPotionSplashEvent event = CraftEventFactory.callLingeringPotionSplashEvent(potion, hit, cloud);
+
+        if (!(event.isCancelled() || cloud.isRemoved()
+                || (!event.allowsEmptyCreation() && hadEffects && !cloud.potionContents.hasEffects()))) {
+            return true;
+        }
+
+        cloud.discard(null);
+
+        return false;
+    }
+
+    /**
+     * WitchReadyPotionEvent。飲むポーションを手に持たせた直後。
+     *
+     * @return 持ち替える物(取り消しなら空)。登録が無ければ null
+     */
+    public static ItemStack witchReadyPotion(final net.minecraft.world.entity.monster.Witch witch,
+                                             final ItemStack potion) {
+        if (!listening(com.destroystokyo.paper.event.entity.WitchReadyPotionEvent.getHandlerList())) {
+            return null;
+        }
+
+        return CraftEventFactory.handleWitchReadyPotionEvent(witch, potion);
+    }
+
+    /**
+     * VehicleExitEvent と EntityDismountEvent。乗り物から外す直前。Paper と同じく乗り物が世界にいないとき
+     * (世界の生成中)は出さず、プラグインが別の乗り物に乗せ替えたら(乗り物が変わったら)取り消しと同じに扱う。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/Entity.java(removePassenger。this.valid は乗り物)
+     *
+     * @return 降りてよいか
+     */
+    public static boolean dismount(final Entity passenger, final Entity vehicle) {
+        if (!vehicle.valid) {
+            return true;
+        }
+
+        if (passenger instanceof LivingEntity exited
+                && listening(org.bukkit.event.vehicle.VehicleExitEvent.getHandlerList())
+                && vehicle.getBukkitEntity() instanceof org.bukkit.entity.Vehicle bukkitVehicle) {
+            final org.bukkit.event.vehicle.VehicleExitEvent event =
+                    new org.bukkit.event.vehicle.VehicleExitEvent(bukkitVehicle, exited.getBukkitLivingEntity(), true);
+            event.callEvent();
+
+            if (event.isCancelled() || passenger.getVehicle() != vehicle) {
+                return false;
+            }
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityDismountEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityDismountEvent(passenger.getBukkitEntity(), vehicle.getBukkitEntity(),
+                true).callEvent();
+    }
+
+    /** {@link #entityTeleport} が作り直した行き先で changeDimension を呼び直している個体。呼び直しでは出さない。 */
+    private static Entity entityTeleportAgain;
+
+    /**
+     * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
+     * プレイヤー以外が次元を移る直前。Paper 1.21.1 と同じく、門から出るときだけ EntityPortalExitEvent も出して
+     * 行き先を作り直す。門の外(コマンドなど)では EntityTeleportEvent で変えた行き先は使われない(Paper 1.21.1 も同じ)。
+     * 行き先の上下の向きは Paper と同じく今の向き(changeDimension は上下の向きを今のまま使う)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/Entity.java(changeDimension)
+     *
+     * @return 行き先。取り消されたら null。変わらなければ渡されたもの
+     */
+    public static net.minecraft.world.level.portal.DimensionTransition entityTeleport(
+            final Entity entity, final net.minecraft.world.level.portal.DimensionTransition transition) {
+        if (entityTeleportAgain == entity) {
+            entityTeleportAgain = null;
+            return transition;
+        }
+
+        final boolean teleportListened = listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList());
+        final boolean exitListened = entity.portalProcess != null
+                && listening(org.bukkit.event.entity.EntityPortalExitEvent.getHandlerList());
+
+        if (!teleportListened && !exitListened) {
+            return transition;
+        }
+
+        org.bukkit.Location to = new org.bukkit.Location(transition.newLevel().getWorld(),
+                transition.pos().x, transition.pos().y, transition.pos().z, transition.yRot(), entity.getXRot());
+        net.minecraft.world.phys.Vec3 velocity = transition.speed();
+
+        if (teleportListened) {
+            final org.bukkit.event.entity.EntityTeleportEvent event;
+
+            if (entity.portalProcess != null
+                    && entity.portalProcess.isSamePortal((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)
+                    && entity.level().getBlockEntity(entity.portalProcess.getEntryPosition())
+                            instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity gateway) {
+                event = new com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent(entity.getBukkitEntity(),
+                        entity.getBukkitEntity().getLocation(), to,
+                        new org.bukkit.craftbukkit.block.CraftEndGateway(to.getWorld(), gateway));
+                event.callEvent();
+            } else {
+                event = CraftEventFactory.callEntityTeleportEvent(entity, to);
+            }
+
+            if (event.isCancelled() || event.getTo() == null) {
+                entityTeleportResult = null;
+                return null;
+            }
+
+            to = event.getTo();
+        }
+
+        net.minecraft.world.level.portal.DimensionTransition result = transition;
+
+        if (entity.portalProcess != null) {
+            if (exitListened) {
+                final org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+                final org.bukkit.event.entity.EntityPortalExitEvent event = new org.bukkit.event.entity.EntityPortalExitEvent(
+                        bukkit, bukkit.getLocation(), to.clone(), bukkit.getVelocity(),
+                        org.bukkit.craftbukkit.util.CraftVector.toBukkit(velocity));
+                event.callEvent();
+
+                if (!event.isCancelled() && event.getTo() != null) {
+                    to = event.getTo().clone();
+                    velocity = org.bukkit.craftbukkit.util.CraftVector.toNMS(event.getAfter());
+                }
+            }
+
+            result = new net.minecraft.world.level.portal.DimensionTransition(
+                    ((org.bukkit.craftbukkit.CraftWorld) to.getWorld()).getHandle(),
+                    org.bukkit.craftbukkit.util.CraftLocation.toVec3D(to), velocity, to.getYaw(), to.getPitch(),
+                    transition.missingRespawnBlock(), transition.postDimensionTransition());
+        }
+
+        if (entity.isRemoved()) {
+            entityTeleportResult = null;
+            return null;
+        }
+
+        if (result.equals(transition)) {
+            return transition;
+        }
+
+        entityTeleportAgain = entity;
+        entityTeleportResult = result;
+
+        return result;
+    }
+
+    /** {@link #entityTeleport} が渡されたものと違う値を返したときに呼ぶ。取り消しなら null、変わったなら呼び直した結果。 */
+    public static Entity entityTeleportRedirected(final Entity entity) {
+        final net.minecraft.world.level.portal.DimensionTransition changed = entityTeleportResult;
+        entityTeleportResult = null;
+
+        return changed == null ? null : entity.changeDimension(changed);
+    }
+
+    /** {@link #entityTeleport} が決めた行き先(取り消しは null)。 */
+    private static net.minecraft.world.level.portal.DimensionTransition entityTeleportResult;
+
+    /** {@link #projectileHit} で preHitTargetOrDeflectSelf へ渡している最中の投射物(中から呼び直された命中では渡さない)。 */
+    private static Entity projectileHitting;
+
+    /** 命中を preHitTargetOrDeflectSelf へ渡すか(ProjectileHitEvent に登録があり、呼び直しの中でない)。 */
+    public static boolean projectileHitListening(final net.minecraft.world.entity.projectile.Projectile projectile) {
+        return projectileHitting != projectile && listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList());
+    }
+
+    /**
+     * ProjectileHitEvent。投射物が何かに当たる直前。Paper の preHitTargetOrDeflectSelf(shim が写した本体)を呼ぶ。
+     * 本体は発火して hitCancelled を置き、エンティティへの命中が取り消されなければ hitTargetOrDeflectSelf を呼び直す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
+     */
+    public static net.minecraft.world.entity.projectile.ProjectileDeflection projectileHit(
+            final net.minecraft.world.entity.projectile.Projectile projectile, final net.minecraft.world.phys.HitResult hitResult) {
+        projectileHitting = projectile;
+
+        try {
+            return projectile.preHitTargetOrDeflectSelf(hitResult);
+        } finally {
+            projectileHitting = null;
+        }
+    }
+
+    /** ブロックへの命中が取り消されたか(取り消されたら onHitBlock でブロックの onProjectileHit を呼ばない)。 */
+    public static boolean projectileHitCancelled(final net.minecraft.world.entity.projectile.Projectile projectile) {
+        return listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList()) && projectile.shifuHitCancelled();
+    }
 }

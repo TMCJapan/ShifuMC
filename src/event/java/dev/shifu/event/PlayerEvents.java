@@ -1817,4 +1817,203 @@ public final class PlayerEvents {
         return org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
     }
 
+    /**
+     * AsyncPlayerSendSuggestionsEvent。補完候補をクライアントへ送る直前。
+     *
+     * 候補が空のときは既定で取り消し済みにして渡す(Paper と同じ)。登録が無ければ
+     * 発火せず true を返すので vanilla の送信になる。
+     *
+     * 差し替えられた候補はここで送る。呼ぶ側で局所変数に受けると、公式のラムダにも
+     * Suggestions があるので MixinExtras の {@code @Local Suggestions} の候補が増える。
+     *
+     * @return vanilla の行で送るか。取り消されたとき、差し替えた候補をここで送ったときは false
+     *
+     * 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(AsyncPlayerSendSuggestionsEvent)
+     */
+    public static boolean sendSuggestions(
+            final ServerGamePacketListenerImpl connection,
+            final net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet,
+            final com.mojang.brigadier.suggestion.Suggestions suggestions) {
+        if (!listening(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.getHandlerList())) {
+            return true;
+        }
+
+        final com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent event =
+                new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(
+                        connection.player.getBukkitEntity(), suggestions, packet.getCommand());
+        event.setCancelled(suggestions.isEmpty());
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (event.getSuggestions() == suggestions) {
+            return true;
+        }
+
+        connection.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(
+                packet.getId(), event.getSuggestions()));
+
+        return false;
+    }
+
+    /** 次の {@code closeContainer} で InventoryCloseEvent に載せる理由。置かれていなければ UNKNOWN。 */
+    private static org.bukkit.event.inventory.InventoryCloseEvent.Reason closeReason;
+
+    /** 次の {@code ServerPlayer.closeContainer} の理由を置く(閉じる呼び出しの直前で)。 */
+    public static void closeReason(final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        closeReason = reason;
+    }
+
+    /** InventoryCloseEvent。{@code ServerPlayer.closeContainer} から。置いた理由を使って消す。 */
+    public static void inventoryClose(final ServerPlayer player) {
+        final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason = closeReason == null
+                ? org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNKNOWN : closeReason;
+        closeReason = null;
+        inventoryClose(player, reason);
+    }
+
+    /**
+     * InventoryCloseEvent。画面を閉じる直前。Paper の {@code handleInventoryCloseEvent} と同じく、
+     * 出したあと見ている人の控え(CraftInventory の viewers)を持ち物の画面へ移す。
+     * MOD の画面は {@link ItemEvents#view} の view で出す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
+     *   (handleInventoryCloseEvent)
+     */
+    public static void inventoryClose(final ServerPlayer player,
+                                      final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        if (!listening(org.bukkit.event.inventory.InventoryCloseEvent.getHandlerList())) {
+            return;
+        }
+
+        final org.bukkit.inventory.InventoryView view = ItemEvents.view(player.containerMenu, player);
+
+        if (view == null) {
+            return;
+        }
+
+        new org.bukkit.event.inventory.InventoryCloseEvent(view, reason).callEvent();
+        ItemEvents.transferTo(player.containerMenu, player.inventoryMenu, player.getBukkitEntity());
+    }
+
+    /** InventoryCloseEvent。画面を開いているときだけ出す(閉じるのは vanilla に任せる)。 */
+    public static void inventoryCloseOpen(final ServerPlayer player,
+                                          final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        if (player.containerMenu != player.inventoryMenu) {
+            inventoryClose(player, reason);
+        }
+    }
+
+    /** PlayerChunkUnloadEvent。プレイヤーにチャンクを忘れさせた直後。 */
+    public static void chunkUnload(final ServerPlayer player, final net.minecraft.world.level.ChunkPos pos) {
+        if (!listening(io.papermc.paper.event.packet.PlayerChunkUnloadEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.packet.PlayerChunkUnloadEvent(
+                player.getBukkitEntity().getWorld().getChunkAt(pos.x, pos.z), player.getBukkitEntity()).callEvent();
+    }
+
+    /** 次の PlayerKickEvent の理由。hand の disconnect(理由, Cause) が置く。置かれていなければ UNKNOWN。 */
+    private static org.bukkit.event.player.PlayerKickEvent.Cause kickCause;
+
+    /** キックの理由を置く(切る直前に)。 */
+    public static void kickCause(final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        kickCause = cause;
+    }
+
+    /** {@link #disconnectAgain} で disconnect を呼び直している最中の listener。呼び直しでは出さない。 */
+    private static net.minecraft.server.network.ServerCommonPacketListenerImpl disconnectAgain;
+
+    /** PlayerKickEvent が決めた退出の文(PlayerQuitEvent が使う)。プラグインが変えたときだけ。 */
+    private static final java.util.Map<java.util.UUID, net.kyori.adventure.text.Component> KICK_LEAVE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** キックで抜けたプレイヤー(PlayerQuitEvent の QuitReason.KICKED に使う)。 */
+    private static final java.util.Set<java.util.UUID> KICKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * PlayerKickEvent。ゲーム中のプレイヤーを切る直前(main の上だけ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
+     *   (disconnect(DisconnectionDetails))
+     *
+     * @return 切るときの中身。取り消されたら null。変わらなければ渡されたもの
+     */
+    public static boolean kickHandled(final net.minecraft.server.network.ServerCommonPacketListenerImpl listener,
+                                      final net.minecraft.network.DisconnectionDetails details) {
+        final org.bukkit.event.player.PlayerKickEvent.Cause cause = kickCause == null
+                ? org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN : kickCause;
+        kickCause = null;
+
+        if (disconnectAgain == listener) {
+            disconnectAgain = null;
+            return false;
+        }
+
+        if (!(listener instanceof ServerGamePacketListenerImpl game) || !game.connection.isConnected()) {
+            return false;
+        }
+
+        final ServerPlayer player = game.player;
+        final MinecraftServer server = player.level().getServer();
+
+        if (!server.isSameThread() || !server.isRunning()) {
+            return false;
+        }
+
+        KICKED.add(player.getUUID());
+
+        if (!listening(org.bukkit.event.player.PlayerKickEvent.getHandlerList())) {
+            return false;
+        }
+
+        final net.kyori.adventure.text.Component leave = PaperAdventure.asAdventure(
+                Component.translatable("multiplayer.player.left", player.getDisplayName())
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        final org.bukkit.event.player.PlayerKickEvent event = new org.bukkit.event.player.PlayerKickEvent(
+                player.getBukkitEntity(), PaperAdventure.asAdventure(details.reason()), leave, cause);
+        event.callEvent();
+
+        if (event.isCancelled()) {
+            KICKED.remove(player.getUUID());
+            return true;
+        }
+
+        if (event.leaveMessage() != leave) {
+            KICK_LEAVE.put(player.getUUID(), event.leaveMessage() == null
+                    ? net.kyori.adventure.text.Component.empty() : event.leaveMessage());
+        }
+
+        final Component reason = PaperAdventure.asVanilla(event.reason());
+
+        if (reason.equals(details.reason())) {
+            return false;
+        }
+
+        disconnectAgain(listener, new net.minecraft.network.DisconnectionDetails(reason, details.report(),
+                details.bugReportLink()));
+
+        return true;
+    }
+
+    /** プラグインが変えた中身で disconnect を呼び直す(中では出さない)。 */
+    public static void disconnectAgain(final net.minecraft.server.network.ServerCommonPacketListenerImpl listener,
+                                       final net.minecraft.network.DisconnectionDetails details) {
+        disconnectAgain = listener;
+        listener.disconnect(details);
+    }
+
+    /**
+     * キックで抜けたか(PlayerQuitEvent が QuitReason.KICKED にするため)。読んだら消す。
+     */
+    public static boolean takeKicked(final ServerPlayer player) {
+        return KICKED.remove(player.getUUID());
+    }
+
+    /** PlayerKickEvent で変えられた退出の文。変えられていなければ null。読んだら消す。 */
+    public static net.kyori.adventure.text.Component takeKickLeave(final ServerPlayer player) {
+        return KICK_LEAVE.remove(player.getUUID());
+    }
 }

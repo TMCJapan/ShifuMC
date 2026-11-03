@@ -751,12 +751,21 @@ public final class ShifuEvents {
      * <p>参加と同じで、取り消せないがメッセージは差し替えられる。
      */
     public static boolean playerQuit(final ServerPlayer player, final Component message) {
+        // PlayerKickEvent で抜けたなら QuitReason.KICKED、退出の文を変えられていればそれを使う(Paper と同じ)。
+        // 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/players/PlayerList.java(remove)
+        final boolean kicked = PlayerEvents.takeKicked(player);
+        final net.kyori.adventure.text.Component kickLeave = PlayerEvents.takeKickLeave(player);
+        net.kyori.adventure.text.Component original = PaperAdventure.asAdventure(message);
+        final net.kyori.adventure.text.Component leave = kickLeave == null
+                ? original
+                : kickLeave.equals(net.kyori.adventure.text.Component.empty()) ? null : kickLeave;
+
         if (!listening(PlayerQuitEvent.getHandlerList())) {
-            return true;
+            return kickLeave == null || announce(player, original, leave);
         }
 
-        net.kyori.adventure.text.Component original = PaperAdventure.asAdventure(message);
-        PlayerQuitEvent event = new PlayerQuitEvent(player.getBukkitEntity(), original);
+        PlayerQuitEvent event = new PlayerQuitEvent(player.getBukkitEntity(), leave, kicked
+                ? PlayerQuitEvent.QuitReason.KICKED : PlayerQuitEvent.QuitReason.DISCONNECTED);
         event.callEvent();
 
         return announce(player, original, event.quitMessage());
@@ -1094,6 +1103,125 @@ public final class ShifuEvents {
 
 
 
+
+    /** {@link #playerChangeDimension} が作り直した行き先(取り消しは null)。 */
+    private static net.minecraft.world.level.portal.DimensionTransition redirectDimension;
+
+    /**
+     * PlayerTeleportEvent(別の世界へ)と PlayerTeleportEndGatewayEvent(end gateway。同じ世界の中)。
+     * {@code ServerPlayer.changeDimension} の入口。門・エンダーパールで次元を移るときはここを通る。
+     *
+     * <p>Paper 1.21.1 と同じく動かす前に出す。同じ世界の中で end gateway でなければ何もしない
+     * (中の {@code connection.teleport} で出る)。{@code teleportTo(ServerLevel, ...)} から来たときは
+     * {@link #playerTeleportWorld} が出し終えているので出さない。取り消されたら null を返し、
+     * 呼ぶ側は何もせずに抜ける(Paper と同じ)。行き先を変えられたら作り直した行き先を返し、
+     * 呼ぶ側は {@link #playerChangeDimensionRedirected} で自分を呼び直す(呼び直しでは出さない)。
+     * どちらでも、この先の {@code connection.teleport} では出さない。
+     *
+     * <p>理由は置かれていればそれ(エンダーパール)、無ければ通っている門から決める
+     * (Paper は門ごとに DimensionTransition に理由を持たせている)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/level/ServerPlayer.java(changeDimension)、
+     * net/minecraft/world/level/block/NetherPortalBlock.java・EndPortalBlock.java・EndGatewayBlock.java(getPortalDestination)
+     *
+     * @return 行き先。取り消されたら null。変わらなければ渡されたもの
+     */
+    public static net.minecraft.world.level.portal.DimensionTransition playerChangeDimension(final ServerPlayer player, final net.minecraft.world.level.portal.DimensionTransition transition) {
+        if (suppressTransition == player) {
+            suppressTransition = null;
+            silentTeleport = player;
+
+            return transition;
+        }
+
+        if (silentTeleport == player || player.isRemoved() || !listening(PlayerTeleportEvent.getHandlerList())) {
+            return transition;
+        }
+
+        final boolean sameWorld = transition.newLevel().dimension() == player.serverLevel().dimension();
+        final net.minecraft.world.entity.PortalProcessor portal = player.portalProcess;
+        final net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity gateway = sameWorld && portal != null
+                && portal.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_GATEWAY)
+                && player.serverLevel().getBlockEntity(portal.getEntryPosition())
+                        instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity entry ? entry : null;
+
+        if (sameWorld && gateway == null) {
+            return transition;
+        }
+
+        final Location enter = player.getBukkitEntity().getLocation();
+        final Location exit = CraftLocation.toBukkit(
+                transition.pos(), transition.newLevel().getWorld(), transition.yRot(), transition.xRot());
+        final PlayerTeleportEvent event;
+
+        if (gateway != null) {
+            event = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(player.getBukkitEntity(),
+                    enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(exit.getWorld(), gateway));
+        } else {
+            TeleportCause reason = takeCause(player);
+
+            if (reason == TeleportCause.UNKNOWN && portal != null) {
+                if (portal.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL)) {
+                    reason = TeleportCause.NETHER_PORTAL;
+                } else if (portal.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_PORTAL)
+                        && player.serverLevel().dimension() != net.minecraft.world.level.Level.END) {
+                    // エンドから出る門は Paper もリスポーン先の決め方を通すので、理由が UNKNOWN のまま
+                    reason = TeleportCause.END_PORTAL;
+                } else if (portal.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_GATEWAY)) {
+                    reason = TeleportCause.END_GATEWAY;
+                }
+            }
+
+            event = new PlayerTeleportEvent(player.getBukkitEntity(), enter, exit.clone(), reason);
+        }
+
+        event.callEvent();
+        redirectDimension = null;
+
+        if (event.isCancelled() || event.getTo() == null) {
+            return null;
+        }
+
+        silentTeleport = player;
+
+        final Location to = event.getTo();
+
+        if (to.equals(exit)) {
+            return transition;
+        }
+
+        suppressTransition = player;
+        redirectDimension = new net.minecraft.world.level.portal.DimensionTransition(
+                ((CraftWorld) to.getWorld()).getHandle(),
+                CraftLocation.toVec3D(to),
+                transition.speed(),
+                to.getYaw(),
+                to.getPitch(),
+                transition.missingRespawnBlock(),
+                transition.postDimensionTransition());
+
+        return redirectDimension;
+    }
+
+    /**
+     * PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口の門を通るとき、
+     * vanilla がリスポーン先を決めた直後(Paper 1.21.1 と同じ。PlayerList.respawn は通らない)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/level/block/EndPortalBlock.java(getPortalDestination)
+     *
+     * @return 行き先。変えられていなければ渡されたもの
+     */
+    public static net.minecraft.world.level.portal.DimensionTransition endExitRespawn(final net.minecraft.world.level.portal.DimensionTransition transition, final ServerPlayer player) {
+        return playerRespawn(player, transition, true) ? changedRespawn() : transition;
+    }
+
+    /** {@link #playerChangeDimension} が渡されたものと違う値を返したときに呼ぶ。取り消しなら null、変わったなら呼び直した結果。 */
+    public static Entity playerChangeDimensionRedirected(final ServerPlayer player) {
+        final net.minecraft.world.level.portal.DimensionTransition changed = redirectDimension;
+        redirectDimension = null;
+
+        return changed == null ? null : player.changeDimension(changed);
+    }
 
     // ------------------------------------------------------------ チャット
 
@@ -2168,4 +2296,180 @@ public final class ShifuEvents {
         return future;
     }
 
+    /** 別の世界へ移ったあと。Paper は {@code teleport(transition)} の末尾で発火する。 */
+    public static void playerChangedWorld(final ServerPlayer player, final ServerLevel oldLevel) {
+        if (!listening(org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList())) {
+            return;
+        }
+
+        new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), oldLevel.getWorld()).callEvent();
+    }
+
+    /**
+     * リスポーン先。vanilla が寝床・リスポーンアンカー・既定から決めた直後。
+     *
+     * <p>Paper と同じ位置で発火する。変えられていなければ false を返し、
+     * 呼ぶ側は vanilla が決めたものをそのまま使う。変えられたら true を返し、
+     * 呼ぶ側は {@link #changedRespawn} で作り直した行き先を受け取る(戻り値で渡して
+     * 局所変数に受けると、公式の {@code respawn} にもある DimensionTransition の
+     * MixinExtras {@code @Local} の候補が 2 つになる)。
+     *
+     * <p>リスポーンアンカーの残量は vanilla が先に減らしている。
+     * Paper は行き先が変わらなかったときだけ減らすが、その順序は vanilla と違う。
+     *
+     * @param keepAllPlayerData エンドから戻るとき true。理由の区別に使う
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/level/ServerPlayer.java
+     * (findRespawnPositionAndUseSpawnBlock)
+     */
+    public static boolean playerRespawn(final ServerPlayer player, final net.minecraft.world.level.portal.DimensionTransition vanilla,
+                                        final boolean keepAllPlayerData) {
+        if (!listening(org.bukkit.event.player.PlayerRespawnEvent.getHandlerList())) {
+            return false;
+        }
+
+        boolean bed = false;
+        boolean anchor = false;
+
+        if (!vanilla.missingRespawnBlock()) {
+            // 1.21.1 は RespawnConfig が無く、次元と位置を別に持つ
+            final BlockPos respawnPos = player.getRespawnPosition();
+            final ServerLevel level = respawnPos == null
+                    ? null
+                    : player.level().getServer().getLevel(player.getRespawnDimension());
+
+            if (level != null) {
+                final net.minecraft.world.level.block.Block block =
+                        level.getBlockState(respawnPos).getBlock();
+                bed = block instanceof net.minecraft.world.level.block.BedBlock;
+                anchor = block instanceof net.minecraft.world.level.block.RespawnAnchorBlock;
+            }
+        }
+
+        final Location location = CraftLocation.toBukkit(
+                vanilla.pos(), vanilla.newLevel().getWorld(), vanilla.yRot(), vanilla.xRot());
+        final org.bukkit.event.player.PlayerRespawnEvent event = new org.bukkit.event.player.PlayerRespawnEvent(
+                player.getBukkitEntity(),
+                location,
+                bed,
+                anchor,
+                // 1.21.1 の API の構築子は寝床が無くなったかを受けない
+                // (読んだ位置: Paper-API HEAD:src/main/java/org/bukkit/event/player/PlayerRespawnEvent.java:39)
+                keepAllPlayerData
+                        ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
+                        : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH,
+                // 1.21.1 の API は旗の組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
+                keepAllPlayerData
+                        ? com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder()
+                                .add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL)
+                        : com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder());
+        event.callEvent();
+
+        final Location changed = event.getRespawnLocation();
+
+        if (changed.equals(location)) {
+            return false;
+        }
+
+        changedRespawn = new net.minecraft.world.level.portal.DimensionTransition(
+                ((CraftWorld) changed.getWorld()).getHandle(),
+                CraftLocation.toVec3D(changed),
+                vanilla.speed(),
+                changed.getYaw(),
+                changed.getPitch(),
+                vanilla.missingRespawnBlock(),
+                vanilla.postDimensionTransition());
+
+        return true;
+    }
+
+    private static net.minecraft.world.level.portal.DimensionTransition changedRespawn;
+
+    /** {@link #playerRespawn} が true を返したときの、作り直した行き先。 */
+    public static net.minecraft.world.level.portal.DimensionTransition changedRespawn() {
+        final net.minecraft.world.level.portal.DimensionTransition transition = changedRespawn;
+        changedRespawn = null;
+
+        return transition;
+    }
+
+    /**
+     * リスポーンで新しい {@link ServerPlayer} が出来て、vanilla が古いものから
+     * 状態を写した直後。
+     *
+     * <p>Bukkit の {@code Player} は同じものを使い続ける。CraftBukkit は
+     * エンティティを作り直さないので、プラグインは持っている参照が
+     * リスポーン後も生きている前提で書かれている。vanilla は作り直すので、
+     * 古い側の {@code CraftPlayer} を新しい方へ付け替える。
+     *
+     * <p>死亡イベントが {@code keepInventory} や経験値の扱いを決めていたら、
+     * vanilla が写さなかった分をここで写す(Paper の {@code reset()} と同じ結果)。
+     */
+    public static void playerRespawned(final ServerPlayer old, final ServerPlayer fresh, final boolean keepAllPlayerData) {
+        final org.bukkit.craftbukkit.entity.CraftPlayer craft = old.getBukkitEntity();
+        craft.setHandle(fresh);
+        fresh.shifuAdoptBukkitEntity(craft);
+
+        if (!old.shifuDeathEvent) {
+            return;
+        }
+
+        old.shifuDeathEvent = false;
+
+        // vanilla が transferInventoryXpAndScore で写した条件。写していなければ補う
+        final boolean transferred = keepAllPlayerData
+                || fresh.serverLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)
+                || old.isSpectator();
+
+        if (transferred) {
+            return;
+        }
+
+        // keepInventory なら全部、そうでなければ getItemsToKeep の分だけが古い方の持ち物に残っている
+        // (playerDeath が戻している)。どちらも写す。keepInventory のときだけ写していたので、
+        // getItemsToKeep に足した物は古い ServerPlayer と一緒に消えていた。何も残っていなければ
+        // 古い方も空なので、写しても新しい方は空のまま。
+        fresh.getInventory().replaceWith(old.getInventory());
+        fresh.getInventory().selected = old.getInventory().selected;
+
+        if (old.keepLevel) {
+            fresh.experienceLevel = old.experienceLevel;
+            fresh.totalExperience = old.totalExperience;
+            fresh.experienceProgress = old.experienceProgress;
+        } else {
+            fresh.experienceLevel = old.newLevel;
+            fresh.totalExperience = old.newTotalExp;
+            fresh.experienceProgress = 0.0F;
+            fresh.giveExperiencePoints(old.newExp);
+        }
+    }
+
+    /**
+     * PlayerChangedWorldEvent(世界が変わったときだけ)と PlayerPostRespawnEvent。リスポーンを終えた直後。
+     * ベッドの判定は Paper 1.21.1 と同じく、死んで戻ったときに湧いた所のブロックがベッドか。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/players/PlayerList.java(respawn)
+     */
+    public static void playerPostRespawn(final ServerPlayer before, final ServerPlayer player,
+                                         final net.minecraft.world.level.portal.DimensionTransition respawn, final boolean keepAllPlayerData) {
+        final ServerLevel from = before.serverLevel();
+        final ServerLevel level = player.serverLevel();
+
+        if (from != level && listening(org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList())) {
+            new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), from.getWorld()).callEvent();
+        }
+
+        if (!listening(com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.getHandlerList())) {
+            return;
+        }
+
+        // Paper 1.21.1 は湧いた位置(行き先)のブロックが BEDS で、湧く所を失っていなければベッドとする
+        final boolean bed = !keepAllPlayerData && !respawn.missingRespawnBlock()
+                && respawn.newLevel().getBlockState(BlockPos.containing(respawn.pos())).is(net.minecraft.tags.BlockTags.BEDS);
+
+        new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(
+                player.getBukkitEntity(),
+                CraftLocation.toBukkit(respawn.pos(), respawn.newLevel().getWorld(), respawn.yRot(), respawn.xRot()),
+                bed).callEvent();
+    }
 }

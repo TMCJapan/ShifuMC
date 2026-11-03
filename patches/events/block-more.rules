@@ -791,3 +791,54 @@ insert-after:
     if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.hasCapturedTreeBlock(this, pos)) {
         return dev.shifu.event.BlockEvents.capturedTreeBlock(this, pos);
     }
+
+# PlayerInsertLecternBookEvent
+file: net/minecraft/world/level/block/LecternBlock.java
+anchor:
+    lecternBlockEntity.setBook(stack.consumeAndReturn(1, user));
+insert:
+    if (!dev.shifu.event.BlockEvents.insertLecternBook(user, world, pos, stack)) {
+        return;
+    }
+
+# TrialSpawnerSpawnEvent
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+anchor:
+    if (!world.tryAddFreshEntityWithPassengers(entity)) {
+insert:
+    if (!dev.shifu.event.BlockEvents.trialSpawn(entity, pos)) {
+        return Optional.empty();
+    }
+
+# BlockDispenseLootEvent(トライアルスポナーの報酬)
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+anchor:
+    if (!objectArrayList.isEmpty()) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseLootEvent.class)) {
+        final java.util.List<ItemStack> shifuLoot = dev.shifu.event.BlockEvents.dispenseLoot(world, pos, null, objectArrayList);
+        if (shifuLoot == null) {
+            return;
+        }
+        objectArrayList = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(shifuLoot);
+    }
+
+# BlockDispenseLootEvent(宝物庫)
+file: net/minecraft/world/level/block/entity/vault/VaultBlockEntity.java
+anchor:
+    unlock(world, state, pos, config, serverData, sharedData, list);
+insert:
+    list = dev.shifu.event.BlockEvents.dispenseLoot(world, pos, player, list);
+    if (list == null) {
+        return;
+    }
+
+# VaultDisplayItemEvent
+file: net/minecraft/world/level/block/entity/vault/VaultBlockEntity.java
+anchor:
+    sharedData.setDisplayItem(itemStack);
+insert:
+    itemStack = dev.shifu.event.BlockEvents.vaultDisplay(world, pos, itemStack);
+    if (itemStack == null) {
+        return;
+    }

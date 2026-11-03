@@ -1,5 +1,15 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
+// ServerPlayer.closeContainer
+    // CraftHumanEntity.closeInventory(理由) から。理由を置いてから vanilla の closeContainer へ渡す
+    // (InventoryCloseEvent はそこで出る)。Paper の ServerPlayer は自分で出して閉じる。
+    // 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/level/ServerPlayer.java(closeContainer(Reason))
+    @Override
+    public void closeContainer(final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        dev.shifu.event.PlayerEvents.closeReason(reason);
+        super.closeContainer(reason);
+    }
+
 // ServerPlayer.sendChatMessage
     // unsigned は Paper の ChatProcessor が viewer ごとに描いた本文。Paper は OutgoingChatMessage に
     // 4 引数の sendToPlayer を足し、署名付きの文なら filter のあと withUnsignedContent で署名の外の本文にし、
