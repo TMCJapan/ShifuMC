@@ -737,3 +737,72 @@ anchor:
     entity.push(d / f * 4.0, 0.2, e / f * 4.0);
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, entity);
+
+# SlimeTargetLivingEntityEvent / SlimeSwimEvent / SlimeWanderEvent。
+# Paper は return の式に && で足している。Shifu は return の前で、登録があるときだけ
+# vanilla と同じ条件を見て、揃っていれば発火し、取り消されたら false を返す。
+# canContinueToUse の --growTiredTimer は減らさずに見る(vanilla の行が減らす)。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/monster/Slime.java(SlimeAttackGoal・SlimeFloatGoal・SlimeKeepOnJumpingGoal)
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return livingEntity != null && this.slime.canAttack(livingEntity) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && livingEntity != null && this.slime.canAttack(livingEntity) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, livingEntity)) {
+        return false;
+    }
+
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return livingEntity != null && this.slime.canAttack(livingEntity) && --this.growTiredTimer > 0;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && livingEntity != null && this.slime.canAttack(livingEntity) && this.growTiredTimer - 1 > 0
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, livingEntity)) {
+        return false;
+    }
+
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return (this.slime.isInWater() || this.slime.isInLava()) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeSwimListening()
+            && (this.slime.isInWater() || this.slime.isInLava()) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl
+            && !dev.shifu.event.AnimalEvents.slimeSwim(this.slime)) {
+        return false;
+    }
+
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return !this.slime.isPassenger();
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeWanderListening()
+            && !this.slime.isPassenger()
+            && !dev.shifu.event.AnimalEvents.slimeWander(this.slime)) {
+        return false;
+    }
+
+# RaidTriggerEvent。vanilla が先に襲撃を登録するので、取り消されたらこの呼び出しで登録した分を外す。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/raid/Raids.java.patch(callRaidTriggerEvent)
+file: net/minecraft/world/entity/raid/Raids.java
+anchor:
+    Raid raid = this.getOrCreateRaid(player.serverLevel(), blockPos3);
+insert-after:
+    if (dev.shifu.event.AnimalEvents.raidTriggerListening()) {
+        dev.shifu.event.AnimalEvents.raidNew(!raid.isStarted() && !this.raidMap.containsValue(raid));
+    }
+
+file: net/minecraft/world/entity/raid/Raids.java
+anchor:
+    raid.absorbBadOmen(player);
+insert:
+    if (!dev.shifu.event.AnimalEvents.raidTrigger(player.serverLevel(), raid, player)) {
+        if (dev.shifu.event.AnimalEvents.takeRaidNew()) {
+            this.raidMap.values().remove(raid);
+        }
+        player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
+        return null;
+    }
