@@ -293,3 +293,19 @@ anchor:
     serverPlayer.setHealth(serverPlayer.getHealth());
 insert-after:
     dev.shifu.event.ShifuEvents.playerPostRespawn(player, serverPlayer, alive);
+
+# ---------------------------------------------------------------- AsyncPlayerSendSuggestionsEvent
+#
+# 補完候補を送る直前。候補の差し替えと取り消しが効く。
+# vanilla の送信行はそのまま残し、差し替えられたときは発火層が送る(戻り値を局所変数に
+# 受けると、公式のラムダにもある Suggestions の @Local の候補が増える)。
+# プラグインが AsyncTabCompleteEvent で候補を出した経路は、PlayerEvents.asyncTabComplete の中で出す。
+#
+# 読んだ位置(Paper 1.20.5): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(sendServerSuggestions)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.send(new ClientboundCommandSuggestionsPacket(packet.getId(), suggestions2));
+insert:
+    if (dev.shifu.event.PlayerEvents.sendSuggestions(this, packet, suggestions2)) {
+insert-after:
+    }
