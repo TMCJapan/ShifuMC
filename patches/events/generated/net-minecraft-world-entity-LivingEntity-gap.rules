@@ -1,0 +1,16 @@
+# LivingEntity の発火のうち、26.3 で抜けていたもの。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch
+
+# EntityResurrectEvent。トーテムを見つけて、まだ減らす前。取り消されたら守らない(トーテムも減らない)。
+# Paper はトーテムが無いときも取り消し済みで出して、取り消しを外せば蘇生する。vanilla は
+# トーテムが無ければ何もしないので、その向きは通していない(1.20.6 の枝と同じ)。
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    itemStack = itemStack2.copy();
+insert-after:
+    if (!dev.shifu.event.EntityEvents.resurrect(this, interactionHand)) {
+        itemStack = null;
+        deathProtection = null;
+        break;
+    }

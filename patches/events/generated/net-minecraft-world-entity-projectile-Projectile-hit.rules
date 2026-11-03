@@ -1,0 +1,26 @@
+# ProjectileHitEvent。投射物が何かに当たる直前。
+#
+# Paper は vanilla の hitTargetOrDeflectSelf の呼び出し 8 か所を preHitTargetOrDeflectSelf(shim が写す
+# Paper の本体。発火して hitCancelled を置き、エンティティへの命中が取り消されたら当てない)に替えている。
+# Shifu は vanilla の行を替えないので、hitTargetOrDeflectSelf の頭で登録があれば preHitTargetOrDeflectSelf へ
+# 渡す。中から呼び直された hitTargetOrDeflectSelf では渡さない(発火層の印)。貫く矢の取り消しで同じ相手を
+# 当て直さないのも、AbstractArrow の preHitTargetOrDeflectSelf(shim)がする。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
+#   (preHitTargetOrDeflectSelf、onHitBlock の hitCancelled)
+file: net/minecraft/world/entity/projectile/Projectile.java
+anchor:
+    protected ProjectileDeflection hitTargetOrDeflectSelf(HitResult hitResult) {
+insert-after:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        return dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    }
+
+# 取り消されたブロックへの命中では、ブロックの onProjectileHit を呼ばない
+file: net/minecraft/world/entity/projectile/Projectile.java
+anchor:
+    protected void onHitBlock(BlockHitResult blockHitResult) {
+insert-after:
+    if (dev.shifu.event.EntityEvents.projectileHitCancelled(this)) {
+        return;
+    }

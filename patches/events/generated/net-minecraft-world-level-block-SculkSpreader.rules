@@ -1,0 +1,25 @@
+# SculkBloomEvent。スカルクの触媒が広がりの起点(cursor)を足す直前。取り消されたら足さない。
+# 強さをプラグインが変えたらそれで足す。Paper と同じく世界の生成では出さず、触媒から足すときだけ出す
+# (Paper の fireEvent。Shifu は触媒が addCursors を呼ぶ前後で世界を置く)。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/world/level/block/SculkSpreader.java.patch、
+#   block/entity/SculkCatalystBlockEntity.java.patch
+file: net/minecraft/world/level/block/SculkSpreader.java
+anchor:
+    this.cursors.add(cursor);
+insert:
+    final int shifuCharge = dev.shifu.event.BlockEvents.sculkBloom(this.isWorldGeneration(), cursor.getPos(), cursor.charge);
+    if (shifuCharge < 0) {
+        return;
+    }
+    if (shifuCharge != cursor.charge) {
+        cursor.charge = shifuCharge;
+    }
+
+file: net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
+anchor:
+    this.sculkSpreader.addCursors(BlockPos.containing(emitterPos.relative(Direction.UP, 0.5)), i);
+insert:
+    dev.shifu.event.BlockEvents.sculkLevel(world);
+insert-after:
+    dev.shifu.event.BlockEvents.sculkLevel(null);

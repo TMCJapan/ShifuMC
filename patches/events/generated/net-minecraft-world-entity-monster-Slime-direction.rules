@@ -1,0 +1,15 @@
+# SlimeChangeDirectionEvent。向きを決め直した直後。取り消されたらこの tick は向きを伝えない。
+# Paper が見る canWander(Paper の API の欄)は見ない。
+#
+# 読んだ位置(Paper 26.1.2。26.1.1 も同じ): paper-server patches/sources/net/minecraft/world/entity/monster/Slime.java.patch
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    this.chosenDegrees = (float)this.slime.getRandom().nextInt(360);
+insert-after:
+    final Float shifuYaw = dev.shifu.event.AnimalEvents.slimeChangeDirection(this.slime, this.chosenDegrees);
+    if (shifuYaw == null) {
+        return;
+    }
+    if (shifuYaw != this.chosenDegrees) {
+        this.chosenDegrees = shifuYaw;
+    }

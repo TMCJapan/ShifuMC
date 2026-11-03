@@ -1,0 +1,31 @@
+# EntitiesLoadEvent と EntitiesUnloadEvent。チャンクのエンティティを読み込んだ直後と、読み捨てで書き出す直前。
+#
+# Paper は読み捨て(processChunkUnload)から呼んだときだけ EntitiesUnloadEvent を出し、自動保存では出さない
+# (storeChunkSections に callEvent を足している)。Shifu は読み捨ての呼び出しの前後で印を立てる。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/world/level/entity/PersistentEntitySectionManager.java.patch
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+anchor:
+    this.chunkLoadStatuses.put(chunkEntities.getPos().toLong(), PersistentEntitySectionManager.ChunkLoadStatus.LOADED);
+insert-after:
+    dev.shifu.event.EntityEvents.entitiesLoaded(this.permanentStorage, chunkEntities);
+
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+anchor:
+    boolean bl = this.storeChunkSections(chunkPos, entity -> entity.getPassengersAndSelf().forEach(this::unloadEntity));
+insert:
+    dev.shifu.event.EntityEvents.entitiesUnloading(true);
+insert-after:
+    dev.shifu.event.EntityEvents.entitiesUnloading(false);
+
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+anchor:
+    this.permanentStorage.storeEntities(new ChunkEntities<>(new ChunkPos(chunkPos), ImmutableList.of()));
+insert:
+    dev.shifu.event.EntityEvents.entitiesUnload(this.permanentStorage, chunkPos, ImmutableList.of());
+
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+anchor:
+    this.permanentStorage.storeEntities(new ChunkEntities<>(new ChunkPos(chunkPos), list));
+insert:
+    dev.shifu.event.EntityEvents.entitiesUnload(this.permanentStorage, chunkPos, list);

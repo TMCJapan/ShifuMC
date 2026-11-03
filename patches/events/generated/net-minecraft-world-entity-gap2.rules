@@ -1,0 +1,23 @@
+# 26.3 で抜けていた発火の続き(道を引く)。1.21.4 の Paper API に PlayerMapFilledEvent は無い。
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/world/entity/ai/navigation/PathNavigation.java.patch
+
+# EntityPathfindEvent。道を引く直前。取り消された行き先を外し、全部外れたら道を引かない。外れたものがあれば
+# 残りで呼び直す(中では出さない)。Paper の「世界の境界の外へ道を引かない」は Paper の挙動なので入れない。
+# 追う相手は createPath(Entity, int) の頭で置く。
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+    ProfilerFiller profilerFiller = Profiler.get();
+    profilerFiller.push("pathfind");
+insert:
+    if (dev.shifu.event.EntityEvents.pathfind(this.mob, positions) != positions) {
+        return dev.shifu.event.EntityEvents.pathfindLeft()
+                ? this.createPath(dev.shifu.event.EntityEvents.pathfindTargets(), range, useHeadPos, distance, followRange)
+                : null;
+    }
+
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+    public Path createPath(Entity entity, int distance) {
+insert-after:
+    dev.shifu.event.EntityEvents.pathfindTarget(entity);

@@ -38,3 +38,16 @@ insert:
         }
         // CraftBukkit end
     }
+
+# PlayerArmorStandManipulateEvent。防具立ての持ち物を入れ替える直前。取り消されたら入れ替えずに済ませる。
+# Paper は else if の鎖を else で割って入れ替えの手前で出す。Shifu は鎖を変えずに頭で出し、鎖の手前の
+# 2 つの判定(取り出しと入れ替えを止めた枠)は発火層で先に見る(止めた枠なら出さない)。
+# 584c519 で make_events から作り直したときに消えていた(main と 26 系にはある)。
+# 読んだ位置(Paper 1.21.11): paper-server patches/sources/net/minecraft/world/entity/decoration/ArmorStand.java.patch(swapItem)
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    private boolean swapItem(Player player, EquipmentSlot slot, ItemStack stack, InteractionHand hand) {
+insert-after:
+    if (dev.shifu.event.PlayerEvents.armorStandManipulateCancelled(this, player, slot, stack, hand)) {
+        return true;
+    }
