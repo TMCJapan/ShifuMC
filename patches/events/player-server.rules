@@ -19,6 +19,24 @@ insert:
 insert-after:
     }
 
+file: net/minecraft/commands/Commands.java
+anchor:
+    if (var7.getInput() != null && var7.getCursor() >= 0) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !(var7.getInput() != null && var7.getCursor() >= 0)) {
+        dev.shifu.event.PlayerEvents.unknownCommand(source, command, var7, null);
+    }
+
+file: net/minecraft/commands/Commands.java
+anchor:
+    source.sendFailure(mutableComponent);
+insert:
+    if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
+insert-after:
+    } else {
+        dev.shifu.event.PlayerEvents.unknownCommand(source, command, var7, mutableComponent);
+    }
+
 file: net/minecraft/server/commands/SetSpawnCommand.java
 anchor:
     serverPlayer.setRespawnPosition(resourceKey, pos, angle, true, false);
@@ -228,4 +246,43 @@ insert-after:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.server.ServerListPingEvent.class)) {
         this.connection.hostname = packet.hostName() + ":" + packet.port();
+    }
+
+# PlayerJumpEvent。跳ぶ直前
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(PlayerJumpEvent)
+# 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(handleMovePlayer)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.jumpFromGround();
+insert:
+    if (!dev.shifu.event.PlayerEvents.jump(this, i, j, k, d, e, f, g, h)) {
+        return;
+    }
+
+# PlayerShieldDisableEvent。Player.disableShield でクールダウンを付ける行を囲む。攻撃者は Player.blockUsingShield で置く。
+# 冷却の長さを変えられたら発火層が付け、vanilla の行は飛ばす(盾を下ろす行は vanilla のまま走る)。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/player/Player.java(disableShield(LivingEntity))
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    this.getCooldowns().addCooldown(Items.SHIELD, 100);
+insert:
+    if (!dev.shifu.event.PlayerEvents.shieldDisable(this, 100)) {
+        if (!dev.shifu.event.PlayerEvents.shieldDisableGoesOn()) {
+            return;
+        }
+    } else {
+insert-after:
+    }
+
+# EntityCombustByEntityEvent / EntityCombustEvent(火属性のエンチャント)
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/item/enchantment/effects/Ignite.java
+file: net/minecraft/world/item/enchantment/effects/Ignite.java
+anchor:
+    user.igniteForSeconds(this.duration.calculate(level));
+insert:
+    if (dev.shifu.event.PlayerEvents.enchantIgnite(context, user, this.duration, level)) {
+insert-after:
     }

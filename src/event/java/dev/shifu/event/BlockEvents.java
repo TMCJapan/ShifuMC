@@ -2243,4 +2243,106 @@ public final class BlockEvents {
 
         return !event.isCancelled();
     }
+
+    /**
+     * SpongeAbsorbEvent。vanilla が水を消したあと、スポンジを濡らす前。取り消されたら控えに戻す。
+     *
+     * <p>効かないもの: 昆布などの落とし物は取り消しても出る(vanilla が先に落とす)。
+     * イベントの blocks の書き換え。
+     *
+     * @return スポンジを濡らしてよいか
+     */
+    public static boolean spongeAbsorb(final Level level, final BlockPos sponge) {
+        final List<CraftBlockState> before = spongeAbsorbed;
+        spongeAbsorbed = null;
+
+        if (before == null || before.isEmpty()) {
+            return true;
+        }
+
+        final List<org.bukkit.block.BlockState> after = new ArrayList<>();
+
+        for (final CraftBlockState state : before) {
+            after.add(CraftBlockStates.getBlockState(level, state.getPosition()));
+        }
+
+        if (new org.bukkit.event.block.SpongeAbsorbEvent(bukkit(level, sponge), after).callEvent()) {
+            return true;
+        }
+
+        for (int i = before.size() - 1; i >= 0; i--) {
+            ShifuEvents.placeState(before.get(i), Block.UPDATE_ALL);
+        }
+
+        return false;
+    }
+
+    // ------------------------------------------------------------ 鍵の確認(BlockLockCheckEvent)
+
+    /** {@link #lockCheck} が決めた結果。次の {@code canUnlock} が読む。決めていなければ null。 */
+    private static Boolean lockDecision;
+
+    /**
+     * BlockLockCheckEvent。鍵つきの入れ物と信号灯を開く直前({@code canUnlock} を呼ぶ行の前)。
+     * Paper と同じく、プレイヤーが開くとき、ブロックエンティティが世界に置かれているときだけ出す。
+     * 結果は置いておき、続く {@code canUnlock} が vanilla の判定の代わりに返す。
+     * 開けないときの文と音は、イベントのもの(変えられていればそれ)を送る。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java(canUnlock)
+     */
+    public static void lockCheck(final BlockEntity blockEntity, final net.minecraft.world.entity.player.Player player,
+                                 final net.minecraft.world.LockCode lock, final net.minecraft.network.chat.Component name) {
+        lockDecision = null;
+
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || !listening(io.papermc.paper.event.block.BlockLockCheckEvent.getHandlerList())
+                || blockEntity.getLevel() == null
+                || blockEntity.getLevel().getBlockEntity(blockEntity.getBlockPos()) != blockEntity) {
+            return;
+        }
+
+        final net.kyori.adventure.text.Component lockedMessage = net.kyori.adventure.text.Component.translatable(
+                "container.isLocked", io.papermc.paper.adventure.PaperAdventure.asAdventure(name));
+        final net.kyori.adventure.sound.Sound lockedSound = net.kyori.adventure.sound.Sound.sound(
+                org.bukkit.Sound.BLOCK_CHEST_LOCKED, net.kyori.adventure.sound.Sound.Source.BLOCK, 1.0F, 1.0F);
+        final io.papermc.paper.event.block.BlockLockCheckEvent event = new io.papermc.paper.event.block.BlockLockCheckEvent(
+                CraftBlock.at(blockEntity.getLevel(), blockEntity.getBlockPos()), serverPlayer.getBukkitEntity(),
+                lockedMessage, lockedSound);
+        event.callEvent();
+
+        if (event.getResult() == org.bukkit.event.Event.Result.ALLOW) {
+            lockDecision = true;
+            return;
+        }
+
+        if (event.getResult() == org.bukkit.event.Event.Result.DENY
+                || (!player.isSpectator() && !lock.unlocksWith(event.isUsingCustomKeyItemStack()
+                        ? CraftItemStack.asNMSCopy(event.getKeyItem()) : player.getMainHandItem()))) {
+            if (event.getLockedMessage() != null) {
+                event.getPlayer().sendActionBar(event.getLockedMessage());
+            }
+
+            if (event.getLockedSound() != null) {
+                event.getPlayer().playSound(event.getLockedSound());
+            }
+
+            lockDecision = false;
+            return;
+        }
+
+        lockDecision = true;
+    }
+
+    /** {@link #lockCheck} が結果を決めたか。 */
+    public static boolean lockDecided() {
+        return lockDecision != null;
+    }
+
+    /** {@link #lockCheck} が決めた結果を返して消す。 */
+    public static boolean takeLockDecision() {
+        final boolean decided = lockDecision;
+        lockDecision = null;
+
+        return decided;
+    }
 }

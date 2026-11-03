@@ -1955,4 +1955,110 @@ public final class EntityEvents {
     public static boolean projectileHitCancelled(final net.minecraft.world.entity.projectile.Projectile projectile) {
         return listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList()) && projectile.shifuHitCancelled();
     }
+
+    // ------------------------------------------------------------ リードを外す(EntityUnleashEvent)
+
+    /**
+     * EntityUnleashEvent(遠すぎる・乗り物に乗った)。vanilla の {@code dropLeash(true, true)} を囲む。
+     * リードを落とさない指定なら、ここで {@code dropLeash(true, false)} する。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/Leashable.java(leashTooFarBehaviour)、Mob.java(startRiding)、
+     * TamableAnimal.java(handleLeashAtDistance)
+     *
+     * @param cancellable 取り消しを見るか
+     * @return vanilla の {@code dropLeash(true, true)} へ進んでよいか
+     */
+    public static boolean dropLeash(final net.minecraft.world.entity.Leashable leashable,
+                                    final org.bukkit.event.entity.EntityUnleashEvent.UnleashReason reason,
+                                    final boolean cancellable) {
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList()) || !(leashable instanceof Entity entity)) {
+            return true;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event =
+                new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(), reason, true);
+
+        if (!event.callEvent() && cancellable) {
+            return false;
+        }
+
+        if (event.isDropLeash()) {
+            return true;
+        }
+
+        leashable.dropLeash(true, false);
+
+        return false;
+    }
+
+    /**
+     * EntityUnleashEvent(持ち主か本人が世界から消えた)。{@code Leashable.tickLeash} の
+     * {@code dropLeash(entity, true, true)} を囲む。本人が死んだときの理由は Paper と同じ PLAYER_UNLEASH。
+     *
+     * <p>効かないもの: Paper の {@code pluginRemoved}(プラグインが持ち主を消したときはリードを落とさない)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/Leashable.java(tickLeash)
+     */
+    public static boolean unleashGone(final Entity entity, final net.minecraft.world.entity.Leashable leashable) {
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(),
+                entity.isAlive()
+                        ? org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.HOLDER_GONE
+                        : org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.PLAYER_UNLEASH,
+                true);
+        event.callEvent();
+
+        if (event.isDropLeash()) {
+            return true;
+        }
+
+        leashable.dropLeash(true, false);
+
+        return false;
+    }
+
+    /**
+     * EntityUnleashEvent(次元を移った)。{@code removeAfterChangingDimensions} の {@code dropLeash(true, false)} を囲む。
+     * 既定はリードを落とさない。落とす指定なら自分で落として false。
+     */
+    public static boolean unleashDimension(final Entity entity, final net.minecraft.world.entity.Leashable leashable) {
+        if (!leashable.isLeashed() || !listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(),
+                org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.UNKNOWN, false);
+        event.callEvent();
+
+        if (!event.isDropLeash()) {
+            return true;
+        }
+
+        leashable.dropLeash(true, true);
+
+        return false;
+    }
+
+    /**
+     * PlayerPickupArrowEvent。{@code AbstractArrow.playerTouch} の {@code tryPickup} の前。
+     * Paper と同じく、拾える設定で、物があって、持てる余地があるときだけ出す。
+     *
+     * <p>効かないもの: 拾う物の差し替え(vanilla の tryPickup は自分で {@code getPickupItem} を見る)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java(playerTouch)
+     */
+    public static boolean pickupArrow(final AbstractArrow arrow, final Player player, final ItemStack pickupItem) {
+        if (arrow.pickup != AbstractArrow.Pickup.ALLOWED || pickupItem.isEmpty()
+                || player.getInventory().canHold(pickupItem) <= 0) {
+            return true;
+        }
+
+        final ItemEntity item = new ItemEntity(arrow.level(), arrow.getX(), arrow.getY(), arrow.getZ(), pickupItem);
+
+        return new PlayerPickupArrowEvent((org.bukkit.entity.Player) player.getBukkitEntity(),
+                (org.bukkit.entity.Item) item.getBukkitEntity(), (org.bukkit.entity.AbstractArrow) arrow.getBukkitEntity()).callEvent();
+    }
 }

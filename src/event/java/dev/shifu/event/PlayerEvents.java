@@ -1221,25 +1221,6 @@ public final class PlayerEvents {
         return event.isWhitelisted();
     }
 
-    /**
-     * PlayerOpenSignEvent と PlayerSignOpenEvent。看板を開く直前。
-     *
-     * @return 開いてよいか
-     */
-    public static boolean signOpen(final net.minecraft.world.entity.player.Player player,
-                                   final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                   final boolean front) {
-        if (!(player instanceof ServerPlayer)
-                || (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerOpenSignEvent.getHandlerList())
-                        && !ShifuEvents.listening(org.bukkit.event.player.PlayerSignOpenEvent.getHandlerList()))) {
-            return true;
-        }
-
-        return org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerSignOpenEvent(player, sign, front,
-                org.bukkit.event.player.PlayerSignOpenEvent.Cause.INTERACT);
-    }
-
-
     /** PlayerRecipeBookSettingsChangeEvent。レシピ本の設定を変える直前。 */
     public static boolean recipeBookSettings(final ServerPlayer player,
                                              final net.minecraft.world.inventory.RecipeBookType type,
@@ -2015,5 +1996,187 @@ public final class PlayerEvents {
     /** PlayerKickEvent で変えられた退出の文。変えられていなければ null。読んだら消す。 */
     public static net.kyori.adventure.text.Component takeKickLeave(final ServerPlayer player) {
         return KICK_LEAVE.remove(player.getUUID());
+    }
+
+    // ------------------------------------------------------------ 1.20.6 の系統で抜けていた発火
+
+    /**
+     * UnknownCommandEvent。構文の失敗を送る代わりに発火し、イベントの文を送る。
+     * Paper は生の失敗文と位置の文を 1 つにまとめて渡すので同じにする。
+     * 位置の文(context)は vanilla が組み立てたものを受け取り、無い経路では null。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/commands/Commands.java(performCommand)
+     */
+    public static void unknownCommand(final CommandSourceStack sender, final String commandString,
+                                      final CommandSyntaxException e, final MutableComponent context) {
+        net.kyori.adventure.text.Component message = PaperAdventure.asAdventure(ComponentUtils.fromMessage(e.getRawMessage()));
+
+        if (context != null) {
+            message = message.append(net.kyori.adventure.text.Component.newline()).append(PaperAdventure.asAdventure(context));
+        }
+
+        final org.bukkit.event.command.UnknownCommandEvent event = new org.bukkit.event.command.UnknownCommandEvent(
+                sender.getBukkitSender(), commandString,
+                org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty() ? null : message);
+        org.bukkit.Bukkit.getServer().getPluginManager().callEvent(event);
+
+        if (event.message() != null) {
+            sender.sendFailure(PaperAdventure.asVanilla(event.message()));
+        }
+    }
+
+    /**
+     * PlayerJumpEvent。跳ぶ直前。取り消されたら跳ぶ前の位置へ戻して、移動の処理を抜ける。
+     *
+     * @return 跳んでよいか
+     */
+    public static boolean jump(final ServerGamePacketListenerImpl connection,
+                               final double startX, final double startY, final double startZ,
+                               final double targetX, final double targetY, final double targetZ,
+                               final float targetYRot, final float targetXRot) {
+        if (!listening(com.destroystokyo.paper.event.player.PlayerJumpEvent.getHandlerList())) {
+            return true;
+        }
+
+        final ServerPlayer player = connection.player;
+        final Location from = connection.shifuMoveFrom(startX, startY, startZ, player.getYRot(), player.getXRot());
+        final Location to = new Location(player.level().getWorld(), targetX, targetY, targetZ, targetYRot, targetXRot);
+        final com.destroystokyo.paper.event.player.PlayerJumpEvent event = new com.destroystokyo.paper.event.player.PlayerJumpEvent(
+                player.getBukkitEntity(), from, to);
+
+        if (event.callEvent()) {
+            return true;
+        }
+
+        connection.internalTeleport(event.getFrom());
+
+        return false;
+    }
+
+    private static boolean shieldDisableGoesOn;
+
+    /**
+     * PlayerShieldDisableEvent。盾にクールダウンを付ける前。攻撃者が置かれていなければ出さない(Paper と同じ)。
+     *
+     * <p>tick 数が変えられたら、ここで変えた値のクールダウンを付けて false を返す。
+     *
+     * @return vanilla の行でクールダウンを付けるか。false のときは {@link #shieldDisableGoesOn} で
+     *         続けるか(変えた値を付けた)、抜けるか(取り消し)を見る
+     */
+    public static boolean shieldDisable(final net.minecraft.world.entity.player.Player player, final int cooldownTicks) {
+        shieldDisableGoesOn = true;
+
+        if (!listening(io.papermc.paper.event.player.PlayerShieldDisableEvent.getHandlerList())) {
+            return true;
+        }
+
+        final LivingEntity attacker = shieldAttacker;
+        shieldAttacker = null;
+
+        if (attacker == null) {
+            return true;
+        }
+
+        final io.papermc.paper.event.player.PlayerShieldDisableEvent event = new io.papermc.paper.event.player.PlayerShieldDisableEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), attacker.getBukkitEntity(), cooldownTicks);
+
+        if (!event.callEvent()) {
+            shieldDisableGoesOn = false;
+
+            return false;
+        }
+
+        if (event.getCooldown() == cooldownTicks) {
+            return true;
+        }
+
+        player.getCooldowns().addCooldown(Items.SHIELD, event.getCooldown());
+
+        return false;
+    }
+
+    /** {@link #shieldDisable} が false を返したとき、盾を下ろす処理を続けるか。取り消しなら false。 */
+    public static boolean shieldDisableGoesOn() {
+        return shieldDisableGoesOn;
+    }
+
+    /**
+     * EntityCombustByEntityEvent / EntityCombustEvent(火属性のエンチャント)。燃やす前。
+     * 長さが差し替えられていたらここで燃やして false。
+     */
+    public static boolean enchantIgnite(final net.minecraft.world.item.enchantment.EnchantedItemInUse item, final Entity entity,
+                                        final net.minecraft.world.item.enchantment.LevelBasedValue duration, final int level) {
+        if (!listening(org.bukkit.event.entity.EntityCombustByEntityEvent.getHandlerList())
+                && !listening(org.bukkit.event.entity.EntityCombustEvent.getHandlerList())) {
+            return true;
+        }
+
+        final float seconds = duration.calculate(level);
+        final org.bukkit.event.entity.EntityCombustEvent event = item.owner() != null
+                ? new org.bukkit.event.entity.EntityCombustByEntityEvent(item.owner().getBukkitEntity(), entity.getBukkitEntity(), seconds)
+                : new org.bukkit.event.entity.EntityCombustEvent(entity.getBukkitEntity(), seconds);
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (event.getDuration() == seconds) {
+            return true;
+        }
+
+        entity.igniteForSeconds(event.getDuration());
+
+        return false;
+    }
+
+    /** 次の看板を開く呼び出しの理由。置かれていなければ UNKNOWN。 */
+    private static io.papermc.paper.event.player.PlayerOpenSignEvent.Cause signOpenCause;
+
+    /**
+     * PlayerOpenSignEvent と PlayerSignOpenEvent。看板の編集の画面を開く直前。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/level/block/SignBlock.java(openTextEdit)
+     *
+     * @return 開いてよいか
+     */
+    public static boolean openSign(final net.minecraft.world.entity.player.Player player,
+                                   final net.minecraft.world.level.block.entity.SignBlockEntity sign,
+                                   final boolean isFrontText) {
+        final io.papermc.paper.event.player.PlayerOpenSignEvent.Cause cause = signOpenCause == null
+                ? io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.UNKNOWN : signOpenCause;
+        signOpenCause = null;
+
+        if (!(player instanceof ServerPlayer)) {
+            return true;
+        }
+
+        if (listening(io.papermc.paper.event.player.PlayerOpenSignEvent.getHandlerList())) {
+            final org.bukkit.block.Block block = CraftBlock.at(sign.getLevel(), sign.getBlockPos());
+            final org.bukkit.craftbukkit.block.CraftSign<?> bukkitSign =
+                    (org.bukkit.craftbukkit.block.CraftSign<?>) CraftBlockStates.getBlockState(block);
+
+            if (!new io.papermc.paper.event.player.PlayerOpenSignEvent((org.bukkit.entity.Player) player.getBukkitEntity(),
+                    bukkitSign, isFrontText ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK, cause).callEvent()) {
+                return false;
+            }
+        }
+
+        if (!listening(org.bukkit.event.player.PlayerSignOpenEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.player.PlayerSignOpenEvent.Cause legacy = switch (cause) {
+            case PLACE -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.PLACE;
+            case PLUGIN -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.PLUGIN;
+            case INTERACT -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.INTERACT;
+            case UNKNOWN -> org.bukkit.event.player.PlayerSignOpenEvent.Cause.UNKNOWN;
+        };
+
+        return CraftEventFactory.callPlayerSignOpenEvent(player, sign, isFrontText, legacy);
+    }
+
+    /** 看板の編集の画面を開く理由を置く(開く呼び出しの直前に)。 */
+    public static void signOpenCause(final io.papermc.paper.event.player.PlayerOpenSignEvent.Cause cause) {
+        signOpenCause = cause;
     }
 }
