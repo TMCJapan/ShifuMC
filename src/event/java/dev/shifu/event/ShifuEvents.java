@@ -2329,4 +2329,13 @@ public final class ShifuEvents {
 
         new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(player.getBukkitEntity(), location, respawnBed).callEvent();
     }
+
+    /** 別の世界へ移ったあと。Paper は {@code teleport(transition)} の末尾で発火する。 */
+    public static void playerChangedWorld(final ServerPlayer player, final ServerLevel oldLevel) {
+        if (!listening(org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList())) {
+            return;
+        }
+
+        new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), oldLevel.getWorld()).callEvent();
+    }
 }

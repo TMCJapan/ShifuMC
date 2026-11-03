@@ -1919,4 +1919,88 @@ public final class EntityEvents {
     public static boolean projectileHitCancelled(final net.minecraft.world.entity.projectile.Projectile projectile) {
         return listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList()) && projectile.shifuHitCancelled();
     }
+
+    // ------------------------------------------------------------ リードを外す(EntityUnleashEvent。1.20.6 は Mob が持つ)
+
+    /** {@link #unleashCancelled} が決めた、リードを落とすか。{@link #unleashWithoutItem} が読む。 */
+    private static boolean unleashDrop = true;
+
+    /**
+     * EntityUnleashEvent(遠すぎる・乗り物に乗った)。vanilla の {@code dropLeash(true, true)} の前。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(startRiding)、PathfinderMob.java(tickLeash)
+     *
+     * @return 取り消されたか(呼ぶ側は外さずに抜ける)
+     */
+    public static boolean unleashCancelled(final Mob mob, final org.bukkit.event.entity.EntityUnleashEvent.UnleashReason reason) {
+        unleashDrop = true;
+
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return false;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event =
+                new org.bukkit.event.entity.EntityUnleashEvent(mob.getBukkitEntity(), reason, true);
+
+        if (!event.callEvent()) {
+            return true;
+        }
+
+        unleashDrop = event.isDropLeash();
+
+        return false;
+    }
+
+    /** {@link #unleashCancelled} のあと。リードを落とさない指定なら、ここで外す(続く vanilla の dropLeash は何もしない)。 */
+    public static void unleashWithoutItem(final Mob mob) {
+        if (!unleashDrop) {
+            unleashDrop = true;
+            mob.dropLeash(true, false);
+        }
+    }
+
+    /**
+     * EntityUnleashEvent(持ち主か本人が世界から消えた)。{@code Mob.tickLeash} の {@code dropLeash(true, true)} の前。
+     * 本人が死んだときの理由は Paper と同じ PLAYER_UNLEASH。落とさない指定なら、ここで外す。
+     *
+     * <p>効かないもの: Paper の {@code pluginRemoved}(プラグインが持ち主を消したときはリードを落とさない)。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(tickLeash)
+     */
+    public static void unleashGone(final Mob mob) {
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(mob.getBukkitEntity(),
+                mob.isAlive()
+                        ? org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.HOLDER_GONE
+                        : org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.PLAYER_UNLEASH,
+                true);
+        event.callEvent();
+
+        if (!event.isDropLeash()) {
+            mob.dropLeash(true, false);
+        }
+    }
+
+    /**
+     * EntityUnleashEvent(次元を移った)。{@code Mob.removeAfterChangingDimensions} の {@code dropLeash(true, false)} の前。
+     * 既定はリードを落とさない。落とす指定なら、ここで落として外す。Paper 1.20.6 と同じく、つながれていなくても出す。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(removeAfterChangingDimensions)
+     */
+    public static void unleashDimension(final Mob mob) {
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(mob.getBukkitEntity(),
+                org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.UNKNOWN, false);
+        event.callEvent();
+
+        if (event.isDropLeash()) {
+            mob.dropLeash(true, true);
+        }
+    }
 }

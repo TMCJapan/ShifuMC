@@ -556,3 +556,64 @@ insert:
     if (dev.shifu.event.EntityEvents.lingeringSplash(this, areaEffectCloud, potionContents)) {
 insert-after:
     }
+
+# ============================================================ リード(EntityUnleashEvent)
+#
+# 1.20.6 はリードを Mob が持つ。Paper はどこも dropLeash の第 2 引数(落とすか)をイベントの結果にしている。
+# Shifu は vanilla の dropLeash の行の前で発火し、落とさない指定なら発火層が先に dropLeash(true, false) で外す
+# (外れたあとの vanilla の dropLeash は何もしない)。取り消せるところは、取り消されたら vanilla の行へ進まずに抜ける。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(tickLeash、startRiding、removeAfterChangingDimensions)、
+# PathfinderMob.java(tickLeash)
+
+# 持ち主か本人が消えた(tickLeash の終わり)
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, true);
+    }
+    }
+    }
+insert:
+    dev.shifu.event.EntityEvents.unleashGone(this);
+
+# 乗り物に乗った
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, true);
+    }
+    
+    return bl;
+insert:
+    if (dev.shifu.event.EntityEvents.unleashCancelled(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.UNKNOWN)) {
+        return bl;
+    }
+    dev.shifu.event.EntityEvents.unleashWithoutItem(this);
+
+# 次元を移った。既定はリードを落とさない(Paper 1.20.6 はつながれていなくても出す)
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, false);
+insert:
+    dev.shifu.event.EntityEvents.unleashDimension(this);
+
+# 座っている飼われた動物が遠すぎる
+file: net/minecraft/world/entity/PathfinderMob.java
+anchor:
+    this.dropLeash(true, true);
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.unleashCancelled(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE)) {
+        return;
+    }
+    dev.shifu.event.EntityEvents.unleashWithoutItem(this);
+
+# 遠すぎる。取り消されたら tickLeash を抜ける(Paper と同じく、動きの制御も止めない)
+file: net/minecraft/world/entity/PathfinderMob.java
+anchor:
+    this.dropLeash(true, true);
+    this.goalSelector.disableControlFlag(Goal.Flag.MOVE);
+insert:
+    if (dev.shifu.event.EntityEvents.unleashCancelled(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE)) {
+        return;
+    }
+    dev.shifu.event.EntityEvents.unleashWithoutItem(this);
