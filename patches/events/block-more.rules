@@ -565,3 +565,14 @@ insert-after:
     if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.hasCapturedTreeBlock(this, pos)) {
         return dev.shifu.event.BlockEvents.capturedTreeBlock(this, pos);
     }
+
+# BlockLockCheckEvent は 1.18.2 の Paper API に無いので置かない(1.19.3 から)。
+
+# 1.20.6 の系統は吸う前の控えまでで、発火が無かった
+file: net/minecraft/world/level/block/SpongeBlock.java
+anchor:
+    world.setBlock(pos, Blocks.WET_SPONGE.defaultBlockState(), 2);
+insert:
+    if (dev.shifu.event.BlockEvents.spongeAbsorb(world, pos)) {
+insert-after:
+    }
