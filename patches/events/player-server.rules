@@ -7,6 +7,10 @@
 
 # UnknownCommandEvent
 #
+# 1.19 の Paper は CraftServer.dispatchCommand で、コマンドの名前(最初の語を小文字にしたもの)を知らないときだけ出す
+# (構文の誤りでは出さない。Spigot の unknownCommandMessage が空なら出さない。Commands で出すのは 1.19.3 から)。
+# Shifu は名前が dispatcher の根に無いときだけ、下の形で出す。それ以外は vanilla の送信のまま。
+#
 # 登録があるときは vanilla の 2 つの送信(生の失敗文、位置の文)を飛ばし、
 # 位置の文を組み終えたところで 1 つにまとめて発火する(Paper と同じ文)。
 # 位置の文を組まない経路(入力が無い例外)では、その分岐に入らないときに発火する。
@@ -16,7 +20,7 @@ file: net/minecraft/commands/Commands.java
 anchor:
     commandSource.sendFailure(ComponentUtils.fromMessage(var14.getRawMessage()));
 insert:
-    if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
+    if (dev.shifu.event.PlayerEvents.silentUnknownCommand(this.dispatcher, command)) {
 insert-after:
     }
 
@@ -24,7 +28,7 @@ file: net/minecraft/commands/Commands.java
 anchor:
     if (var14.getInput() != null && var14.getCursor() >= 0) {
 insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !(var14.getInput() != null && var14.getCursor() >= 0)) {
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !dev.shifu.event.PlayerEvents.silentUnknownCommand(this.dispatcher, command) && !(var14.getInput() != null && var14.getCursor() >= 0)) {
         dev.shifu.event.PlayerEvents.unknownCommand(commandSource, command, var14, null);
     }
 
@@ -32,7 +36,7 @@ file: net/minecraft/commands/Commands.java
 anchor:
     commandSource.sendFailure(mutableComponent);
 insert:
-    if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
+    if (dev.shifu.event.PlayerEvents.silentUnknownCommand(this.dispatcher, command)) {
 insert-after:
     } else {
         dev.shifu.event.PlayerEvents.unknownCommand(commandSource, command, var14, mutableComponent);
