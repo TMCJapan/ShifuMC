@@ -7,6 +7,22 @@
 #   (preHitTargetOrDeflectSelf、onHitBlock の hitCancelled)
 # 1.20.4 は各投射物の tick が onHit を呼ぶ(Paper はそこを preOnHit に替えている。preOnHit は shim が写す Paper の本体で、
 # 発火して hitCancelled を置き、エンティティへの命中が取り消されなければ onHit を呼ぶ)
+# ProjectileCollideEvent(1.18.2 の Paper)。エンティティに当たる直前。取り消されたら当てない。
+# 矢は貫通の繰り返しも抜ける(Paper と同じく hitResult と entityHitResult を null にする)。火の玉と投げた物は下の onHit の規則の中で見る。
+# Paper は撃った側から見えないプレイヤーには出さずに取り消すが、それは Paper の動作の変更なので Shifu は出す。
+#
+# 読んだ位置(Paper 1.18.2): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java・AbstractHurtingProjectile.java・
+#   ThrowableProjectile.java(tick)、org/bukkit/craftbukkit/event/CraftEventFactory.java(callProjectileCollideEvent)
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    if (hitResult != null && !isNoPhysics) {
+insert:
+    if (hitResult instanceof net.minecraft.world.phys.EntityHitResult
+            && dev.shifu.event.EntityEvents.projectileCollideCancelled(this, (net.minecraft.world.phys.EntityHitResult) hitResult)) {
+        hitResult = null;
+        entityHitResult = null;
+    }
+
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 anchor:
     this.onHit(hitResult);
@@ -21,7 +37,10 @@ file: net/minecraft/world/entity/projectile/AbstractHurtingProjectile.java
 anchor:
     this.onHit(hitResult);
 insert:
-    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+    if (hitResult instanceof net.minecraft.world.phys.EntityHitResult
+            && dev.shifu.event.EntityEvents.projectileCollideCancelled(this, (net.minecraft.world.phys.EntityHitResult) hitResult)) {
+        // ProjectileCollideEvent で取り消された。当てない(Paper と同じ)
+    } else if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
         dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
     } else {
 insert-after:
@@ -71,7 +90,10 @@ file: net/minecraft/world/entity/projectile/ThrowableProjectile.java
 anchor:
     this.onHit(hitResult);
 insert:
-    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+    if (hitResult instanceof net.minecraft.world.phys.EntityHitResult
+            && dev.shifu.event.EntityEvents.projectileCollideCancelled(this, (net.minecraft.world.phys.EntityHitResult) hitResult)) {
+        // ProjectileCollideEvent で取り消された。当てない(Paper と同じ)
+    } else if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
         dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
     } else {
 insert-after:
