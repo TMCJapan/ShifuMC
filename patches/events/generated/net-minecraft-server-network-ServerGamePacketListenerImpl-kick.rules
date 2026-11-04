@@ -1,0 +1,11 @@
+# PlayerKickEvent。ゲーム中のプレイヤーを切る直前(main の上だけ)。取り消されたら切らない。
+# 文が変えられたら、変えた文で disconnect を呼び直す(中では出さない)。理由は hand の disconnect(理由, Cause) が置く。
+#
+# 読んだ位置(Paper 1.20.1): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(disconnect(adventure の Component, Cause))
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    public void disconnect(Component reason) {
+insert-after:
+    if (dev.shifu.event.PlayerEvents.kickHandled(this, reason)) {
+        return;
+    }

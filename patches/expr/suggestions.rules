@@ -1,0 +1,13 @@
+# AsyncPlayerSendSuggestionsEvent。補完候補を送る直前。候補の差し替えと取り消しが効く。
+# 1.20.1 は送る行がラムダの式 1 つなので、vanilla の候補を発火層の第 1 引数に包む。
+# 取り消されたら空の候補を送る(Paper は送らない。どちらも何も出ない)。
+# プラグインが AsyncTabCompleteEvent で候補を出した経路は、PlayerEvents.asyncTabComplete の中で出す。
+# イベントは Paper-MojangAPI の側にある(Paper-API には無い)。
+#
+# 読んだ位置(Paper 1.20.1): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(handleCustomCommandSuggestions)
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+            .thenAccept(suggestions -> this.connection.send(new ClientboundCommandSuggestionsPacket(packet.getId(), suggestions)));
+with:
+            .thenAccept(suggestions -> this.connection.send(new ClientboundCommandSuggestionsPacket(packet.getId(), dev.shifu.event.PlayerEvents.suggestionsToSend(suggestions, this, packet))));
