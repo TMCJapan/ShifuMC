@@ -1507,48 +1507,7 @@ public final class EntityEvents {
 
     // ------------------------------------------------------------ ポーションの飛沫
 
-    /**
-     * PotionSplashEvent(水のポーション)。{@code net.minecraft.world.entity.projectile.ThrownPotion.applyWater} の本体を囲む。
-     * 1.16.5 の Paper は WaterBottleSplashEvent を持たず、水でも PotionSplashEvent を出す。登録があれば vanilla と同じ範囲で
-     * 相手を集め(水に弱いものは距離で弱めた強さ)、取り消されなければ傷つける(Paper と同じ。ウーパールーパーは 1.17 から)。
-     *
-     * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
-     *
-     * <p>読んだ位置(Paper 1.16.5): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(applyWater)
-     *
-     * @return vanilla の本体へ進んでよいか
-     */
-    public static boolean waterSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion) {
-        if (!listening(org.bukkit.event.entity.PotionSplashEvent.getHandlerList())) {
-            return true;
-        }
-
-        final AABB aabb = potion.getBoundingBox().inflate(4.0, 2.0, 4.0);
-        final Map<org.bukkit.entity.LivingEntity, Double> affected = new HashMap<>();
-
-        for (LivingEntity entity : potion.level.getEntitiesOfClass(LivingEntity.class, aabb,
-                net.minecraft.world.entity.projectile.ThrownPotion.WATER_SENSITIVE)) {
-            final double dist = potion.distanceToSqr(entity);
-
-            if (dist < 16.0 && entity.isSensitiveToWater()) {
-                affected.put((org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), 1.0 - Math.sqrt(dist) / 4.0);
-            }
-        }
-
-        final org.bukkit.event.entity.PotionSplashEvent event = CraftEventFactory.callPotionSplashEvent(potion, affected);
-
-        if (event.isCancelled()) {
-            return false;
-        }
-
-        for (org.bukkit.entity.LivingEntity victim : event.getAffectedEntities()) {
-            final LivingEntity entity = ((CraftLivingEntity) victim).getHandle();
-            // 1.16.5 の vanilla と Paper は傷の元を当たった相手にしている
-            entity.hurt(net.minecraft.world.damagesource.DamageSource.indirectMagic(entity, potion.getOwner()), 1.0F);
-        }
-
-        return false;
-    }
+    // 水のポーションは、1.16.4 の Paper が何も出さない(水の PotionSplashEvent は 1.16.5 から)
 
     /**
      * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
