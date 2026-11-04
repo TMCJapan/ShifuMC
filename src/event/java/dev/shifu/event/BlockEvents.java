@@ -1779,4 +1779,653 @@ public final class BlockEvents {
             one.update(true);
         }
     }
+    /**
+     * SpongeAbsorbEvent。vanilla が水を消したあと、スポンジを濡らす前。取り消されたら控えに戻す。
+     *
+     * <p>効かないもの: 昆布などの落とし物は取り消しても出る(vanilla が先に落とす)。
+     * イベントの blocks の書き換え。
+     *
+     * @return スポンジを濡らしてよいか
+     */
+    public static boolean spongeAbsorb(final Level level, final BlockPos sponge) {
+        final List<CraftBlockState> before = spongeAbsorbed;
+        spongeAbsorbed = null;
+
+        if (before == null || before.isEmpty()) {
+            return true;
+        }
+
+        final List<org.bukkit.block.BlockState> after = new ArrayList<>();
+
+        for (final CraftBlockState state : before) {
+            after.add(CraftBlockStates.getBlockState(level, state.getPosition()));
+        }
+
+        if (new org.bukkit.event.block.SpongeAbsorbEvent(bukkit(level, sponge), after).callEvent()) {
+            return true;
+        }
+
+        for (int i = before.size() - 1; i >= 0; i--) {
+            ShifuEvents.placeState(before.get(i), Block.UPDATE_ALL);
+        }
+
+        return false;
+    }
+
+    /**
+     * ChunkLoadEvent と ChunkPopulateEvent。チャンクが FULL になって読み込み済みになった直後(main の上)。
+     * 新しく作ったチャンク(Paper の needsDecoration)なら、世界の BlockPopulator を Paper と同じ乱数で回してから
+     * ChunkPopulateEvent を出す。BlockPopulator は登録が無くても回す(プラグインが世界に足したものだけ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch(loadCallback)
+     */
+    public static void chunkLoaded(final ServerLevel level, final net.minecraft.world.level.chunk.LevelChunk chunk,
+                                   final boolean isNew) {
+        final org.bukkit.craftbukkit.CraftServer server = level.getCraftServer();
+
+        if (server == null) {
+            return;
+        }
+
+        final boolean populate = isNew && !level.getWorld().getPopulators().isEmpty();
+
+        if (!populate && !listening(org.bukkit.event.world.ChunkLoadEvent.getHandlerList())
+                && !(isNew && listening(org.bukkit.event.world.ChunkPopulateEvent.getHandlerList()))) {
+            return;
+        }
+
+        final org.bukkit.Chunk bukkitChunk = new org.bukkit.craftbukkit.CraftChunk(chunk);
+        new org.bukkit.event.world.ChunkLoadEvent(bukkitChunk, isNew).callEvent();
+
+        if (!isNew) {
+            return;
+        }
+
+        final java.util.Random random = new java.util.Random();
+        random.setSeed(level.getSeed());
+        final long xRand = random.nextLong() / 2L * 2L + 1L;
+        final long zRand = random.nextLong() / 2L * 2L + 1L;
+        random.setSeed((long) chunk.getPos().x * xRand + (long) chunk.getPos().z * zRand ^ level.getSeed());
+        final org.bukkit.World world = level.getWorld();
+
+        if (populate) {
+            level.populating = true;
+
+            try {
+                for (final org.bukkit.generator.BlockPopulator populator : world.getPopulators()) {
+                    populator.populate(world, random, bukkitChunk);
+                }
+            } finally {
+                level.populating = false;
+            }
+        }
+
+        new org.bukkit.event.world.ChunkPopulateEvent(bukkitChunk).callEvent();
+    }
+
+    /**
+     * ChunkUnloadEvent。チャンクを読み捨てる直前(まだ読み込み済みのうち)。
+     *
+     * @return 保存してよいか(isSaveChunk)。LevelChunk でないか、登録が無ければ true
+     */
+    public static boolean chunkUnloading(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        if (!(chunk instanceof net.minecraft.world.level.chunk.LevelChunk levelChunk)
+                || !listening(org.bukkit.event.world.ChunkUnloadEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean unsaved = levelChunk.isUnsaved();
+        final org.bukkit.event.world.ChunkUnloadEvent event = new org.bukkit.event.world.ChunkUnloadEvent(
+                new org.bukkit.craftbukkit.CraftChunk(levelChunk), unsaved);
+        event.callEvent();
+
+        // 止められるのは保存だけで、変わっていないチャンクの保存を足すことはできない(Paper と同じ)。
+        // 変わっていなければ vanilla の save に任せる(何も書かない)
+        return !unsaved || event.isSaveChunk();
+    }
+
+    // ------------------------------------------------------------ 門(1.20.6 は changeDimension(ServerLevel) が門の入口)
+
+    /** 門の行き先の段取り。入口の発火層が置き、呼び直した changeDimension と findDimensionEntryPoint の頭が読む。 */
+    private static final class PortalPlan {
+        Entity owner;
+        boolean cancelled;
+        ServerLevel world;
+        /** 決めた行き先(ServerPlayer の上書きも済んだもの)。プレイヤーの findDimensionEntryPoint がそのまま返す */
+        net.minecraft.world.level.portal.PortalInfo decided;
+        /** 門を探す位置(ネザーの門)。Entity の findDimensionEntryPoint がここで探す */
+        BlockPos search;
+        int searchRadius;
+        boolean canCreate;
+        /** そのまま置く位置(エンドの門、門から出る位置を変えられたとき) */
+        Vec3 direct;
+        Vec3 speed;
+        Float yaw;
+        Float pitch;
+        /** EntityPortalExitEvent を出し終えた(呼び直しでは出さない) */
+        boolean exited;
+    }
+
+    private static PortalPlan portalPlan;
+
+    /** 門の出口を Paper と同じに決めた値(行き先・理由・探す半径・探すか)。vanilla が出口を返さない組み合わせなら null。 */
+    private record PortalTarget(org.bukkit.Location exit, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, int searchRadius, boolean search) {}
+
+    private static PortalTarget portalTarget(final Entity entity, final ServerLevel from, final ServerLevel destination,
+                                             final float yaw, final float pitch) {
+        final boolean fromEndToOverworld = from.dimension() == net.minecraft.world.level.Level.END
+                && destination.dimension() == net.minecraft.world.level.Level.OVERWORLD;
+        final boolean toEnd = destination.dimension() == net.minecraft.world.level.Level.END;
+
+        if (!fromEndToOverworld && !toEnd) {
+            final boolean toNether = destination.dimension() == net.minecraft.world.level.Level.NETHER;
+
+            if (from.dimension() != net.minecraft.world.level.Level.NETHER && !toNether) {
+                return null;
+            }
+
+            final double scale = net.minecraft.world.level.dimension.DimensionType.getTeleportationScale(from.dimensionType(), destination.dimensionType());
+            final BlockPos pos = destination.getWorldBorder().clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
+
+            // 探す半径は Paper の既定(128 を行き先の座標の縮尺で割る)。vanilla のネザー 16・それ以外 128 と同じ
+            return new PortalTarget(new org.bukkit.Location(destination.getWorld(), pos.getX(), pos.getY(), pos.getZ(), yaw, pitch),
+                    org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL, toNether ? 16 : 128, true);
+        }
+
+        final BlockPos pos = toEnd ? ServerLevel.END_SPAWN_POINT : destination.getSharedSpawnPos();
+        final int y = toEnd ? pos.getY()
+                : destination.getChunkAt(pos).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) + 1;
+
+        return new PortalTarget(new org.bukkit.Location(destination.getWorld(), pos.getX() + 0.5, y, pos.getZ() + 0.5, yaw, pitch),
+                org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_PORTAL, 0, false);
+    }
+
+    /** 門のイベントで変えられた行き先を段取りに置く。探す門なら、その世界の境界の中へ寄せた位置で探す。 */
+    private static void planTarget(final PortalPlan plan, final PortalTarget target, final org.bukkit.Location to, final int searchRadius,
+                                   final boolean canCreate) {
+        plan.world = ((org.bukkit.craftbukkit.CraftWorld) to.getWorld()).getHandle();
+
+        if (target.search()) {
+            plan.search = plan.world.getWorldBorder().clampToBounds(to.getX(), to.getY(), to.getZ());
+            plan.searchRadius = searchRadius;
+            plan.canCreate = canCreate;
+        } else {
+            plan.direct = new Vec3(to.getX(), to.getY(), to.getZ());
+        }
+    }
+
+    /**
+     * PlayerPortalEvent と PlayerTeleportEvent。{@code ServerPlayer.changeDimension} の入口。
+     * エンドからオーバーワールドへ戻る(クレジット)ときは出さない(Paper と同じ)。
+     *
+     * <p>効かないもの: PlayerPortalEvent の門を作る半径(vanilla の 16 で作る)。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/level/ServerPlayer.java(changeDimension、callPortalEvent)
+     *
+     * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
+     */
+    public static boolean playerPortal(final ServerPlayer player, final ServerLevel destination) {
+        if (portalPlan != null && portalPlan.owner == player) {
+            return false;
+        }
+
+        final boolean portalListened = listening(org.bukkit.event.player.PlayerPortalEvent.getHandlerList());
+        final boolean teleportListened = listening(org.bukkit.event.player.PlayerTeleportEvent.getHandlerList());
+
+        if (!portalListened && !teleportListened) {
+            return false;
+        }
+
+        final ServerLevel from = player.getLevel();
+
+        if (from.dimension() == net.minecraft.world.level.Level.END && destination.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+            return false;
+        }
+
+        final PortalTarget target = portalTarget(player, from, destination, player.getYRot(), player.getXRot());
+
+        if (target == null) {
+            return false;
+        }
+
+        final org.bukkit.Location enter = player.getBukkitEntity().getLocation();
+        final PortalPlan plan = new PortalPlan();
+        plan.owner = player;
+        plan.world = destination;
+
+        if (portalListened) {
+            final org.bukkit.event.player.PlayerPortalEvent event = new org.bukkit.event.player.PlayerPortalEvent(
+                    player.getBukkitEntity(), enter, target.exit().clone(), target.cause(), target.searchRadius(), true, 16);
+            event.callEvent();
+
+            if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null) {
+                plan.cancelled = true;
+                portalPlan = plan;
+
+                return true;
+            }
+
+            if (!event.getTo().equals(target.exit()) || event.getSearchRadius() != target.searchRadius() || !event.getCanCreatePortal()) {
+                planTarget(plan, target, event.getTo(), event.getSearchRadius(), event.getCanCreatePortal());
+            }
+        }
+
+        // 行き先を先に決める(門を作るのもここ。Paper も PlayerTeleportEvent の前に作る)
+        portalPlan = plan.search != null || plan.direct != null ? plan : null;
+        net.minecraft.world.level.portal.PortalInfo info;
+
+        try {
+            info = player.shifuFindDimensionEntryPoint(plan.world);
+        } finally {
+            portalPlan = null;
+        }
+
+        if (info != null && teleportListened) {
+            final org.bukkit.Location exit = new org.bukkit.Location(plan.world.getWorld(), info.pos.x, info.pos.y, info.pos.z, info.yRot, info.xRot);
+            final org.bukkit.event.player.PlayerTeleportEvent event = new org.bukkit.event.player.PlayerTeleportEvent(
+                    player.getBukkitEntity(), enter, exit.clone(), target.cause());
+            event.callEvent();
+
+            if (event.isCancelled() || event.getTo() == null) {
+                info = null;
+            } else if (!event.getTo().equals(exit)) {
+                plan.world = ((org.bukkit.craftbukkit.CraftWorld) event.getTo().getWorld()).getHandle();
+                info = new net.minecraft.world.level.portal.PortalInfo(new Vec3(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ()), info.speed,
+                        event.getTo().getYaw(), event.getTo().getPitch());
+            }
+        }
+
+        plan.search = null;
+        plan.direct = null;
+        plan.cancelled = info == null;
+        plan.decided = info;
+        portalPlan = plan;
+
+        return true;
+    }
+
+    /**
+     * EntityPortalEvent。プレイヤー以外の {@code Entity.changeDimension} の入口。行き先や探す半径が変えられたら、
+     * 呼び直した changeDimension の findDimensionEntryPoint がその世界で探す。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Entity.java(findDimensionEntryPoint、callPortalEvent)
+     *
+     * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
+     */
+    public static boolean entityPortal(final Entity entity, final ServerLevel destination) {
+        if (portalPlan != null && portalPlan.owner == entity) {
+            return false;
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityPortalEvent.getHandlerList()) || !(entity.getLevel() instanceof ServerLevel from)) {
+            return false;
+        }
+
+        // Paper の Entity.callPortalEvent は出口の向きを付けない
+        final PortalTarget target = portalTarget(entity, from, destination, 0.0F, 0.0F);
+
+        if (target == null) {
+            return false;
+        }
+
+        final org.bukkit.event.entity.EntityPortalEvent event = new org.bukkit.event.entity.EntityPortalEvent(
+                entity.getBukkitEntity(), entity.getBukkitEntity().getLocation(), target.exit().clone(), target.searchRadius());
+        event.callEvent();
+
+        final PortalPlan plan = new PortalPlan();
+        plan.owner = entity;
+        plan.world = destination;
+
+        if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null || !entity.isAlive()) {
+            plan.cancelled = true;
+            portalPlan = plan;
+
+            return true;
+        }
+
+        if (event.getTo().equals(target.exit()) && event.getSearchRadius() == target.searchRadius()) {
+            return false;
+        }
+
+        planTarget(plan, target, event.getTo(), event.getSearchRadius(), false);
+        portalPlan = plan;
+
+        return true;
+    }
+
+    /** {@link #playerPortal} / {@link #entityPortal} が true を返したときに呼ぶ。取り消しなら null、そうでなければ呼び直した結果。 */
+    public static Entity portalRedirected(final Entity entity) {
+        final PortalPlan plan = portalPlan;
+
+        if (plan == null || plan.owner != entity || plan.cancelled) {
+            portalPlan = null;
+
+            return null;
+        }
+
+        try {
+            return entity.changeDimension(plan.world);
+        } finally {
+            if (portalPlan == plan) {
+                portalPlan = null;
+            }
+        }
+    }
+
+    /** プレイヤーの行き先が先に決まっているか(ServerPlayer.findDimensionEntryPoint の頭)。 */
+    public static boolean portalDecided(final Entity entity) {
+        return portalPlan != null && portalPlan.owner == entity && portalPlan.decided != null;
+    }
+
+    public static net.minecraft.world.level.portal.PortalInfo takePortalDecided(final Entity entity) {
+        final net.minecraft.world.level.portal.PortalInfo info = portalPlan.decided;
+        portalPlan.decided = null;
+
+        return info;
+    }
+
+    /** 門のイベントで変えられた行き先があるか(Entity.findDimensionEntryPoint の頭)。 */
+    public static boolean portalPlanned(final Entity entity) {
+        return portalPlan != null && portalPlan.owner == entity && !portalPlan.cancelled
+                && (portalPlan.search != null || portalPlan.direct != null);
+    }
+
+    public static ServerLevel plannedWorld() {
+        return portalPlan.world;
+    }
+
+    /** 変えられた行き先で出口を決める(門を探すか、その位置へ置く)。決めたら段取りから外す。 */
+    public static net.minecraft.world.level.portal.PortalInfo plannedPortal(final Entity entity) {
+        final PortalPlan plan = portalPlan;
+
+        if (plan.direct != null) {
+            final net.minecraft.world.level.portal.PortalInfo info = new net.minecraft.world.level.portal.PortalInfo(plan.direct,
+                    plan.speed != null ? plan.speed : entity.getDeltaMovement(),
+                    plan.yaw != null ? plan.yaw : entity.getYRot(), plan.pitch != null ? plan.pitch : entity.getXRot());
+            plan.direct = null;
+
+            return info;
+        }
+
+        final BlockPos pos = plan.search;
+        plan.search = null;
+
+        return searchPortal(entity, plan.world, pos, plan.searchRadius, plan.canCreate);
+    }
+
+    /**
+     * 別の世界で門を探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーの門の分と同じ形で、
+     * 探す半径だけを変える。
+     */
+    private static net.minecraft.world.level.portal.PortalInfo searchPortal(final Entity entity, final ServerLevel world, final BlockPos pos,
+                                                                         final int searchRadius, final boolean canCreate) {
+        final net.minecraft.world.level.border.WorldBorder border = world.getWorldBorder();
+        final boolean toNether = world.dimension() == net.minecraft.world.level.Level.NETHER;
+        // 半径が vanilla の既定(ネザー 16・それ以外 128)なら vanilla の探し方をそのまま使う
+        java.util.Optional<net.minecraft.BlockUtil.FoundRectangle> found = searchRadius == (toNether ? 16 : 128)
+                ? world.getPortalForcer().findPortalAround(pos, toNether, border)
+                : findPortal(world, pos, border, searchRadius);
+        final BlockPos entrance = entity.shifuPortalEntrancePos();
+        final BlockState entranceState = entrance == null ? null : entity.getLevel().getBlockState(entrance);
+
+        if (found.isEmpty() && canCreate && entity instanceof ServerPlayer) {
+            final Direction.Axis axis = entranceState == null ? Direction.Axis.X
+                    : entranceState.getOptionalValue(net.minecraft.world.level.block.NetherPortalBlock.AXIS).orElse(Direction.Axis.X);
+            portalEntity(entity);
+
+            try {
+                found = world.getPortalForcer().createPortal(pos, axis);
+            } finally {
+                portalEntity(null);
+            }
+        }
+
+        return found.map(rect -> {
+            final Direction.Axis axis;
+            final Vec3 relative;
+
+            if (entranceState != null && entranceState.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS)) {
+                axis = entranceState.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS);
+                final net.minecraft.BlockUtil.FoundRectangle around = net.minecraft.BlockUtil.getLargestRectangleAround(
+                        entrance, axis, 21, Direction.Axis.Y, 21, p -> entity.getLevel().getBlockState(p) == entranceState);
+                relative = entity.shifuRelativePortalPosition(axis, around);
+            } else {
+                axis = Direction.Axis.X;
+                relative = new Vec3(0.5, 0.0, 0.0);
+            }
+
+            return net.minecraft.world.level.portal.PortalShape.createPortalInfo(world, rect, axis, relative,
+                    entity.getDimensions(entity.getPose()), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
+        }).orElse(null);
+    }
+
+    /**
+     * vanilla の {@code PortalForcer.findPortalAround} と同じ探し方で、半径だけを変える
+     * (Paper はこの形の重ね定義を足している。1.20.6 の vanilla の版は半径を行き先で決める)。
+     */
+    private static java.util.Optional<net.minecraft.BlockUtil.FoundRectangle> findPortal(final ServerLevel level, final BlockPos pos,
+                                                                                   final net.minecraft.world.level.border.WorldBorder border,
+                                                                                   final int radius) {
+        final net.minecraft.world.entity.ai.village.poi.PoiManager poiManager = level.getPoiManager();
+        poiManager.ensureLoadedAndValid(level, pos, radius);
+        final java.util.Optional<net.minecraft.world.entity.ai.village.poi.PoiRecord> optional = poiManager.getInSquare(
+                        poiType -> poiType == net.minecraft.world.entity.ai.village.poi.PoiType.NETHER_PORTAL, pos, radius,
+                        net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY)
+                .filter(poi -> border.isWithinBounds(poi.getPos()))
+                .sorted(java.util.Comparator.<net.minecraft.world.entity.ai.village.poi.PoiRecord>comparingDouble(poi -> poi.getPos().distSqr(pos))
+                        .thenComparingInt(poi -> poi.getPos().getY()))
+                .filter(poi -> level.getBlockState(poi.getPos()).hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS))
+                .findFirst();
+
+        return optional.map(poi -> {
+            final BlockPos portal = poi.getPos();
+            level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(portal), 3, portal);
+            final BlockState state = level.getBlockState(portal);
+
+            return net.minecraft.BlockUtil.getLargestRectangleAround(portal,
+                    state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS),
+                    21, Direction.Axis.Y, 21, p -> level.getBlockState(p) == state);
+        });
+    }
+
+    /** {@link #portalExit} が決めた、門から出る位置。 */
+    private static net.minecraft.world.level.portal.PortalInfo portalExit;
+
+    /**
+     * EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
+     * 位置・向き・速さが変えられたら true を返し、呼ぶ側は {@link #takePortalExit} を受ける。別の世界へ変えられたら
+     * 段取りを置いて true を返し、呼ぶ側はその世界で changeDimension を呼び直す(呼び直しでは出さない)。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Entity.java(teleportTo。EntityPortalExitEvent)
+     */
+    public static boolean portalExit(final Entity entity, final ServerLevel destination,
+                                     final net.minecraft.world.level.portal.PortalInfo info) {
+        if (portalPlan != null && portalPlan.owner == entity && portalPlan.exited) {
+            return false;
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityPortalExitEvent.getHandlerList())) {
+            return false;
+        }
+
+        final org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+        final org.bukkit.Location to = new org.bukkit.Location(destination.getWorld(), info.pos.x, info.pos.y, info.pos.z, info.yRot, entity.getXRot());
+        final org.bukkit.util.Vector after = org.bukkit.craftbukkit.util.CraftVector.toBukkit(info.speed);
+        final org.bukkit.event.entity.EntityPortalExitEvent event = new org.bukkit.event.entity.EntityPortalExitEvent(
+                bukkit, bukkit.getLocation(), to.clone(), bukkit.getVelocity(), after);
+        event.callEvent();
+
+        if (entity.isRemoved()) {
+            return true;
+        }
+
+        if (event.isCancelled() || event.getTo() == null || (to.equals(event.getTo()) && after.equals(event.getAfter()))) {
+            return false;
+        }
+
+        final org.bukkit.Location changed = event.getTo();
+        final Vec3 speed = org.bukkit.craftbukkit.util.CraftVector.toNMS(event.getAfter());
+
+        if (changed.getWorld() != null && ((org.bukkit.craftbukkit.CraftWorld) changed.getWorld()).getHandle() != destination) {
+            final PortalPlan plan = new PortalPlan();
+            plan.owner = entity;
+            plan.world = ((org.bukkit.craftbukkit.CraftWorld) changed.getWorld()).getHandle();
+            plan.direct = new Vec3(changed.getX(), changed.getY(), changed.getZ());
+            plan.speed = speed;
+            plan.yaw = changed.getYaw();
+            plan.pitch = changed.getPitch();
+            plan.exited = true;
+            portalPlan = plan;
+
+            return true;
+        }
+
+        portalExit = new net.minecraft.world.level.portal.PortalInfo(new Vec3(changed.getX(), changed.getY(), changed.getZ()), speed,
+                changed.getYaw(), changed.getPitch());
+
+        return true;
+    }
+
+    public static net.minecraft.world.level.portal.PortalInfo takePortalExit() {
+        final net.minecraft.world.level.portal.PortalInfo info = portalExit;
+        portalExit = null;
+
+        return info;
+    }
+
+    // ------------------------------------------------------------ PortalCreateEvent
+
+    /** PortalCreateEvent に載せる、門を通った個体(呼ぶ側で置いて、呼び終えたら null に戻す)。 */
+    private static Entity portalEntity;
+
+    /** 門を通った個体を置く。 */
+    public static void portalEntity(final Entity entity) {
+        portalEntity = entity;
+    }
+
+    /**
+     * 門を作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
+     *
+     * @return 位置ごとの前の状態。登録が無ければ null
+     */
+    public static java.util.Map<BlockPos, BlockState> portalCapture(final LevelAccessor level, final BlockPos from,
+                                                                   final BlockPos to) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        final java.util.Map<BlockPos, BlockState> before = new java.util.LinkedHashMap<>();
+
+        for (final BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            before.put(pos.immutable(), level.getBlockState(pos));
+        }
+
+        return before;
+    }
+
+    /** end の足場(origin のまわり 5x5、高さ -1〜2)の前の状態を控える。Paper と同じく門を通った個体があるときだけ。 */
+    public static java.util.Map<BlockPos, BlockState> endPlatformCapture(final LevelAccessor level, final BlockPos origin) {
+        if (portalEntity == null) {
+            return null;
+        }
+
+        return portalCapture(level, origin.offset(-2, -1, -2), origin.offset(2, 2, 2));
+    }
+
+    /**
+     * PortalCreateEvent。vanilla が門(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す。
+     *
+     * @return 取り消されなかったか(控えが無ければ true)
+     */
+    public static boolean portalCreated(final LevelAccessor level, final java.util.Map<BlockPos, BlockState> before,
+                                        final org.bukkit.event.world.PortalCreateEvent.CreateReason reason) {
+        if (before == null) {
+            return true;
+        }
+
+        final List<CraftBlockState> changed = new ArrayList<>();
+
+        for (final java.util.Map.Entry<BlockPos, BlockState> one : before.entrySet()) {
+            if (level.getBlockState(one.getKey()) != one.getValue()) {
+                changed.add(CraftBlockStates.getBlockState(level, one.getKey()));
+            }
+        }
+
+        final ServerLevel serverLevel = level instanceof ServerLevel server ? server
+                : level instanceof net.minecraft.world.level.ServerLevelAccessor accessor ? accessor.getLevel() : null;
+
+        if (changed.isEmpty() || serverLevel == null) {
+            return true;
+        }
+
+        final Entity entity = portalEntity;
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        final List<org.bukkit.block.BlockState> blocks = (List) changed;
+        final org.bukkit.event.world.PortalCreateEvent event = new org.bukkit.event.world.PortalCreateEvent(
+                blocks, serverLevel.getWorld(), entity == null ? null : entity.getBukkitEntity(), reason);
+        event.callEvent();
+
+        final java.util.Set<BlockPos> kept = new java.util.HashSet<>();
+
+        if (!event.isCancelled()) {
+            for (final org.bukkit.block.BlockState one : event.getBlocks()) {
+                kept.add(new BlockPos(one.getX(), one.getY(), one.getZ()));
+            }
+        }
+
+        for (final CraftBlockState one : changed) {
+            if (!kept.contains(one.getPosition())) {
+                level.setBlock(one.getPosition(), before.get(one.getPosition()), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        return !event.isCancelled();
+    }
+
+    /**
+     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は 1.20.6 の vanilla と同じ式で決める
+     * (見つからなかったときは pos の真上から作る。作り直す高さが取れないときは vanilla も何も置かない)。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/portal/PortalForcer.java(createPortal)
+     */
+    public static java.util.Map<BlockPos, BlockState> portalForcerCapture(final ServerLevel level, final BlockPos closest,
+                                                                         final double closestDistance, final BlockPos origin,
+                                                                         final Direction direction, final int maxPlaceableY) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        BlockPos base = closest;
+
+        if (closestDistance == -1.0) {
+            final int minStartY = Math.max(level.getMinBuildHeight() - -1, 70);
+            final int maxStartY = maxPlaceableY - 9;
+
+            if (maxStartY < minStartY) {
+                return null;
+            }
+
+            base = new BlockPos(origin.getX(), net.minecraft.util.Mth.clamp(origin.getY(), minStartY, maxStartY), origin.getZ());
+        }
+
+        if (base == null) {
+            return null;
+        }
+
+        final Direction clockWise = direction.getClockWise();
+
+        return portalCapture(level,
+                base.relative(direction, -1).relative(clockWise, -1).below(),
+                base.relative(direction, 2).relative(clockWise, 1).above(3));
+    }
+
+    /** 範囲の前の状態を控える。門を通った個体があるときだけ(エンドの足場。Paper は個体を載せて出す)。 */
+    public static java.util.Map<BlockPos, BlockState> portalEntityCapture(final LevelAccessor level, final BlockPos from, final BlockPos to) {
+        if (portalEntity == null) {
+            return null;
+        }
+
+        return portalCapture(level, from, to);
+    }
 }
