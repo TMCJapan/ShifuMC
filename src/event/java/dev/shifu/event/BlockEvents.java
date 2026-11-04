@@ -1461,4 +1461,111 @@ public final class BlockEvents {
             one.update(true);
         }
     }
+    /**
+     * SpongeAbsorbEvent。vanilla が水を消したあと、スポンジを濡らす前。取り消されたら控えに戻す。
+     *
+     * <p>効かないもの: 昆布などの落とし物は取り消しても出る(vanilla が先に落とす)。
+     * イベントの blocks の書き換え。
+     *
+     * @return スポンジを濡らしてよいか
+     */
+    public static boolean spongeAbsorb(final Level level, final BlockPos sponge) {
+        final List<CraftBlockState> before = spongeAbsorbed;
+        spongeAbsorbed = null;
+
+        if (before == null || before.isEmpty()) {
+            return true;
+        }
+
+        final List<org.bukkit.block.BlockState> after = new ArrayList<>();
+
+        for (final CraftBlockState state : before) {
+            after.add(CraftBlockState.getBlockState(level, state.getPosition()));
+        }
+
+        if (new org.bukkit.event.block.SpongeAbsorbEvent(bukkit(level, sponge), after).callEvent()) {
+            return true;
+        }
+
+        for (int i = before.size() - 1; i >= 0; i--) {
+            ShifuEvents.placeState(before.get(i), 3 /* 1.16.5 以前の Block に UPDATE_ALL は無い */);
+        }
+
+        return false;
+    }
+
+    /**
+     * ChunkLoadEvent と ChunkPopulateEvent。チャンクが FULL になって読み込み済みになった直後(main の上)。
+     * 新しく作ったチャンク(Paper の needsDecoration)なら、世界の BlockPopulator を Paper と同じ乱数で回してから
+     * ChunkPopulateEvent を出す。BlockPopulator は登録が無くても回す(プラグインが世界に足したものだけ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch(loadCallback)
+     */
+    public static void chunkLoaded(final ServerLevel level, final net.minecraft.world.level.chunk.LevelChunk chunk,
+                                   final boolean isNew) {
+        final org.bukkit.craftbukkit.CraftServer server = level.getCraftServer();
+
+        if (server == null) {
+            return;
+        }
+
+        final boolean populate = isNew && !level.getWorld().getPopulators().isEmpty();
+
+        if (!populate && !listening(org.bukkit.event.world.ChunkLoadEvent.getHandlerList())
+                && !(isNew && listening(org.bukkit.event.world.ChunkPopulateEvent.getHandlerList()))) {
+            return;
+        }
+
+        final org.bukkit.Chunk bukkitChunk = new org.bukkit.craftbukkit.CraftChunk(chunk);
+        new org.bukkit.event.world.ChunkLoadEvent(bukkitChunk, isNew).callEvent();
+
+        if (!isNew) {
+            return;
+        }
+
+        final java.util.Random random = new java.util.Random();
+        random.setSeed(level.getSeed());
+        final long xRand = random.nextLong() / 2L * 2L + 1L;
+        final long zRand = random.nextLong() / 2L * 2L + 1L;
+        random.setSeed((long) chunk.getPos().x * xRand + (long) chunk.getPos().z * zRand ^ level.getSeed());
+        final org.bukkit.World world = level.getWorld();
+
+        if (populate) {
+            level.populating = true;
+
+            try {
+                for (final org.bukkit.generator.BlockPopulator populator : world.getPopulators()) {
+                    populator.populate(world, random, bukkitChunk);
+                }
+            } finally {
+                level.populating = false;
+            }
+        }
+
+        new org.bukkit.event.world.ChunkPopulateEvent(bukkitChunk).callEvent();
+    }
+
+    /**
+     * ChunkUnloadEvent。チャンクを読み捨てる直前(まだ読み込み済みのうち)。
+     *
+     * @return 保存してよいか(isSaveChunk)。LevelChunk でないか、登録が無ければ true
+     */
+    public static boolean chunkUnloading(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        if (!(chunk instanceof net.minecraft.world.level.chunk.LevelChunk levelChunk)
+                || !listening(org.bukkit.event.world.ChunkUnloadEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean unsaved = levelChunk.isUnsaved();
+        final org.bukkit.event.world.ChunkUnloadEvent event = new org.bukkit.event.world.ChunkUnloadEvent(
+                new org.bukkit.craftbukkit.CraftChunk(levelChunk), unsaved);
+        event.callEvent();
+
+        // 止められるのは保存だけで、変わっていないチャンクの保存を足すことはできない(Paper と同じ)。
+        // 変わっていなければ vanilla の save に任せる(何も書かない)
+        return !unsaved || event.isSaveChunk();
+    }
+
+    // 門(PlayerPortalEvent・EntityPortalEvent・EntityPortalExitEvent・PortalCreateEvent)は、1.15.2 の門の作りが
+    // 1.16.2 より前の形(Entity.changeDimension の中で BlockPattern.PortalInfo を探す)なので、まだ出していない
 }

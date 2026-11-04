@@ -11,3 +11,20 @@ insert-after:
             return;
         }
     }
+
+# PrepareAnvilEvent。1.15.2 の Paper は createResult で結果の枠に置く 5 か所の代わりに callPrepareAnvilEvent を呼び、
+# イベントの結果を枠に置く。Shifu は vanilla が枠に置いた直後に出して置き直す(費用を 0 にする行より前。Paper と同じ)。
+#
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/inventory/AnvilMenu.java(createResult)
+file: net/minecraft/world/inventory/AnvilMenu.java
+anchor:
+    this.resultSlots.setItem(0, ItemStack.EMPTY);
+count: 4
+insert-after:
+    dev.shifu.event.ItemEvents.prepareAnvil(this, ItemStack.EMPTY);
+
+file: net/minecraft/world/inventory/AnvilMenu.java
+anchor:
+    this.resultSlots.setItem(0, itemStack);
+insert-after:
+    dev.shifu.event.ItemEvents.prepareAnvil(this, itemStack);
