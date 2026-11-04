@@ -337,3 +337,14 @@ insert:
     } else {
 insert-after:
     }
+
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/StandingAndWallBlockItem.java.patch
+file: net/minecraft/world/item/StandingAndWallBlockItem.java
+anchor:
+    return blockState != null && level.isUnobstructed(blockState, clickedPos, CollisionContext.empty()) ? blockState : null;
+insert:
+    if (blockState != null && dev.shifu.event.ItemEvents.canBuildListening()) {
+        return dev.shifu.event.ItemEvents.canBuild(context.getLevel(), clickedPos, context.getPlayer(), blockState,
+                level.isUnobstructed(blockState, clickedPos, CollisionContext.empty()), context.getHand())
+                ? blockState : null;
+    }

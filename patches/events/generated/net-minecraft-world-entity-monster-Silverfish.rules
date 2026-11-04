@@ -1,0 +1,15 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callEntityChangeBlockEvent
+file: net/minecraft/world/entity/monster/Silverfish.java
+anchor:
+    levelAccessor.setBlock(blockPos, InfestedBlock.infestedStateByHost(blockState), 3);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockPos, InfestedBlock.infestedStateByHost(blockState)).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }

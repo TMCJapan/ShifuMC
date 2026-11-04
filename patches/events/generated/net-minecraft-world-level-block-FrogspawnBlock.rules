@@ -11,3 +11,13 @@ insert:
         return;
     }
     // Paper end - Call BlockFadeEvent
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# EntityInsideBlockEvent
+file: net/minecraft/world/level/block/FrogspawnBlock.java
+anchor:
+    if (entity.getType().equals(EntityType.FALLING_BLOCK)) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }

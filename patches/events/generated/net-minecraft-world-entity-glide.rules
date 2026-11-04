@@ -1,0 +1,46 @@
+# EntityToggleGlideEvent の残りの 4 か所(地面に降りたときの 1 か所は net-minecraft-world-entity-LivingEntity.rules)。
+# 1.19.4 の Paper は LivingEntity の travel・updateFallFlying、Player の travel(飛んでいる間)・startFallFlying・stopFallFlying の
+# 5 か所で出し、取り消されたら旗を変えない。startFallFlying が取り消されたら、Paper と同じく旗を立ててすぐ下ろす
+# (SPIGOT-5542。クライアントに送り直させる)。登録が無ければ最初の項で決まり、vanilla の行がそのまま走る。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/entity/LivingEntity.java(updateFallFlying)、
+#   player/Player.java(travel、startFallFlying、stopFallFlying)
+
+# 滑空を続けられるかを見直した(updateFallFlying)。値が変わるときだけ出す
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.setSharedFlag(7, sharedFlag);
+insert:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            || sharedFlag == this.getSharedFlag(7)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, sharedFlag).isCancelled()) // CraftBukkit
+
+# 飛んでいる(abilities.flying)ときの travel。stopFallFlying にも同じ行があるので次の行まで見て絞る
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    this.setSharedFlag(7, false);
+    } else {
+insert:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            || !this.getSharedFlag(7)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled()) // CraftBukkit
+
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    public void startFallFlying() {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, true).isCancelled()) {
+        this.setSharedFlag(7, true);
+        this.setSharedFlag(7, false);
+        return;
+    }
+
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    public void stopFallFlying() {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled()) {
+        return;
+    }

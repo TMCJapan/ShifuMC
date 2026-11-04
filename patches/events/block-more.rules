@@ -437,7 +437,31 @@ anchor:
 insert:
     dev.shifu.event.BlockEvents.furnaceSmeltAt(world, pos);
 
-# 結果を入れる所。burn は static で world も pos も受け取らないので、控えた位置で発火する
+# FurnaceSmeltEvent。焼き上がりを結果の枠に入れる直前。burn は static で level も pos も受けないので、
+# serverTick の furnaceSmeltAt が控えた位置で出す。
+# 取り消されたら焼かずに抜ける(材料も減らさない。Paper と同じ)。
+# 差し替えた結果が枠の物と重ねられないときも抜け、重ねるときは差し替えた結果の数だけ足す(Paper と同じ)。
+# ver/1.20.6 の a5b3e70 でこの規則が消え、位置を控えるだけになっていた。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java(burn)
+file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
+anchor:
+    ItemStack itemStack1 = slots.get(2);
+    if (itemStack1.isEmpty()) {
+    slots.set(2, resultItem.copy());
+    } else if (itemStack1.is(resultItem.getItem())) {
+    itemStack1.grow(1);
+    }
+insert:
+    resultItem = dev.shifu.event.BlockEvents.furnaceSmelt(slots, itemStack, resultItem, recipe);
+    if (resultItem == null) {
+        return false;
+    }
+    if (!resultItem.isEmpty()) {
+insert-after:
+    }
+
+# BlockExpEvent(かまどの経験値)
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
     createExperience(world, pos, entry.getIntValue(), ((AbstractCookingRecipe)recipe).getExperience());
@@ -808,4 +832,50 @@ anchor:
 insert:
     if (dev.shifu.event.BlockEvents.spongeAbsorb(world, pos)) {
 insert-after:
+    }
+
+file: net/minecraft/world/level/block/DropperBlock.java
+anchor:
+    itemStack = HopperBlockEntity.addItem(dispenserBlockEntity, containerAt, item.copy().split(1), direction.getOpposite());
+insert:
+    if (!dev.shifu.event.BlockEvents.moveItem(dispenserBlockEntity, containerAt, item, true)) {
+        return;
+    }
+
+# EntityInsideBlockEvent(サボテン)
+file: net/minecraft/world/level/block/CactusBlock.java
+anchor:
+    entity.hurt(world.damageSources().cactus(), 1.0F);
+insert:
+    if (!dev.shifu.event.BlockEvents.insideBlock(entity, world, pos)) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/BigDripleafBlock.java
+anchor:
+    this.setTiltAndScheduleTick(state, world, pos, Tilt.UNSTABLE, null);
+insert:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        return;
+    }
+
+# 踏む。取り消されたら interact を飛ばして super.stepOn だけ通す
+file: net/minecraft/world/level/block/RedStoneOreBlock.java
+anchor:
+    if (!entity.isSteppingCarefully()) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        super.stepOn(world, pos, state, entity);
+        return;
+    }
+    dev.shifu.event.BlockEvents.oreToucher(entity);
+
+# ------------------------------------------------------------ 消える・固まる・燃える
+# BlockFadeEvent(氷が溶ける)
+file: net/minecraft/world/level/block/IceBlock.java
+anchor:
+    protected void melt(BlockState state, Level world, BlockPos pos) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.iceMelt(world, pos)) {
+        return;
     }
