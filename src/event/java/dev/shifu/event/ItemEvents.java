@@ -1115,4 +1115,20 @@ public final class ItemEvents {
         return effect.map(one -> org.bukkit.potion.PotionEffectType.getById(net.minecraft.world.effect.MobEffect.getId(one)))
                 .orElse(null);
     }
+
+    /**
+     * PrepareAnvilEvent。金床の結果の枠に置いた直後。イベントの結果を枠に置き直す(Paper の callPrepareAnvilEvent が置く)。
+     *
+     * <p>読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/inventory/AnvilMenu.java(createResult)、
+     * org/bukkit/craftbukkit/event/CraftEventFactory.java(callPrepareAnvilEvent)
+     */
+    public static void prepareAnvil(final net.minecraft.world.inventory.AnvilMenu menu, final ItemStack result) {
+        if (!ShifuEvents.listening(org.bukkit.event.inventory.PrepareAnvilEvent.getHandlerList())) {
+            return;
+        }
+
+        org.bukkit.craftbukkit.event.CraftEventFactory.callPrepareAnvilEvent(menu.getBukkitView(), result);
+    }
+
+    // PrepareGrindstoneEvent は 1.15.1 の Paper に無い(1.15.2 から)
 }
