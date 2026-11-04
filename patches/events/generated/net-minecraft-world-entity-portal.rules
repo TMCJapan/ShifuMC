@@ -1,0 +1,162 @@
+# 門。1.20.6 は changeDimension(ServerLevel) が門の入口(ネザーの門は handleNetherPortal、エンドの門は EndPortalBlock から)。
+#
+# PlayerPortalEvent / EntityPortalEvent は Paper と同じく出口を探す前に出し、取り消されたら移らない。行き先(世界・位置)や
+# 探す半径、門を作るかが変えられたら、その世界で出口を探し直して(エンドの門はその位置へ)、changeDimension を呼び直す。
+# プレイヤーは出口を先に決めて PlayerTeleportEvent も入口で出す(vanilla はこのあと出口を探す前に新しい世界の Respawn を送るので、
+# そこで取り消しを受けられない)。呼び直した changeDimension では出さず、findDimensionEntryPoint は決めた行き先を返す。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Entity.java(teleportTo、findDimensionEntryPoint、callPortalEvent)、
+# net/minecraft/server/level/ServerPlayer.java(changeDimension、findDimensionEntryPoint、callPortalEvent)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    public Entity changeDimension(ServerLevel destination) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.playerPortal(this, destination)) {
+        return dev.shifu.event.BlockEvents.portalRedirected(this);
+    }
+
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    public Entity changeDimension(ServerLevel destination) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.entityPortal(this, destination)) {
+        return dev.shifu.event.BlockEvents.portalRedirected(this);
+    }
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    protected PortalInfo findDimensionEntryPoint(ServerLevel destination) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.portalDecided(this)) {
+        return dev.shifu.event.BlockEvents.takePortalDecided(this);
+    }
+
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    protected PortalInfo findDimensionEntryPoint(ServerLevel destination) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.portalPlanned(this)) {
+        return dev.shifu.event.BlockEvents.plannedPortal(this);
+    }
+
+# EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後。位置・向き・速さを変えられる。
+# 別の世界へ変えられたら、その世界のその位置で changeDimension を呼び直す。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    PortalInfo portalInfo = this.findDimensionEntryPoint(destination);
+insert-after:
+    if (portalInfo != null && dev.shifu.event.BlockEvents.portalExit(this, destination, portalInfo)) {
+        if (this.isRemoved()) {
+            return null;
+        }
+        if (dev.shifu.event.BlockEvents.portalPlanned(this)) {
+            return this.changeDimension(dev.shifu.event.BlockEvents.plannedWorld());
+        }
+        portalInfo = dev.shifu.event.BlockEvents.takePortalExit();
+    }
+
+# 1.19 の門は moveTo で動かし connection.teleport を通らないので、PlayerTeleportEvent を消す規則は要らない
+
+# PlayerChangedWorldEvent。門で別の世界へ移り終えた直後
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.connection.send(new ClientboundLevelEventPacket(1032, BlockPos.ZERO, 0, false));
+    this.lastSentExp = -1;
+    this.lastSentHealth = -1.0F;
+    this.lastSentFood = -1;
+insert-after:
+    dev.shifu.event.ShifuEvents.playerChangedWorld(this, level);
+
+# ------------------------------------------------------------ PortalCreateEvent
+
+# 火で門を開いた(PortalShape.createPortalBlocks)
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/portal/PortalShape.java(createPortalBlocks)
+file: net/minecraft/world/level/portal/PortalShape.java
+anchor:
+    public void createPortalBlocks() {
+insert-after:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalCapture(this.level, this.bottomLeft,
+                    this.bottomLeft.relative(Direction.UP, this.height - 1).relative(this.rightDir, this.width - 1));
+
+file: net/minecraft/world/level/portal/PortalShape.java
+anchor:
+    .forEach(blockPos -> this.level.setBlock(blockPos, blockState, 18));
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(this.level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE);
+
+# 出口の門を作った(PortalForcer.createPortal)。取り消されたら作らなかったことにする
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/portal/PortalForcer.java(createPortal)
+file: net/minecraft/world/level/portal/PortalForcer.java
+anchor:
+    if (d == -1.0) {
+    int max = Math.max(this.level.getMinBuildHeight() - -1, 70);
+insert:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalForcerCapture(this.level, blockPos, d, pos, direction, i);
+
+file: net/minecraft/world/level/portal/PortalForcer.java
+anchor:
+    return Optional.of(new BlockUtil.FoundRectangle(blockPos.immutable(), 2, 3));
+insert:
+    if (!dev.shifu.event.BlockEvents.portalCreated(this.level, shifuPortal,
+            org.bukkit.event.world.PortalCreateEvent.CreateReason.NETHER_PAIR)) {
+        return Optional.empty();
+    }
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    Optional<BlockUtil.FoundRectangle> optional1 = destWorld.getPortalForcer().createPortal(destPos, axis);
+insert:
+    dev.shifu.event.BlockEvents.portalEntity(this);
+insert-after:
+    dev.shifu.event.BlockEvents.portalEntity(null);
+
+# エンドの足場(プレイヤーは ServerPlayer.createEndPlatform、それ以外は ServerLevel.makeObsidianPlatform)
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/level/ServerPlayer.java(createEndPlatform)、ServerLevel.java(makeObsidianPlatform)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.createEndPlatform(destination, new BlockPos(portalInfo.pos));
+insert:
+    dev.shifu.event.BlockEvents.portalEntity(this);
+insert-after:
+    dev.shifu.event.BlockEvents.portalEntity(null);
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    BlockPos.MutableBlockPos mutableBlockPos = centerPos.mutable();
+insert-after:
+    final java.util.Map<BlockPos, BlockState> shifuPlatform = dev.shifu.event.BlockEvents.endPlatformCapture(world, centerPos);
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    world.setBlockAndUpdate(mutableBlockPos.set(centerPos).move(i1, i2, i), blockState);
+    }
+    }
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(world, shifuPlatform, org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);
+
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    ServerLevel.makeObsidianPlatform(destination);
+insert:
+    dev.shifu.event.BlockEvents.portalEntity(this);
+insert-after:
+    dev.shifu.event.BlockEvents.portalEntity(null);
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    BlockPos.betweenClosed(x - 2, i + 1, z - 2, x + 2, i + 3, z + 2).forEach(pos -> world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+insert:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
+            dev.shifu.event.BlockEvents.portalEntityCapture(world, new BlockPos(x - 2, i, z - 2), new BlockPos(x + 2, i + 3, z + 2));
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    BlockPos.betweenClosed(x - 2, i, z - 2, x + 2, i, z + 2).forEach(pos -> world.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState()));
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(world, shifuPlatform, org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);
