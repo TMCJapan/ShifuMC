@@ -773,12 +773,19 @@ public final class ShifuEvents {
      * <p>参加と同じで、取り消せないがメッセージは差し替えられる。
      */
     public static boolean playerQuit(final ServerPlayer player, final Component message) {
+        // PlayerKickEvent で退出の文を変えられていればそれを使う(Paper と同じ)。
+        // 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/players/PlayerList.java(remove)
+        PlayerEvents.takeKicked(player);
+        final String kickLeave = PlayerEvents.takeKickLeave(player);
+        final String original = org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(message);
+        final String leave = kickLeave == null ? original : kickLeave.isEmpty() ? null : kickLeave;
+
         if (!listening(PlayerQuitEvent.getHandlerList())) {
-            return true;
+            return kickLeave == null || announce(player, original, leave);
         }
 
-        final String original = org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(message);
-        PlayerQuitEvent event = new PlayerQuitEvent(player.getBukkitEntity(), original);
+        // 1.16.1 の PlayerQuitEvent は QuitReason を受けない(1.16.4 から)
+        PlayerQuitEvent event = new PlayerQuitEvent(player.getBukkitEntity(), leave);
         event.callEvent();
 
         return announce(player, original, event.getQuitMessage());
@@ -2086,5 +2093,164 @@ public final class ShifuEvents {
                             player.getCombatTracker(),
                             net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket.Event.ENTITY_DIED, fallback));
                 });
+    }
+
+
+    /**
+     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * (1.21.4 より前の CraftBlockState には無い)。
+     */
+    static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
+        return state.isPlaced() && ((org.bukkit.craftbukkit.CraftWorld) state.getWorld()).getHandle()
+                .setBlock(state.getPosition(), state.getHandle(), flags);
+    }
+
+    // ------------------------------------------------------------ リスポーン
+
+    /**
+     * リスポーンで新しい {@link ServerPlayer} が出来て、vanilla が古いものから
+     * 状態を写した直後。
+     *
+     * <p>Bukkit の {@code Player} は同じものを使い続ける。CraftBukkit は
+     * エンティティを作り直さないので、プラグインは持っている参照が
+     * リスポーン後も生きている前提で書かれている。vanilla は作り直すので、
+     * 古い側の {@code CraftPlayer} を新しい方へ付け替える。
+     *
+     * <p>死亡イベントが {@code keepInventory} や経験値の扱いを決めていたら、
+     * vanilla が写さなかった分をここで写す(Paper の {@code reset()} と同じ結果)。
+     */
+    public static void playerRespawned(final ServerPlayer old, final ServerPlayer fresh, final boolean keepAllPlayerData) {
+        final org.bukkit.craftbukkit.entity.CraftPlayer craft = old.getBukkitEntity();
+        craft.setHandle(fresh);
+        fresh.shifuAdoptBukkitEntity(craft);
+
+        if (!old.shifuDeathEvent) {
+            return;
+        }
+
+        old.shifuDeathEvent = false;
+
+        // vanilla が transferInventoryXpAndScore で写した条件。写していなければ補う
+        final boolean transferred = keepAllPlayerData
+                || fresh.getLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)
+                || old.isSpectator();
+
+        if (transferred) {
+            return;
+        }
+
+        // keepInventory なら全部、そうでなければ getItemsToKeep の分だけが古い方の持ち物に残っている
+        // (playerDeath が戻している)。どちらも写す。keepInventory のときだけ写していたので、
+        // getItemsToKeep に足した物は古い ServerPlayer と一緒に消えていた。何も残っていなければ
+        // 古い方も空なので、写しても新しい方は空のまま。
+        fresh.inventory.replaceWith(old.inventory);
+        fresh.inventory.selected = old.inventory.selected;
+
+        if (old.keepLevel) {
+            fresh.experienceLevel = old.experienceLevel;
+            fresh.totalExperience = old.totalExperience;
+            fresh.experienceProgress = old.experienceProgress;
+        } else {
+            fresh.experienceLevel = old.newLevel;
+            fresh.totalExperience = old.newTotalExp;
+            fresh.experienceProgress = 0.0F;
+            fresh.giveExperiencePoints(old.newExp);
+        }
+    }
+
+    /** {@link #playerRespawn} が決めた、PlayerPostRespawnEvent に渡す位置。決めていなければ null。 */
+    private static Location respawnLocation;
+
+    /** {@link #playerRespawn} が決めた、湧いた所が寝床かリスポーンアンカーか(Paper の isBedSpawn)。 */
+    private static boolean respawnBed;
+
+    /**
+     * PlayerRespawnEvent。vanilla が新しい ServerPlayer をリスポーン先へ置いた直後。
+     * 行き先が変えられたら、新しい ServerPlayer をその世界と位置へ動かして true を返す。
+     *
+     * <p>寝床・アンカーの判定は Paper と同じ(湧く所が見つかれば寝床、そのブロックがアンカーならアンカー)。
+     * リスポーンアンカーの残量は vanilla が先に減らしている(Paper は行き先が変わらなかったときだけ減らす)。
+     *
+     * <p>読んだ位置(Paper 1.18.2): Paper-Server の net/minecraft/server/players/PlayerList.java(respawn)
+     *
+     * @param respawnBlock vanilla が寝床かアンカーか強制のスポーン地点に湧く所を見つけたか
+     * @param level 湧く世界(見つからなければオーバーワールド)
+     * @param keepAllPlayerData エンドから戻るとき true。理由の区別に使う
+     * @return 行き先を変えたか
+     */
+    public static boolean playerRespawn(final ServerPlayer player, final boolean respawnBlock, final BlockPos respawnPos,
+                                        final ServerLevel level, final boolean keepAllPlayerData) {
+        respawnLocation = null;
+        respawnBed = respawnBlock;
+
+        final boolean respawnListened = listening(org.bukkit.event.player.PlayerRespawnEvent.getHandlerList());
+
+        if (!respawnListened && !listening(com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.getHandlerList())) {
+            return false;
+        }
+
+        Location location = new Location(player.getLevel().getWorld(), player.getX(), player.getY(), player.getZ(), player.yRot, player.xRot);
+        respawnLocation = location;
+
+        if (!respawnListened) {
+            return false;
+        }
+
+        final boolean anchor = respawnBlock && respawnPos != null
+                && level.getBlockState(respawnPos).is(net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR);
+        final org.bukkit.event.player.PlayerRespawnEvent event = new org.bukkit.event.player.PlayerRespawnEvent(
+                player.getBukkitEntity(),
+                location,
+                respawnBlock && !anchor,
+                anchor);
+        event.callEvent();
+
+        final Location changed = event.getRespawnLocation();
+
+        if (changed.equals(location)) {
+            return false;
+        }
+
+        final ServerLevel target = ((CraftWorld) changed.getWorld()).getHandle();
+
+        if (target != player.getLevel()) {
+            player.setLevel(target);
+        }
+
+        player.moveTo(changed.getX(), changed.getY(), changed.getZ(), changed.getYaw(), changed.getPitch());
+        respawnLocation = changed;
+
+        return true;
+    }
+
+    /**
+     * PlayerChangedWorldEvent(世界が変わったときだけ)と PlayerPostRespawnEvent。リスポーンを終えた直後。
+     * 位置は PlayerRespawnEvent のあとの行き先(窒息を避ける持ち上げの前)、寝床の判定は {@link #playerRespawn} と同じ。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/players/PlayerList.java(respawn)
+     */
+    public static void playerPostRespawn(final ServerPlayer before, final ServerPlayer player, final boolean keepAllPlayerData) {
+        final Location location = respawnLocation;
+        respawnLocation = null;
+        final ServerLevel from = before.getLevel();
+
+        if (from != player.getLevel() && listening(org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList())) {
+            new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), from.getWorld()).callEvent();
+        }
+
+        if (location == null || !listening(com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.getHandlerList())) {
+            return;
+        }
+
+        new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(player.getBukkitEntity(), location, respawnBed).callEvent();
+    }
+
+    /** 別の世界へ移ったあと。Paper は {@code teleport(transition)} の末尾で発火する。 */
+    public static void playerChangedWorld(final ServerPlayer player, final ServerLevel oldLevel) {
+        if (!listening(org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList())) {
+            return;
+        }
+
+        new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), oldLevel.getWorld()).callEvent();
     }
 }
