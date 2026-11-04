@@ -346,7 +346,31 @@ insert-after:
 
 # FurnaceStartSmeltEvent の規則は外した。1.16.5 の API に無い
 
-# 結果を入れる所。burn は static で world も pos も受け取らないので、控えた位置で発火する
+# FurnaceSmeltEvent。焼き上がりを結果の枠に入れる直前。1.16.1 の burn は static でなく、位置は this から控えて同じ発火層を呼ぶ。
+# 取り消されたら焼かずに抜ける(材料も減らさない。Paper と同じ)。
+# 差し替えた結果が枠の物と重ねられないときも抜け、重ねるときは差し替えた結果の数だけ足す(Paper と同じ)。
+# ver/1.20.6 の a5b3e70 でこの規則が消え、位置を控えるだけになっていた。
+#
+# 読んだ位置(Paper 1.16.1): Paper-Server の net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java(burn)
+file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
+anchor:
+    ItemStack itemStack1 = this.items.get(2);
+    if (itemStack1.isEmpty()) {
+    this.items.set(2, resultItem.copy());
+    } else if (itemStack1.getItem() == resultItem.getItem()) {
+    itemStack1.grow(1);
+    }
+insert:
+    dev.shifu.event.BlockEvents.furnaceSmeltAt(this.level, this.worldPosition);
+    resultItem = dev.shifu.event.BlockEvents.furnaceSmelt(this.items, itemStack, resultItem, recipe);
+    if (resultItem == null) {
+        return;
+    }
+    if (!resultItem.isEmpty()) {
+insert-after:
+    }
+
+# BlockExpEvent(かまどの経験値)
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
 anchor:
     createExperience(level, vec3, entry.getIntValue(), ((AbstractCookingRecipe)recipe).getExperience());
