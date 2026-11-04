@@ -7,3 +7,13 @@ anchor:
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityToggleSitEvent.class)
             && !new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), sitting).callEvent()) return; // Paper - Add EntityToggleSitEvent
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# EntityJumpEvent
+file: net/minecraft/world/entity/animal/Panda.java
+anchor:
+    panda.jumpFromGround();
+insert:
+    if (!dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityJumpEvent.class) || (new com.destroystokyo.paper.event.entity.EntityJumpEvent(getBukkitLivingEntity()).callEvent())) { // Paper - Entity Jump API
+insert-after:
+    } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop

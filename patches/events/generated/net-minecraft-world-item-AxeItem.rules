@@ -1,0 +1,15 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callEntityChangeBlockEvent
+file: net/minecraft/world/item/AxeItem.java
+anchor:
+    if (player instanceof ServerPlayer) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, blockPos, optional.get())) {
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
