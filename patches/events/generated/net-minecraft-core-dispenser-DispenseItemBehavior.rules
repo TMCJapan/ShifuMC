@@ -1,0 +1,13 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# callBlockIgniteEvent
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor:
+    level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(level, blockPos));
+    level.gameEvent(null, GameEvent.BLOCK_PLACE, blockPos);
+insert:
+    // CraftBukkit start - Ignition by dispensing flint and steel
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, pointer.pos()).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert-after:
+    }
+    // CraftBukkit end

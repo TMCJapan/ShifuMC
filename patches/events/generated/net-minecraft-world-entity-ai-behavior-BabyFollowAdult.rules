@@ -1,0 +1,21 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callEntityTargetLivingEvent
+# 1.21.5 の vanilla の相手の局所変数は AgeableMob。Paper はそれを LivingEntity に広げて差し替えるが、
+# 型は変えられないので、差し替えは AgeableMob に収まるときだけ効く(発火層)
+file: net/minecraft/world/entity/ai/behavior/BabyFollowAdult.java
+anchor:
+    WalkTarget walkTargetx = new WalkTarget(
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final int shifuFollow = dev.shifu.event.EntityEvents.followLeader(entity, ageableMob);
+        if (shifuFollow == 0) {
+            return false;
+        }
+        if (shifuFollow == 2) {
+            nearestVisibleAdult.erase();
+            return true;
+        }
+        ageableMob = dev.shifu.event.EntityEvents.followLeaderTarget(ageableMob);
+    }

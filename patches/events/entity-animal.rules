@@ -806,3 +806,33 @@ insert:
         player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
         return null;
     }
+
+# VillagerCareerChangeEvent(LOSING_JOB)。
+# イベントが別の職業にしたときは、ここで書き込んで vanilla と同じく refreshBrain して抜ける。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/ResetProfession.java.patch(1.21.4)
+file: net/minecraft/world/entity/ai/behavior/ResetProfession.java
+anchor:
+    entity.setVillagerData(entity.getVillagerData().setProfession(VillagerProfession.NONE));
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.VillagerCareerChangeEvent.class)) {
+        final VillagerProfession shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
+                entity, VillagerProfession.NONE, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
+        if (shifuProfession == null) {
+            return false;
+        }
+        if (shifuProfession != VillagerProfession.NONE) {
+            entity.setVillagerData(entity.getVillagerData().setProfession(shifuProfession));
+            entity.refreshBrain(world);
+            return true;
+        }
+    }
+
+# ElderGuardianAppearanceEvent。効果をかけたあと、packet を送る前(理由は AnimalEvents.elderGuardianAppearance)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/ElderGuardian.java.patch
+file: net/minecraft/world/entity/monster/ElderGuardian.java
+anchor:
+    List<ServerPlayer> list = MobEffectUtil.addEffectToPlayersAround((ServerLevel)this.level(), this, this.position(), 50.0, mobEffectInstance, 1200);
+insert-after:
+    dev.shifu.event.AnimalEvents.elderGuardianAppearance(this, list);
