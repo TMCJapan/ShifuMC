@@ -19,6 +19,24 @@ insert:
 insert-after:
     }
 
+file: net/minecraft/commands/Commands.java
+anchor:
+    if (var14.getInput() != null && var14.getCursor() >= 0) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !(var14.getInput() != null && var14.getCursor() >= 0)) {
+        dev.shifu.event.PlayerEvents.unknownCommand(commandSourceStack, command, var14, null);
+    }
+
+file: net/minecraft/commands/Commands.java
+anchor:
+    commandSourceStack.sendFailure(mutableComponent);
+insert:
+    if (dev.shifu.event.PlayerEvents.silentUnknownCommand()) {
+insert-after:
+    } else {
+        dev.shifu.event.PlayerEvents.unknownCommand(commandSourceStack, command, var14, mutableComponent);
+    }
+
 file: net/minecraft/server/commands/SetSpawnCommand.java
 anchor:
     serverPlayer.setRespawnPosition(resourceKey, pos, angle, true, false);
@@ -222,4 +240,16 @@ insert-after:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.server.ServerListPingEvent.class)) {
         this.connection.hostname = packet.getHostName() + ":" + packet.getPort();
+    }
+
+# PlayerJumpEvent。跳ぶ直前
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(PlayerJumpEvent)
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(handleMovePlayer)
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.jumpFromGround();
+insert:
+    if (!dev.shifu.event.PlayerEvents.jump(this, i, j, k, d, e, f, g, h)) {
+        return;
     }
