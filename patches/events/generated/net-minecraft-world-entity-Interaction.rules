@@ -1,0 +1,21 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callNonLivingEntityDamageEvent
+file: net/minecraft/world/entity/Interaction.java
+anchor:
+    this.attack = new Interaction.PlayerAction(player.getUUID(), this.level().getGameTime());
+insert:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Shifu - 1.21.1 の Paper はプレイヤーの攻撃の DamageSource を渡す(eventEntityDamager は 1.21.4 から)
+        // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/Interaction.java:151
+        net.minecraft.world.damagesource.DamageSource source = player.damageSources().playerAttack(player);
+        org.bukkit.event.entity.EntityDamageEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNonLivingEntityDamageEvent(this, source, 1.0F, false);
+        if (event.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }

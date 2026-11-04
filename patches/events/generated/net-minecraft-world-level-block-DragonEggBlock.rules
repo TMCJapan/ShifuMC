@@ -1,0 +1,22 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# BlockFromToEvent
+file: net/minecraft/world/level/block/DragonEggBlock.java
+anchor:
+    if (world.isClientSide) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFromToEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.block.Block from = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        org.bukkit.block.Block to = org.bukkit.craftbukkit.block.CraftBlock.at(world, blockPos);
+        org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(from, to);
+        if (!event.callEvent()) {
+            return;
+        }
+
+        blockPos = new BlockPos(event.getToBlock().getX(), event.getToBlock().getY(), event.getToBlock().getZ());
+        // CraftBukkit end
+    }
