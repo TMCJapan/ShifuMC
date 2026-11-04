@@ -215,7 +215,8 @@ file: net/minecraft/world/entity/animal/MushroomCow.java
 anchor:
     this.level.addFreshEntity(cow);
 insert:
-    if (!dev.shifu.event.EntityEvents.transform(this, cow, org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED)) {
+    if (!dev.shifu.event.EntityEvents.transform(this, cow, org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED)
+        || !dev.shifu.event.EntityEvents.transformed(this, cow, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.SHEARED)) {
         this.removed = false;
         return false;
     }
@@ -234,26 +235,35 @@ anchor:
     this.level.addFreshEntity(zombie);
     this.remove();
 insert:
-    if (!dev.shifu.event.EntityEvents.transform(this, zombie, org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED)) {
+    if (!dev.shifu.event.EntityEvents.transform(this, zombie, org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED)
+        || !dev.shifu.event.EntityEvents.transformed(this, zombie, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.DROWNED)) {
         return;
     }
 
-# ゾンビが村人を感染させる
+# ゾンビが村人を感染させる。元の体は Paper と同じくゾンビ本人
+# (EntityTransformedEvent の変身したあとの体も、Paper と同じく元の村人)
 file: net/minecraft/world/entity/monster/Zombie.java
 anchor:
     this.level.addFreshEntity(zombieVillager);
 insert:
-    if (!dev.shifu.event.EntityEvents.transform(villager, zombieVillager, org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION)) {
+    if (!dev.shifu.event.EntityEvents.transform(this, zombieVillager, org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION)
+        || !dev.shifu.event.EntityEvents.transformed(this, villager, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.INFECTED)) {
         villager.removed = false;
         return;
     }
 
-# ゾンビ村人が治る
+# ゾンビ村人が治る。EntityTransformEvent が取り消されたら、Paper と同じく変身をやめさせる
+# (SPIGOT-5208。EntityTransformedEvent の取り消しではやめさせない)
 file: net/minecraft/world/entity/monster/ZombieVillager.java
 anchor:
     world.addFreshEntity(villager);
 insert:
     if (!dev.shifu.event.EntityEvents.transform(this, villager, org.bukkit.event.entity.EntityTransformEvent.TransformReason.CURED)) {
+        this.removed = false;
+        ((org.bukkit.entity.ZombieVillager) this.getBukkitEntity()).setConversionTime(-1);
+        return;
+    }
+    if (!dev.shifu.event.EntityEvents.transformed(this, villager, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.CURED)) {
         this.removed = false;
         return;
     }
@@ -264,7 +274,8 @@ anchor:
     this.level.addFreshEntity(witch);
     this.remove();
 insert:
-    if (!dev.shifu.event.EntityEvents.transform(this, witch, org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING)) {
+    if (!dev.shifu.event.EntityEvents.transform(this, witch, org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING)
+        || !dev.shifu.event.EntityEvents.transformed(this, witch, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.LIGHTNING)) {
         return;
     }
 
@@ -583,3 +594,56 @@ anchor:
     entity.push(d / d2 * 4.0, 0.2, d1 / d2 * 4.0);
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, entity);
+
+# SlimeTargetLivingEntityEvent / SlimeSwimEvent / SlimeWanderEvent。
+# Paper は return の式に && で足している。Shifu は return の前で、登録があるときだけ
+# vanilla と同じ条件を見て、揃っていれば発火し、取り消されたら false を返す。
+# canContinueToUse の --growTiredTimer は減らさずに見る(vanilla の行が減らす)。
+#
+# 1.16.5 の SlimeAttackGoal は相手が null か死んでいれば先に抜け、無敵のプレイヤーなら false(canAttack は見ない)。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/entity/monster/Slime.java(SlimeAttackGoal・SlimeFloatGoal・SlimeKeepOnJumpingGoal)
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return target instanceof Player && ((Player)target).abilities.invulnerable
+    ? false
+    : this.slime.getMoveControl() instanceof Slime.SlimeMoveControl;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && !(target instanceof Player && ((Player)target).abilities.invulnerable)
+            && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, target)) {
+        return false;
+    }
+
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return target instanceof Player && ((Player)target).abilities.invulnerable ? false : --this.growTiredTimer > 0;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && !(target instanceof Player && ((Player)target).abilities.invulnerable) && this.growTiredTimer - 1 > 0
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, target)) {
+        return false;
+    }
+
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return (this.slime.isInWater() || this.slime.isInLava()) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeSwimListening()
+            && (this.slime.isInWater() || this.slime.isInLava()) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl
+            && !dev.shifu.event.AnimalEvents.slimeSwim(this.slime)) {
+        return false;
+    }
+
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return !this.slime.isPassenger();
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeWanderListening()
+            && !this.slime.isPassenger()
+            && !dev.shifu.event.AnimalEvents.slimeWander(this.slime)) {
+        return false;
+    }
+
+# RaidTriggerEvent の規則は外した。1.14.3 の Paper に Raid の API が無い(1.14.4 から)

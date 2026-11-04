@@ -1,0 +1,48 @@
+# ProjectileHitEvent。投射物が何かに当たったとき。1.15.2 の Projectile は interface で、Paper は投射物の種類ごとに出す。
+# 取り消せない(取り消しと preOnHit は 1.16.5 から)。
+# - AbstractArrow・LlamaSpit・ShulkerBullet: onHit の頭
+# - AbstractHurtingProjectile(火の玉など)・ThrowableProjectile(雪玉など): tick で onHit を呼んだあと、消えていれば
+# - FishingHook: checkCollision で何かに当たったとき
+#
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java(onHit)、
+#   LlamaSpit.java(onHit)、ShulkerBullet.java(onHit)、AbstractHurtingProjectile.java(tick)、
+#   ThrowableProjectile.java(tick)、net/minecraft/world/entity/fishing/FishingHook.java(checkCollision)
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    protected void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+file: net/minecraft/world/entity/projectile/LlamaSpit.java
+anchor:
+    public void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+file: net/minecraft/world/entity/projectile/ShulkerBullet.java
+anchor:
+    protected void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+file: net/minecraft/world/entity/projectile/AbstractHurtingProjectile.java
+anchor:
+    this.onHit(hitResult);
+insert-after:
+    if (this.removed) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    }
+
+file: net/minecraft/world/entity/projectile/ThrowableProjectile.java
+anchor:
+    this.onHit(hitResult);
+insert-after:
+    if (this.removed) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    }
+
+file: net/minecraft/world/entity/fishing/FishingHook.java
+anchor:
+    if (hitResult.getType() != HitResult.Type.MISS) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);

@@ -627,4 +627,29 @@ public final class AnimalEvents {
     }
 
     // VillagerCareerChangeEvent の発火は外した。1.14 の Paper-API に無い
+
+    // ------------------------------------------------------------ スライムの AI
+
+    /**
+     * SlimeTargetLivingEntityEvent。{@code SlimeAttackGoal.canUse / canContinueToUse} で、
+     * vanilla が true を返す条件が揃っているときだけ発火する。
+     *
+     * @return 狙ってよいか
+     */
+    public static boolean slimeTarget(final Slime cube, final LivingEntity target) {
+        return new com.destroystokyo.paper.event.entity.SlimeTargetLivingEntityEvent(
+                (org.bukkit.entity.Slime) cube.getBukkitEntity(), (org.bukkit.entity.LivingEntity) target.getBukkitEntity()).callEvent();
+    }
+
+    /** SlimeSwimEvent。{@code SlimeFloatGoal.canUse} で vanilla が true を返す条件が揃っているとき。 */
+    public static boolean slimeSwim(final Slime cube) {
+        return new com.destroystokyo.paper.event.entity.SlimeSwimEvent((org.bukkit.entity.Slime) cube.getBukkitEntity()).callEvent();
+    }
+
+    /** SlimeWanderEvent。{@code SlimeKeepOnJumpingGoal.canUse} で vanilla が true を返す条件が揃っているとき。 */
+    public static boolean slimeWander(final Slime cube) {
+        return new com.destroystokyo.paper.event.entity.SlimeWanderEvent((org.bukkit.entity.Slime) cube.getBukkitEntity()).callEvent();
+    }
+
+    // RaidTriggerEvent は 1.14.3 の Paper に無い(Raid の API は 1.14.4 から)
 }
