@@ -1609,4 +1609,341 @@ public final class EntityEvents {
 
         return true;
     }
+    /**
+     * PlayerPickupArrowEvent。{@code AbstractArrow.playerTouch} の {@code tryPickup} の前。
+     * Paper と同じく、拾える設定で、物があって、持てる余地があるときだけ出す。
+     *
+     * <p>効かないもの: 拾う物の差し替え(vanilla の tryPickup は自分で {@code getPickupItem} を見る)。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java(playerTouch)
+     */
+    public static boolean pickupArrow(final AbstractArrow arrow, final Player player, final ItemStack pickupItem) {
+        if (arrow.pickup != AbstractArrow.Pickup.ALLOWED || pickupItem.isEmpty()
+                || player.getInventory().canHold(pickupItem) <= 0) {
+            return true;
+        }
+
+        final ItemEntity item = new ItemEntity(arrow.getLevel(), arrow.getX(), arrow.getY(), arrow.getZ(), pickupItem);
+
+        return new PlayerPickupArrowEvent((org.bukkit.entity.Player) player.getBukkitEntity(),
+                (org.bukkit.entity.Item) item.getBukkitEntity(), (org.bukkit.entity.AbstractArrow) arrow.getBukkitEntity()).callEvent();
+    }
+
+    // ------------------------------------------------------------ ポーションの飛沫
+
+    /**
+     * WaterBottleSplashEvent。{@code net.minecraft.world.entity.projectile.ThrownPotion.applyWater} の本体を囲む。登録があれば
+     * vanilla と同じ範囲・同じ判定で相手を集めて発火し、イベントの結果で傷つける・消火する・潤す。
+     *
+     * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(applyWater)
+     *
+     * @return vanilla の本体へ進んでよいか
+     */
+    public static boolean waterSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion) {
+        if (!listening(io.papermc.paper.event.entity.WaterBottleSplashEvent.getHandlerList())) {
+            return true;
+        }
+
+        final AABB aabb = potion.getBoundingBox().inflate(4.0, 2.0, 4.0);
+        final Map<org.bukkit.entity.LivingEntity, Double> affected = new HashMap<>();
+        final Set<org.bukkit.entity.LivingEntity> rehydrate = new HashSet<>();
+        final Set<org.bukkit.entity.LivingEntity> extinguish = new HashSet<>();
+
+        for (LivingEntity entity : potion.getLevel().getEntitiesOfClass(LivingEntity.class, aabb,
+                e -> net.minecraft.world.entity.projectile.ThrownPotion.WATER_SENSITIVE_OR_ON_FIRE.test(e) || e instanceof Axolotl)) {
+            final org.bukkit.entity.LivingEntity bukkit = (org.bukkit.entity.LivingEntity) entity.getBukkitEntity();
+
+            if (entity instanceof Axolotl) {
+                rehydrate.add(bukkit);
+            }
+
+            if (potion.distanceToSqr(entity) < 16.0) {
+                if (entity.isSensitiveToWater()) {
+                    affected.put(bukkit, 1.0);
+                }
+
+                if (entity.isOnFire() && entity.isAlive()) {
+                    extinguish.add(bukkit);
+                }
+            }
+        }
+
+        // Paper 1.20 は割れた位置を載せずに直接作る
+        final io.papermc.paper.event.entity.WaterBottleSplashEvent event = new io.papermc.paper.event.entity.WaterBottleSplashEvent(
+                (org.bukkit.entity.ThrownPotion) potion.getBukkitEntity(), affected, rehydrate, extinguish);
+        event.callEvent();
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
+        for (org.bukkit.entity.LivingEntity toDamage : event.getToDamage()) {
+            ((CraftLivingEntity) toDamage).getHandle().hurt(potion.damageSources().indirectMagic(potion, potion.getOwner()), 1.0F);
+        }
+
+        for (org.bukkit.entity.LivingEntity toExtinguish : event.getToExtinguish()) {
+            ((CraftLivingEntity) toExtinguish).getHandle().extinguishFire();
+        }
+
+        for (org.bukkit.entity.LivingEntity toRehydrate : event.getToRehydrate()) {
+            if (((CraftLivingEntity) toRehydrate).getHandle() instanceof Axolotl axolotl) {
+                axolotl.rehydrate();
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
+     *
+     * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code applySplash} を呼ばない)。
+     * Paper の PvP の設定による効果の除外(CraftBukkit の挙動の変更)は入れていない。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(applySplash)
+     *
+     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     */
+    public static boolean potionSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion,
+                                       final Iterable<MobEffectInstance> mobEffects,
+                                       final List<LivingEntity> entities, final Entity directHit, final Entity effectSource) {
+        final Map<org.bukkit.entity.LivingEntity, Double> affected = new HashMap<>();
+
+        // 強さは 1.20.4 の vanilla と同じ(投げた物との距離、当たった相手は 1.0)
+        for (LivingEntity entity : entities) {
+            if (entity.isAffectedByPotions()) {
+                final double dist = potion.distanceToSqr(entity);
+
+                if (dist < 16.0) {
+                    affected.put((org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), entity == directHit ? 1.0 : 1.0 - Math.sqrt(dist) / 4.0);
+                }
+            }
+        }
+
+        final org.bukkit.event.entity.PotionSplashEvent event = CraftEventFactory.callPotionSplashEvent(potion, affected);
+
+        if (event.isCancelled() || entities.isEmpty()) {
+            return false;
+        }
+
+        for (org.bukkit.entity.LivingEntity victim : event.getAffectedEntities()) {
+            if (!(victim instanceof CraftLivingEntity craft)) {
+                continue;
+            }
+
+            final LivingEntity entity = craft.getHandle();
+            final double scale = event.getIntensity(victim);
+
+            for (MobEffectInstance effectInstance : mobEffects) {
+                final MobEffect effect = effectInstance.getEffect();
+
+                if (effect.isInstantenous()) {
+                    effect.applyInstantenousEffect(potion, potion.getOwner(), entity, effectInstance.getAmplifier(), scale);
+                } else {
+                    final int duration = effectInstance.mapDuration(d -> (int) (scale * d + 0.5));
+                    final MobEffectInstance newEffect = new MobEffectInstance(
+                            effect, duration, effectInstance.getAmplifier(), effectInstance.isAmbient(), effectInstance.isVisible());
+
+                    if (!newEffect.endsWithin(20)) {
+                        entity.addEffect(newEffect, effectSource);
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * LingeringPotionSplashEvent。{@code net.minecraft.world.entity.projectile.ThrownPotion.makeAreaOfEffectCloud} の、雲を世界に入れる行を囲む。
+     * Paper と同じく、取り消されたとき・雲が消されたとき・効果が空になったとき(空を許していなければ)は入れない。
+     *
+     * <p>効かないもの: 取り消したときの飛沫の粒子の抑制(Paper は出さない。vanilla は出す)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(makeAreaOfEffectCloud)
+     *
+     * @return vanilla のとおり雲を世界に入れてよいか
+     */
+    public static boolean lingeringSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion, final net.minecraft.world.entity.AreaEffectCloud cloud) {
+        if (!listening(org.bukkit.event.entity.LingeringPotionSplashEvent.getHandlerList())) {
+            return true;
+        }
+
+        // Paper の「効果が空のまま作らない」は、効果が無かったときだけ見る。vanilla は効果があるときしか雲を作らないので見ない
+        final org.bukkit.event.entity.LingeringPotionSplashEvent event = CraftEventFactory.callLingeringPotionSplashEvent(potion, cloud);
+
+        if (!(event.isCancelled() || cloud.isRemoved())) {
+            return true;
+        }
+
+        cloud.discard();
+
+        return false;
+    }
+
+    /**
+     * WitchReadyPotionEvent。飲むポーションを手に持たせた直後。
+     *
+     * @return 持ち替える物(取り消しなら空)。登録が無ければ null
+     */
+    public static ItemStack witchReadyPotion(final net.minecraft.world.entity.monster.Witch witch,
+                                             final ItemStack potion) {
+        if (!listening(com.destroystokyo.paper.event.entity.WitchReadyPotionEvent.getHandlerList())) {
+            return null;
+        }
+
+        // Paper 1.20.2 は WitchReadyPotionEvent.process で出す(取り消されたら null → 空)
+        return CraftItemStack.asNMSCopy(com.destroystokyo.paper.event.entity.WitchReadyPotionEvent.process(
+                (org.bukkit.entity.Witch) witch.getBukkitEntity(), CraftItemStack.asCraftMirror(potion)));
+    }
+
+    /**
+     * VehicleExitEvent と EntityDismountEvent。乗り物から外す直前。Paper と同じく乗り物が世界にいないとき
+     * (世界の生成中)は出さず、プラグインが別の乗り物に乗せ替えたら(乗り物が変わったら)取り消しと同じに扱う。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/Entity.java(removePassenger。this.valid は乗り物)
+     *
+     * @return 降りてよいか
+     */
+    public static boolean dismount(final Entity passenger, final Entity vehicle) {
+        if (!vehicle.valid) {
+            return true;
+        }
+
+        if (passenger instanceof LivingEntity exited
+                && listening(org.bukkit.event.vehicle.VehicleExitEvent.getHandlerList())
+                && vehicle.getBukkitEntity() instanceof org.bukkit.entity.Vehicle bukkitVehicle) {
+            final org.bukkit.event.vehicle.VehicleExitEvent event =
+                    new org.bukkit.event.vehicle.VehicleExitEvent(bukkitVehicle, exited.getBukkitLivingEntity(), true);
+            event.callEvent();
+
+            if (event.isCancelled() || passenger.getVehicle() != vehicle) {
+                return false;
+            }
+        }
+
+        if (!listening(org.spigotmc.event.entity.EntityDismountEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.spigotmc.event.entity.EntityDismountEvent(passenger.getBukkitEntity(), vehicle.getBukkitEntity(),
+                true).callEvent();
+    }
+
+    /** {@link #projectileHit} で preOnHit へ渡している最中の投射物。 */
+    private static Entity projectileHitting;
+
+    /** 命中を preOnHit へ渡すか(ProjectileHitEvent に登録があり、渡している最中でない)。 */
+    public static boolean projectileHitListening(final net.minecraft.world.entity.projectile.Projectile projectile) {
+        return projectileHitting != projectile && listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList());
+    }
+
+    /**
+     * ProjectileHitEvent。投射物が何かに当たる直前。Paper の preOnHit(shim が写した本体)を呼ぶ。
+     * 本体は発火して hitCancelled を置き、エンティティへの命中が取り消されなければ onHit を呼ぶ。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
+     */
+    public static void projectileHit(final net.minecraft.world.entity.projectile.Projectile projectile,
+                                     final net.minecraft.world.phys.HitResult hitResult) {
+        projectileHitting = projectile;
+
+        try {
+            projectile.preOnHit(hitResult);
+        } finally {
+            projectileHitting = null;
+        }
+    }
+
+    /** ブロックへの命中が取り消されたか(取り消されたら onHitBlock でブロックの onProjectileHit を呼ばない)。 */
+    public static boolean projectileHitCancelled(final net.minecraft.world.entity.projectile.Projectile projectile) {
+        return listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList()) && projectile.shifuHitCancelled();
+    }
+
+    // ------------------------------------------------------------ リードを外す(EntityUnleashEvent。1.20.6 は Mob が持つ)
+
+    /** {@link #unleashCancelled} が決めた、リードを落とすか。{@link #unleashWithoutItem} が読む。 */
+    private static boolean unleashDrop = true;
+
+    /**
+     * EntityUnleashEvent(遠すぎる・乗り物に乗った)。vanilla の {@code dropLeash(true, true)} の前。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(startRiding)、PathfinderMob.java(tickLeash)
+     *
+     * @return 取り消されたか(呼ぶ側は外さずに抜ける)
+     */
+    public static boolean unleashCancelled(final Mob mob, final org.bukkit.event.entity.EntityUnleashEvent.UnleashReason reason) {
+        unleashDrop = true;
+
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return false;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event =
+                new org.bukkit.event.entity.EntityUnleashEvent(mob.getBukkitEntity(), reason, true);
+
+        if (!event.callEvent()) {
+            return true;
+        }
+
+        unleashDrop = event.isDropLeash();
+
+        return false;
+    }
+
+    /** {@link #unleashCancelled} のあと。リードを落とさない指定なら、ここで外す(続く vanilla の dropLeash は何もしない)。 */
+    public static void unleashWithoutItem(final Mob mob) {
+        if (!unleashDrop) {
+            unleashDrop = true;
+            mob.dropLeash(true, false);
+        }
+    }
+
+    /**
+     * EntityUnleashEvent(持ち主か本人が世界から消えた)。{@code Mob.tickLeash} の {@code dropLeash(true, true)} の前。
+     * 本人が死んだときの理由は Paper と同じ PLAYER_UNLEASH。落とさない指定なら、ここで外す。
+     *
+     * <p>効かないもの: Paper の {@code pluginRemoved}(プラグインが持ち主を消したときはリードを落とさない)。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(tickLeash)
+     */
+    public static void unleashGone(final Mob mob) {
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(mob.getBukkitEntity(),
+                mob.isAlive()
+                        ? org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.HOLDER_GONE
+                        : org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.PLAYER_UNLEASH,
+                true);
+        event.callEvent();
+
+        if (!event.isDropLeash()) {
+            mob.dropLeash(true, false);
+        }
+    }
+
+    /**
+     * EntityUnleashEvent(次元を移った)。{@code Mob.removeAfterChangingDimensions} の {@code dropLeash(true, false)} の前。
+     * 既定はリードを落とさない。落とす指定なら、ここで落として外す。Paper 1.20.6 と同じく、つながれていなくても出す。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(removeAfterChangingDimensions)
+     */
+    public static void unleashDimension(final Mob mob) {
+        if (!listening(org.bukkit.event.entity.EntityUnleashEvent.getHandlerList())) {
+            return;
+        }
+
+        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(mob.getBukkitEntity(),
+                org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.UNKNOWN, false);
+        event.callEvent();
+
+        if (event.isDropLeash()) {
+            mob.dropLeash(true, true);
+        }
+    }
 }
