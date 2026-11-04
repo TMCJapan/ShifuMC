@@ -357,6 +357,35 @@ public final class EntityEvents {
 
     private static boolean settingAir;
 
+    /**
+     * EntityAirChangeEvent。{@code setAirSupply} の代入を囲む。
+     *
+     * <p>効かないもの: 取り消したときのクライアントへの送り直し(Paper の {@code resendPossiblyDesyncedDataValues})。
+     *
+     * @return vanilla の代入へ進んでよいか。量が変えられていたら自分で入れて false
+     */
+    public static boolean airChange(final Entity entity, final int supply) {
+        if (settingAir || !entity.valid || !listening(EntityAirChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final EntityAirChangeEvent event = new EntityAirChangeEvent(entity.getBukkitEntity(), supply);
+        event.callEvent();
+
+        if (event.isCancelled() && entity.getAirSupply() != supply) {
+            return false;
+        }
+
+        if (event.getAmount() == supply) {
+            return true;
+        }
+
+        settingAir = true;
+        entity.setAirSupply(event.getAmount());
+        settingAir = false;
+
+        return false;
+    }
 
     private static EntityRemoveEvent.Cause removeCause;
 
@@ -1078,27 +1107,6 @@ public final class EntityEvents {
 
     // io.papermc.paper.event.entity.EntityIgniteEvent は 26.x で入った Paper のイベントで、
     // 1.21.11 の API には無い。
-
-    /**
-     * EntityAirChangeEvent。空気の残りを書き込む直前。
-     *
-     * @return 書き込む値。取り消されたら今のまま
-     */
-    /** 空気の変化を聞いている登録があるか。 */
-    public static boolean airChangeListening() {
-        return listening(org.bukkit.event.entity.EntityAirChangeEvent.getHandlerList());
-    }
-
-    public static int airChange(final Entity entity, final int amount) {
-        if (!listening(org.bukkit.event.entity.EntityAirChangeEvent.getHandlerList())) {
-            return amount;
-        }
-
-        final org.bukkit.event.entity.EntityAirChangeEvent event =
-                new org.bukkit.event.entity.EntityAirChangeEvent(entity.getBukkitEntity(), amount);
-
-        return event.callEvent() ? event.getAmount() : entity.getAirSupply();
-    }
 
     /**
      * HorseJumpEvent。乗り手の跳躍を実行する直前。
@@ -2002,5 +2010,118 @@ public final class EntityEvents {
         if (event.isDropLeash()) {
             mob.dropLeash(true, true);
         }
+    }
+
+    /**
+     * EntityDropItemEvent。{@code Entity.spawnAtLocation} の {@code addFreshEntity} の直前。
+     *
+     * <p>未対応: 死亡ドロップの控え中は Paper は出さない(EntityDeathEvent に載せるだけ)が、
+     * Shifu は控えの状態を発火層の外から見られないので出す。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch(spawnAtLocation)
+     */
+    public static boolean dropItem(final Entity dropper, final ItemEntity item) {
+        if (!listening(EntityDropItemEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new EntityDropItemEvent(dropper.getBukkitEntity(), (org.bukkit.entity.Item) item.getBukkitEntity()).callEvent();
+    }
+
+    /**
+     * EntityTargetLivingEntityEvent(FOLLOW_LEADER)。子が大人へ歩き出す直前。
+     *
+     * @return 0 は取り消し、1 は歩く({@link #followLeaderTarget} が相手を返す)、2 は相手を外す
+     */
+    public static int followLeader(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.AgeableMob adult) {
+        final org.bukkit.event.entity.EntityTargetLivingEntityEvent event = CraftEventFactory.callEntityTargetLivingEvent(
+                mob, adult, org.bukkit.event.entity.EntityTargetEvent.TargetReason.FOLLOW_LEADER);
+        followTarget = null;
+
+        if (event.isCancelled()) {
+            return 0;
+        }
+
+        if (event.getTarget() == null) {
+            return 2;
+        }
+
+        if (((org.bukkit.craftbukkit.entity.CraftLivingEntity) event.getTarget()).getHandle() instanceof net.minecraft.world.entity.AgeableMob ageable) {
+            followTarget = ageable;
+        }
+
+        return 1;
+    }
+
+    private static net.minecraft.world.entity.AgeableMob followTarget;
+
+    /** {@link #followLeader} が 1 を返したときの相手。AgeableMob でない相手に変えられたら元の相手。 */
+    public static net.minecraft.world.entity.AgeableMob followLeaderTarget(final net.minecraft.world.entity.AgeableMob adult) {
+        final net.minecraft.world.entity.AgeableMob target = followTarget;
+        followTarget = null;
+
+        return target != null ? target : adult;
+    }
+
+    /**
+     * EntityCombustByEntityEvent(雷)。{@code Entity.thunderHit} の {@code igniteForSeconds(8.0F)} を囲む。
+     * 取り消されたら、直前に足した残り火の 1 tick を戻す(Paper と同じ)。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch(thunderHit)
+     */
+    public static boolean lightningCombust(final Entity entity, final LightningBolt bolt) {
+        if (!listening(EntityCombustEvent.getHandlerList())) {
+            return true;
+        }
+
+        final EntityCombustByEntityEvent event = new EntityCombustByEntityEvent(
+                bolt.getBukkitEntity(), entity.getBukkitEntity(), 8);
+
+        if (!event.callEvent()) {
+            entity.setRemainingFireTicks(entity.getRemainingFireTicks() - 1);
+
+            return false;
+        }
+
+        return ignite(entity, event.getDuration(), 8.0F);
+    }
+
+    /**
+     * PlayerLeashEntityEvent(フェンスに繋ぐ・フェンスから自分へ)。{@code LeashFenceKnotEntity.interact} の
+     * {@code setLeashedTo} を囲む。
+     */
+    public static boolean playerLeash(final net.minecraft.world.entity.Mob leashed, final Entity holder, final Player player, final InteractionHand hand) {
+        if (!listening(PlayerLeashEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        // 1.20.6 は Leashable が無く、Paper は Mob を渡す
+        // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java:98
+        return !CraftEventFactory.callPlayerLeashEntityEvent(leashed, holder, player, hand).isCancelled();
+    }
+
+    /**
+     * EntityRegainHealthEvent(理由つき)。{@code setHealth(getHealth() + amount)} を囲む。
+     *
+     * @return vanilla の setHealth へ進んでよいか。量が変えられていたら自分で入れて false
+     */
+    public static boolean regain(final LivingEntity entity, final float amount, final EntityRegainHealthEvent.RegainReason reason) {
+        if (!listening(EntityRegainHealthEvent.getHandlerList())) {
+            return true;
+        }
+
+        final EntityRegainHealthEvent event = new EntityRegainHealthEvent(entity.getBukkitEntity(), amount, reason);
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (event.getAmount() == amount) {
+            return true;
+        }
+
+        entity.setHealth((float) (entity.getHealth() + event.getAmount()));
+
+        return false;
     }
 }

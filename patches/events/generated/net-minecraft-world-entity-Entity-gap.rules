@@ -13,3 +13,10 @@ insert:
     if (!dev.shifu.event.EntityEvents.dismount(this, entity)) {
         return;
     }
+
+# PlayerUntrackEntityEvent。プレイヤーから見えなくなったとき(どの経路でもここを通る)。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    public void stopSeenByPlayer(ServerPlayer player) {
+insert-after:
+    dev.shifu.event.PlayerEvents.untrackEntity(player, this);

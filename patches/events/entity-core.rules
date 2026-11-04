@@ -617,3 +617,52 @@ insert:
         return;
     }
     dev.shifu.event.EntityEvents.unleashWithoutItem(this);
+
+# EntityDropItemEvent(spawnAtLocation)
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.level().addFreshEntity(itemEntity);
+    return itemEntity;
+insert:
+    if (!dev.shifu.event.EntityEvents.dropItem(this, itemEntity)) {
+        return null;
+    }
+
+# EntityAirChangeEvent
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.entityData.set(DATA_AIR_SUPPLY_ID, air);
+insert:
+    if (dev.shifu.event.EntityEvents.airChange(this, air)) {
+insert-after:
+    }
+
+# EntityCombustByEntityEvent(雷)と HangingBreakByEntityEvent(雷が額縁に)
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.igniteForSeconds(8);
+insert:
+    if (dev.shifu.event.EntityEvents.lightningCombust(this, lightning)) {
+insert-after:
+    }
+
+# ============================================================ EnderDragon
+# EntityRegainHealthEvent(ENDER_CRYSTAL)
+file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+anchor:
+    this.setHealth(this.getHealth() + 1.0F);
+insert:
+    if (dev.shifu.event.EntityEvents.regain(this, 1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL)) {
+insert-after:
+    }
+
+# ============================================================ LeashFenceKnotEntity
+# PlayerLeashEntityEvent(フェンスに繋ぐ・フェンスから自分へ)
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+anchor:
+    mob.setLeashedTo(this, true);
+    bl = true;
+insert:
+    if (dev.shifu.event.EntityEvents.playerLeash(mob, this, player, hand)) {
+insert-after:
+    }
