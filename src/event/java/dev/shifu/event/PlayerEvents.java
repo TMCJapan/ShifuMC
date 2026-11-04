@@ -64,9 +64,29 @@ public final class PlayerEvents {
 
     // ------------------------------------------------------------ コマンド
 
-    /** UnknownCommandEvent に登録が無いか(無ければ vanilla の送信をそのまま行う)。 */
-    public static boolean silentUnknownCommand() {
-        return !listening(org.bukkit.event.command.UnknownCommandEvent.getHandlerList());
+    /**
+     * UnknownCommandEvent を出さずに vanilla の送信をそのまま行うか。登録が無い、Spigot の unknownCommandMessage が空、
+     * またはコマンドの名前(最初の語を小文字にしたもの)が dispatcher の根にあるなら true。
+     *
+     * <p>1.14.3 の Paper は CraftServer.dispatchCommand で、commandMap が名前を知らないときだけ出す(構文の誤りでは出さない)。
+     *
+     * <p>読んだ位置(Paper 1.14.3): Paper-Server の org/bukkit/craftbukkit/CraftServer.java(dispatchCommand)
+     */
+    public static boolean silentUnknownCommand(final com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher,
+                                               final String command) {
+        if (!listening(org.bukkit.event.command.UnknownCommandEvent.getHandlerList())
+                || org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty()) {
+            return true;
+        }
+
+        String label = command.startsWith("/") ? command.substring(1) : command;
+        final int space = label.indexOf(' ');
+
+        if (space >= 0) {
+            label = label.substring(0, space);
+        }
+
+        return dispatcher.getRoot().getChild(label.toLowerCase(java.util.Locale.ENGLISH)) != null;
     }
 
 
