@@ -1,0 +1,46 @@
+# PrepareResultEvent 系(金床は PrepareAnvilEvent、砥石は PrepareGrindstoneEvent)。結果の枠が決まった直後。
+# 1.19 の Paper は ItemCombinerMenu の slotsChanged のほか、金床の名前の変更・製図台・砥石・機織り機・石切台でも呼ぶ。
+# Shifu は ItemCombinerMenu の 1 か所だけだった。鍛冶台は Paper が createResult の終わりでも呼ぶ(2 度出る)が、二重には出さない。
+#
+# 読んだ位置(Paper 1.19): Paper-Server の net/minecraft/world/inventory/AnvilMenu.java(setItemName)・CartographyTableMenu.java・
+#   GrindstoneMenu.java・LoomMenu.java・StonecutterMenu.java(slotsChanged)
+
+# AnvilMenu: 名前を変えたとき(setItemName)
+file: net/minecraft/world/inventory/AnvilMenu.java
+anchor:
+    this.createResult();
+insert-after:
+    dev.shifu.event.ItemEvents.prepareResult(this, 2);
+
+# GrindstoneMenu: slotsChanged の createResult のあと
+file: net/minecraft/world/inventory/GrindstoneMenu.java
+anchor:
+    this.createResult();
+insert-after:
+    dev.shifu.event.ItemEvents.prepareResult(this, 2);
+
+# CartographyTableMenu: slotsChanged の終わり
+file: net/minecraft/world/inventory/CartographyTableMenu.java
+anchor:
+    this.setupResultSlot(item, item1, item2);
+    }
+    } else {
+    this.resultContainer.removeItemNoUpdate(2);
+    }
+insert-after:
+    dev.shifu.event.ItemEvents.prepareResult(this, 2);
+
+# LoomMenu: slotsChanged の broadcastChanges の前(Paper はこの行を callPrepareResultEvent に替えている)
+file: net/minecraft/world/inventory/LoomMenu.java
+anchor:
+    this.broadcastChanges();
+insert:
+    dev.shifu.event.ItemEvents.prepareResult(this, 3);
+
+# StonecutterMenu: slotsChanged の終わり
+file: net/minecraft/world/inventory/StonecutterMenu.java
+anchor:
+    this.setupRecipeList(inventory, item);
+    }
+insert-after:
+    dev.shifu.event.ItemEvents.prepareResult(this, 1);
