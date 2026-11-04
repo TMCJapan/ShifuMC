@@ -9,3 +9,34 @@ anchor:
     protected void onHit(HitResult hitResult) {
 insert-after:
     dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+# ProjectileCollideEvent(1.16.2 の Paper)。矢・火の玉・投げた物の tick で、エンティティに当たる直前。取り消されたら当てない。
+# 矢は貫通の繰り返しも抜ける(Paper と同じく hitResult と entityHitResult を null にする)。
+# Paper は撃った側から見えないプレイヤーには出さずに取り消すが、それは Paper の動作の変更なので Shifu は出す。
+#
+# 読んだ位置(Paper 1.16.2): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java・AbstractHurtingProjectile.java・
+#   ThrowableProjectile.java(tick)、org/bukkit/craftbukkit/event/CraftEventFactory.java(callProjectileCollideEvent)
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    if (hitResult != null && !isNoPhysics) {
+insert:
+    if (dev.shifu.event.EntityEvents.projectileCollideCancelled(this, hitResult)) {
+        hitResult = null;
+        entityHitResult = null;
+    }
+
+file: net/minecraft/world/entity/projectile/AbstractHurtingProjectile.java
+anchor:
+    this.onHit(hitResult);
+insert:
+    if (!dev.shifu.event.EntityEvents.projectileCollideCancelled(this, hitResult)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/projectile/ThrowableProjectile.java
+anchor:
+    this.onHit(hitResult);
+insert:
+    if (!dev.shifu.event.EntityEvents.projectileCollideCancelled(this, hitResult)) {
+insert-after:
+    }
