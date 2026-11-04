@@ -765,6 +765,34 @@ public final class BlockEvents {
         furnaceSmeltPos = pos;
     }
 
+    /**
+     * FurnaceSmeltEvent。static な burn の中で、{@link #furnaceSmeltAt} が控えた位置で出す。
+     * 重ねる先が同じ物なら、差し替えた結果の数から 1 を引いた分を先に足す(vanilla の行が 1 つ足す。Paper は結果の数だけ足す)。
+     *
+     * <p>読んだ位置(Paper 1.16.5): Paper-Server の net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java(burn)
+     *
+     * @return 入れる結果。登録が無ければ渡した結果。取り消されたとき、差し替えた結果が枠の物と重ねられないときは null
+     */
+    public static ItemStack furnaceSmelt(final net.minecraft.core.NonNullList<ItemStack> items, final ItemStack ingredient, final ItemStack result,
+                                         final net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        final net.minecraft.world.level.Level level = furnaceSmeltLevel;
+        final BlockPos pos = furnaceSmeltPos;
+        furnaceSmeltLevel = null;
+        furnaceSmeltPos = null;
+
+        if (!(level instanceof ServerLevel serverLevel) || !listening(org.bukkit.event.inventory.FurnaceSmeltEvent.getHandlerList())) {
+            return result;
+        }
+
+        final ItemStack replaced = furnaceSmelt(serverLevel, pos, items, ingredient, result, recipe);
+
+        if (replaced != null && replaced.getCount() > 1 && !items.get(2).isEmpty()) {
+            items.get(2).grow(replaced.getCount() - 1);
+        }
+
+        return replaced;
+    }
+
 
     private static BlockPos furnaceAt;
 
