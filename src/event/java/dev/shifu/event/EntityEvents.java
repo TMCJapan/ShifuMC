@@ -1594,6 +1594,26 @@ public final class EntityEvents {
         }
     }
 
+    /**
+     * ProjectileCollideEvent。投射物がエンティティに当たる直前(1.15.1 の Paper。矢・火の玉・投げた物・釣り針)。
+     * エンティティへの当たりでなければ出さない。Paper は撃った側から見えないプレイヤーには出さずに取り消すが、
+     * 見えないプレイヤーに当てないのは Paper の動作の変更なので、Shifu は出す。
+     *
+     * <p>読んだ位置(Paper 1.15.1): Paper-Server の org/bukkit/craftbukkit/event/CraftEventFactory.java(callProjectileCollideEvent)
+     *
+     * @return 取り消されたか(取り消されたら当てない)
+     */
+    public static boolean projectileCollideCancelled(final Entity projectile, final net.minecraft.world.phys.HitResult hit) {
+        if (!(hit instanceof net.minecraft.world.phys.EntityHitResult)
+                || !listening(com.destroystokyo.paper.event.entity.ProjectileCollideEvent.getHandlerList())) {
+            return false;
+        }
+
+        return !new com.destroystokyo.paper.event.entity.ProjectileCollideEvent(
+                (org.bukkit.entity.Projectile) projectile.getBukkitEntity(),
+                ((net.minecraft.world.phys.EntityHitResult) hit).getEntity().getBukkitEntity()).callEvent();
+    }
+
     // ------------------------------------------------------------ リードを外す(EntityUnleashEvent。1.20.6 は Mob が持つ)
 
     /**
