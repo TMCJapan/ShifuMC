@@ -1,0 +1,34 @@
+# EntityToggleGlideEvent(プレイヤー)。1.15.2 の Paper は飛んでいる間の travel、startFallFlying、stopFallFlying で出す。
+# 1.14.4 は startFallFlying・stopFallFlying が ServerPlayer にある。startFallFlying が取り消されたら旗を立てない
+# (旗を立ててすぐ下ろす SPIGOT-5542 は 1.15.2 から)。
+# stopFallFlying が取り消されたら旗を変えない。
+#
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/entity/player/Player.java(travel、startFallFlying、stopFallFlying)
+
+# 飛んでいる(abilities.flying)ときの travel。stopFallFlying にも同じ行があるので次の行まで見て絞る
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    this.setSharedFlag(7, false);
+    } else {
+insert:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            || !this.getSharedFlag(7)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled()) // CraftBukkit
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    public void startFallFlying() {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, true).isCancelled()) {
+        return;
+    }
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    public void stopFallFlying() {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled()) {
+        return;
+    }

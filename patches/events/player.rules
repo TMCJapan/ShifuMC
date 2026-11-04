@@ -278,3 +278,50 @@ insert:
     if (dev.shifu.event.ShifuEvents.toggleFlight(this.player, packet.isFlying() && this.player.abilities.mayfly)) {
 insert-after:
     }
+
+# ---------------------------------------------------------------- リスポーン
+#
+# リスポーンで作り直された ServerPlayer へ、Bukkit の Player を付け替える。
+# 死亡イベントが決めた持ち物と経験値の扱いもここで写す(shifuDeathEvent はこれまで立てるだけで読まれていなかった)。
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer.restoreFrom(player, alive);
+insert-after:
+    dev.shifu.event.ShifuEvents.playerRespawned(player, serverPlayer, alive);
+
+# PlayerRespawnEvent。vanilla がリスポーン先へ置いた直後(窒息を避ける持ち上げの前。Paper と同じ)。
+# 行き先が変えられたら発火層が新しい ServerPlayer を動かし、ここで世界を受け直す(続きの送信と追加はその世界で行う)。
+# 世界のスポーンへ戻るときの位置は vanilla が決めたもの(Paper はスポーン地点の真ん中)。
+#
+# 1.15.2 は湧く所が見つかったか(Paper の isBedSpawn)を印に取っておき、持ち上げの while の前で出す。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/players/PlayerList.java(respawn)
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/server/players/PlayerList.java(moveToWorld)
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    this.updatePlayerGameMode(serverPlayer, player, level);
+insert-after:
+    // Boolean にしておく。公式の respawn にも boolean があり、boolean の局所変数を足すと
+    // MixinExtras の @Local boolean の候補が増えて mixin が当たらない
+    Boolean shifuRespawnBlock = false;
+
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer.setRespawnPosition(respawnPosition, isRespawnForced);
+insert-after:
+    shifuRespawnBlock = true;
+
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    while (!level.noCollision(serverPlayer) && serverPlayer.y < 256.0) {
+insert:
+    if (dev.shifu.event.ShifuEvents.playerRespawn(serverPlayer, shifuRespawnBlock, alive)) {
+        level = serverPlayer.getLevel();
+    }
+
+# PlayerChangedWorldEvent(世界が変わったときだけ)と PlayerPostRespawnEvent。リスポーンを終えた直後
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer.setHealth(serverPlayer.getHealth());
+insert-after:
+    dev.shifu.event.ShifuEvents.playerPostRespawn(player, serverPlayer, alive);
