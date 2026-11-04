@@ -1,0 +1,23 @@
+# StructuresLocateEvent。構造物を探し始める直前(/locate、地図、イルカ、エンダーアイなど)。
+# 取り消されたら見つからない(null)。プラグインが答えを出したらそれを返す。探す条件(起点・半径・種類・未探索だけか)を
+# 変えられたら、Paper と同じく引数を差し替えて vanilla の続きで探す(引数は final でなく、本体のラムダは引数を使わない)。
+# 発火層だけがあって、この規則が無かった。
+#
+# 読んだ位置(Paper 1.18.2): Paper-Server の net/minecraft/world/level/chunk/ChunkGenerator.java(findNearestMapFeature)
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+anchor:
+    Set<Holder<Biome>> set = holderSet.stream().flatMap(holder1 -> holder1.value().biomes().stream()).collect(Collectors.toSet());
+insert:
+    final dev.shifu.event.BlockEvents.StructureSearch shifuSearch = dev.shifu.event.BlockEvents.structuresLocate(serverLevel, holderSet, center, radius, skipExistingChunks);
+    if (shifuSearch != null) {
+        if (shifuSearch.cancelled()) {
+            return null;
+        }
+        if (shifuSearch.result() != null) {
+            return shifuSearch.result();
+        }
+        center = shifuSearch.pos();
+        radius = shifuSearch.radius();
+        skipExistingChunks = shifuSearch.unexplored();
+        holderSet = shifuSearch.structures();
+    }
