@@ -23,3 +23,30 @@
     // Paper は lastLavaContact という欄を同じ用途で持つ。
     // 読んだ位置: patches/sources/net/minecraft/world/entity/EntityFluidInteraction.java.patch
     public net.minecraft.core.BlockPos shifuLastLavaContact;
+
+// Entity.shifuAdoptBukkitEntity
+    // リスポーンで作り直された ServerPlayer に、古い方の CraftPlayer を付け替える。
+    // CraftBukkit はエンティティを作り直さないので、プラグインは Player の参照が
+    // リスポーン後も生きている前提で書かれている。
+    public void shifuAdoptBukkitEntity(final org.bukkit.craftbukkit.entity.CraftEntity entity) {
+        this.bukkitEntity = entity;
+    }
+
+// Entity.shifuFindDimensionEntryPoint
+    // 門の発火層が、vanilla の出口の決め方(ServerPlayer の上書きも含む)を先に呼ぶ。
+    public net.minecraft.world.level.portal.PortalInfo shifuFindDimensionEntryPoint(final net.minecraft.server.level.ServerLevel destination) {
+        return this.findDimensionEntryPoint(destination);
+    }
+
+// Entity.shifuRelativePortalPosition
+    // 門の発火層が、出口での相対位置を vanilla と同じに決める(LivingEntity・トロッコ・ボートの上書きも通る)。
+    public net.minecraft.world.phys.Vec3 shifuRelativePortalPosition(final net.minecraft.core.Direction.Axis axis,
+                                                                     final net.minecraft.BlockUtil.FoundRectangle rect) {
+        return this.getRelativePortalPosition(axis, rect);
+    }
+
+// Entity.shifuPortalEntrancePos
+    // 入った門の位置(門の発火層が出口の向きを決めるのに読む)。
+    public net.minecraft.core.BlockPos shifuPortalEntrancePos() {
+        return this.portalEntrancePos;
+    }
