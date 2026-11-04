@@ -812,6 +812,35 @@ public final class BlockEvents {
         furnaceSmeltPos = pos;
     }
 
+    /**
+     * FurnaceSmeltEvent。static な burn の中で、{@link #furnaceSmeltAt} が控えた位置で出す。
+     * 重ねる先が同じ物なら、差し替えた結果の数から 1 を引いた分を先に足す(vanilla の行が 1 つ足す。Paper は結果の数だけ足す)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java(burn)
+     *
+     * @return 入れる結果。登録が無ければ渡した結果。取り消されたとき、差し替えた結果が枠の物と重ねられないときは null
+     */
+    @SuppressWarnings("unchecked")
+    public static ItemStack furnaceSmelt(final net.minecraft.core.NonNullList<ItemStack> items, final ItemStack ingredient, final ItemStack result,
+                                         final net.minecraft.world.item.crafting.RecipeHolder<?> recipe) {
+        final net.minecraft.world.level.Level level = furnaceSmeltLevel;
+        final BlockPos pos = furnaceSmeltPos;
+        furnaceSmeltLevel = null;
+        furnaceSmeltPos = null;
+
+        if (!(level instanceof ServerLevel serverLevel) || !listening(org.bukkit.event.inventory.FurnaceSmeltEvent.getHandlerList())) {
+            return result;
+        }
+
+        final ItemStack replaced = furnaceSmelt(serverLevel, pos, items, ingredient, result, (net.minecraft.world.item.crafting.RecipeHolder<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe>) recipe);
+
+        if (replaced != null && replaced.getCount() > 1 && !items.get(2).isEmpty()) {
+            items.get(2).grow(replaced.getCount() - 1);
+        }
+
+        return replaced;
+    }
+
 
     private static BlockPos furnaceAt;
 
@@ -1630,29 +1659,61 @@ public final class BlockEvents {
                 progress < 0 ? 0.0F : progress / 9.0F, breaker.getBukkitEntity()).callEvent();
     }
 
-    /** StructuresLocateEvent。構造物を探す直前。 */
-    public static boolean structuresLocate(final ServerLevel level, final net.minecraft.core.BlockPos center,
-                                           final net.minecraft.core.HolderSet<
-                                                   net.minecraft.world.level.levelgen.structure.Structure> structures,
-                                           final int radius, final boolean findUnexplored) {
+    /** StructuresLocateEvent の結果。取り消し、プラグインの答え、差し替えた探す条件。 */
+    public record StructureSearch(
+            com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> result,
+            net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> structures,
+            BlockPos pos, int radius, boolean unexplored, boolean cancelled) {
+    }
+
+    /**
+     * StructuresLocateEvent。構造物を探し始める直前(findNearestMapStructure の頭)。
+     * 取り消し、プラグインの答え、差し替えた探す条件を返す(呼ぶ側が null を返す、答えを返す、引数を差し替える)。
+     * API に写せない構造物は飛ばし、1 つも写せなければ出さない。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/level/chunk/ChunkGenerator.java(findNearestMapStructure)
+     *
+     * @return 登録が無い、または写せる構造物が無ければ null
+     */
+    public static StructureSearch structuresLocate(final ServerLevel level,
+                                                   final net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> structures,
+                                                   final BlockPos center, final int radius, final boolean findUnexplored) {
         if (!ShifuEvents.listening(io.papermc.paper.event.world.StructuresLocateEvent.getHandlerList())) {
-            return true;
+            return null;
         }
 
-        final java.util.List<org.bukkit.generator.structure.Structure> list = new java.util.ArrayList<>();
+        final java.util.List<org.bukkit.generator.structure.Structure> api = new java.util.ArrayList<>();
 
         for (final net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure> one : structures) {
-            final org.bukkit.generator.structure.Structure bukkit =
-                    org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(one.value());
+            final org.bukkit.generator.structure.Structure bukkit = org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(one.value());
 
             if (bukkit != null) {
-                list.add(bukkit);
+                api.add(bukkit);
             }
         }
 
-        return new io.papermc.paper.event.world.StructuresLocateEvent(level.getWorld(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(center, level), list, radius,
-                findUnexplored).callEvent();
+        if (api.isEmpty()) {
+            return null;
+        }
+
+        final net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.Structure> registry =
+                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(
+                level.getWorld(), io.papermc.paper.util.MCUtil.toLocation(level, center), api, radius, findUnexplored);
+
+        if (!event.callEvent()) {
+            return new StructureSearch(null, structures, center, radius, findUnexplored, true);
+        }
+
+        if (event.getResult() != null) {
+            return new StructureSearch(com.mojang.datafixers.util.Pair.of(io.papermc.paper.util.MCUtil.toBlockPos(event.getResult().pos()),
+                    registry.wrapAsHolder(org.bukkit.craftbukkit.generator.structure.CraftStructure.bukkitToMinecraft(event.getResult().structure()))),
+                    structures, center, radius, findUnexplored, false);
+        }
+
+        return new StructureSearch(null,
+                net.minecraft.core.HolderSet.direct(one -> registry.wrapAsHolder(org.bukkit.craftbukkit.generator.structure.CraftStructure.bukkitToMinecraft(one)), event.getStructures()),
+                io.papermc.paper.util.MCUtil.toBlockPosition(event.getOrigin()), event.getRadius(), event.shouldFindUnexplored(), false);
     }
 
 
@@ -2344,5 +2405,156 @@ public final class BlockEvents {
         lockDecision = null;
 
         return decided;
+    }
+
+    /**
+     * EntityEnterBlockEvent。ハチが巣に入る直前。
+     *
+     * @return 入ってよいか
+     */
+    public static boolean enterHive(final BlockEntity hive, final net.minecraft.world.entity.Entity entity) {
+        if (hive.getLevel() == null || !listening(org.bukkit.event.entity.EntityEnterBlockEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityEnterBlockEvent(entity.getBukkitEntity(), bukkit(hive.getLevel(), hive.getBlockPos())).callEvent();
+    }
+
+    /**
+     * 氷が溶ける。消えるか水になるかは vanilla と同じ判定で決める。
+     *
+     * @return 溶かしてよいか
+     */
+    public static boolean iceMelt(final Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.block.BlockFadeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean evaporates = level.dimensionType().ultraWarm();
+
+        return fade(level, pos, evaporates ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
+                : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+    }
+
+    /**
+     * EntityInsideBlockEvent。{@code entityInside} の先頭。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean insideBlock(final Entity entity, final Level level, final BlockPos pos) {
+        if (!listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), bukkit(level, pos)).callEvent();
+    }
+
+    /**
+     * InventoryMoveItemEvent。ホッパーとドロッパーが容器へ 1 個入れる直前、ホッパーが容器から
+     * 1 個取る直前。
+     *
+     * <p>効かないもの: {@code setItem} での差し替え(vanilla の行が取り出して渡す)。
+     * Spigot の hopperAmount(まとめて運ぶ数)は入れていない。
+     *
+     * @return 運んでよいか。取り消されたら Paper と同じくホッパーに待ち時間 8 tick を置く
+     */
+    public static boolean moveItem(final Container from, final Container to, final ItemStack itemStack, final boolean didSourceInitiate,
+                                   final net.minecraft.world.level.block.entity.HopperBlockEntity cooldownTarget) {
+        if (!listening(org.bukkit.event.inventory.InventoryMoveItemEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
+                inventoryOf(from), CraftItemStack.asCraftMirror(itemStack.copyWithCount(1)), inventoryOf(to), didSourceInitiate);
+
+        if (event.callEvent()) {
+            return true;
+        }
+
+        if (cooldownTarget != null) {
+            cooldownTarget.setCooldown(8);
+        }
+
+        return false;
+    }
+
+    /**
+     * 感圧板・レッドストーン鉱石・大きなドリップリーフを踏んだ。プレイヤーなら
+     * PlayerInteractEvent(PHYSICAL)、それ以外は EntityInteractEvent。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean physicalInteract(final Entity entity, final Level level, final BlockPos pos) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player) {
+            if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
+                return true;
+            }
+
+            return !CraftEventFactory.callPlayerInteractEvent(player, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null).isCancelled();
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityInteractEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), bukkit(level, pos)).callEvent();
+    }
+
+    /**
+     * BlockReceiveGameEvent。スカルクセンサーなどが振動を受ける直前。登録があるときだけ呼ばれる。
+     *
+     * <p>効かないもの: vanilla が受けないと判定したものを、取り消しを外して受けさせること。
+     *
+     * @return 受けてよいか
+     */
+    public static boolean receiveGameEvent(final ServerLevel level, final net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event,
+                                           final net.minecraft.world.level.gameevent.GameEvent.Context context, final Vec3 destination, final boolean vanillaReceives) {
+        final Entity entity = context.sourceEntity();
+        final org.bukkit.event.block.BlockReceiveGameEvent bukkitEvent = new org.bukkit.event.block.BlockReceiveGameEvent(
+                org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(event.value()), bukkit(level, BlockPos.containing(destination)),
+                entity == null ? null : entity.getBukkitEntity());
+        bukkitEvent.setCancelled(!vanillaReceives);
+        bukkitEvent.callEvent();
+
+        return !bukkitEvent.isCancelled();
+    }
+
+    /**
+     * BlockRedstoneEvent(トラップドア)。開け閉めを決める直前。1.21.8 の Paper と同じく、
+     * 開いていれば 15、閉じていれば 0 を古い強さ、ブロックの受ける強さを新しい強さにして、
+     * 0 かどうかが変わるときか隣が信号源のときだけ発火する。
+     *
+     * @return 開けるか(プラグインの決めた強さが 0 より大きいか)。発火しなければ vanilla の値
+     */
+    public static boolean trapDoorRedstone(final Level level, final BlockPos pos, final boolean open,
+                                           final net.minecraft.world.level.block.Block neighborBlock, final boolean signal) {
+        if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
+            return signal;
+        }
+
+        final org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        final int power = block.getBlockPower();
+        final int oldPower = open ? 15 : 0;
+
+        if (oldPower == 0 ^ power == 0 || neighborBlock.defaultBlockState().isSignalSource()) {
+            final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(block, oldPower, power);
+            event.callEvent();
+
+            return event.getNewCurrent() > 0;
+        }
+
+        return signal;
+    }
+
+    private static org.bukkit.inventory.Inventory inventoryOf(final Container container) {
+        if (container instanceof net.minecraft.world.CompoundContainer compound) {
+            return new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compound);
+        }
+
+        if (container.getOwner() != null) {
+            return container.getOwner().getInventory();
+        }
+
+        return new org.bukkit.craftbukkit.inventory.CraftInventory(container);
     }
 }

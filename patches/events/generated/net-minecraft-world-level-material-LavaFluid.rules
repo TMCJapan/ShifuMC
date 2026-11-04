@@ -1,0 +1,33 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callBlockIgniteEvent
+file: net/minecraft/world/level/material/LavaFluid.java
+anchor:
+    world.setBlockAndUpdate(blockPos, BaseFireBlock.getState(world, blockPos));
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Prevent lava putting something on fire
+        if (!world.getBlockState(blockPos).is(Blocks.FIRE)) {
+            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos, pos).isCancelled()) {
+                continue;
+            }
+        }
+        // CraftBukkit end
+    }
+
+# callBlockIgniteEvent
+file: net/minecraft/world/level/material/LavaFluid.java
+anchor:
+    world.setBlockAndUpdate(blockPos2.above(), BaseFireBlock.getState(world, blockPos2));
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Prevent lava putting something on fire
+        // Shifu - 局所変数にしない。公式にも BlockPos があると @Local BlockPos の候補が増えて mixin が当たらない
+        if (!world.getBlockState(blockPos2.above()).is(Blocks.FIRE)) {
+            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos2.above(), pos).isCancelled()) {
+                continue;
+            }
+        }
+        // CraftBukkit end - Prevent lava putting something on fire
+    }

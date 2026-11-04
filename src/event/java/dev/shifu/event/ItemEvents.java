@@ -1358,4 +1358,30 @@ public final class ItemEvents {
                 holder).callEvent();
     }
 
+    /**
+     * BlockCanBuildEvent。vanilla の判定の式は呼ぶ側が同じ形で評価して渡す。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/item/BlockItem.java.patch、StandingAndWallBlockItem.java.patch
+     */
+    public static boolean canBuild(final Level level, final BlockPos pos, final Player player, final BlockState state,
+                                   final boolean vanilla, final InteractionHand hand) {
+        final org.bukkit.event.block.BlockCanBuildEvent event = new org.bukkit.event.block.BlockCanBuildEvent(
+                CraftBlock.at(level, pos),
+                player instanceof ServerPlayer serverPlayer ? serverPlayer.getBukkitEntity() : null,
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), vanilla, CraftEquipmentSlot.getHand(hand));
+        event.callEvent();
+
+        return event.isBuildable();
+    }
+
+    /** EntityDropItemEvent。入れ物(アイテムエンティティ)が壊れて中身を出すとき、1 つずつ。 */
+    public static void containerDrop(final ItemEntity container, final Level level, final ItemStack stack) {
+        final ItemEntity dropped = new ItemEntity(level, container.getX(), container.getY(), container.getZ(), stack);
+        final org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(
+                container.getBukkitEntity(), (org.bukkit.entity.Item) dropped.getBukkitEntity());
+
+        if (event.callEvent()) {
+            level.addFreshEntity(dropped);
+        }
+    }
 }

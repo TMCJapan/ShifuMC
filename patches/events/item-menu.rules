@@ -329,3 +329,56 @@ insert:
     } else {
 insert-after:
     }
+
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/StandingAndWallBlockItem.java.patch
+file: net/minecraft/world/item/StandingAndWallBlockItem.java
+anchor:
+    return blockState2 != null && levelReader.isUnobstructed(blockState2, blockPos, CollisionContext.empty()) ? blockState2 : null;
+insert:
+    if (blockState2 != null && dev.shifu.event.ItemEvents.canBuildListening()) {
+        return dev.shifu.event.ItemEvents.canBuild(context.getLevel(), blockPos, context.getPlayer(), blockState2,
+                levelReader.isUnobstructed(blockState2, blockPos, CollisionContext.empty()), context.getHand())
+                ? blockState2 : null;
+    }
+
+# ---------------------------------------------------------------- ボート
+#
+# 置く前の PlayerInteractEvent(RIGHT_CLICK_BLOCK)、足す前の EntityPlaceEvent。
+# スポーン系に登録があるときは Paper と同じく addFreshEntity の返り値を見て PASS で抜ける。
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/BoatItem.java.patch
+file: net/minecraft/world/item/BoatItem.java
+anchor:
+    Boat boat = this.getBoat(world, hitResult, itemStack, user);
+insert:
+    if (!dev.shifu.event.ItemEvents.boatInteract(user, (net.minecraft.world.phys.BlockHitResult) hitResult, itemStack, hand)) {
+        return InteractionResultHolder.pass(itemStack);
+    }
+
+file: net/minecraft/world/item/BoatItem.java
+anchor:
+    world.addFreshEntity(boat);
+insert:
+    if (!dev.shifu.event.ItemEvents.entityPlace(world, ((net.minecraft.world.phys.BlockHitResult) hitResult).getBlockPos(),
+            user.getDirection(), user, boat, hand)) {
+        return InteractionResultHolder.fail(itemStack);
+    }
+    if (dev.shifu.event.ItemEvents.spawnCancelListening()) {
+        if (!world.addFreshEntity(boat)) {
+            return InteractionResultHolder.pass(itemStack);
+        }
+    } else {
+insert-after:
+    }
+
+# ---------------------------------------------------------------- EntityDropItemEvent(壊れた入れ物)
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/ItemUtils.java.patch
+file: net/minecraft/world/item/ItemUtils.java
+anchor:
+    contents.forEach(stack -> level.addFreshEntity(new ItemEntity(level, itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), stack)));
+insert:
+    if (!dev.shifu.event.ItemEvents.containerDropListening()) {
+insert-after:
+    } else {
+        contents.forEach(stack -> dev.shifu.event.ItemEvents.containerDrop(itemEntity, level, stack));
+    }

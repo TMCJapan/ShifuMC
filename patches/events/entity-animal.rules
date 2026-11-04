@@ -807,3 +807,61 @@ insert:
             && !dev.shifu.event.AnimalEvents.slimeWander(this.slime)) {
         return false;
     }
+
+# EntityTeleportEvent(飼い主のそばへ飛ぶ)。null なら取り消し、FALSE なら差し替え先へ飛ばし済み。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/TamableAnimal.java.patch(callEntityTeleportEvent)
+file: net/minecraft/world/entity/TamableAnimal.java
+anchor:
+    this.moveTo((double)x + 0.5, (double)y, (double)z + 0.5, this.getYRot(), this.getXRot());
+insert:
+    final Boolean shifuTeleport = dev.shifu.event.AnimalEvents.teleport(this, x + 0.5, y, z + 0.5);
+    if (shifuTeleport == null) {
+        return false;
+    }
+    if (shifuTeleport) {
+insert-after:
+    }
+
+# VillagerCareerChangeEvent(LOSING_JOB)。
+# イベントが別の職業にしたときは、ここで書き込んで vanilla と同じく refreshBrain して抜ける。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/ResetProfession.java.patch(1.21.4)
+file: net/minecraft/world/entity/ai/behavior/ResetProfession.java
+anchor:
+    entity.setVillagerData(entity.getVillagerData().setProfession(VillagerProfession.NONE));
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.VillagerCareerChangeEvent.class)) {
+        final VillagerProfession shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
+                entity, VillagerProfession.NONE, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
+        if (shifuProfession == null) {
+            return false;
+        }
+        if (shifuProfession != VillagerProfession.NONE) {
+            entity.setVillagerData(entity.getVillagerData().setProfession(shifuProfession));
+            entity.refreshBrain(world);
+            return true;
+        }
+    }
+
+# ElderGuardianAppearanceEvent。効果をかけたあと、packet を送る前(理由は AnimalEvents.elderGuardianAppearance)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/ElderGuardian.java.patch
+file: net/minecraft/world/entity/monster/ElderGuardian.java
+anchor:
+    List<ServerPlayer> list = MobEffectUtil.addEffectToPlayersAround((ServerLevel)this.level(), this, this.position(), 50.0, mobEffectInstance, 1200);
+insert-after:
+    dev.shifu.event.AnimalEvents.elderGuardianAppearance(this, list);
+
+# EntityCombustByEntityEvent(ゾンビの攻撃で燃える)。秒数の差し替えが効く。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/zombie/Zombie.java.patch
+file: net/minecraft/world/entity/monster/Zombie.java
+anchor:
+    target.igniteForSeconds((float)(2 * (int)f));
+insert:
+    // 秒数が変わったときは発火層が点火する(秒数を局所変数に受けると、公式の doHurtTarget にも
+    // float があるので @Local float の候補が増える)
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, 2 * (int)f)) {
+insert-after:
+    }

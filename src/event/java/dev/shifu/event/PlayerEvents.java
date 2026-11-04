@@ -2179,4 +2179,31 @@ public final class PlayerEvents {
     public static void signOpenCause(final io.papermc.paper.event.player.PlayerOpenSignEvent.Cause cause) {
         signOpenCause = cause;
     }
+
+    /** ServerExceptionEvent。ブロックエンティティの tick の例外。 */
+    public static void blockEntityException(final Level level, final BlockPos pos, final Throwable t) {
+        if (!listening(com.destroystokyo.paper.event.server.ServerExceptionEvent.getHandlerList())) {
+            return;
+        }
+
+        final String message = String.format("BlockEntity threw exception at %s:%s,%s,%s",
+                level.dimension().location(), pos.getX(), pos.getY(), pos.getZ());
+        new com.destroystokyo.paper.event.server.ServerExceptionEvent(
+                new com.destroystokyo.paper.exception.ServerInternalException(message, t)).callEvent();
+    }
+
+    /**
+     * ServerExceptionEvent。vanilla はエンティティの tick の例外でサーバーを落とす。
+     * 落ちる前に知らせるだけで、落とす挙動は変えない(Paper は落とさずに捨てる)。
+     */
+    public static void entityException(final Entity entity, final Throwable t) {
+        if (!listening(com.destroystokyo.paper.event.server.ServerExceptionEvent.getHandlerList())) {
+            return;
+        }
+
+        final String message = String.format("Entity threw exception at %s:%s,%s,%s",
+                entity.level().dimension().location(), entity.getX(), entity.getY(), entity.getZ());
+        new com.destroystokyo.paper.event.server.ServerExceptionEvent(
+                new com.destroystokyo.paper.exception.ServerInternalException(message, t)).callEvent();
+    }
 }

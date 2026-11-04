@@ -878,4 +878,80 @@ public final class AnimalEvents {
     public static boolean slimeWander(final Slime cube) {
         return new com.destroystokyo.paper.event.entity.SlimeWanderEvent((org.bukkit.entity.Slime) cube.getBukkitEntity()).callEvent();
     }
+
+    /**
+     * VillagerCareerChangeEvent。{@code AssignProfessionFromJobSite}(EMPLOYED)と
+     * {@code ResetProfession}(LOSING_JOB)で職業を書き換える直前。
+     *
+     * @return 書き込む職業。取り消されたら null
+     */
+    public static VillagerProfession careerChange(final Villager villager, final VillagerProfession profession,
+                                                 final VillagerCareerChangeEvent.ChangeReason reason) {
+        if (!listening(VillagerCareerChangeEvent.getHandlerList())) {
+            return profession;
+        }
+
+        final VillagerCareerChangeEvent event = CraftEventFactory.callVillagerCareerChangeEvent(
+                villager, CraftVillager.CraftProfession.minecraftToBukkit(profession), reason);
+
+        if (event.isCancelled()) {
+            return null;
+        }
+
+        return CraftVillager.CraftProfession.bukkitToMinecraft(event.getProfession());
+    }
+
+    /**
+     * ElderGuardianAppearanceEvent。{@code ElderGuardian.customServerAiStep} で採掘速度低下を
+     * かけたあと、ジャンプスケアの packet を送る前。プレイヤーごとに発火する。
+     *
+     * <p>Paper は効果をかける前に発火して、取り消されたプレイヤーには効果もかけない。Shifu は
+     * vanilla がかけたあとに発火し、取り消されたプレイヤーからは効果を外して packet も送らない。
+     * そのプレイヤーが元から採掘速度低下(残り 1200 tick 未満)を持っていた場合、それも消える。
+     */
+    public static void elderGuardianAppearance(final ElderGuardian guardian, final List<ServerPlayer> affected) {
+        if (!listening(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.getHandlerList())) {
+            return;
+        }
+
+        for (final Iterator<ServerPlayer> it = affected.iterator(); it.hasNext();) {
+            final ServerPlayer player = it.next();
+            final io.papermc.paper.event.entity.ElderGuardianAppearanceEvent event = new io.papermc.paper.event.entity.ElderGuardianAppearanceEvent(
+                    (org.bukkit.entity.ElderGuardian) guardian.getBukkitEntity(), player.getBukkitEntity());
+
+            if (!event.callEvent()) {
+                player.removeEffect(MobEffects.DIG_SLOWDOWN);
+                it.remove();
+            }
+        }
+    }
+
+    /**
+     * EntityTeleportEvent。{@code TamableAnimal.maybeTeleportTo} で飼い主のそばへ飛ぶ直前。
+     *
+     * @return null なら取り消し(vanilla は false を返す)。TRUE なら vanilla の moveTo へ。
+     *         FALSE なら差し替え先へ飛ばし済み(vanilla の moveTo は飛ばす)
+     */
+    public static Boolean teleport(final Entity entity, final double x, final double y, final double z) {
+        if (!listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return Boolean.TRUE;
+        }
+
+        final org.bukkit.event.entity.EntityTeleportEvent event = CraftEventFactory.callEntityTeleportEvent(entity, x, y, z);
+
+        if (event.isCancelled() || event.getTo() == null) {
+            return null;
+        }
+
+        final org.bukkit.Location to = event.getTo();
+
+        if (to.getX() == x && to.getY() == y && to.getZ() == z
+                && to.getYaw() == entity.getYRot() && to.getPitch() == entity.getXRot()) {
+            return Boolean.TRUE;
+        }
+
+        entity.moveTo(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
+
+        return Boolean.FALSE;
+    }
 }
