@@ -1358,4 +1358,19 @@ public final class ItemEvents {
                 holder).callEvent();
     }
 
+    /**
+     * BlockCanBuildEvent。vanilla の判定の式は呼ぶ側が同じ形で評価して渡す。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/item/BlockItem.java.patch、StandingAndWallBlockItem.java.patch
+     */
+    public static boolean canBuild(final Level level, final BlockPos pos, final Player player, final BlockState state,
+                                   final boolean vanilla, final InteractionHand hand) {
+        final org.bukkit.event.block.BlockCanBuildEvent event = new org.bukkit.event.block.BlockCanBuildEvent(
+                CraftBlock.at(level, pos),
+                player instanceof ServerPlayer serverPlayer ? serverPlayer.getBukkitEntity() : null,
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), vanilla, CraftEquipmentSlot.getHand(hand));
+        event.callEvent();
+
+        return event.isBuildable();
+    }
 }

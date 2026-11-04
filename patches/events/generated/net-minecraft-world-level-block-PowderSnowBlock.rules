@@ -1,0 +1,14 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# EntityInsideBlockEvent
+file: net/minecraft/world/level/block/PowderSnowBlock.java
+anchor:
+    if (!(entity instanceof LivingEntity) || entity.getInBlockState().is(this)) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityInsideBlockEvent
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // 1.21.7 の Paper は凍結の値を送り直さない
+        // Paper end - Add EntityInsideBlockEvent
+    }

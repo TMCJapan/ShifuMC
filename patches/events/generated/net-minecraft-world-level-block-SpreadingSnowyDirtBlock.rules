@@ -1,0 +1,16 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callBlockFadeEvent
+file: net/minecraft/world/level/block/SpreadingSnowyDirtBlock.java
+anchor:
+    world.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFadeEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(world, pos, Blocks.DIRT.defaultBlockState()).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }

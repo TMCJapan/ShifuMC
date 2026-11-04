@@ -1,0 +1,15 @@
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+
+# Paper のパッチから作った発火(上の版の規則から写したもの)。
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callEntityPickupItemEvent
+file: net/minecraft/world/entity/animal/Dolphin.java
+anchor:
+    this.onItemPickup(item);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - call EntityPickupItemEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, item, 0, false).isCancelled()) return;
+        itemStack = item.getItem(); // CraftBukkit- update ItemStack from event
+        // CraftBukkit end
+    }

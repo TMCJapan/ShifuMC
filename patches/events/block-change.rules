@@ -1,70 +1,114 @@
 # Paper が setBlock を発火つきの版に置き換えた箇所。
 #
-# 形は tools/make_block_events.py が main / 1.21.11 で出すものと同じだが、この系統(classic)では
-# 手で直す。classic の Paper には hunk ごとの差分(patches/sources)が無く、$PW/sources から
-# 道具を回しても 2 件しか出ない(2026-09-23 に確認)。作り直すとこのファイルの規則が消える。
+# 形は tools/make_block_events.py が mache の枝で出すものと同じ。classic の Paper には hunk ごとの差分(patches/sources)が無く、
+# 道具を回せないので、上の版の規則のうち 1.21 の木に当たるものを写した(写し元の規則は scratchpad の fixbc.py が選ぶ)。
+# 前は main(26.2)の 53 件から 1.20.6 の行に当たった 13 件だけで、作物の成長(BlockGrowEvent)などが出ていなかった。
 #
 # vanilla の setBlock の行は残す。置く前に控えを取り(登録が無ければ null)、
 # 置いたあとに発火して、取り消されたら控えに戻す。通る経路は vanilla のまま。
 # アンカーが 2 行以上のものは、setBlock の行だけでは定まらないので直前の行を足してある。
+# Paper が発火を if (!...) { return; } で置いて抜けているものは、発火のあとに同じ文で抜ける。
 
-# handleBlockFormEvent
-#
-# main(26.2)の 53 件のうち、reanchor.py で 1.20.6 の行に当たった分を写した。
-
-# handleBlockFormEvent
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     this.setBlockAndUpdate(blockPos2, Blocks.ICE.defaultBlockState());
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock5 = dev.shifu.event.ShifuEvents.blockChangeBefore(this, blockPos2, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock1 = dev.shifu.event.ShifuEvents.blockChangeBefore(this, blockPos2, org.bukkit.event.block.BlockFormEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.blockForm(this, blockPos2, shifuBlock5, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+    dev.shifu.event.ShifuEvents.blockForm(this, blockPos2, shifuBlock1, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
 
 # handleBlockFormEvent
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     this.setBlockAndUpdate(blockPos, blockState2);
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock6 = dev.shifu.event.ShifuEvents.blockChangeBefore(this, blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock2 = dev.shifu.event.ShifuEvents.blockChangeBefore(this, blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.blockForm(this, blockPos, shifuBlock6, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+    dev.shifu.event.ShifuEvents.blockForm(this, blockPos, shifuBlock2, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
 
 # handleBlockFormEvent
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     this.setBlockAndUpdate(blockPos, Blocks.SNOW.defaultBlockState());
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock7 = dev.shifu.event.ShifuEvents.blockChangeBefore(this, blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock3 = dev.shifu.event.ShifuEvents.blockChangeBefore(this, blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.blockForm(this, blockPos, shifuBlock7, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+    dev.shifu.event.ShifuEvents.blockForm(this, blockPos, shifuBlock3, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+
+# handleBlockFormEvent(ウィザーに倒されて咲くウィザーローズ)
+# 取り消されたら「置いた」の旗(逆コンパイルの名前は var6、公式は plantedWitherRose)を立てず、
+# すぐ下の「置けなかったら花を落とす」へ進める。Paper は旗に handleBlockFormEvent の結果を入れる。
+# 旗を立てたままだと、取り消しでブロックも花も出ない。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:888
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.level().setBlock(blockPos, blockState, 3);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock4 = dev.shifu.event.ShifuEvents.blockChangeBefore(this.level(), blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert-after:
+    if (dev.shifu.event.ShifuEvents.blockForm(this.level(), blockPos, shifuBlock4, net.minecraft.world.level.block.Block.UPDATE_ALL, this)) {
+
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.level().setBlock(blockPos, blockState, 3);
+    bl = true;
+insert-after:
+    }
+
+# handleBlockFormEvent
+file: net/minecraft/world/entity/animal/SnowGolem.java
+anchor:
+    this.level().setBlockAndUpdate(blockPos, blockState);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock5 = dev.shifu.event.ShifuEvents.blockChangeBefore(this.level(), blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockForm(this.level(), blockPos, shifuBlock5, net.minecraft.world.level.block.Block.UPDATE_ALL, this);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/BambooSaplingBlock.java
+anchor:
+    world.setBlock(pos.above(), Blocks.BAMBOO.defaultBlockState().setValue(BambooStalkBlock.LEAVES, BambooLeaves.SMALL), 3);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock6 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos.above(), org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, pos.above(), shifuBlock6, Block.UPDATE_ALL);
 
 # handleBlockGrowEvent
 file: net/minecraft/world/level/block/CactusBlock.java
 anchor:
     world.setBlockAndUpdate(blockPos, this.defaultBlockState());
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock12 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock8 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.blockGrow(world, blockPos, shifuBlock12, net.minecraft.world.level.block.Block.UPDATE_ALL);
+    if (!dev.shifu.event.ShifuEvents.blockGrow(world, blockPos, shifuBlock8, net.minecraft.world.level.block.Block.UPDATE_ALL)) {
+        return;
+    }
 
+# 雨・雪・鍾乳石で大釜が満ちる。Paper は LayeredCauldronBlock.changeLevel で CauldronLevelChangeEvent を出す
+# (ver/1.21.11 で make_block_events.py から作り直したときに消え、1.21.x の枝に無かった。main の規則を写した)。
+# 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/level/block/CauldronBlock.java(1.21.3)
 # handleCauldronLevelChangeEvent
 file: net/minecraft/world/level/block/CauldronBlock.java
 anchor:
     world.setBlockAndUpdate(pos, Blocks.WATER_CAULDRON.defaultBlockState());
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock13 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron1 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuBlock13, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL);
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuCauldron1, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
 
 # handleCauldronLevelChangeEvent
 file: net/minecraft/world/level/block/CauldronBlock.java
 anchor:
     world.setBlockAndUpdate(pos, Blocks.POWDER_SNOW_CAULDRON.defaultBlockState());
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock14 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron2 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuBlock14, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL);
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuCauldron2, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
 
 # handleCauldronLevelChangeEvent
 file: net/minecraft/world/level/block/CauldronBlock.java
@@ -72,9 +116,11 @@ anchor:
     BlockState blockState = Blocks.WATER_CAULDRON.defaultBlockState();
     world.setBlockAndUpdate(pos, blockState);
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock15 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron3 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuBlock15, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL);
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuCauldron3, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
 
 # handleCauldronLevelChangeEvent
 file: net/minecraft/world/level/block/CauldronBlock.java
@@ -82,10 +128,308 @@ anchor:
     BlockState blockState2 = Blocks.LAVA_CAULDRON.defaultBlockState();
     world.setBlockAndUpdate(pos, blockState2);
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock16 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron4 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
 insert-after:
-    dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuBlock16, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL);
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuCauldron4, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
 
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/CocoaBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(AGE, Integer.valueOf(i + 1)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock9 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock9, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/CocoaBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(AGE, Integer.valueOf(state.getValue(AGE) + 1)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock10 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock10, Block.UPDATE_CLIENTS);
+
+# handleBlockFormEvent
+file: net/minecraft/world/level/block/ConcretePowderBlock.java
+anchor:
+    world.setBlock(pos, this.concrete.defaultBlockState(), 3);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock11 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockForm(world, pos, shifuBlock11, Block.UPDATE_ALL, null);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/CropBlock.java
+anchor:
+    world.setBlock(pos, this.getStateForAge(i + 1), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock13 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock13, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/CropBlock.java
+anchor:
+    world.setBlock(pos, this.getStateForAge(i), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock14 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock14, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/GrowingPlantHeadBlock.java
+anchor:
+    world.setBlockAndUpdate(blockPos, this.getGrowIntoState(state, world.random));
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock17 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos, shifuBlock17, net.minecraft.world.level.block.Block.UPDATE_ALL);
+
+# handleBlockFormEvent
+file: net/minecraft/world/level/block/LiquidBlock.java
+anchor:
+    world.setBlockAndUpdate(pos, block.defaultBlockState());
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock18 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockForm(world, pos, shifuBlock18, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+
+# handleBlockFormEvent
+file: net/minecraft/world/level/block/LiquidBlock.java
+anchor:
+    world.setBlockAndUpdate(pos, Blocks.BASALT.defaultBlockState());
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock19 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockForm(world, pos, shifuBlock19, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/NetherWartBlock.java
+anchor:
+    world.setBlock(pos, state, 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock20 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock20, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/PitcherCropBlock.java
+anchor:
+    world.setBlock(pos, blockState, 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock21 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock21, Block.UPDATE_CLIENTS);
+
+# handleBlockFormEvent
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
+anchor:
+    world.setBlockAndUpdate(optional.get().pos, blockState);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock22 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, optional.get().pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockForm(world, optional.get().pos, shifuBlock22, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/RootedDirtBlock.java
+anchor:
+    world.setBlockAndUpdate(pos.below(), Blocks.HANGING_ROOTS.defaultBlockState());
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock23 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos.below(), org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, pos.below(), shifuBlock23, net.minecraft.world.level.block.Block.UPDATE_ALL);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/SculkBlock.java
+anchor:
+    world.setBlock(blockPos2, blockState, 3);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock24 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos2, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, catalystPos, blockPos2, shifuBlock24, Block.UPDATE_ALL);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/SnifferEggBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(HATCH, Integer.valueOf(this.getHatchLevel(state) + 1)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock25 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock25, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/SpreadingSnowyDirtBlock.java
+anchor:
+    world.setBlockAndUpdate(blockPos, blockState.setValue(SNOWY, Boolean.valueOf(world.getBlockState(blockPos.above()).is(Blocks.SNOW))));
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock26 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos, shifuBlock26, net.minecraft.world.level.block.Block.UPDATE_ALL);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/StemBlock.java
+anchor:
+    world.setBlock(pos, state, 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock27 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock27, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/StemBlock.java
+anchor:
+    world.setBlockAndUpdate(blockPos, optional.get().defaultBlockState());
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock28 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockGrow(world, blockPos, shifuBlock28, net.minecraft.world.level.block.Block.UPDATE_ALL)) {
+        return;
+    }
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/StemBlock.java
+anchor:
+    world.setBlock(pos, blockState, 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock29 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock29, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/SugarCaneBlock.java
+anchor:
+    world.setBlockAndUpdate(pos.above(), this.defaultBlockState());
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock30 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos.above(), org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos.above(), shifuBlock30, net.minecraft.world.level.block.Block.UPDATE_ALL);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor:
+    BlockState blockState = state.setValue(AGE, Integer.valueOf(i + 1));
+    world.setBlock(pos, blockState, 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock31 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock31, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/TurtleEggBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(HATCH, Integer.valueOf(i + 1)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock32 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock32, Block.UPDATE_CLIENTS)) {
+        return;
+    }
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(blockPos2, this.defaultBlockState().setValue(getPropertyForFace(direction2), Boolean.valueOf(true)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock33 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos2, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos2, shifuBlock33, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(blockPos2, this.defaultBlockState().setValue(getPropertyForFace(direction3), Boolean.valueOf(true)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock34 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos2, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos2, shifuBlock34, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(blockPos3, this.defaultBlockState().setValue(getPropertyForFace(direction4), Boolean.valueOf(true)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock35 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos3, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos3, shifuBlock35, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(blockPos4, this.defaultBlockState().setValue(getPropertyForFace(direction4), Boolean.valueOf(true)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock36 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos4, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos4, shifuBlock36, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(blockPos2, this.defaultBlockState().setValue(UP, Boolean.valueOf(true)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock37 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos2, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos2, shifuBlock37, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(getPropertyForFace(direction), Boolean.valueOf(true)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock38 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock38, Block.UPDATE_CLIENTS);
+
+# handleBlockGrowEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(UP, Boolean.valueOf(true)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock39 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuBlock39, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(blockPos, blockState2, 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock40 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos, shifuBlock40, Block.UPDATE_CLIENTS);
+
+# handleBlockSpreadEvent
+file: net/minecraft/world/level/block/VineBlock.java
+anchor:
+    world.setBlock(blockPos5, blockState5, 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock41 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos5, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos5, shifuBlock41, Block.UPDATE_CLIENTS);
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
+anchor:
+    world.setBlockAndUpdate(pos, state.setValue(BeehiveBlock.HONEY_LEVEL, Integer.valueOf(i + j)));
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock42 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.entityChangeBlock(world, pos, shifuBlock42, net.minecraft.world.level.block.Block.UPDATE_ALL, entity);
+
+# handleBlockFormEvent
+file: net/minecraft/world/level/material/LavaFluid.java
+anchor:
+    world.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock43 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockForm(world, pos, shifuBlock43, net.minecraft.world.level.block.Block.UPDATE_ALL, null)) {
+        return;
+    }
+
+# 雨・雪・鍾乳石で大釜が満ちる(cycle(LEVEL))。上の版(1.21.3)の規則には無いので、前の 1.21.1 の規則を残した
 # handleCauldronLevelChangeEvent
 file: net/minecraft/world/level/block/LayeredCauldronBlock.java
 anchor:
@@ -95,39 +439,3 @@ insert:
     final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock26 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
 insert-after:
     dev.shifu.event.ShifuEvents.cauldronLevelChange(world, pos, shifuBlock26, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL);
-
-# handleBlockFormEvent
-file: net/minecraft/world/level/block/LiquidBlock.java
-anchor:
-    world.setBlockAndUpdate(pos, block.defaultBlockState());
-insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock28 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
-insert-after:
-    dev.shifu.event.ShifuEvents.blockForm(world, pos, shifuBlock28, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
-
-# handleBlockFormEvent
-file: net/minecraft/world/level/block/LiquidBlock.java
-anchor:
-    world.setBlockAndUpdate(pos, Blocks.BASALT.defaultBlockState());
-insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock29 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
-insert-after:
-    dev.shifu.event.ShifuEvents.blockForm(world, pos, shifuBlock29, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
-
-# handleBlockSpreadEvent
-file: net/minecraft/world/level/block/RootedDirtBlock.java
-anchor:
-    world.setBlockAndUpdate(pos.below(), Blocks.HANGING_ROOTS.defaultBlockState());
-insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock33 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos.below(), org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
-insert-after:
-    dev.shifu.event.ShifuEvents.blockSpread(world, pos, pos.below(), shifuBlock33, net.minecraft.world.level.block.Block.UPDATE_ALL);
-
-# handleBlockGrowEvent
-file: net/minecraft/world/level/block/SugarCaneBlock.java
-anchor:
-    world.setBlockAndUpdate(pos.above(), this.defaultBlockState());
-insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock40 = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos.above(), org.bukkit.event.block.BlockGrowEvent.getHandlerList());
-insert-after:
-    dev.shifu.event.ShifuEvents.blockGrow(world, pos.above(), shifuBlock40, net.minecraft.world.level.block.Block.UPDATE_ALL);
