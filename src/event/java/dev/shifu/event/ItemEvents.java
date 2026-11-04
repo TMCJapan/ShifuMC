@@ -1256,7 +1256,10 @@ public final class ItemEvents {
      * 鍛冶台は PrepareSmithingEvent)。結果の枠が決まった直後。
      */
     public static void prepareResult(final AbstractContainerMenu menu, final int resultSlot) {
-        if (!ShifuEvents.listening(com.destroystokyo.paper.event.inventory.PrepareResultEvent.getHandlerList())) {
+        // 1.19.2 の PrepareAnvilEvent・PrepareSmithingEvent は自前の HandlerList を持つ(1.19.3 から 1 つにまとまる)
+        if (!ShifuEvents.listening(com.destroystokyo.paper.event.inventory.PrepareResultEvent.getHandlerList())
+                && !ShifuEvents.listening(org.bukkit.event.inventory.PrepareAnvilEvent.getHandlerList())
+                && !ShifuEvents.listening(org.bukkit.event.inventory.PrepareSmithingEvent.getHandlerList())) {
             return;
         }
 
@@ -1361,5 +1364,21 @@ public final class ItemEvents {
             final java.util.Optional<net.minecraft.world.effect.MobEffect> effect) {
         return effect.map(one -> org.bukkit.potion.PotionEffectType.getById(net.minecraft.world.effect.MobEffect.getId(one)))
                 .orElse(null);
+    }
+
+    /**
+     * BlockCanBuildEvent。vanilla の判定の式は呼ぶ側が同じ形で評価して渡す。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/item/BlockItem.java.patch、StandingAndWallBlockItem.java.patch
+     */
+    public static boolean canBuild(final Level level, final BlockPos pos, final Player player, final BlockState state,
+                                   final boolean vanilla, final InteractionHand hand) {
+        final org.bukkit.event.block.BlockCanBuildEvent event = new org.bukkit.event.block.BlockCanBuildEvent(
+                CraftBlock.at(level, pos),
+                player instanceof ServerPlayer serverPlayer ? serverPlayer.getBukkitEntity() : null,
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), vanilla); // この版の API は手を受けない
+        event.callEvent();
+
+        return event.isBuildable();
     }
 }

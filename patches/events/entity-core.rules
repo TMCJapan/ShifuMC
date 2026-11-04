@@ -554,3 +554,32 @@ insert:
         return;
     }
     dev.shifu.event.EntityEvents.unleashWithoutItem(this);
+
+# EntityDropItemEvent(spawnAtLocation)
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.level.addFreshEntity(itemEntity);
+    return itemEntity;
+insert:
+    if (!dev.shifu.event.EntityEvents.dropItem(this, itemEntity)) {
+        return null;
+    }
+
+# EntityAirChangeEvent
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.entityData.set(DATA_AIR_SUPPLY_ID, air);
+insert:
+    if (dev.shifu.event.EntityEvents.airChange(this, air)) {
+insert-after:
+    }
+
+# ============================================================ EnderDragon
+# EntityRegainHealthEvent(ENDER_CRYSTAL)
+file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+anchor:
+    this.setHealth(this.getHealth() + 1.0F);
+insert:
+    if (dev.shifu.event.EntityEvents.regain(this, 1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL)) {
+insert-after:
+    }

@@ -789,3 +789,40 @@ insert:
     if (dev.shifu.event.BlockEvents.spongeAbsorb(world, pos)) {
 insert-after:
     }
+
+file: net/minecraft/world/level/block/DropperBlock.java
+anchor:
+    itemStack = HopperBlockEntity.addItem(dispenserBlockEntity, containerAt, item.copy().split(1), direction.getOpposite());
+insert:
+    if (!dev.shifu.event.BlockEvents.moveItem(dispenserBlockEntity, containerAt, item, true)) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/BigDripleafBlock.java
+anchor:
+    this.setTiltAndScheduleTick(state, world, pos, Tilt.UNSTABLE, null);
+insert:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        return;
+    }
+
+# 踏む。取り消されたら interact を飛ばして super.stepOn だけ通す
+file: net/minecraft/world/level/block/RedStoneOreBlock.java
+anchor:
+    if (!entity.isSteppingCarefully()) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        super.stepOn(world, pos, state, entity);
+        return;
+    }
+    dev.shifu.event.BlockEvents.oreToucher(entity);
+
+# ------------------------------------------------------------ 消える・固まる・燃える
+# BlockFadeEvent(氷が溶ける)
+file: net/minecraft/world/level/block/IceBlock.java
+anchor:
+    protected void melt(BlockState state, Level world, BlockPos pos) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.iceMelt(world, pos)) {
+        return;
+    }

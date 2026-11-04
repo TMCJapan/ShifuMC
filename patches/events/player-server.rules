@@ -258,3 +258,26 @@ insert:
     if (!dev.shifu.event.PlayerEvents.jump(this, x, y, z, d, d1, d2, f, f1)) {
         return;
     }
+
+# ============================================================ サーバー
+# WhitelistToggleEvent。1.21.8 の Paper は PlayerList.setUsingWhiteList の頭で出す(1.21.9 は DedicatedServer)
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch:920(1.21.8)
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    public void setUsingWhiteList(boolean whitelistEnabled) {
+insert-after:
+    dev.shifu.event.PlayerEvents.whitelistToggle(whitelistEnabled);
+
+# ServerExceptionEvent。エンティティの tick の例外。落とす挙動は変えない
+file: net/minecraft/world/level/Level.java
+anchor:
+    CrashReport crashReport = CrashReport.forThrowable(var6, "Ticking entity");
+insert:
+    dev.shifu.event.PlayerEvents.entityException(entity, var6);
+
+file: net/minecraft/world/level/chunk/LevelChunk.java
+anchor:
+    CrashReport crashReport = CrashReport.forThrowable(var5, "Ticking block entity");
+insert:
+    dev.shifu.event.PlayerEvents.blockEntityException(LevelChunk.this.level, this.getPos(), var5);

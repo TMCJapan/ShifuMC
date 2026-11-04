@@ -856,4 +856,29 @@ public final class AnimalEvents {
 
         return false;
     }
+
+    /**
+     * ElderGuardianAppearanceEvent。{@code ElderGuardian.customServerAiStep} で採掘速度低下を
+     * かけたあと、ジャンプスケアの packet を送る前。プレイヤーごとに発火する。
+     *
+     * <p>Paper は効果をかける前に発火して、取り消されたプレイヤーには効果もかけない。Shifu は
+     * vanilla がかけたあとに発火し、取り消されたプレイヤーからは効果を外して packet も送らない。
+     * そのプレイヤーが元から採掘速度低下(残り 1200 tick 未満)を持っていた場合、それも消える。
+     */
+    public static void elderGuardianAppearance(final ElderGuardian guardian, final List<ServerPlayer> affected) {
+        if (!listening(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.getHandlerList())) {
+            return;
+        }
+
+        for (final Iterator<ServerPlayer> it = affected.iterator(); it.hasNext();) {
+            final ServerPlayer player = it.next();
+            final io.papermc.paper.event.entity.ElderGuardianAppearanceEvent event = new io.papermc.paper.event.entity.ElderGuardianAppearanceEvent(
+                    (org.bukkit.entity.ElderGuardian) guardian.getBukkitEntity(), player.getBukkitEntity());
+
+            if (!event.callEvent()) {
+                player.removeEffect(MobEffects.DIG_SLOWDOWN);
+                it.remove();
+            }
+        }
+    }
 }

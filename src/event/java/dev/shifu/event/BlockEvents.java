@@ -1508,38 +1508,54 @@ public final class BlockEvents {
         return true;
     }
 
+    /** StructuresLocateEvent の結果。取り消し、プラグインの答え、差し替えた探す条件。 */
+    public record StructureSearch(
+            com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> result,
+            net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> structures,
+            BlockPos pos, int radius, boolean unexplored, boolean cancelled) {
+    }
+
     /**
-     * StructuresLocateEvent。構造物を探す直前。
+     * StructuresLocateEvent。構造物を探し始める直前(findNearestMapStructure の頭)。
+     * 取り消し、プラグインの答え、差し替えた探す条件を返す(呼ぶ側が null を返す、答えを返す、引数を差し替える)。
+     * 1.19.2 の API は {@code ConfiguredStructure} の並びを取り、Paper の {@code PaperRegistry} が写す。
      *
-     * <p>1.19.1 の API は {@code ConfiguredStructure} の並びを取り、Paper の {@code PaperRegistry} が写す。
-     * 写せないものは飛ばし、1 つも写せなければ出さない(Paper と同じ)。
+     * <p>読んだ位置(Paper 1.19.2): Paper-Server の net/minecraft/world/level/chunk/ChunkGenerator.java(findNearestMapStructure)
      *
-     * <p>効かないもの: {@code setResult} と、原点・半径・対象の差し替え。
-     * vanilla の行が同じ値を使い回すので取り消しだけを渡す。
-     *
-     * <p>読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/world/level/chunk/ChunkGenerator.java
-     * (StructureLocateEvent の塊)
+     * @return 登録が無い、または写せる構造物が無ければ null
      */
-    public static boolean structuresLocate(final ServerLevel level, final net.minecraft.core.BlockPos center,
-                                           final net.minecraft.core.HolderSet<
-                                                   net.minecraft.world.level.levelgen.structure.Structure> structures,
-                                           final int radius, final boolean findUnexplored) {
+    public static StructureSearch structuresLocate(final ServerLevel level,
+                                                   final net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> structures,
+                                                   final BlockPos center, final int radius, final boolean findUnexplored) {
         if (!ShifuEvents.listening(io.papermc.paper.event.world.StructuresLocateEvent.getHandlerList())) {
-            return true;
+            return null;
         }
 
         final var registry = io.papermc.paper.registry.PaperRegistry.getRegistry(
                 io.papermc.paper.registry.RegistryKey.CONFIGURED_STRUCTURE_REGISTRY);
-        final java.util.List<io.papermc.paper.world.structure.ConfiguredStructure> list = new java.util.ArrayList<>();
-        registry.convertToApi(structures, list::add, false);
+        final java.util.List<io.papermc.paper.world.structure.ConfiguredStructure> api = new java.util.ArrayList<>();
+        registry.convertToApi(structures, api::add, false);
 
-        if (list.isEmpty()) {
-            return true;
+        if (api.isEmpty()) {
+            return null;
         }
 
-        return new io.papermc.paper.event.world.StructuresLocateEvent(level.getWorld(),
-                new org.bukkit.Location(level.getWorld(), center.getX(), center.getY(), center.getZ()), list, radius,
-                findUnexplored).callEvent();
+        final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(
+                level.getWorld(), io.papermc.paper.util.MCUtil.toLocation(level, center), api, radius, findUnexplored);
+
+        if (!event.callEvent()) {
+            return new StructureSearch(null, structures, center, radius, findUnexplored, true);
+        }
+
+        if (event.getResult() != null) {
+            return new StructureSearch(com.mojang.datafixers.util.Pair.of(io.papermc.paper.util.MCUtil.toBlockPosition(event.getResult().position()),
+                    registry.getMinecraftHolder(event.getResult().configuredStructure())),
+                    structures, center, radius, findUnexplored, false);
+        }
+
+        return new StructureSearch(null,
+                net.minecraft.core.HolderSet.direct(registry::getMinecraftHolder, event.getConfiguredStructures()),
+                io.papermc.paper.util.MCUtil.toBlockPosition(event.getOrigin()), event.getRadius(), event.shouldFindUnexplored(), false);
     }
 
 
@@ -2446,5 +2462,77 @@ public final class BlockEvents {
         }
 
         return portalCapture(level, from, to);
+    }
+
+    /**
+     * 氷が溶ける。消えるか水になるかは vanilla と同じ判定で決める。
+     *
+     * @return 溶かしてよいか
+     */
+    public static boolean iceMelt(final Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.block.BlockFadeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean evaporates = level.dimensionType().ultraWarm();
+
+        return fade(level, pos, evaporates ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
+                : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+    }
+
+    private static org.bukkit.inventory.Inventory inventoryOf(final Container container) {
+        if (container instanceof net.minecraft.world.CompoundContainer compound) {
+            return new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compound);
+        }
+
+        if (container.getOwner() != null) {
+            return container.getOwner().getInventory();
+        }
+
+        return new org.bukkit.craftbukkit.inventory.CraftInventory(container);
+    }
+
+    /**
+     * InventoryMoveItemEvent。ホッパーとドロッパーが容器へ 1 個入れる直前、ホッパーが容器から
+     * 1 個取る直前。
+     *
+     * <p>効かないもの: {@code setItem} での差し替え(vanilla の行が取り出して渡す)。
+     * Spigot の hopperAmount(まとめて運ぶ数)は入れていない。
+     *
+     * <p>この版の HopperBlockEntity.setCooldown は private で、呼ぶ規則はドロッパーだけなので、ホッパーの待ち時間は置かない。
+     *
+     * @return 運んでよいか
+     */
+    public static boolean moveItem(final Container from, final Container to, final ItemStack itemStack, final boolean didSourceInitiate) {
+        if (!listening(org.bukkit.event.inventory.InventoryMoveItemEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
+                inventoryOf(from), CraftItemStack.asCraftMirror(one(itemStack)), inventoryOf(to), didSourceInitiate);
+
+        return event.callEvent();
+    }
+
+    /**
+     * 感圧板・レッドストーン鉱石・大きなドリップリーフを踏んだ。プレイヤーなら
+     * PlayerInteractEvent(PHYSICAL)、それ以外は EntityInteractEvent。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean physicalInteract(final Entity entity, final Level level, final BlockPos pos) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player) {
+            if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
+                return true;
+            }
+
+            return !CraftEventFactory.callPlayerInteractEvent(player, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null).isCancelled();
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityInteractEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), bukkit(level, pos)).callEvent();
     }
 }

@@ -779,3 +779,12 @@ insert:
         player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
         return null;
     }
+
+# ElderGuardianAppearanceEvent。効果をかけたあと、packet を送る前(理由は AnimalEvents.elderGuardianAppearance)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/ElderGuardian.java.patch
+file: net/minecraft/world/entity/monster/ElderGuardian.java
+anchor:
+    List<ServerPlayer> list = MobEffectUtil.addEffectToPlayersAround((ServerLevel)this.level, this, this.position(), 50.0, mobEffectInstance, 1200);
+insert-after:
+    dev.shifu.event.AnimalEvents.elderGuardianAppearance(this, list);

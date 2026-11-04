@@ -7,3 +7,16 @@ anchor:
 insert-after:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/level/block/WaterlilyBlock.java
+anchor:
+    world.destroyBlock(new BlockPos(pos), true, entity);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            return;
+        }
+        // CraftBukkit end
+    }

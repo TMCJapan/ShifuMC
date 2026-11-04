@@ -7,3 +7,16 @@ anchor:
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)
             && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(this, livingEntity1, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY).isCancelled()) continue; // CraftBukkit
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/entity/boss/wither/WitherBoss.java
+anchor:
+    flag = this.level.destroyBlock(blockPos, true, this) || flag;
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, blockState.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }
