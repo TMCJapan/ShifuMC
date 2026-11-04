@@ -1,0 +1,11 @@
+# ProjectileHitEvent。投射物が何かに当たったとき(onHit の頭)。1.16.4 の Paper は Projectile.onHit の頭で出し、
+# 取り消せない(取り消しと preOnHit は 1.16.5 から)。各投射物の onHit は super.onHit を呼ぶので、ここ 1 か所で出る。
+# Paper は火の玉(AbstractHurtingProjectile)が当たって消えたときにもう 1 度出すが、Shifu は 1 度だけ出す。
+#
+# 読んだ位置(Paper 1.16.4): Paper-Server の net/minecraft/world/entity/projectile/Projectile.java(onHit)、
+#   AbstractHurtingProjectile.java(tick)
+file: net/minecraft/world/entity/projectile/Projectile.java
+anchor:
+    protected void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);

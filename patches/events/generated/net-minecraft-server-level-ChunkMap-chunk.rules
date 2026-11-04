@@ -1,0 +1,39 @@
+# ChunkLoadEvent と ChunkPopulateEvent。チャンクが FULL になって読み込み済みになった直後(main の上)。
+# 新しく作ったチャンク(ImposterProtoChunk でないもの。Paper の needsDecoration)なら ChunkPopulateEvent も出す。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/chunk/LevelChunk.java(loadCallback)
+file: net/minecraft/server/level/ChunkMap.java
+# 1.16.5 はチャンクのエンティティを読み込み済みにする塊の終わり(読めなかったものを外したあと)で出す
+anchor:
+    if (list != null) {
+    list.forEach(wrapped::removeEntity);
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.chunkLoaded(this.level, wrapped, !(chunkAccess instanceof ImposterProtoChunk));
+
+# ChunkUnloadEvent。読み捨てる直前(まだ読み込み済みのうち)。保存を止められたら保存しない。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/chunk/LevelChunk.java(unloadCallback)
+file: net/minecraft/server/level/ChunkMap.java
+anchor:
+    if (chunkAccess instanceof LevelChunk) {
+    ((LevelChunk)chunkAccess).setLoaded(false);
+    }
+    
+    this.save(chunkAccess);
+insert:
+    final boolean shifuSaveChunk = dev.shifu.event.BlockEvents.chunkUnloading(chunkAccess);
+
+# 1.16.5 は this.save(chunkAccess) が保存の一回りにもあるので、次の行まで見て絞る。閉じ括弧は次の行の前に足す
+file: net/minecraft/server/level/ChunkMap.java
+anchor:
+    this.save(chunkAccess);
+    if (this.entitiesInLevel.remove(pos) && chunkAccess instanceof LevelChunk) {
+insert:
+    if (shifuSaveChunk) {
+
+file: net/minecraft/server/level/ChunkMap.java
+anchor:
+    if (this.entitiesInLevel.remove(pos) && chunkAccess instanceof LevelChunk) {
+insert:
+    }
