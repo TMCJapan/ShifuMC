@@ -1110,4 +1110,35 @@ public final class ItemEvents {
         return effect.map(one -> org.bukkit.potion.PotionEffectType.getById(net.minecraft.world.effect.MobEffect.getId(one)))
                 .orElse(null);
     }
+
+    /**
+     * PrepareAnvilEvent。金床の結果の枠に置いた直後。イベントの結果を枠に置き直す(Paper の callPrepareAnvilEvent が置く)。
+     *
+     * <p>読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/inventory/AnvilMenu.java(createResult)、
+     * org/bukkit/craftbukkit/event/CraftEventFactory.java(callPrepareAnvilEvent)
+     */
+    public static void prepareAnvil(final net.minecraft.world.inventory.AnvilMenu menu, final ItemStack result) {
+        if (!ShifuEvents.listening(org.bukkit.event.inventory.PrepareAnvilEvent.getHandlerList())) {
+            return;
+        }
+
+        org.bukkit.craftbukkit.event.CraftEventFactory.callPrepareAnvilEvent(menu.getBukkitView(), result);
+    }
+
+    /**
+     * PrepareGrindstoneEvent。砥石の結果が決まった直後。イベントの結果を枠に置き直す(Paper と同じ)。
+     *
+     * <p>読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/inventory/GrindstoneMenu.java(slotsChanged)
+     */
+    public static void prepareGrindstone(final net.minecraft.world.inventory.GrindstoneMenu menu, final Container resultSlots) {
+        if (!ShifuEvents.listening(com.destroystokyo.paper.event.inventory.PrepareGrindstoneEvent.getHandlerList())) {
+            return;
+        }
+
+        final com.destroystokyo.paper.event.inventory.PrepareGrindstoneEvent event =
+                new com.destroystokyo.paper.event.inventory.PrepareGrindstoneEvent(menu.getBukkitView(),
+                        org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(resultSlots.getItem(0)));
+        event.callEvent();
+        resultSlots.setItem(0, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getResult()));
+    }
 }
