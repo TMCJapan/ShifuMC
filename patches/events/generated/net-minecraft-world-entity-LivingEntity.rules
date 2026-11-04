@@ -85,3 +85,15 @@ insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerStopUsingItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (this instanceof ServerPlayer) new io.papermc.paper.event.player.PlayerStopUsingItemEvent((org.bukkit.entity.Player) getBukkitEntity(), useItem.asBukkitMirror(), getTicksUsingItem()).callEvent(); // Paper - Add PlayerStopUsingItemEvent
     }
+
+# 滑空をやめる(stopFallFlying。1.21.9 は LivingEntity にある)。取り消されたら旗を変えない
+#
+# 読んだ位置(Paper 1.21.9): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(stopFallFlying)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    public void stopFallFlying() {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled()) {
+        return;
+    }

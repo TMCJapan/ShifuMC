@@ -1,0 +1,21 @@
+# MoistureChangeEvent。畑の湿り気を変える setBlock(Paper は handleMoistureChangeEvent に置き換えている)。
+# vanilla の行は残し、置く前に控えを取り、置いたあとに発火して、取り消されたら控えに戻す(block-change.rules と同じ形)。
+# tools/make_block_events.py の規則に入っておらず、発火層だけがあって呼ばれていなかった。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/FarmBlock.java.patch(randomTick。Paper 1.21.9)
+
+file: net/minecraft/world/level/block/FarmBlock.java
+anchor:
+    level.setBlock(pos, state.setValue(MOISTURE, moistureValue - 1), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuMoisture1 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.MoistureChangeEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.moistureChange(level, pos, shifuMoisture1, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+
+file: net/minecraft/world/level/block/FarmBlock.java
+anchor:
+    level.setBlock(pos, state.setValue(MOISTURE, 7), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuMoisture2 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.MoistureChangeEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.moistureChange(level, pos, shifuMoisture2, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
