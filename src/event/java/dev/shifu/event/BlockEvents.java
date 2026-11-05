@@ -493,20 +493,13 @@ public final class BlockEvents {
             return false;
         }
 
-        if (!listening(org.bukkit.event.block.BlockSpreadEvent.getHandlerList())) {
-            return true;
-        }
-
-        final CraftBlockState snapshot = CraftBlockStates.getBlockState(level, to);
-        snapshot.setData(fire);
-
-        return new org.bukkit.event.block.BlockSpreadEvent(snapshot.getBlock(), bukkit(level, from), snapshot).callEvent();
+        // BlockSpreadEvent は block-change.rules の blockSpread が置いたあとで出す(ここでも出すと 2 回になる)
+        return true;
     }
 
     /** 火が広がるときだけ、vanilla は同じ判定を先に済ませているので二重に判定しない。 */
     public static boolean listeningFireSpread() {
-        return listening(org.bukkit.event.block.BlockIgniteEvent.getHandlerList())
-                || listening(org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+        return listening(org.bukkit.event.block.BlockIgniteEvent.getHandlerList());
     }
 
     private static BlockPos fireSource;
