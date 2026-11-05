@@ -1,0 +1,56 @@
+# BlockRedstoneEvent(レッドストーンの部品)。Paper 1.21.9 は次の部品で出すが、Shifu の規則に無かった。
+#   RedstoneTorchBlock・RedstoneLampBlock・LeverBlock
+# 発火の形は CraftBukkit と同じ(新しい強さがちょうど 0 / 15 でなければ書かない。レバーは 0 より大きいかで決める)。
+#
+# 読んだ位置(Paper 1.21.9): paper-server/patches/sources/net/minecraft/world/level/block/
+#   RedstoneTorchBlock.java.patch・RedstoneLampBlock.java.patch・LeverBlock.java.patch
+
+file: net/minecraft/world/level/block/RedstoneTorchBlock.java
+anchor:
+    level.setBlock(pos, state.setValue(LIT, false), 3);
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 15, 0) != 0) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/RedstoneTorchBlock.java
+anchor:
+    level.setBlock(pos, state.setValue(LIT, true), 3);
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 0, 15) != 15) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/RedstoneLampBlock.java
+anchor:
+    level.setBlock(pos, state.cycle(LIT), 2);
+    }
+    }
+    }
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 0, 15) != 15) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/RedstoneLampBlock.java
+anchor:
+    level.setBlock(pos, state.cycle(LIT), 2);
+    }
+    }
+
+    @Override
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 15, 0) != 0) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/LeverBlock.java
+anchor:
+    this.pull(state, level, pos, null);
+    }
+
+    return InteractionResult.SUCCESS;
+insert:
+    if (!dev.shifu.event.BlockEvents.leverRedstone(level, pos, state.getValue(POWERED))) {
+        return InteractionResult.SUCCESS;
+    }
