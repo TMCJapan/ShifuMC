@@ -1680,4 +1680,94 @@ public final class PlayerEvents {
         new com.destroystokyo.paper.event.server.ServerExceptionEvent(
                 new com.destroystokyo.paper.exception.ServerInternalException(message, t)).callEvent();
     }
+
+    // ------------------------------------------------------------ 空中のクリック
+
+    /** RIGHT_CLICK_BLOCK を出したときの控え。Paper の gameMode.firedInteract・interactPosition・interactHand・interactItemStack・interactResult。 */
+    private static final class Interacted {
+        final net.minecraft.core.BlockPos pos;
+        final net.minecraft.world.InteractionHand hand;
+        final net.minecraft.world.item.ItemStack item;
+        final boolean deny;
+
+        Interacted(final net.minecraft.core.BlockPos pos, final net.minecraft.world.InteractionHand hand,
+                   final net.minecraft.world.item.ItemStack item, final boolean deny) {
+            this.pos = pos;
+            this.hand = hand;
+            this.item = item;
+            this.deny = deny;
+        }
+    }
+
+    private static final java.util.Map<net.minecraft.server.level.ServerPlayer, Interacted> INTERACTED = new java.util.WeakHashMap<>();
+
+    /** ブロックへの右クリックで PlayerInteractEvent を出したときに、packet の useItem が同じものに 2 度出さないよう控える。 */
+    public static void recordInteract(final net.minecraft.server.level.ServerPlayer player, final net.minecraft.core.BlockPos pos,
+                                      final net.minecraft.world.InteractionHand hand, final net.minecraft.world.item.ItemStack item,
+                                      final boolean deny) {
+        INTERACTED.put(player, new Interacted(pos.immutable(), hand, item.copy(), deny));
+    }
+
+    public static boolean listeningInteract() {
+        return org.bukkit.event.player.PlayerInteractEvent.getHandlerList().getRegisteredListeners().length != 0;
+    }
+
+    /**
+     * PlayerInteractEvent(空中の右クリック)。手に持った物を使う直前。CraftBukkit と同じく、目から向いている方へ線を引き、
+     * ブロックに当たらなければ RIGHT_CLICK_AIR を出す。当たって、そのブロックに右クリックを出したばかりならその結果を使い、
+     * そうでなければ RIGHT_CLICK_BLOCK を出す。
+     *
+     * @return 手に持った物を使わないか(取り消された)
+     */
+    public static boolean useItemAir(final net.minecraft.server.level.ServerPlayer player, final net.minecraft.world.level.Level level,
+                                     final net.minecraft.world.item.ItemStack item, final net.minecraft.world.InteractionHand hand) {
+        final net.minecraft.world.phys.Vec3 from = player.getEyePosition(1.0F);
+        final double range = (player.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.CREATIVE ? 5.0D : 4.5D);
+        final net.minecraft.world.phys.HitResult result = level.clip(new net.minecraft.world.level.ClipContext(from,
+                from.add(player.getViewVector(1.0F).scale(range)), net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+        final boolean cancelled;
+
+        if (result == null || result.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            cancelled = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(player,
+                    org.bukkit.event.block.Action.RIGHT_CLICK_AIR, item, hand).useItemInHand() == org.bukkit.event.Event.Result.DENY;
+        } else {
+            final net.minecraft.world.phys.BlockHitResult hit = (net.minecraft.world.phys.BlockHitResult) result;
+            final Interacted fired = INTERACTED.get(player);
+            if (fired != null) {
+                cancelled = fired.deny;
+            } else {
+                cancelled = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK,
+                        hit.getBlockPos(), hit.getDirection(), item, true, hand).useItemInHand() == org.bukkit.event.Event.Result.DENY;
+            }
+            INTERACTED.remove(player);
+        }
+
+        if (cancelled) {
+            player.getBukkitEntity().updateInventory();
+        }
+
+        return cancelled;
+    }
+
+    /**
+     * PlayerInteractEvent(空中の左クリック)。腕を振る前。CraftBukkit と同じく、目から向いている方へ線を引いて、
+     * 何にも当たらなければ LEFT_CLICK_AIR を出す。結果は使わない。
+     */
+    public static void leftClickAir(final net.minecraft.server.level.ServerPlayer player, final net.minecraft.world.level.Level level) {
+        if (!listeningInteract()) {
+            return;
+        }
+
+        final net.minecraft.world.phys.Vec3 from = player.getEyePosition(1.0F);
+        final double range = (player.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.CREATIVE ? 5.0D : 4.5D);
+        final net.minecraft.world.phys.HitResult hit = level.clip(new net.minecraft.world.level.ClipContext(from,
+                from.add(player.getViewVector(1.0F).scale(range)), net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+
+        if (hit == null || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(player, org.bukkit.event.block.Action.LEFT_CLICK_AIR,
+                    player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND), net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+    }
 }
