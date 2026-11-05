@@ -1544,9 +1544,12 @@ public final class ShifuEvents {
                 && state.getMenuProvider(level, pos) == null;
         final boolean cancelledItem = player.getCooldowns().isOnCooldown(itemStack.getItem());
 
-        return CraftEventFactory.callPlayerInteractEvent(
+        final org.bukkit.event.player.PlayerInteractEvent shifuEvent = CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK, pos, hitResult.getDirection(), itemStack,
                 cancelledBlock, cancelledItem, hand, hitResult.getLocation());
+        PlayerEvents.recordInteract(player, pos, hand, itemStack,
+                shifuEvent.useItemInHand() == org.bukkit.event.Event.Result.DENY);
+        return shifuEvent;
     }
 
     /**
