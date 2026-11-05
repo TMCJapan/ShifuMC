@@ -2468,4 +2468,76 @@ public final class BlockEvents {
 
         return portalCapture(level, from, to);
     }
+
+    /**
+     * 氷が溶ける。消えるか水になるかは vanilla と同じ判定で決める。
+     *
+     * @return 溶かしてよいか
+     */
+    public static boolean iceMelt(final Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.block.BlockFadeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean evaporates = level.dimensionType().ultraWarm();
+
+        return fade(level, pos, evaporates ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
+                : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+    }
+
+    private static org.bukkit.inventory.Inventory inventoryOf(final Container container) {
+        if (container instanceof net.minecraft.world.CompoundContainer compound) {
+            return new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compound);
+        }
+
+        if (container.getOwner() != null) {
+            return container.getOwner().getInventory();
+        }
+
+        return new org.bukkit.craftbukkit.inventory.CraftInventory(container);
+    }
+
+    /**
+     * InventoryMoveItemEvent。ホッパーとドロッパーが容器へ 1 個入れる直前、ホッパーが容器から
+     * 1 個取る直前。
+     *
+     * <p>効かないもの: {@code setItem} での差し替え(vanilla の行が取り出して渡す)。
+     * Spigot の hopperAmount(まとめて運ぶ数)は入れていない。
+     *
+     * <p>この版の HopperBlockEntity.setCooldown は private で、呼ぶ規則はドロッパーだけなので、ホッパーの待ち時間は置かない。
+     *
+     * @return 運んでよいか
+     */
+    public static boolean moveItem(final Container from, final Container to, final ItemStack itemStack, final boolean didSourceInitiate) {
+        if (!listening(org.bukkit.event.inventory.InventoryMoveItemEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
+                inventoryOf(from), CraftItemStack.asCraftMirror(one(itemStack)), inventoryOf(to), didSourceInitiate);
+
+        return event.callEvent();
+    }
+
+    /**
+     * 感圧板・レッドストーン鉱石・大きなドリップリーフを踏んだ。プレイヤーなら
+     * PlayerInteractEvent(PHYSICAL)、それ以外は EntityInteractEvent。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean physicalInteract(final Entity entity, final Level level, final BlockPos pos) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player) {
+            if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
+                return true;
+            }
+
+            return !CraftEventFactory.callPlayerInteractEvent(player, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null).isCancelled();
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityInteractEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), bukkit(level, pos)).callEvent();
+    }
 }
