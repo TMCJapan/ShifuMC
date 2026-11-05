@@ -2004,4 +2004,12 @@ public final class EntityEvents {
         knockReplacement = null;
         return value;
     }
+
+    /**
+     * {@link #explosionPrime} の結果から、vanilla の爆発をそのまま呼ぶか(登録が無くイベントを出さなかったか)。
+     * 規則の条件を発火の呼び出しだけで組むためのもの。
+     */
+    public static boolean primeVanilla(final ExplosionPrimeEvent event) {
+        return event == null;
+    }
 }
