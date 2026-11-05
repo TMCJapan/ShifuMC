@@ -2073,4 +2073,31 @@ public final class EntityEvents {
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         return event;
     }
+
+    public static boolean listeningTarget() {
+        return org.bukkit.event.entity.EntityTargetEvent.getHandlerList().getRegisteredListeners().length != 0;
+    }
+
+    /**
+     * EntityTargetLivingEntityEvent(TEMPT)。TemptGoal が近くのプレイヤーを見つけたとき。
+     *
+     * @param tempt 出すか(1.16.5 以下は餌を持っているときだけ)
+     * @return 受け直す相手。取り消されたら null。相手がプレイヤーでなければ元のプレイヤー
+     */
+    public static net.minecraft.world.entity.player.Player temptTarget(final net.minecraft.world.entity.Mob mob,
+                                                                      final net.minecraft.world.entity.player.Player player,
+                                                                      final boolean tempt) {
+        if (player == null || !tempt) {
+            return player;
+        }
+
+        final org.bukkit.event.entity.EntityTargetLivingEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory
+            .callEntityTargetLivingEvent(mob, player, org.bukkit.event.entity.EntityTargetEvent.TargetReason.TEMPT);
+        if (event.isCancelled() || event.getTarget() == null) {
+            return null;
+        }
+
+        final net.minecraft.world.entity.Entity target = ((org.bukkit.craftbukkit.entity.CraftEntity) event.getTarget()).getHandle();
+        return target instanceof net.minecraft.world.entity.player.Player ? (net.minecraft.world.entity.player.Player) target : player;
+    }
 }
