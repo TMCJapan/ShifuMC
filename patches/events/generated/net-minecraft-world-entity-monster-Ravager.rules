@@ -1,1 +1,18 @@
 # EntityJumpEvent の規則は外した。1.14.4 の Paper-API に無い
+
+# EntityJumpEvent の規則は外した。1.14.4 の Paper-API に無い
+# EntityJumpEvent の規則は外した。1.14.4 の Paper-API に無い
+# EntityJumpEvent の規則は外した。1.14.4 の Paper-API に無い
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callEntityChangeBlockEvent
+file: net/minecraft/world/entity/monster/Ravager.java
+anchor:
+    flag = this.level.destroyBlock(blockPos, true) || flag;
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, blockState.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }
