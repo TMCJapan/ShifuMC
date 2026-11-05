@@ -567,3 +567,21 @@ insert:
     if (dev.shifu.event.BlockEvents.spongeAbsorb(world, pos)) {
 insert-after:
     }
+
+file: net/minecraft/world/level/block/DropperBlock.java
+anchor:
+    itemStack = HopperBlockEntity.addItem(dispenserBlockEntity, containerAt, item.copy().split(1), direction.getOpposite());
+insert:
+    if (!dev.shifu.event.BlockEvents.moveItem(dispenserBlockEntity, containerAt, item, true)) {
+        return;
+    }
+
+# ------------------------------------------------------------ 消える・固まる・燃える
+# BlockFadeEvent(氷が溶ける)
+file: net/minecraft/world/level/block/IceBlock.java
+anchor:
+    protected void melt(BlockState state, Level world, BlockPos pos) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.iceMelt(world, pos)) {
+        return;
+    }

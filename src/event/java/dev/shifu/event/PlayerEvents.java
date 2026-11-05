@@ -1665,4 +1665,19 @@ public final class PlayerEvents {
     }
 
     // AsyncPlayerSendSuggestionsEvent は 1.15.1 の Paper に無い(1.15.2 から)
+
+    /**
+     * ServerExceptionEvent。vanilla はエンティティの tick の例外でサーバーを落とす。
+     * 落ちる前に知らせるだけで、落とす挙動は変えない(Paper は落とさずに捨てる)。
+     */
+    public static void entityException(final Entity entity, final Throwable t) {
+        if (!listening(com.destroystokyo.paper.event.server.ServerExceptionEvent.getHandlerList())) {
+            return;
+        }
+
+        final String message = String.format("Entity threw exception at %s:%s,%s,%s",
+                entity.level.getWorld().getName(), entity.x, entity.y, entity.z);
+        new com.destroystokyo.paper.event.server.ServerExceptionEvent(
+                new com.destroystokyo.paper.exception.ServerInternalException(message, t)).callEvent();
+    }
 }
