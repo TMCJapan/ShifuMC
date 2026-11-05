@@ -1715,4 +1715,45 @@ public final class BlockEvents {
 
         return event.callEvent();
     }
+
+    /**
+     * BlockPhysicsEvent(隣の変化)。CraftBukkit は neighborChanged を呼ぶ直前に出し、取り消されたら呼ばない。
+     *
+     * @return neighborChanged を呼ぶか
+     */
+    public static boolean neighborPhysics(final net.minecraft.world.level.Level level,
+                                          final net.minecraft.world.level.block.state.BlockState state,
+                                          final net.minecraft.core.BlockPos pos, final net.minecraft.core.BlockPos sourcePos) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel)
+            || org.bukkit.event.block.BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return true;
+        }
+
+        final org.bukkit.event.block.BlockPhysicsEvent event = new org.bukkit.event.block.BlockPhysicsEvent(
+            org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+            org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state),
+            org.bukkit.craftbukkit.block.CraftBlock.at(level, sourcePos));
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    /**
+     * BlockPhysicsEvent(置いたブロックの形の更新)。CraftBukkit は setBlock で、元のブロックの間接の更新のあと、
+     * 新しいブロックの updateNeighbourShapes の前に出し、取り消されたら新しいブロックの 2 つの更新を呼ばない。
+     *
+     * @return 形の更新を呼ぶか
+     */
+    public static boolean shapePhysics(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                       final net.minecraft.world.level.block.state.BlockState state) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel)
+            || org.bukkit.event.block.BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return true;
+        }
+
+        final org.bukkit.event.block.BlockPhysicsEvent event = new org.bukkit.event.block.BlockPhysicsEvent(
+            org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+            org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state));
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
 }
