@@ -1726,4 +1726,72 @@ public final class EntityEvents {
 
         return false;
     }
+
+    // ------------------------------------------------------------ ノックバック
+
+    /** {@link #knockback} の答え: vanilla の書き換えへ進む / 書き換えない / {@link #knockbackReplacement} を足して書く。 */
+    public static final int KNOCK_VANILLA = 0;
+    public static final int KNOCK_KEEP = 1;
+    public static final int KNOCK_REPLACE = 2;
+
+    private static LivingEntity knockTarget;
+    private static Entity knockAttacker;
+    private static LivingEntity takenTarget;
+    private static Entity takenAttacker;
+    private static net.minecraft.world.phys.Vec3 knockReplacement;
+
+    /** knockback を呼ぶ直前に、押す相手と押した相手を控える(Paper が knockback に足した引数の代わり)。 */
+    public static void knockbackBy(final LivingEntity target, final Entity attacker) {
+        knockTarget = target;
+        knockAttacker = attacker;
+    }
+
+    /** knockback の頭。控えた相手が自分なら受け取る。控えはここで消す。 */
+    public static void knockbackTake(final LivingEntity entity) {
+        takenTarget = entity;
+        takenAttacker = knockTarget == entity ? knockAttacker : null;
+        knockTarget = null;
+        knockAttacker = null;
+    }
+
+    /**
+     * EntityKnockbackByEntityEvent(Paper)。knockback が速度を書き換える直前。押した相手がいるときだけ出す(Paper と同じ)。
+     * x・y・z は vanilla が今の速度に足す量。
+     *
+     * <p>読んだ位置(Paper 1.16.2): Paper-Server の net/minecraft/world/entity/LivingEntity.java(knockback(…, Entity))
+     *
+     * @return KNOCK_VANILLA・KNOCK_KEEP(取り消し)・KNOCK_REPLACE(変えられた)
+     */
+    public static int knockback(final LivingEntity entity, final double power, final double x, final double y, final double z) {
+        final Entity attacker = takenTarget == entity ? takenAttacker : null;
+        takenTarget = null;
+        takenAttacker = null;
+
+        if (attacker == null || !listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.getHandlerList())) {
+            return KNOCK_VANILLA;
+        }
+
+        final org.bukkit.util.Vector delta = new org.bukkit.util.Vector(x, y, z);
+        final com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent event =
+                new com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent(
+                        (org.bukkit.entity.LivingEntity) entity.getBukkitEntity(), attacker.getBukkitEntity(), (float) power, delta);
+        if (!event.callEvent()) {
+            return KNOCK_KEEP;
+        }
+
+        final org.bukkit.util.Vector result = event.getAcceleration();
+        if (result.getX() == x && result.getY() == y && result.getZ() == z) {
+            return KNOCK_VANILLA;
+        }
+
+        knockReplacement = new net.minecraft.world.phys.Vec3(result.getX(), result.getY(), result.getZ());
+        return KNOCK_REPLACE;
+    }
+
+    /** {@link #knockback} が KNOCK_REPLACE を返したときの、今の速度に足す量。 */
+    public static net.minecraft.world.phys.Vec3 knockbackReplacement() {
+        final net.minecraft.world.phys.Vec3 value = knockReplacement;
+        knockReplacement = null;
+        return value;
+    }
 }
