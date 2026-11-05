@@ -1,0 +1,31 @@
+# EntityKnockbackByEntityEvent(Paper)。Paper 1.14.4 の knockback はもともと押した相手を受け、
+# 相手がいるときだけ出す。Shifu は knockback の頭で引数の相手を控え
+# (EntityEvents.knockbackBy)、速度を書き換える直前に出す。爆発は別の規則で出している。
+#
+# 読んだ位置(Paper 1.14.4): Paper-Server の net/minecraft/world/entity/LivingEntity.java(hurt・knockback・blockedByShield)、
+# player/Player.java(attack)
+
+# knockback の頭で、呼ぶ側が控えた相手を受け取る(相手が違えば捨てる)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    public void knockback(Entity attacker, float speed, double xMovement, double zMovement) {
+insert-after:
+    dev.shifu.event.EntityEvents.knockbackBy(this, attacker);
+    dev.shifu.event.EntityEvents.knockbackTake(this);
+
+# 速度を書き換える直前。取り消しは書き換えない(hasImpulse は vanilla が先に立てる)。変えられたら今の速度に足して書く(Paper と同じ)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.setDeltaMovement(
+    deltaMovement.x / 2.0 - vec3.x, this.onGround ? Math.min(0.4, deltaMovement.y / 2.0 + speed) : deltaMovement.y, deltaMovement.z / 2.0 - vec3.z
+    );
+insert:
+    final int shifuKnock = dev.shifu.event.EntityEvents.knockback(this, speed,
+            (deltaMovement.x / 2.0 - vec3.x) - deltaMovement.x,
+            (this.onGround ? Math.min(0.4, deltaMovement.y / 2.0 + speed) : deltaMovement.y) - deltaMovement.y,
+            (deltaMovement.z / 2.0 - vec3.z) - deltaMovement.z);
+    if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_REPLACE) {
+        this.setDeltaMovement(deltaMovement.add(dev.shifu.event.EntityEvents.knockbackReplacement()));
+    } else if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_VANILLA) {
+insert-after:
+    }
