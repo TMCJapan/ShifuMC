@@ -1,0 +1,16 @@
+# ExplosionPrimeEvent。Paper 1.17.1 は PrimedTnt の explode で出すが、Shifu の規則に無かった。
+# 登録が無ければ発火層は null を返し、vanilla の explode がそのまま走る。
+#
+# 読んだ位置(Paper 1.17.1): Paper-Server の net/minecraft/world/entity/item/PrimedTnt.java
+
+# ExplosionPrimeEvent(TNT)。取り消されたら爆発しない
+file: net/minecraft/world/entity/item/PrimedTnt.java
+anchor:
+    this.level.explode(this, this.getX(), this.getY(0.0625), this.getZ(), 4.0F, Explosion.BlockInteraction.BREAK);
+insert:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, 4.0F, false);
+    if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
+insert-after:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level.explode(this, this.getX(), this.getY(0.0625), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Explosion.BlockInteraction.BREAK);
+    }
