@@ -2506,4 +2506,86 @@ public final class EntityEvents {
     public static boolean projectileHitCancelled(final net.minecraft.world.entity.projectile.Projectile projectile) {
         return listening(org.bukkit.event.entity.ProjectileHitEvent.getHandlerList()) && projectile.shifuHitCancelled();
     }
+
+    // ------------------------------------------------------------ ノックバック
+
+    /** {@link #knockback} の答え: vanilla の書き換えへ進む / 書き換えない / {@link #knockbackReplacement} を足して書く。 */
+    public static final int KNOCK_VANILLA = 0;
+    public static final int KNOCK_KEEP = 1;
+    public static final int KNOCK_REPLACE = 2;
+
+    private static LivingEntity knockTarget;
+    private static Entity knockAttacker;
+    private static io.papermc.paper.event.entity.EntityKnockbackEvent.Cause knockCause;
+    private static LivingEntity takenTarget;
+    private static Entity takenAttacker;
+    private static io.papermc.paper.event.entity.EntityKnockbackEvent.Cause takenCause;
+    private static net.minecraft.world.phys.Vec3 knockReplacement;
+
+    /**
+     * knockback を呼ぶ直前に、押す相手・攻撃者・理由を控える(Paper が knockback に足した引数の代わり)。
+     * 控えは次の {@link #knockbackTake} が 1 度だけ受け取る。
+     */
+    public static void knockbackBy(final LivingEntity target, final Entity attacker,
+                                   final io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause) {
+        knockTarget = target;
+        knockAttacker = attacker;
+        knockCause = cause;
+    }
+
+    /** knockback の頭。控えた相手が自分なら受け取り、違えば理由は UNKNOWN。控えはここで消す。 */
+    public static void knockbackTake(final LivingEntity entity) {
+        final boolean mine = knockTarget == entity;
+        takenTarget = entity;
+        takenAttacker = mine ? knockAttacker : null;
+        takenCause = mine && knockCause != null ? knockCause : io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.UNKNOWN;
+        knockTarget = null;
+        knockAttacker = null;
+        knockCause = null;
+    }
+
+    /**
+     * EntityKnockbackEvent / EntityKnockbackByEntityEvent(と Bukkit の古い EntityKnockbackEvent)。knockback が速度を書き換える直前。
+     * 攻撃者がいれば ByEntity の方になる(Paper の callEntityKnockbackEvent と同じ)。
+     *
+     * <p>読んだ位置(Paper 1.21.3): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(knockback)、
+     * org/bukkit/craftbukkit/event/CraftEventFactory.java(callEntityKnockbackEvent)
+     *
+     * @return KNOCK_VANILLA・KNOCK_KEEP(取り消し)・KNOCK_REPLACE(変えられた)
+     */
+    public static int knockback(final LivingEntity entity, final double power, final double x, final double y, final double z) {
+        final Entity attacker = takenTarget == entity ? takenAttacker : null;
+        final io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause = takenTarget == entity && takenCause != null
+                ? takenCause : io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.UNKNOWN;
+        takenTarget = null;
+        takenAttacker = null;
+        takenCause = null;
+
+        if (!listening(io.papermc.paper.event.entity.EntityKnockbackEvent.getHandlerList())
+                && !listening(org.bukkit.event.entity.EntityKnockbackEvent.getHandlerList())) {
+            return KNOCK_VANILLA;
+        }
+
+        final io.papermc.paper.event.entity.EntityKnockbackEvent event = CraftEventFactory.callEntityKnockbackEvent(
+                (org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), attacker, attacker, cause, power, new net.minecraft.world.phys.Vec3(x, y, z));
+
+        if (event.isCancelled()) {
+            return KNOCK_KEEP;
+        }
+
+        final org.bukkit.util.Vector result = event.getKnockback();
+        if (result.getX() == x && result.getY() == y && result.getZ() == z) {
+            return KNOCK_VANILLA;
+        }
+
+        knockReplacement = new net.minecraft.world.phys.Vec3(result.getX(), result.getY(), result.getZ());
+        return KNOCK_REPLACE;
+    }
+
+    /** {@link #knockback} が KNOCK_REPLACE を返したときの、今の速度に足す量。 */
+    public static net.minecraft.world.phys.Vec3 knockbackReplacement() {
+        final net.minecraft.world.phys.Vec3 value = knockReplacement;
+        knockReplacement = null;
+        return value;
+    }
 }
