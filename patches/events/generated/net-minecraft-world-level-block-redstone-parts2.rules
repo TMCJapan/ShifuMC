@@ -1,0 +1,39 @@
+# BlockRedstoneEvent(レッドストーンの部品の 2 回目)。Paper 1.14.3 は次の部品で出すが、Shifu の規則に無かった。
+#   DoorBlock・TrapDoorBlock・TripWireHookBlock・ChestBlockEntity
+# 扉・トラップドアは vanilla の条件の中で、CraftBukkit の形(ブロックの受ける強さで出し、0 より大きいかで開ける)で
+# 決め直す。罠付きチェストは開ける人の数を 0〜15 に丸めた強さが変わるときに出す。
+#
+# 読んだ位置(Paper 1.14.3): Paper-Server の net/minecraft/world/level/block/
+#   DoorBlock.java・TrapDoorBlock.java・TripWireHookBlock.java・entity/ChestBlockEntity.java
+
+file: net/minecraft/world/level/block/DoorBlock.java
+anchor:
+    if (flag != state.getValue(OPEN)) {
+insert:
+    flag = dev.shifu.event.BlockEvents.doorRedstone(world, pos, state, flag);
+
+file: net/minecraft/world/level/block/TrapDoorBlock.java
+anchor:
+    if (state.getValue(OPEN) != hasNeighborSignal) {
+insert:
+    hasNeighborSignal = dev.shifu.event.BlockEvents.trapDoorRedstone(world, pos, state.getValue(OPEN), block, hasNeighborSignal);
+
+file: net/minecraft/world/level/block/TripWireHookBlock.java
+anchor:
+    this.playSound(world, pos, flag1, flag2, attachedValue, poweredValue);
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) > 0) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/entity/ChestBlockEntity.java
+anchor:
+    this.openCount++;
+insert-after:
+    dev.shifu.event.BlockEvents.trappedChestEntity(this, this.openCount - 1, this.openCount);
+
+file: net/minecraft/world/level/block/entity/ChestBlockEntity.java
+anchor:
+    this.openCount--;
+insert-after:
+    dev.shifu.event.BlockEvents.trappedChestEntity(this, this.openCount + 1, this.openCount);
