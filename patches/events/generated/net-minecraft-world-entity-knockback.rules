@@ -1,0 +1,76 @@
+# EntityKnockbackEvent / EntityKnockbackByEntityEvent(Paper の knockback events)。Paper は knockback に攻撃者と理由を足した版を
+# 作り、各所からそれを呼ぶ。Shifu は vanilla の引数のまま、呼ぶ直前に相手と理由を控え(EntityEvents.knockbackBy)、knockback の
+# 頭で受け取って、速度を書き換える直前に出す。爆発と押し出しは別の規則で出している。
+# 力が 0 以下でも出す Paper の形と、傷の押し返しの前で向きを丸める Paper の追加は、Paper の動作の変更なので写さない。
+#
+# 読んだ位置(Paper 26.1.2): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(knockback と呼び出し)、
+# player/Player.java.patch(attack)、ai/behavior/RamTarget.java.patch
+
+# knockback の頭で、呼ぶ側が控えた攻撃者と理由を受け取る(相手が違えば捨てる)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    public void knockback(double power, double xd, double zd) {
+insert-after:
+    dev.shifu.event.EntityEvents.knockbackTake(this);
+
+# EntityKnockbackEvent / EntityKnockbackByEntityEvent。速度を書き換える直前。取り消しは書き換えない(needsSync は vanilla が先に立てる)。
+# 変えられたら今の速度に足して書く(Paper と同じ)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.setDeltaMovement(
+    deltaMovement.x / 2.0 - deltaVector.x,
+    this.onGround() ? Math.min(0.4, deltaMovement.y / 2.0 + power) : deltaMovement.y,
+    deltaMovement.z / 2.0 - deltaVector.z
+    );
+insert:
+    final int shifuKnock = dev.shifu.event.EntityEvents.knockback(this, power,
+            (deltaMovement.x / 2.0 - deltaVector.x) - deltaMovement.x,
+            (this.onGround() ? Math.min(0.4, deltaMovement.y / 2.0 + power) : deltaMovement.y) - deltaMovement.y,
+            (deltaMovement.z / 2.0 - deltaVector.z) - deltaMovement.z);
+    if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_REPLACE) {
+        this.setDeltaMovement(deltaMovement.add(dev.shifu.event.EntityEvents.knockbackReplacement()));
+    } else if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_VANILLA) {
+insert-after:
+    }
+
+# 傷を受けた押し返し(source.getDirectEntity() == null ? DAMAGE : ENTITY_ATTACK)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.knockback(0.4F, xd, zd);
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(this, source.getDirectEntity(), source.getDirectEntity() == null ? io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.DAMAGE : io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
+
+# 盾で防いだ相手を押し返す(SHIELD_BLOCK)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    defender.knockback(0.5, defender.getX() - this.getX(), defender.getZ() - this.getZ());
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(defender, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.SHIELD_BLOCK);
+
+# 攻撃・突進(ENTITY_ATTACK)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    livingTarget.knockback(knockback, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD));
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(livingTarget, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
+
+# 攻撃・突進(ENTITY_ATTACK)
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    livingTarget.knockback(knockbackAmount, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD));
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(livingTarget, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
+
+# なぎ払い(SWEEP_ATTACK)
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    nearby.knockback(0.4F, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD));
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(nearby, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.SWEEP_ATTACK);
+
+# 攻撃・突進(ENTITY_ATTACK)
+file: net/minecraft/world/entity/ai/behavior/RamTarget.java
+anchor:
+    ramTarget.knockback(blockingFactor * speedFactor * this.getKnockbackForce.applyAsDouble(body), this.ramDirection.x(), this.ramDirection.z());
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(ramTarget, body, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
