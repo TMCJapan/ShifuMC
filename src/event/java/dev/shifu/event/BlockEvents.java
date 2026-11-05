@@ -2316,4 +2316,55 @@ public final class BlockEvents {
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
+
+    /**
+     * BlockRedstoneEvent(強さの変化)。CraftEventFactory.callRedstoneChange と同じく、古い強さと新しい強さで出す。
+     * 比較器・リピーター・オブザーバー・パワードレール・ランプ・トーチ・ダスト。
+     *
+     * @return プラグインが決めた強さ。登録が無ければ newCurrent
+     */
+    public static int redstonePower(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                    final int oldCurrent, final int newCurrent) {
+        if (org.bukkit.event.block.BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return newCurrent;
+        }
+
+        final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(
+            org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), oldCurrent, newCurrent);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return event.getNewCurrent();
+    }
+
+    /**
+     * BlockRedstoneEvent(レバー)。CraftBukkit は古い強さと新しい強さを 0 か 15 で渡し、
+     * プラグインが決めた強さが 0 より大きいかで引くかを決める。
+     *
+     * @return 引くか
+     */
+    public static boolean leverRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                        final boolean powered) {
+        return redstonePower(level, pos, powered ? 15 : 0, powered ? 0 : 15) > 0 != powered;
+    }
+
+    /**
+     * BlockRedstoneEvent(パワードレール)。CraftBukkit と同じく、電源が入っていれば 15、無ければ 0 を古い強さ、
+     * その逆を新しい強さにして出し、プラグインが古い強さに戻したら書かない。
+     *
+     * @return 書いてよいか
+     */
+    public static boolean poweredRailRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                              final boolean powered) {
+        final int oldPower = powered ? 15 : 0;
+        return redstonePower(level, pos, oldPower, 15 - oldPower) != oldPower;
+    }
+
+    /**
+     * BlockRedstoneEvent(レッドストーンダスト)。CraftBukkit と同じく、強さが変わるときだけ出す。
+     *
+     * @return 書く強さ(プラグインが決めた強さ。変わらないときと登録が無いときは newCurrent)
+     */
+    public static int redstoneWireTo(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                     final int oldCurrent, final int newCurrent) {
+        return oldCurrent == newCurrent ? newCurrent : redstonePower(level, pos, oldCurrent, newCurrent);
+    }
 }
