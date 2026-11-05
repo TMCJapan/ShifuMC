@@ -1,3 +1,20 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent の規則は外した。1.15.2 の Paper-API に無い
+
+# EntityInsideBlockEvent の規則は外した。1.16.4 の Paper-API に無い
+# EntityInsideBlockEvent の規則は外した。1.16.4 の Paper-API に無い
+# EntityInsideBlockEvent の規則は外した。1.16.4 の Paper-API に無い
+# EntityInsideBlockEvent の規則は外した。1.16.4 の Paper-API に無い
+# callBlockIgniteEvent
+file: net/minecraft/world/level/block/CampfireBlock.java
+anchor:
+    world.setBlock(blockPos, state.setValue(BlockStateProperties.LIT, true), 11);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos, entity).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }
