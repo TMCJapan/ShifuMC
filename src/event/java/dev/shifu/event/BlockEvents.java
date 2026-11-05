@@ -2464,4 +2464,78 @@ public final class BlockEvents {
                                         final boolean powered) {
         return redstonePower(level, pos, powered ? 15 : 0, powered ? 0 : 15) > 0 != powered;
     }
+
+    /**
+     * BlockRedstoneEvent(扉)。CraftBukkit と同じく、上下のどちらかの受ける強さの大きい方を新しい強さ、
+     * 電源が入っていれば 15 を古い強さにして、0 かどうかが変わるときだけ出す。
+     *
+     * @return 開けるか(プラグインが決めた強さが 0 より大きいか)。出さなければ vanilla の値
+     */
+    public static boolean doorRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                       final net.minecraft.world.level.block.state.BlockState state, final boolean signal) {
+        if (org.bukkit.event.block.BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return signal;
+        }
+
+        final net.minecraft.core.BlockPos other = pos.relative(
+            state.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
+                == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
+                ? net.minecraft.core.Direction.UP : net.minecraft.core.Direction.DOWN);
+        final org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        final int power = Math.max(block.getBlockPower(), org.bukkit.craftbukkit.block.CraftBlock.at(level, other).getBlockPower());
+        final int oldPower = state.getValue(net.minecraft.world.level.block.DoorBlock.POWERED) ? 15 : 0;
+
+        if (oldPower == 0 ^ power == 0) {
+            final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(block, oldPower, power);
+            org.bukkit.Bukkit.getPluginManager().callEvent(event);
+            return event.getNewCurrent() > 0;
+        }
+
+        return signal;
+    }
+
+    /**
+     * BlockRedstoneEvent(罠付きチェスト)。開ける人の数を 0〜15 に丸めた強さが変わるときに出す。結果は使わない
+     * (CraftBukkit と同じ)。
+     */
+    public static void redstoneCount(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                     final int oldCount, final int newCount) {
+        final int oldPower = Math.max(0, Math.min(15, oldCount));
+        final int newPower = Math.max(0, Math.min(15, newCount));
+
+        if (oldPower != newPower) {
+            redstonePower(level, pos, oldPower, newPower);
+        }
+    }
+
+    /** 罠付きチェスト(ContainerOpenersCounter)。そこが罠付きチェストのときだけ {@link #redstoneCount} を出す。 */
+    public static void trappedChest(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                    final int oldCount, final int newCount) {
+        if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.TRAPPED_CHEST)) {
+            redstoneCount(level, pos, oldCount, newCount);
+        }
+    }
+
+    /** 罠付きチェスト(1.16.5 以下の ChestBlockEntity)。世界に置かれた罠付きチェストのときだけ出す。 */
+    public static void trappedChestEntity(final net.minecraft.world.level.block.entity.BlockEntity chest,
+                                          final int oldCount, final int newCount) {
+        if (chest.getLevel() != null && chest.getBlockState().getBlock() == net.minecraft.world.level.block.Blocks.TRAPPED_CHEST) {
+            redstoneCount(chest.getLevel(), chest.getBlockPos(), oldCount, newCount);
+        }
+    }
+
+    /**
+     * BlockRedstoneEvent(書見台)。Paper と同じく、強さが変わるときだけ出し、ちょうど新しい強さでなければ書かない。
+     *
+     * @return 書いてよいか
+     */
+    public static boolean lecternRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                          final boolean wasPowered, final boolean powered) {
+        if (wasPowered == powered) {
+            return true;
+        }
+
+        final int target = powered ? 15 : 0;
+        return redstonePower(level, pos, wasPowered ? 15 : 0, target) == target;
+    }
 }
