@@ -1,24 +1,7 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# callEntityBreedEvent
-file: net/minecraft/world/entity/animal/Fox.java
-anchor:
-    if (serverPlayer != null) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityBreedEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // CraftBukkit start - call EntityBreedEvent
-        fox.setAge(-24000);
-        fox.moveTo(this.animal.getX(), this.animal.getY(), this.animal.getZ(), 0.0F, 0.0F);
-        int experience = this.animal.getRandom().nextInt(7) + 1;
-        org.bukkit.event.entity.EntityBreedEvent entityBreedEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreedEvent(fox, this.animal, this.partner, loveCause, this.animal.breedItem, experience);
-        if (entityBreedEvent.isCancelled()) {
-            this.animal.resetLove();
-            this.partner.resetLove();
-            return;
-        }
-        experience = entityBreedEvent.getExperience();
-        // CraftBukkit end - call EntityBreedEvent
-    }
+# EntityBreedEvent は entity-animal.rules にある(AnimalEvents.breed)。Paper の呼び出しをそのまま差し込むと、同じ
+# if (loveCause != null) の前で 2 回出ていた
 
 # callEntityChangeBlockEvent
 file: net/minecraft/world/entity/animal/Fox.java
