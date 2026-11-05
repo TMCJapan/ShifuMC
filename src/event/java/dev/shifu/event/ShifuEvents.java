@@ -1463,25 +1463,29 @@ public final class ShifuEvents {
     }
 
     /** BlockGrowEvent。vanilla が置いたあと。 */
-    public static void blockGrow(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
+    public static boolean blockGrow(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
                                  final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags) {
         if (before == null) {
-            return;
+            return true;
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
                 org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockGrowEvent event =
                 new org.bukkit.event.block.BlockGrowEvent(placed.getBlock(), placed);
-        finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
+        final boolean allowed = event.callEvent();
+        finishBlockChange(level, pos, before, placed, allowed, flags);
+    
+
+        return allowed;
     }
 
     /** BlockSpreadEvent。vanilla が置いたあと。 */
-    public static void blockSpread(final net.minecraft.world.level.LevelAccessor level, final BlockPos source,
+    public static boolean blockSpread(final net.minecraft.world.level.LevelAccessor level, final BlockPos source,
                                    final BlockPos pos,
                                    final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags) {
         if (before == null) {
-            return;
+            return true;
         }
 
         // 1.18.2 の CraftEventFactory に sourceBlockOverride は無い
@@ -1489,15 +1493,36 @@ public final class ShifuEvents {
                 org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.BlockSpreadEvent event = new org.bukkit.event.block.BlockSpreadEvent(
                 placed.getBlock(), CraftBlock.at(level, source), placed);
-        finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
+        final boolean allowed = event.callEvent();
+        finishBlockChange(level, pos, before, placed, allowed, flags);
+    
+
+        return allowed;
+    }
+
+    /** EntityChangeBlockEvent。vanilla が置いたあと。Paper は置く前に発火するが、形は同じ。 */
+    public static boolean entityChangeBlock(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
+                                            final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags,
+                                            final net.minecraft.world.entity.Entity entity) {
+        if (before == null) {
+            return true;
+        }
+
+        final org.bukkit.craftbukkit.block.CraftBlockState placed = org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
+        final org.bukkit.event.entity.EntityChangeBlockEvent event = new org.bukkit.event.entity.EntityChangeBlockEvent(
+                entity.getBukkitEntity(), placed.getBlock(), placed.getBlockData());
+        final boolean allowed = event.callEvent();
+        finishBlockChange(level, pos, before, placed, allowed, flags);
+
+        return allowed;
     }
 
     /** BlockFormEvent / EntityBlockFormEvent。vanilla が置いたあと。 */
-    public static void blockForm(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
+    public static boolean blockForm(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
                                  final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags,
                                  final net.minecraft.world.entity.Entity entity) {
         if (before == null) {
-            return;
+            return true;
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
@@ -1505,21 +1530,29 @@ public final class ShifuEvents {
         final org.bukkit.event.block.BlockFormEvent event = entity == null
                 ? new org.bukkit.event.block.BlockFormEvent(placed.getBlock(), placed)
                 : new org.bukkit.event.block.EntityBlockFormEvent(entity.getBukkitEntity(), placed.getBlock(), placed);
-        finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
+        final boolean allowed = event.callEvent();
+        finishBlockChange(level, pos, before, placed, allowed, flags);
+    
+
+        return allowed;
     }
 
     /** MoistureChangeEvent。vanilla が置いたあと。 */
-    public static void moistureChange(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
+    public static boolean moistureChange(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
                                       final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags) {
         if (before == null) {
-            return;
+            return true;
         }
 
         final org.bukkit.craftbukkit.block.CraftBlockState placed =
                 org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
         final org.bukkit.event.block.MoistureChangeEvent event =
                 new org.bukkit.event.block.MoistureChangeEvent(placed.getBlock(), placed);
-        finishBlockChange(level, pos, before, placed, event.callEvent(), flags);
+        final boolean allowed = event.callEvent();
+        finishBlockChange(level, pos, before, placed, allowed, flags);
+    
+
+        return allowed;
     }
 
     // 1.17.1 の大釜(水・溶岩・粉雪の段の別々のブロック)の CauldronLevelChangeEvent は 1.16.5 に無い

@@ -1128,7 +1128,10 @@ public final class ItemEvents {
      * 鍛冶台は PrepareSmithingEvent)。結果の枠が決まった直後。
      */
     public static void prepareResult(final AbstractContainerMenu menu, final int resultSlot) {
-        if (!ShifuEvents.listening(com.destroystokyo.paper.event.inventory.PrepareResultEvent.getHandlerList())) {
+        // 1.16.4 の PrepareAnvilEvent・PrepareSmithingEvent は自前の HandlerList を持つ(1.19.3 から 1 つにまとまる)
+        if (!ShifuEvents.listening(com.destroystokyo.paper.event.inventory.PrepareResultEvent.getHandlerList())
+                && !ShifuEvents.listening(org.bukkit.event.inventory.PrepareAnvilEvent.getHandlerList())
+                && !ShifuEvents.listening(org.bukkit.event.inventory.PrepareSmithingEvent.getHandlerList())) {
             return;
         }
 
