@@ -1,0 +1,60 @@
+# EntityKnockbackByEntityEvent(Paper)。Paper 1.16.3 は knockback に押した相手の引数を足した版を作り、傷の押し返し・盾・
+# プレイヤーの攻撃となぎ払いから呼び、相手がいるときだけ出す。Shifu は vanilla の引数のまま、呼ぶ直前に相手を控え
+# (EntityEvents.knockbackBy)、knockback の頭で受け取って、速度を書き換える直前に出す。押し出しと爆発は別の規則で出している。
+#
+# 読んだ位置(Paper 1.16.3): Paper-Server の net/minecraft/world/entity/LivingEntity.java(hurt・knockback・blockedByShield)、
+# player/Player.java(attack)。Paper 1.16.x の名前は doKnockback
+
+# knockback の頭で、呼ぶ側が控えた相手を受け取る(相手が違えば捨てる)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    public void knockback(float f, double d, double d1) {
+insert-after:
+    dev.shifu.event.EntityEvents.knockbackTake(this);
+
+# 速度を書き換える直前。取り消しは書き換えない(hasImpulse は vanilla が先に立てる)。変えられたら今の速度に足して書く(Paper と同じ)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.setDeltaMovement(
+    deltaMovement.x / 2.0 - vec3.x, this.onGround ? Math.min(0.4, deltaMovement.y / 2.0 + f) : deltaMovement.y, deltaMovement.z / 2.0 - vec3.z
+    );
+insert:
+    final int shifuKnock = dev.shifu.event.EntityEvents.knockback(this, f,
+            (deltaMovement.x / 2.0 - vec3.x) - deltaMovement.x,
+            (this.onGround ? Math.min(0.4, deltaMovement.y / 2.0 + f) : deltaMovement.y) - deltaMovement.y,
+            (deltaMovement.z / 2.0 - vec3.z) - deltaMovement.z);
+    if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_REPLACE) {
+        this.setDeltaMovement(deltaMovement.add(dev.shifu.event.EntityEvents.knockbackReplacement()));
+    } else if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_VANILLA) {
+insert-after:
+    }
+
+# 押した相手を控える(LivingEntity.java)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.knockback(0.4F, d, d1);
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(this, source.getEntity());
+
+# 押した相手を控える(LivingEntity.java)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    target.knockback(0.5F, target.getX() - this.getX(), target.getZ() - this.getZ());
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(target, this);
+
+# 押した相手を控える(Player.java)
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    ((LivingEntity)target)
+    .knockback(i * 0.5F, Mth.sin(this.yRot * (float) (Math.PI / 180.0)), -Mth.cos(this.yRot * (float) (Math.PI / 180.0)));
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this);
+
+# 押した相手を控える(Player.java)
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    livingEntity.knockback(
+    0.4F, Mth.sin(this.yRot * (float) (Math.PI / 180.0)), -Mth.cos(this.yRot * (float) (Math.PI / 180.0))
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy(livingEntity, this);
