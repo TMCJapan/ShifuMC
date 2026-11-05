@@ -1,0 +1,30 @@
+# BlockPhysicsEvent。Paper は隣の変化(NeighborUpdater.executeUpdate)と、setBlock の形の更新の前に出す。
+# Shifu は草花が支えを失うところでしか出していなかった。登録が無ければイベントを組み立てない。
+#
+# 読んだ位置(Paper 1.19.1): Paper-Server の net/minecraft/world/level/redstone/NeighborUpdater.java(executeUpdate)、Level.java(neighborChanged・notifyAndUpdatePhysics)
+
+# 隣の変化。CraftBukkit は neighborChanged を呼ぶ直前に出し、取り消されたら呼ばない
+file: net/minecraft/world/level/redstone/NeighborUpdater.java
+anchor:
+    state.neighborChanged(world, pos, sourceBlock, sourcePos, notify);
+insert:
+    if (!dev.shifu.event.BlockEvents.neighborPhysics(world, state, pos, sourcePos)) {
+        return;
+    }
+
+# 置いたブロックの形の更新。CraftBukkit は元のブロックの間接の更新のあとに出し、取り消されたら新しいブロックの
+# 2 つの更新を呼ばない。Shifu の木には Paper の notifyAndUpdatePhysics の写しが入り、同じ 2 行を持つことがあるので、
+# 前の行(元のブロック)のあとで開き、2 行のあとの閉じ括弧の前で閉じる
+file: net/minecraft/world/level/Level.java
+anchor:
+    blockState.updateIndirectNeighbourShapes(this, pos, i, maxUpdateDepth - 1);
+insert-after:
+    if (dev.shifu.event.BlockEvents.shapePhysics(this, pos, state)) {
+
+file: net/minecraft/world/level/Level.java
+anchor:
+    }
+
+    this.onBlockStateChange(pos, blockState, blockState1);
+insert:
+    }
