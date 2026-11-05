@@ -1994,4 +1994,30 @@ public final class EntityEvents {
         knockReplacement = null;
         return value;
     }
+
+    /**
+     * {@link #explosionPrime} の結果から、vanilla の爆発をそのまま呼ぶか(登録が無くイベントを出さなかったか)。
+     * 規則の条件を発火の呼び出しだけで組むためのもの。
+     */
+    public static boolean primeVanilla(final ExplosionPrimeEvent event) {
+        return event == null;
+    }
+
+    /**
+     * ExplosionPrimeEvent(TNT 付きトロッコ)。CraftBukkit と同じく、半径を 4 + 乱数 × 1.5 × 強さ で 1 度だけ決めて出す。
+     * 登録が無ければ乱数を引かずに null を返す(vanilla が explode の引数で引く)。乱数はトロッコの random
+     * (1.20.6 以下は Entity.getRandom が無いので呼ぶ側から渡す)。
+     */
+    public static org.bukkit.event.entity.ExplosionPrimeEvent minecartPrime(final net.minecraft.world.entity.Entity cart,
+                                                                         final double power,
+                                                                         final net.minecraft.util.RandomSource random) {
+        if (org.bukkit.event.entity.ExplosionPrimeEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return null;
+        }
+
+        final org.bukkit.event.entity.ExplosionPrimeEvent event = new org.bukkit.event.entity.ExplosionPrimeEvent(
+            cart.getBukkitEntity(), (float) (4.0D + random.nextDouble() * 1.5D * power), false);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return event;
+    }
 }
