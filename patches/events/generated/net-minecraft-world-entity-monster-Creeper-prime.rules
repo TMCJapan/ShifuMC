@@ -1,0 +1,30 @@
+# ExplosionPrimeEvent(クリーパーの爆発)。Paper 1.18.2 は explodeCreeper で出すが、Shifu は出していなかった。
+# 登録が無ければ EntityEvents.explosionPrime は null を返し、vanilla の explode がそのまま走る。
+#
+# 読んだ位置(Paper 1.18.2): Paper-Server の net/minecraft/world/entity/monster/Creeper.java(explodeCreeper)
+
+# 取り消されていなければ、死んだ印から消すまでを行う。取り消されたら膨らみを戻す
+file: net/minecraft/world/entity/monster/Creeper.java
+anchor:
+    this.dead = true;
+    this.level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, blockInteraction);
+    this.discard();
+    this.spawnLingeringCloud();
+insert:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, this.explosionRadius * f, false);
+    if (shifuPrime == null || !shifuPrime.isCancelled()) {
+insert-after:
+    } else {
+        this.swell = 0;
+    }
+
+# 登録があれば、半径と火はイベントの値で爆発させる
+file: net/minecraft/world/entity/monster/Creeper.java
+anchor:
+    this.level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, blockInteraction);
+insert:
+    if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
+insert-after:
+    } else {
+        this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), blockInteraction);
+    }
