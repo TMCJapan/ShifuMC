@@ -1,0 +1,70 @@
+# EntityChangeBlockEvent。Paper 26.2 は次の所で出すが、Shifu の規則に無かった。
+#   EnderMan・EatBlockGoal・CropBlock・Bee・ShovelItem
+# vanilla の mobGriefing の条件は残し、その中で出す(CraftBukkit は false でも取り消した状態で出すが写さない)。
+#
+# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/
+#   entity/monster/EnderMan.java.patch・entity/ai/goal/EatBlockGoal.java.patch・level/block/CropBlock.java.patch・entity/animal/bee/Bee.java.patch・item/ShovelItem.java.patch
+
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    level.setBlock(pos, carried, Block.UPDATE_ALL);
+    level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(this.enderman, carried));
+    this.enderman.setCarriedBlock(null);
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.enderman, pos, carried)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    level.removeBlock(pos, false);
+    level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(this.enderman, blockState));
+    this.enderman.setCarriedBlock(blockState.getBlock().defaultBlockState());
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.enderman, pos, level.getBlockState(pos).getFluidState().createLegacyBlock())) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    this.level.destroyBlock(pos, false);
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.mob, pos, this.level.getBlockState(pos).getFluidState().createLegacyBlock())) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock(below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.mob, below, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState())) {
+insert-after:
+    }
+
+file: net/minecraft/world/level/block/CropBlock.java
+anchor:
+    serverLevel.destroyBlock(pos, true, entity);
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/animal/bee/Bee.java
+anchor:
+    Bee.this.level().levelEvent(LevelEvent.PARTICLES_BEE_GROWTH, belowPos, 15);
+    Bee.this.level().setBlockAndUpdate(belowPos, growState);
+    Bee.this.incrementNumCropsGrownSincePollination();
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(Bee.this, belowPos, growState)) {
+insert-after:
+    }
+
+file: net/minecraft/world/item/ShovelItem.java
+anchor:
+    if (updatedState != null) {
+    if (!level.isClientSide()) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.entityChangeBlock(context.getPlayer(), pos, updatedState)) {
+        return net.minecraft.world.InteractionResult.PASS;
+    }
