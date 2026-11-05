@@ -1,0 +1,24 @@
+# StructureLocateEvent(1.18.2 の StructuresLocateEvent より前の形)。構造物を探し始める直前(/locate、地図、イルカ、
+# エンダーアイなど)。取り消されたら見つからない(null)。プラグインが答えを出したらそれを返す。探す条件(起点・半径・
+# 未探索だけか・種類・世界)を変えられたら、Paper と同じく引数を差し替えて vanilla の続きで探す(引数は final でなく、
+# 本体のラムダは引数を捕まえない)。Paper がここで Spigot の updateStructureSettings を上に動かしているのは写さない。
+#
+# 読んだ位置(Paper 1.16.5): Paper-Server の net/minecraft/world/level/chunk/ChunkGenerator.java(findNearestMapFeature)
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+anchor:
+    public BlockPos findNearestMapFeature(ServerLevel world, StructureFeature<?> feature, BlockPos center, int radius, boolean skipExistingChunks) {
+insert-after:
+    final dev.shifu.event.BlockEvents.StructureLocate shifuLocate = dev.shifu.event.BlockEvents.structureLocate(world, feature, center, radius, skipExistingChunks);
+    if (shifuLocate != null) {
+        if (shifuLocate.cancelled) {
+            return null;
+        }
+        if (shifuLocate.result != null) {
+            return shifuLocate.result;
+        }
+        world = shifuLocate.level;
+        center = shifuLocate.pos;
+        radius = shifuLocate.radius;
+        skipExistingChunks = shifuLocate.unexplored;
+        feature = shifuLocate.feature;
+    }
