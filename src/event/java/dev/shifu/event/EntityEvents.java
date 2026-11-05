@@ -289,6 +289,35 @@ public final class EntityEvents {
 
     private static boolean settingAir;
 
+    /**
+     * EntityAirChangeEvent。{@code setAirSupply} の代入を囲む。
+     *
+     * <p>効かないもの: 取り消したときのクライアントへの送り直し(Paper の {@code resendPossiblyDesyncedDataValues})。
+     *
+     * @return vanilla の代入へ進んでよいか。量が変えられていたら自分で入れて false
+     */
+    public static boolean airChange(final Entity entity, final int supply) {
+        if (settingAir || !entity.valid || !listening(EntityAirChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final EntityAirChangeEvent event = new EntityAirChangeEvent(entity.getBukkitEntity(), supply);
+        event.callEvent();
+
+        if (event.isCancelled() && entity.getAirSupply() != supply) {
+            return false;
+        }
+
+        if (event.getAmount() == supply) {
+            return true;
+        }
+
+        settingAir = true;
+        entity.setAirSupply(event.getAmount());
+        settingAir = false;
+
+        return false;
+    }
 
     /** 次の {@code setRemoved} の理由を置く。アダプタ層(hand の {@code discard(cause)} など)から。 */
     public static void removeCause(final Object cause) {
@@ -944,27 +973,6 @@ public final class EntityEvents {
 
     // io.papermc.paper.event.entity.EntityIgniteEvent は 26.x で入った Paper のイベントで、
     // 1.21.11 の API には無い。
-
-    /**
-     * EntityAirChangeEvent。空気の残りを書き込む直前。
-     *
-     * @return 書き込む値。取り消されたら今のまま
-     */
-    /** 空気の変化を聞いている登録があるか。 */
-    public static boolean airChangeListening() {
-        return listening(org.bukkit.event.entity.EntityAirChangeEvent.getHandlerList());
-    }
-
-    public static int airChange(final Entity entity, final int amount) {
-        if (!listening(org.bukkit.event.entity.EntityAirChangeEvent.getHandlerList())) {
-            return amount;
-        }
-
-        final org.bukkit.event.entity.EntityAirChangeEvent event =
-                new org.bukkit.event.entity.EntityAirChangeEvent(entity.getBukkitEntity(), amount);
-
-        return event.callEvent() ? event.getAmount() : entity.getAirSupply();
-    }
 
     /**
      * HorseJumpEvent。乗り手が跳び始めたとき({@code handleStartJump} の頭)。
@@ -1879,5 +1887,46 @@ public final class EntityEvents {
         if (event.isDropLeash()) {
             mob.dropLeash(true, true);
         }
+    }
+
+    /**
+     * EntityDropItemEvent。{@code Entity.spawnAtLocation} の {@code addFreshEntity} の直前。
+     *
+     * <p>未対応: 死亡ドロップの控え中は Paper は出さない(EntityDeathEvent に載せるだけ)が、
+     * Shifu は控えの状態を発火層の外から見られないので出す。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch(spawnAtLocation)
+     */
+    public static boolean dropItem(final Entity dropper, final ItemEntity item) {
+        if (!listening(EntityDropItemEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new EntityDropItemEvent(dropper.getBukkitEntity(), (org.bukkit.entity.Item) item.getBukkitEntity()).callEvent();
+    }
+
+    /**
+     * EntityRegainHealthEvent(理由つき)。{@code setHealth(getHealth() + amount)} を囲む。
+     *
+     * @return vanilla の setHealth へ進んでよいか。量が変えられていたら自分で入れて false
+     */
+    public static boolean regain(final LivingEntity entity, final float amount, final EntityRegainHealthEvent.RegainReason reason) {
+        if (!listening(EntityRegainHealthEvent.getHandlerList())) {
+            return true;
+        }
+
+        final EntityRegainHealthEvent event = new EntityRegainHealthEvent(entity.getBukkitEntity(), amount, reason);
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (event.getAmount() == amount) {
+            return true;
+        }
+
+        entity.setHealth((float) (entity.getHealth() + event.getAmount()));
+
+        return false;
     }
 }

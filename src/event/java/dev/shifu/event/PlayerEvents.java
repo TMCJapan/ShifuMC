@@ -2067,4 +2067,19 @@ public final class PlayerEvents {
 
         return event.getSuggestions();
     }
+
+    /**
+     * ServerExceptionEvent。vanilla はエンティティの tick の例外でサーバーを落とす。
+     * 落ちる前に知らせるだけで、落とす挙動は変えない(Paper は落とさずに捨てる)。
+     */
+    public static void entityException(final Entity entity, final Throwable t) {
+        if (!listening(com.destroystokyo.paper.event.server.ServerExceptionEvent.getHandlerList())) {
+            return;
+        }
+
+        final String message = String.format("Entity threw exception at %s:%s,%s,%s",
+                entity.level.dimension().location(), entity.getX(), entity.getY(), entity.getZ());
+        new com.destroystokyo.paper.event.server.ServerExceptionEvent(
+                new com.destroystokyo.paper.exception.ServerInternalException(message, t)).callEvent();
+    }
 }
