@@ -1,0 +1,29 @@
+# BlockRedstoneEvent(レッドストーンの部品)。Paper 26.1.1 は次の部品で出すが、Shifu の規則に無かった。
+#   RedstoneLampBlock
+# 発火の形は CraftBukkit と同じ(新しい強さがちょうど 0 / 15 でなければ書かない。レバーは 0 より大きいかで決める)。
+#
+# 読んだ位置(Paper 26.1.1): paper-server/patches/sources/net/minecraft/world/level/block/
+#   RedstoneLampBlock.java.patch
+
+file: net/minecraft/world/level/block/RedstoneLampBlock.java
+anchor:
+    level.setBlock(pos, state.cycle(LIT), Block.UPDATE_CLIENTS);
+    }
+    }
+    }
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 0, 15) != 15) {
+        return;
+    }
+
+file: net/minecraft/world/level/block/RedstoneLampBlock.java
+anchor:
+    level.setBlock(pos, state.cycle(LIT), Block.UPDATE_CLIENTS);
+    }
+    }
+
+    @Override
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 15, 0) != 0) {
+        return;
+    }

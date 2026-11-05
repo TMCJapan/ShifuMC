@@ -2481,4 +2481,33 @@ public final class BlockEvents {
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
+
+    /**
+     * BlockRedstoneEvent(強さの変化)。CraftEventFactory.callRedstoneChange と同じく、古い強さと新しい強さで出す。
+     * 比較器・リピーター・オブザーバー・パワードレール・ランプ・トーチ・ダスト。
+     *
+     * @return プラグインが決めた強さ。登録が無ければ newCurrent
+     */
+    public static int redstonePower(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                    final int oldCurrent, final int newCurrent) {
+        if (org.bukkit.event.block.BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return newCurrent;
+        }
+
+        final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(
+            org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), oldCurrent, newCurrent);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return event.getNewCurrent();
+    }
+
+    /**
+     * BlockRedstoneEvent(レバー)。CraftBukkit は古い強さと新しい強さを 0 か 15 で渡し、
+     * プラグインが決めた強さが 0 より大きいかで引くかを決める。
+     *
+     * @return 引くか
+     */
+    public static boolean leverRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                        final boolean powered) {
+        return redstonePower(level, pos, powered ? 15 : 0, powered ? 0 : 15) > 0 != powered;
+    }
 }
