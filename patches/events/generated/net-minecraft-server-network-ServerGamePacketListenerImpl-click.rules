@@ -1,25 +1,28 @@
-# InventoryClickEvent(作業台・鍛冶台・製図台では CraftItemEvent /
-# SmithItemEvent / CartographyItemEvent)。vanilla の clicked の直前。
-# 取り消しで飛ばすのは clicked の 1 文だけ。そのあとの setRemoteSlotNoCopy・
-# setRemoteCarried・resumeRemoteUpdates・broadcast は取り消しでも通す(Paper と同じ)。
-# return で抜けると resumeRemoteUpdates が走らず、そのメニューの同期が止まったままになる。
+# PlayerInteractEvent の空中のクリック。Paper 1.15.1 は handleUseItem と handleAnimate で、目から線を引いて何にも
+# 当たらなければ RIGHT_CLICK_AIR / LEFT_CLICK_AIR を出す。Shifu は出していなかった。
+# 名前の順で ServerGamePacketListenerImpl-swing.rules より先に当たるので、左クリックは腕振りの前に出る。
+#
+# 読んだ位置(Paper 1.15.1): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java
+#   (handleUseItem・handleAnimate)
 
-# 1.16.5 の clicked は手持ちの写しを返し、vanilla はそのあと一致を見て ack を返す。取り消されたら clicked を飛ばし、
-# vanilla の「一致しない」道と同じこと(ack false と送り直し)を発火層がして抜ける。Paper 1.16.5 は空の itemstack で
-# 一致しない道へ進む
-# 読んだ位置: sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch.cb(InventoryClickEvent)
+# PlayerInteractEvent(空中の右クリック)。手に持った物を使う直前
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-                    ItemStack itemStack = this.player.containerMenu.clicked(packet.getSlotNum(), packet.getButtonNum(), packet.getClickType(), this.player);
+    this.player.gameMode.useItem(this.player, level, itemInHand, hand);
 insert:
-    org.bukkit.event.inventory.InventoryClickEvent shifuClick =
-            dev.shifu.event.ShifuEvents.inventoryClick(this.player, packet, packet.getSlotNum());
-    if (shifuClick != null && shifuClick.isCancelled()) {
-        dev.shifu.event.ShifuEvents.cancelledInventoryClick(this, packet, shifuClick);
-        return;
+    if (dev.shifu.event.PlayerEvents.listeningInteract()) {
+        if (dev.shifu.event.PlayerEvents.useItemAir(this.player, level, itemInHand, hand)) {
+            return;
+        }
+        itemInHand = this.player.getItemInHand(hand);
+        if (itemInHand.isEmpty()) {
+            return;
+        }
     }
-    if (!dev.shifu.event.ShifuEvents.containerKept(this.player, shifuClick)) {
-        return;
-    }
-insert-after:
-    dev.shifu.event.ShifuEvents.afterInventoryClick(this.player, shifuClick);
+
+# PlayerInteractEvent(空中の左クリック)。腕振りのイベント(…-swing.rules)より先
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.swing(packet.getHand());
+insert:
+    dev.shifu.event.PlayerEvents.leftClickAir(this.player, this.player.level);
