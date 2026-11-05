@@ -1,27 +1,3 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# callBlockDispenseLootEvent
-file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
-anchor:
-    for (ItemStack item : lootDrops) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseLootEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // CraftBukkit start
-        org.bukkit.event.block.BlockDispenseLootEvent spawnerDispenseLootEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockDispenseLootEvent(
-            level,
-            pos,
-            null,
-            lootDrops,
-            lootTable
-        );
-        if (spawnerDispenseLootEvent.isCancelled()) {
-            return;
-        }
-
-        // Paper は Stream.map と CraftItemStack::asNMSCopy で書いている。ラムダを足さないように数え上げで書く
-        lootDrops = new ObjectArrayList<>(spawnerDispenseLootEvent.getDispensedLoot().size());
-        for (final org.bukkit.inventory.ItemStack shifuDrop : spawnerDispenseLootEvent.getDispensedLoot()) {
-            lootDrops.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(shifuDrop));
-        }
-        // CraftBukkit end
-    }
+# BlockDispenseLootEvent は block-more.rules にある(BlockEvents.dispenseLoot)。ejectReward で 2 回出ていた
