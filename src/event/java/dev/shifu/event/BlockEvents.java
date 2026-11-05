@@ -2529,4 +2529,73 @@ public final class BlockEvents {
 
         return new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), bukkit(level, pos)).callEvent();
     }
+
+    /**
+     * StructureLocateEvent の結果。取り消し、プラグインの答え、差し替えた探す条件。
+     */
+    public static final class StructureLocate {
+        public final BlockPos result;
+        public final boolean cancelled;
+        public final ServerLevel level;
+        public final BlockPos pos;
+        public final int radius;
+        public final boolean unexplored;
+        public final net.minecraft.world.level.levelgen.feature.StructureFeature<?> feature;
+
+        StructureLocate(final BlockPos result, final boolean cancelled, final ServerLevel level, final BlockPos pos, final int radius,
+                        final boolean unexplored, final net.minecraft.world.level.levelgen.feature.StructureFeature<?> feature) {
+            this.result = result;
+            this.cancelled = cancelled;
+            this.level = level;
+            this.pos = pos;
+            this.radius = radius;
+            this.unexplored = unexplored;
+            this.feature = feature;
+        }
+    }
+
+    /**
+     * StructureLocateEvent。構造物を探し始める直前(findNearestMapFeature の頭。/locate、地図、イルカ、エンダーアイなど)。
+     * 取り消し、プラグインの答え、差し替えた探す条件を返す(呼ぶ側が null を返す、答えを返す、引数を差し替える)。
+     * Bukkit の StructureType に無い種類は、Paper だと null を @NotNull の引数に渡すが、ここでは出さない。
+     * 差し替えた種類が vanilla の表に無ければ元の種類で探す(Paper は null のまま探して落ちる)。
+     *
+     * <p>読んだ位置(Paper 1.17): Paper-Server の net/minecraft/world/level/chunk/ChunkGenerator.java(findNearestMapFeature)
+     *
+     * @return 登録が無い、または Bukkit の種類に写せなければ null
+     */
+    public static StructureLocate structureLocate(final ServerLevel level,
+                                                  final net.minecraft.world.level.levelgen.feature.StructureFeature<?> feature,
+                                                  final BlockPos center, final int radius, final boolean findUnexplored) {
+        if (!ShifuEvents.listening(io.papermc.paper.event.world.StructureLocateEvent.getHandlerList())) {
+            return null;
+        }
+
+        final org.bukkit.StructureType type = org.bukkit.StructureType.getStructureTypes().get(feature.getFeatureName());
+        if (type == null) {
+            return null;
+        }
+
+        final org.bukkit.World world = level.getWorld();
+        final io.papermc.paper.event.world.StructureLocateEvent event = new io.papermc.paper.event.world.StructureLocateEvent(
+                world, new org.bukkit.Location(world, center.getX(), center.getY(), center.getZ()), type, radius, findUnexplored);
+
+        if (!event.callEvent()) {
+            return new StructureLocate(null, true, level, center, radius, findUnexplored, feature);
+        }
+
+        if (event.getResult() != null) {
+            return new StructureLocate(new BlockPos(event.getResult().getBlockX(), event.getResult().getBlockY(), event.getResult().getBlockZ()),
+                    false, level, center, radius, findUnexplored, feature);
+        }
+
+        final org.bukkit.Location origin = event.getOrigin();
+        final net.minecraft.world.level.levelgen.feature.StructureFeature<?> changed =
+                net.minecraft.world.level.levelgen.feature.StructureFeature.STRUCTURES_REGISTRY.get(event.getType().getName());
+
+        return new StructureLocate(null, false,
+                origin.getWorld() instanceof org.bukkit.craftbukkit.CraftWorld craft ? craft.getHandle() : level,
+                new BlockPos(origin.getBlockX(), origin.getBlockY(), origin.getBlockZ()),
+                event.getRadius(), event.shouldFindUnexplored(), changed != null ? changed : feature);
+    }
 }
