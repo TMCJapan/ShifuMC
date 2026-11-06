@@ -2815,4 +2815,18 @@ public final class EntityEvents {
         final net.minecraft.world.item.ItemStack remaining = copy.addItem(stack);
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(mob, item, remaining.getCount(), false).isCancelled();
     }
+
+    /**
+     * EntityDamageEvent(落ちているアイテムが傷つく)。{@code ItemEntity} の markHurt の前。
+     *
+     * @return 取り消されたか
+     */
+    public static boolean itemEntityDamage(final Entity item, final net.minecraft.world.damagesource.DamageSource source,
+                                           final float damage) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            return false;
+        }
+
+        return CraftEventFactory.handleNonLivingEntityDamageEvent(item, source, damage);
+    }
 }
