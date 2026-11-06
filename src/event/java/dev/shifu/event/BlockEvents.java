@@ -2651,4 +2651,25 @@ public final class BlockEvents {
 
         return entityChangeBlock(source, pos, tilted);
     }
+
+    /**
+     * アイテムの部品 BlockTransformer でブロックを変える(斧で皮を剥ぐ・錆を落とす・蝋を剥がすなど)。EntityChangeBlockEvent。
+     * 取り消されたら、積めるアイテムで無限の素材でなければ手の欄を送り直す。使った相手がいなければ出さない。
+     *
+     * @return 変えてよいか
+     */
+    public static boolean transformBlock(final net.minecraft.world.item.context.UseOnContext context, final BlockPos pos,
+                                         final BlockState newState) {
+        final net.minecraft.world.entity.player.Player player = context.getPlayer();
+
+        if (player == null || entityChangeBlock(player, pos, newState)) {
+            return true;
+        }
+
+        if (context.getItemInHand().isStackable() && !player.hasInfiniteMaterials() && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.containerMenu.forceHeldSlot(context.getHand());
+        }
+
+        return false;
+    }
 }

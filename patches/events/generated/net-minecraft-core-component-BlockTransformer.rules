@@ -1,0 +1,13 @@
+# EntityChangeBlockEvent(アイテムの部品 BlockTransformer でブロックを変える。斧で皮を剥ぐ・錆を落とす・蝋を剥がすなど)。
+# Paper 26.3 は transformBlock で、変えた後の状態を決めたあと進捗を出す前に出すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/core/component/BlockTransformer.java.patch(transformBlock)
+
+# 取り消されたら PASS(積めるアイテムは手の欄を送り直す)
+file: net/minecraft/core/component/BlockTransformer.java
+anchor:
+    if (player instanceof ServerPlayer serverPlayer) {
+insert:
+    if (!dev.shifu.event.BlockEvents.transformBlock(context, pos, updatedShape)) {
+        return InteractionResult.PASS;
+    }
