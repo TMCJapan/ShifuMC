@@ -1,0 +1,20 @@
+# EntityBlockFormEvent(氷渡りで氷を張る)。Paper 1.14.4 は setBlockAndUpdate を handleBlockFormEvent に置き換えて出すが、
+# Shifu の規則に無かった。ほかの BlockFormEvent と同じく置いてから出し、取り消されたら控えに戻す。
+#
+# 読んだ位置(Paper 1.14.4): Paper-Server の net/minecraft/world/item/enchantment/FrostWalkerEnchantment.java(onEntityMoved)
+
+# 氷を張る前の控え
+file: net/minecraft/world/item/enchantment/FrostWalkerEnchantment.java
+anchor:
+    world.setBlockAndUpdate(blockPos1, blockState);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos1, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+
+# 張ったあとに出す。取り消されたら控えに戻し、溶ける予定の tick を飛ばす
+file: net/minecraft/world/item/enchantment/FrostWalkerEnchantment.java
+anchor:
+    world.setBlockAndUpdate(blockPos1, blockState);
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockForm(world, blockPos1, shifuForm, 3, entity)) {
+        continue;
+    }
