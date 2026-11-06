@@ -1,0 +1,18 @@
+# 草の骨粉(BlockGrowEvent)。Paper 1.15.1 は setBlock を handleBlockGrowEvent / handleBlockSpreadEvent に置き換えて出すが、Shifu の規則に
+# 無かった。block-change.rules と同じく置く前に控え、置いたあとに出して、取り消されたら控えに戻す。
+#
+# 読んだ位置(Paper 1.15.1): Paper-Server の GrassBlock.java(performBonemeal)
+
+# 草花を置く前の控え
+file: net/minecraft/world/level/block/GrassBlock.java
+anchor:
+    world.setBlock(blockPos1, randomFlower, 3);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuGrow = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos1, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+
+# 置いたあとに BlockGrowEvent
+file: net/minecraft/world/level/block/GrassBlock.java
+anchor:
+    world.setBlock(blockPos1, randomFlower, 3);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockGrow(world, blockPos1, shifuGrow, 3);
