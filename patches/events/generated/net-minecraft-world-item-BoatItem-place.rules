@@ -1,0 +1,29 @@
+# ボートを置く。Paper 1.18.1 は BoatItem.use で PlayerInteractEvent・EntityPlaceEvent を出すが、Shifu は BoatItem の規則を持っていなかった。
+# 発火層は 1.20 以降の枝と同じ ItemEvents.boatInteract・entityPlace。
+#
+# 読んだ位置(Paper 1.18.1): Paper-Server の net/minecraft/world/item/BoatItem.java(use)
+
+# PlayerInteractEvent(RIGHT_CLICK_BLOCK)。取り消されたら置かない
+file: net/minecraft/world/item/BoatItem.java
+anchor:
+    if (playerPovHitResult.getType() == HitResult.Type.BLOCK) {
+insert-after:
+    if (!dev.shifu.event.ItemEvents.boatInteract(user, ((net.minecraft.world.phys.BlockHitResult) playerPovHitResult), itemInHand, hand)) {
+        return InteractionResultHolder.pass(itemInHand);
+    }
+
+# EntityPlaceEvent。取り消されたら置かない。スポーン系の登録があれば足せたかを見る
+file: net/minecraft/world/item/BoatItem.java
+anchor:
+    world.addFreshEntity(boat);
+insert:
+    if (!dev.shifu.event.ItemEvents.entityPlace(world, ((net.minecraft.world.phys.BlockHitResult) playerPovHitResult).getBlockPos(), ((net.minecraft.world.phys.BlockHitResult) playerPovHitResult).getDirection(), user, boat, hand)) {
+        return InteractionResultHolder.fail(itemInHand);
+    }
+    if (dev.shifu.event.ItemEvents.spawnCancelListening()) {
+        if (!world.addFreshEntity(boat)) {
+            return InteractionResultHolder.pass(itemInHand);
+        }
+    } else {
+insert-after:
+    }
