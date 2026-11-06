@@ -2555,4 +2555,17 @@ public final class BlockEvents {
     public static boolean statueReanimate(final Entity player, final Level level, final BlockPos pos, final Entity golem) {
         return golem == null || entityChangeBlock(player, pos, level.getFluidState(pos).createLegacyBlock());
     }
+
+    /**
+     * BlockIgniteEvent(LIGHTNING)。落雷が火を置く直前。
+     *
+     * @return 置いてよいか
+     */
+    public static boolean lightningIgnite(final Level level, final BlockPos pos, final Entity lightning) {
+        if (!listening(org.bukkit.event.block.BlockIgniteEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !CraftEventFactory.callBlockIgniteEvent(level, pos, lightning).isCancelled();
+    }
 }
