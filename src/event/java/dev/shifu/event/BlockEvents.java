@@ -3040,4 +3040,27 @@ public final class BlockEvents {
 
         return 0;
     }
+
+    private static Entity tiltSource;
+
+    /** ビッグドリップリーフを傾ける元(乗った実体・当たった飛び道具)を置く。登録が無ければ置かない。 */
+    public static void tiltSource(final Entity entity) {
+        tiltSource = listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList()) ? entity : null;
+    }
+
+    /**
+     * EntityChangeBlockEvent(ビッグドリップリーフが傾く)。{@link #tiltSource} が置いた元を取り出して外し、元があれば出す。
+     *
+     * @return 傾けてよいか
+     */
+    public static boolean tiltChange(final BlockPos pos, final BlockState tilted) {
+        final Entity source = tiltSource;
+        tiltSource = null;
+
+        if (source == null) {
+            return true;
+        }
+
+        return entityChangeBlock(source, pos, tilted);
+    }
 }
