@@ -2722,4 +2722,35 @@ public final class EntityEvents {
 
         return CraftEventFactory.handleNonLivingEntityDamageEvent(item, source, damage);
     }
+
+    /**
+     * EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。vanilla が行き先へ移して、
+     * ぶつからないと確かめた直後。プレイヤーは PlayerTeleportEvent の側で出す。プラグインが行き先を変えたらそこへ移す。
+     *
+     * @return 移ったままでよいか。取り消されたら false(vanilla が元の位置に戻して false を返す)
+     */
+    public static boolean randomTeleportMoved(final net.minecraft.world.entity.LivingEntity entity,
+                                              final double fromX, final double fromY, final double fromZ) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer
+                || !listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.Location here = entity.getBukkitEntity().getLocation();
+        final org.bukkit.event.entity.EntityTeleportEvent event = new org.bukkit.event.entity.EntityTeleportEvent(
+                entity.getBukkitEntity(), new org.bukkit.Location(here.getWorld(), fromX, fromY, fromZ),
+                new org.bukkit.Location(here.getWorld(), here.getX(), here.getY(), here.getZ()));
+
+        if (!event.callEvent() || event.getTo() == null) {
+            return false;
+        }
+
+        final org.bukkit.Location to = event.getTo();
+
+        if (to.getX() != here.getX() || to.getY() != here.getY() || to.getZ() != here.getZ()) {
+            entity.teleportTo(to.getX(), to.getY(), to.getZ());
+        }
+
+        return true;
+    }
 }
