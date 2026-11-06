@@ -2291,4 +2291,34 @@ public final class PlayerEvents {
 
         return false;
     }
+
+    /**
+     * FoodLevelChangeEvent(ケーキを食べる)。今の満腹度 + 2 で出す。取り消されなければ、値が替えられていれば
+     * ここで eat(値 - 今の値, 0.1F) にする。CraftBukkit と同じく、出したときは体力の表示を送り直す。
+     *
+     * @return vanilla の eat(2, 0.1F) へ進んでよいか
+     */
+    public static boolean cakeFood(final net.minecraft.world.entity.player.Player player) {
+        if (org.bukkit.event.entity.FoodLevelChangeEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return true;
+        }
+
+        final int old = player.getFoodData().getFoodLevel();
+        final org.bukkit.event.entity.FoodLevelChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callFoodLevelChangeEvent(player, 2 + old);
+        boolean vanilla = false;
+
+        if (!event.isCancelled()) {
+            if (event.getFoodLevel() == 2 + old) {
+                vanilla = true;
+            } else {
+                player.getFoodData().eat(event.getFoodLevel() - old, 0.1F);
+            }
+        }
+
+        if (!vanilla && player instanceof net.minecraft.server.level.ServerPlayer) {
+            ((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity().sendHealthUpdate();
+        }
+
+        return vanilla;
+    }
 }
