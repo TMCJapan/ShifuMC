@@ -1,0 +1,23 @@
+# EntityTargetEvent(アレイが落ちている物へ向かう)。Paper 1.20.6 は向かう物を決めたあとに CLOSEST_ENTITY で出すが、
+# Shifu の規則に無かった。取り消されたら向かわず、物でない相手なら記憶を消して向かわない。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/ai/behavior/GoToWantedItem.java(create)
+
+# EntityTargetEvent。アレイのときだけ
+file: net/minecraft/world/entity/ai/behavior/GoToWantedItem.java
+anchor:
+    WalkTarget walkTargetx = new WalkTarget(new EntityTracker(itemEntity, false), speed, 0);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (entity instanceof net.minecraft.world.entity.animal.allay.Allay) {
+            final org.bukkit.event.entity.EntityTargetEvent shifuEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(entity, itemEntity, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+            if (shifuEvent.isCancelled()) {
+                return false;
+            }
+            if (!(shifuEvent.getTarget() instanceof org.bukkit.craftbukkit.entity.CraftItem)) {
+                nearestVisibleWantedItem.erase();
+                return false;
+            }
+            itemEntity = (net.minecraft.world.entity.item.ItemEntity) ((org.bukkit.craftbukkit.entity.CraftEntity) shifuEvent.getTarget()).getHandle();
+        }
+    }
