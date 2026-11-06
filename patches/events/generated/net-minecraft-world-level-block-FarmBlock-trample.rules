@@ -1,0 +1,18 @@
+# PlayerInteractEvent(PHYSICAL)・EntityInteractEvent・EntityChangeBlockEvent(耕地を踏み荒らす)。Paper 1.16.1 は fallOn で
+# 土に戻す前に出すが、Shifu の規則に無かった。土に戻す行だけを囲む(落下の処理は vanilla の順のまま)。
+#
+# 読んだ位置(Paper 1.16.1): Paper-Server の net/minecraft/world/level/block/FarmBlock.java(fallOn)
+
+# 取り消されたら土に戻さない(開き)
+file: net/minecraft/world/level/block/FarmBlock.java
+anchor:
+    && entity.getBbWidth() * entity.getBbWidth() * entity.getBbHeight() > 0.512F) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.farmTrample(entity, world, pos)) {
+
+# (閉じ)
+file: net/minecraft/world/level/block/FarmBlock.java
+anchor:
+    turnToDirt(world.getBlockState(pos), world, pos);
+insert-after:
+    }
