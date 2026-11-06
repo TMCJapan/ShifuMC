@@ -2064,6 +2064,23 @@ public final class ShifuEvents {
     private static org.bukkit.event.block.TNTPrimeEvent.PrimeCause primeCause;
     private static Entity primeEntity;
     private static BlockPos primeBlock;
+    private static Entity primeChanger;
+
+    /**
+     * 燃えている飛び道具が TNT に当たったとき、次の {@code TntBlock.prime} で EntityChangeBlockEvent を出す相手を置く
+     * (登録が無ければ置かない)。null を渡すと、置いた相手と理由を外す(onProjectileHit の終わり)。
+     */
+    public static void tntProjectile(final Entity projectile) {
+        if (projectile == null) {
+            primeChanger = null;
+            primeCause = null;
+            primeEntity = null;
+            primeBlock = null;
+            return;
+        }
+
+        primeChanger = BlockEvents.listeningEntityChangeBlock() ? projectile : null;
+    }
 
     /**
      * 次の {@code TntBlock.prime} の理由を置く。Paper は prime の署名に発火の Supplier を
@@ -2087,6 +2104,18 @@ public final class ShifuEvents {
      * @return 点火してよいか
      */
     public static boolean tntPrime(final net.minecraft.world.level.Level level, final BlockPos pos, final LivingEntity source) {
+        // 燃えている飛び道具なら、Paper と同じく TNTPrimeEvent の前に EntityChangeBlockEvent(流体の古いブロックへ)
+        final Entity changer = primeChanger;
+        primeChanger = null;
+
+        if (changer != null
+                && !BlockEvents.entityChangeBlock(changer, pos, level.getBlockState(pos).getFluidState().createLegacyBlock())) {
+            primeCause = null;
+            primeEntity = null;
+            primeBlock = null;
+            return false;
+        }
+
         if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
         }
