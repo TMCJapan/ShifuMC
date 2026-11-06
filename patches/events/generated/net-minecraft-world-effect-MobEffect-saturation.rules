@@ -1,0 +1,13 @@
+# FoodLevelChangeEvent(満腹度の効果)。Paper 1.14 は MobEffect.applyEffectTick で出すが、Shifu は発火層の関数だけあって
+# 規則が無かった。1.20.2 以降の枝(SaturationMobEffect)と同じく、食べさせる行を囲む。
+#
+# 読んだ位置(Paper 1.14): Paper-Server の net/minecraft/world/effect/MobEffect.java(applyEffectTick)
+
+# 食べさせる行を囲む
+file: net/minecraft/world/effect/MobEffect.java
+anchor:
+    ((Player)entity).getFoodData().eat(amplifier + 1, 1.0F);
+insert:
+    if (dev.shifu.event.PlayerEvents.saturation((net.minecraft.world.entity.player.Player) entity, amplifier)) {
+insert-after:
+    }
