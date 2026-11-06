@@ -1837,4 +1837,20 @@ public final class EntityEvents {
     public static boolean targetNotSet(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.LivingEntity target) {
         return mob.getTarget() != target;
     }
+
+    /**
+     * VehicleDestroyEvent(ボートが高い所から落ちて壊れる。壊した相手は null)。登録が無ければ出さずに true。
+     *
+     * @return 壊してよいか
+     */
+    public static boolean boatFallDestroy(final net.minecraft.world.entity.Entity boat) {
+        if (org.bukkit.event.vehicle.VehicleDestroyEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return true;
+        }
+
+        final org.bukkit.event.vehicle.VehicleDestroyEvent event = new org.bukkit.event.vehicle.VehicleDestroyEvent(
+                (org.bukkit.entity.Vehicle) boat.getBukkitEntity(), null);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
 }
