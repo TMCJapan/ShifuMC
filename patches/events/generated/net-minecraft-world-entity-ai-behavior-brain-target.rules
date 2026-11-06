@@ -1,0 +1,60 @@
+# EntityTargetLivingEntityEvent(脳で動く実体の行動)。Paper 1.17 は次の行動で出すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.17): Paper-Server の net/minecraft/world/entity/ai/behavior/ の StartAttacking.java(setAttackTarget)、StopAttackingIfTargetInvalid.java(start・clearAttackTarget)
+
+# EntityTargetLivingEntityEvent(攻撃の相手を決めた)
+file: net/minecraft/world/entity/ai/behavior/StartAttacking.java
+anchor:
+    private void setAttackTarget(E entity, LivingEntity target) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final org.bukkit.event.entity.EntityTargetEvent shifuEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(entity, target, (target instanceof net.minecraft.server.level.ServerPlayer) ? org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER : org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+        if (shifuEvent.isCancelled()) {
+            return;
+        }
+        target = (shifuEvent.getTarget() != null) ? ((org.bukkit.craftbukkit.entity.CraftLivingEntity) shifuEvent.getTarget()).getHandle() : null;
+    }
+
+# 相手を外す理由(TARGET_INVALID)
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    if (!entity.canAttack(attackTarget)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_INVALID);
+
+# 相手を外す理由(FORGOT_TARGET)
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    } else if (isTiredOfTryingToReachTarget(entity)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET);
+
+# 相手を外す理由(TARGET_DIED)
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    } else if (this.isCurrentTargetDeadOrRemoved(entity)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_DIED);
+
+# 相手を外す理由(TARGET_OTHER_LEVEL)
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    } else if (this.isCurrentTargetInDifferentLevel(entity)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_OTHER_LEVEL);
+
+# 相手を外す理由(TARGET_INVALID)
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    } else if (this.stopAttackingWhen.test(this.getAttackTarget(entity))) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_INVALID);
+
+# EntityTargetLivingEntityEvent(攻撃の相手を外す)。取り消されたら外さない
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    protected void clearAttackTarget(E entity) {
+insert-after:
+    if (!dev.shifu.event.EntityEvents.brainForget(entity)) {
+        return;
+    }
