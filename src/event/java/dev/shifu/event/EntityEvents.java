@@ -2182,4 +2182,19 @@ public final class EntityEvents {
         final net.minecraft.world.item.ItemStack remaining = copy.addItem(stack);
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(mob, item, remaining.getCount(), false).isCancelled();
     }
+
+    /**
+     * EntityTeleportEvent(シュルカーの瞬間移動、飼い主の元へ移る)。CraftBukkit の callEntityTeleportEvent と同じく、
+     * 向きは今のまま、行き先を (x, y, z) にして出す。
+     *
+     * @return 行き先。取り消されたか、行き先が null にされたら null
+     */
+    public static org.bukkit.Location teleportTo(final net.minecraft.world.entity.Entity entity, final double x, final double y, final double z) {
+        final org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+        final org.bukkit.Location from = bukkit.getLocation();
+        final org.bukkit.event.entity.EntityTeleportEvent event = new org.bukkit.event.entity.EntityTeleportEvent(bukkit, from,
+                new org.bukkit.Location(from.getWorld(), x, y, z, from.getYaw(), from.getPitch()));
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return event.isCancelled() ? null : event.getTo();
+    }
 }
