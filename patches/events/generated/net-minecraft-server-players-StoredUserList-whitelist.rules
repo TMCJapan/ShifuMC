@@ -1,0 +1,30 @@
+# WhitelistStateUpdateEvent。Paper 1.20.6 は UserWhiteList に add / remove の上書きを足して出す。Shifu は上書きを足さず、
+# StoredUserList の本体の頭で相手が UserWhiteList のときだけ出す(1.21.3 以降の枝と同じ形)。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/players/UserWhiteList.java(add・remove)
+
+# WhitelistStateUpdateEvent(足す)
+file: net/minecraft/server/players/StoredUserList.java
+anchor:
+    public void add(V entry) {
+insert-after:
+    if (this instanceof UserWhiteList && dev.shifu.event.EventGuard.listening(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add whitelist events
+        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy((com.mojang.authlib.GameProfile) entry.getUser()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.ADDED).callEvent()) {
+            return;
+        }
+        // Paper end - Add whitelist events
+    }
+
+# WhitelistStateUpdateEvent(外す)
+file: net/minecraft/server/players/StoredUserList.java
+anchor:
+    public void remove(K key) {
+insert-after:
+    if (this instanceof UserWhiteList && dev.shifu.event.EventGuard.listening(io.papermc.paper.event.server.WhitelistStateUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add whitelist events
+        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy((com.mojang.authlib.GameProfile) key), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.REMOVED).callEvent()) {
+            return;
+        }
+        // Paper end - Add whitelist events
+    }
