@@ -1306,4 +1306,22 @@ public final class ItemEvents {
 
         return event.callEvent() ? event.getDamage() : 0;
     }
+
+    /**
+     * PrepareItemCraftEvent(オートクラフターの画面の見本)。結果のマスに置く前。修理のレシピかどうかは、vanilla と同じく
+     * CrafterBlock.getPotentialResults で引き直して見る(レシピの控えから引くので重くない)。
+     *
+     * @return 置く結果(プラグインが変えたらその物)
+     */
+    public static ItemStack crafterPreview(final AbstractContainerMenu menu, final net.minecraft.world.inventory.CraftingContainer container,
+                                           final net.minecraft.world.Container resultContainer,
+                                           final net.minecraft.server.level.ServerLevel level,
+                                           final net.minecraft.world.item.crafting.CraftingInput input, final ItemStack result,
+                                           final Player player) {
+        final boolean repair = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(level, input)
+                .map(net.minecraft.world.item.crafting.RecipeHolder::value)
+                .orElse(null) instanceof net.minecraft.world.item.crafting.RepairItemRecipe;
+
+        return CraftEventFactory.callPreCraftEvent(container, resultContainer, result, view(menu, player), repair);
+    }
 }

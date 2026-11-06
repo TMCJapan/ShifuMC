@@ -1,0 +1,12 @@
+# PrepareItemCraftEvent(オートクラフターの画面の見本)。Paper 26.3 は refreshRecipeResult で見本の結果を
+# callPreCraftEvent に通してから置くが、Shifu の規則に無かった。作業台(CraftingMenu.rules)と同じく登録があるときだけ通す。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/inventory/CrafterMenu.java.patch(refreshRecipeResult)
+
+file: net/minecraft/world/inventory/CrafterMenu.java
+anchor:
+    this.resultContainer.setItem(0, result);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.PrepareItemCraftEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        result = dev.shifu.event.ItemEvents.crafterPreview(this, this.container, this.resultContainer, level, craftInput, result, serverPlayer);
+    }
