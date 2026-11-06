@@ -2191,4 +2191,20 @@ public final class EntityEvents {
     public static boolean nonLivingDamageOrGone(final Entity entity, final net.minecraft.world.damagesource.DamageSource source, final float damage, final boolean ignoreInvulnerable) {
         return nonLivingDamage(entity, source, damage, ignoreInvulnerable) || entity.isRemoved();
     }
+
+    /**
+     * EntityInteractEvent(村人などが扉を開ける。InteractWithDoor)。
+     *
+     * @return 開けてよいか
+     */
+    public static boolean doorInteract(final Entity entity, final net.minecraft.core.BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityInteractEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+
+        return new org.bukkit.event.entity.EntityInteractEvent(bukkit, bukkit.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()))
+                .callEvent();
+    }
 }
