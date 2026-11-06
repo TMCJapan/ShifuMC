@@ -2689,4 +2689,23 @@ public final class EntityEvents {
         final net.minecraft.world.item.ItemStack remaining = copy.addItem(stack);
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(mob, item, remaining.getCount(), false).isCancelled();
     }
+
+    /**
+     * EntityTeleportEvent。{@code /teleport} で プレイヤー以外を飛ばす直前。
+     *
+     * <p>プレイヤーは {@code PlayerTeleportEvent} の側(teleportCause)で出している。
+     *
+     * @return 飛ばしてよいか
+     */
+    public static boolean entityTeleportCommand(final Entity target, final net.minecraft.server.level.ServerLevel level,
+                                                final double x, final double y, final double z) {
+        if (target instanceof net.minecraft.server.level.ServerPlayer
+                || !listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.entity.EntityTeleportEvent(target.getBukkitEntity(),
+                target.getBukkitEntity().getLocation(),
+                new org.bukkit.Location(level.getWorld(), x, y, z)).callEvent();
+    }
 }
