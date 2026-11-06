@@ -1,0 +1,22 @@
+# EntityShootBowEvent(スケルトン・イリュージョナーが弓を射る)。Paper 1.18 は performRangedAttack で出すが、
+# Shifu の規則に無かった。発火層はプレイヤーの弓と同じ ItemEvents.shootBow。
+#
+# 読んだ位置(Paper 1.18): Paper-Server の net/minecraft/world/entity/monster/AbstractSkeleton.java、Paper-Server の net/minecraft/world/entity/monster/Illusioner.java
+
+# EntityShootBowEvent(AbstractSkeleton)。取り消されたら矢を足さず音も鳴らさない
+file: net/minecraft/world/entity/monster/AbstractSkeleton.java
+anchor:
+    this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+insert:
+    if (!dev.shifu.event.ItemEvents.shootBow(this, this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, Items.BOW)), projectile, arrow, ProjectileUtil.getWeaponHoldingHand(this, Items.BOW), 0.8F)) {
+        return;
+    }
+
+# EntityShootBowEvent(Illusioner)。取り消されたら矢を足さず音も鳴らさない
+file: net/minecraft/world/entity/monster/Illusioner.java
+anchor:
+    this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+insert:
+    if (!dev.shifu.event.ItemEvents.shootBow(this, this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, Items.BOW)), projectile, mobArrow, ProjectileUtil.getWeaponHoldingHand(this, Items.BOW), 0.8F)) {
+        return;
+    }
