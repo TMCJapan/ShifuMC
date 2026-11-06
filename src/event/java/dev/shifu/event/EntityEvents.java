@@ -2264,4 +2264,18 @@ public final class EntityEvents {
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
+
+    /**
+     * EntityDamageEvent(落ちているアイテムが傷つく)。{@code ItemEntity} の markHurt の前。
+     *
+     * @return 取り消されたか
+     */
+    public static boolean itemEntityDamage(final Entity item, final net.minecraft.world.damagesource.DamageSource source,
+                                           final float damage) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            return false;
+        }
+
+        return CraftEventFactory.handleNonLivingEntityDamageEvent(item, source, damage);
+    }
 }
