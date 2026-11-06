@@ -2215,4 +2215,22 @@ public final class EntityEvents {
 
         return target != null ? target : adult;
     }
+
+    /**
+     * EntityPickupItemEvent(村人・アレイが持ち物に入れる)。{@code onItemPickup} の前。
+     * CraftBukkit と同じく、持ち物の写しに入れてみた残りの数を載せる(写しは 1 枠ずつ複製する)。
+     *
+     * @return 拾ってよいか
+     */
+    public static boolean carrierPickup(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.SimpleContainer inventory,
+                                        final net.minecraft.world.entity.item.ItemEntity item, final net.minecraft.world.item.ItemStack stack) {
+        final net.minecraft.world.SimpleContainer copy = new net.minecraft.world.SimpleContainer(inventory.getContainerSize());
+
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            copy.setItem(i, inventory.getItem(i).copy());
+        }
+
+        final net.minecraft.world.item.ItemStack remaining = copy.addItem(stack);
+        return !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(mob, item, remaining.getCount(), false).isCancelled();
+    }
 }
