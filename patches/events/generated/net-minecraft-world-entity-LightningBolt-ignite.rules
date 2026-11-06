@@ -1,0 +1,24 @@
+# BlockIgniteEvent(LIGHTNING。落雷で火がつく)。Paper 1.19.4 は spawnFire で、取り消されなかったときだけ火を置くが、
+# Shifu の規則に無かった。火を置く行(と数える行)を囲む。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/entity/LightningBolt.java(spawnFire)
+
+# 火を置く・数える行を囲む
+file: net/minecraft/world/entity/LightningBolt.java
+anchor:
+    this.level.setBlockAndUpdate(blockPos, state);
+    this.blocksSetOnFire++;
+insert:
+    if (dev.shifu.event.BlockEvents.lightningIgnite(this.level, blockPos, this)) {
+insert-after:
+    }
+
+# 火を置く・数える行を囲む
+file: net/minecraft/world/entity/LightningBolt.java
+anchor:
+    this.level.setBlockAndUpdate(blockPos1, state);
+    this.blocksSetOnFire++;
+insert:
+    if (dev.shifu.event.BlockEvents.lightningIgnite(this.level, blockPos1, this)) {
+insert-after:
+    }
