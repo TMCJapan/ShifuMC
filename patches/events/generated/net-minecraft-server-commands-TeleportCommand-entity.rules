@@ -1,0 +1,12 @@
+# EntityTeleportEvent。/teleport でプレイヤー以外を飛ばす直前。Paper 1.21.8 は performTeleport で出すが、Shifu の規則に
+# 無かった。1.21.1 以下の枝と同じく取り消しだけを見る(プラグインが変えた行き先は使わない)。
+#
+# 読んだ位置(Paper 1.21.8): paper-server/patches/sources/net/minecraft/server/commands/TeleportCommand.java.patch(performTeleport)
+
+file: net/minecraft/server/commands/TeleportCommand.java
+anchor:
+    if (target.teleportTo(level, d, d1, d2, relatives, f2, f3, true)) {
+insert:
+    if (!dev.shifu.event.EntityEvents.entityTeleportCommand(target, level, d, d1, d2)) {
+        return;
+    }
