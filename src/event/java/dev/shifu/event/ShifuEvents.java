@@ -2482,4 +2482,19 @@ public final class ShifuEvents {
 
         blockForm(level, pos, before, flags, null);
     }
+
+    /**
+     * CraftEventFactory.blockDamage を置く(EntityDamageByBlockEvent の元のブロック)。CraftBukkit と同じく hurt の前に置き、
+     * 終わったら null, null で戻す。登録が無ければ置かない(戻すのはいつでも)。
+     */
+    public static void blockDamager(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos) {
+        if (pos == null) {
+            CraftEventFactory.blockDamage = null;
+            return;
+        }
+
+        if (listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            CraftEventFactory.blockDamage = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        }
+    }
 }
