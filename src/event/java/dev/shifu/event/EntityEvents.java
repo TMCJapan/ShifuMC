@@ -2180,4 +2180,68 @@ public final class EntityEvents {
         final net.minecraft.world.entity.Entity target = ((org.bukkit.craftbukkit.entity.CraftEntity) event.getTarget()).getHandle();
         return target instanceof net.minecraft.world.entity.player.Player ? (net.minecraft.world.entity.player.Player) target : player;
     }
+
+    /**
+     * エンダーマンの setTarget で、super.setTarget のあと。入った相手が引数と違えば true(本体を走らせない)。
+     * EntityTargetEvent が取り消されたときと、相手が替えられたとき(替えた相手での本体は {@link #mobTarget} の中の
+     * setTarget で済んでいる)。登録が無ければ引数のまま入るので false。
+     */
+    public static boolean targetNotSet(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.LivingEntity target) {
+        return mob.getTarget() != target;
+    }
+
+    private static boolean ramStarting;
+    private static net.minecraft.world.entity.LivingEntity ramChanged;
+
+    /**
+     * {@code PrepareRamNearestTarget.start} の、相手を選ぶ文の前後で呼ぶ。
+     *
+     * <p>CraftBukkit はその文の ifPresent のラムダの中で EntityTargetLivingEntityEvent を出す。Shifu は選んだ相手を受け取る
+     * {@code chooseRamPosition} の先頭で出し、そこへ来たのが {@code start} からかどうかをこの旗で見分ける
+     * ({@code tick} も相手が動いたときに同じメソッドを呼ぶが、CraftBukkit はそこでは出さない)。
+     */
+    public static void ramStart(final boolean starting) {
+        ramStarting = starting && org.bukkit.event.entity.EntityTargetEvent.getHandlerList().getRegisteredListeners().length != 0;
+    }
+
+    /**
+     * EntityTargetLivingEntityEvent(ヤギが突進の相手を決めた)。{@code chooseRamPosition} の先頭。
+     * {@link #ramStart} の間だけ出す。
+     *
+     * @return 渡された相手のまま vanilla を続けてよいか。false なら {@link #changedRamTarget} を見る
+     *         (null なら取り消し。CraftBukkit と同じく、相手も位置も選ばなかったことにする)
+     */
+    public static boolean ramTarget(final net.minecraft.world.entity.Mob body, final net.minecraft.world.entity.LivingEntity target) {
+        if (!ramStarting) {
+            return true;
+        }
+
+        ramStarting = false;
+
+        final org.bukkit.event.entity.EntityTargetLivingEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory
+                .callEntityTargetLivingEvent(body, target, target instanceof net.minecraft.server.level.ServerPlayer
+                        ? org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER
+                        : org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+
+        if (event.isCancelled() || event.getTarget() == null) {
+            ramChanged = null;
+
+            return false;
+        }
+
+        final net.minecraft.world.entity.LivingEntity chosen = ((org.bukkit.craftbukkit.entity.CraftLivingEntity) event.getTarget()).getHandle();
+
+        if (chosen == target) {
+            return true;
+        }
+
+        ramChanged = chosen;
+
+        return false;
+    }
+
+    /** {@link #ramTarget} が false を返したときの相手。取り消しなら null。 */
+    public static net.minecraft.world.entity.LivingEntity changedRamTarget() {
+        return ramChanged;
+    }
 }
