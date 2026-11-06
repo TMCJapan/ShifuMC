@@ -1,0 +1,27 @@
+# EntityTargetEvent。Paper 1.21.5 の蜂の巣は蜂を怒らせる setTarget に理由 CLOSEST_PLAYER を付け、エンダーマンは
+# super.setTarget が取り消されたら本体を走らせず、相手が替えられたら替えた相手で走らせる。Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.21.5): paper-server/patches/sources/net/minecraft/world/level/block/BeehiveBlock.java.patch、paper-server/patches/sources/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java.patch、paper-server/patches/sources/net/minecraft/world/entity/monster/EnderMan.java.patch
+
+# EntityTargetEvent の理由(巣を壊す・開けると近くの蜂が怒る)
+file: net/minecraft/world/level/block/BeehiveBlock.java
+anchor:
+    bee.setTarget(player);
+insert:
+    dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER);
+
+# EntityTargetEvent の理由(巣から出た蜂がプレイヤーを狙う)
+file: net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
+anchor:
+    bee.setTarget(player);
+insert:
+    dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER);
+
+# EntityTargetEvent が取り消された・相手が替えられたら、引数の相手で本体を走らせない
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    super.setTarget(livingEntity);
+insert-after:
+    if (dev.shifu.event.EntityEvents.targetNotSet(this, livingEntity)) {
+        return;
+    }

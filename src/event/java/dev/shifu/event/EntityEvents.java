@@ -2661,4 +2661,13 @@ public final class EntityEvents {
         final net.minecraft.world.entity.Entity target = ((org.bukkit.craftbukkit.entity.CraftEntity) event.getTarget()).getHandle();
         return target instanceof net.minecraft.world.entity.player.Player ? (net.minecraft.world.entity.player.Player) target : player;
     }
+
+    /**
+     * エンダーマンの setTarget で、super.setTarget のあと。入った相手が引数と違えば true(本体を走らせない)。
+     * EntityTargetEvent が取り消されたときと、相手が替えられたとき(替えた相手での本体は {@link #mobTarget} の中の
+     * setTarget で済んでいる)。登録が無ければ引数のまま入るので false。
+     */
+    public static boolean targetNotSet(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.LivingEntity target) {
+        return mob.getTarget() != target;
+    }
 }
