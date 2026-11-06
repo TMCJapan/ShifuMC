@@ -1,0 +1,36 @@
+# EntityShootBowEvent(スケルトン・イリュージョナーが弓を射る)。Paper 26.3 は performRangedAttack で出すが、
+# Shifu の規則に無かった。発火層はプレイヤーの弓と同じ ItemEvents.shootBow。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/monster/skeleton/AbstractSkeleton.java.patch、paper-server/patches/sources/net/minecraft/world/entity/monster/illager/Illusioner.java.patch
+
+# EntityShootBowEvent(AbstractSkeleton)。登録があるときだけ向きを付けて出し、足すのは発火層
+file: net/minecraft/world/entity/monster/skeleton/AbstractSkeleton.java
+anchor:
+    Projectile.spawnProjectileUsingShoot(
+    arrow, serverLevel, projectile, xd, yd + distanceToTarget * 0.2F, zd, 1.6F, this.rangedAttackUncertainty(serverLevel)
+    );
+insert:
+    if (dev.shifu.event.ItemEvents.shootBowListening()) {
+        arrow.shoot(xd, yd + distanceToTarget * 0.2F, zd, 1.6F, this.rangedAttackUncertainty(serverLevel));
+        if (!dev.shifu.event.ItemEvents.shootBow(serverLevel, this, bowItem, projectile, arrow, ProjectileUtil.getWeaponHoldingHand(this, Items.BOW), power)) {
+            return;
+        }
+    } else {
+insert-after:
+    }
+
+# EntityShootBowEvent(Illusioner)。登録があるときだけ向きを付けて出し、足すのは発火層
+file: net/minecraft/world/entity/monster/illager/Illusioner.java
+anchor:
+    Projectile.spawnProjectileUsingShoot(
+    arrow, serverLevel, projectile, xd, yd + distanceToTarget * 0.2F, zd, 1.6F, this.rangedAttackUncertainty(serverLevel)
+    );
+insert:
+    if (dev.shifu.event.ItemEvents.shootBowListening()) {
+        arrow.shoot(xd, yd + distanceToTarget * 0.2F, zd, 1.6F, this.rangedAttackUncertainty(serverLevel));
+        if (!dev.shifu.event.ItemEvents.shootBow(serverLevel, this, bowItem, projectile, arrow, ProjectileUtil.getWeaponHoldingHand(this, Items.BOW), power)) {
+            return;
+        }
+    } else {
+insert-after:
+    }
