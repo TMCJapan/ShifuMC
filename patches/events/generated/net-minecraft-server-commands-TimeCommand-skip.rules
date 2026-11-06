@@ -1,0 +1,21 @@
+# TimeSkipEvent(COMMAND)。Paper 1.20 は /time set・/time add で世界ごとに出すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.20): Paper-Server の net/minecraft/server/commands/TimeCommand.java(setTime・addTime)
+
+# TimeSkipEvent(/time set)。書く行を囲む
+file: net/minecraft/server/commands/TimeCommand.java
+anchor:
+    serverLevel.setDayTime((long)time);
+insert:
+    if (dev.shifu.event.PlayerEvents.timeSet(serverLevel, time)) {
+insert-after:
+    }
+
+# TimeSkipEvent(/time add)
+file: net/minecraft/server/commands/TimeCommand.java
+anchor:
+    serverLevel.setDayTime(serverLevel.getDayTime() + (long)time);
+insert:
+    if (dev.shifu.event.PlayerEvents.timeAdd(serverLevel, time)) {
+insert-after:
+    }
