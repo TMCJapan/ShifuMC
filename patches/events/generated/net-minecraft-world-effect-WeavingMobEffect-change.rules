@@ -1,0 +1,22 @@
+# EntityChangeBlockEvent(蜘蛛の巣の効果で死んで巣を張る)。Paper 1.21 は spawnCobwebsRandomlyAround で巣を 1 つ張るごとに出すが、
+# Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/effect/WeavingMobEffect.java
+
+# 巣を張る前後に、死んだ実体を発火層に置き・外す
+file: net/minecraft/world/effect/WeavingMobEffect.java
+anchor:
+    this.spawnCobwebsRandomlyAround(entity.level(), entity.getRandom(), entity.getOnPos());
+insert:
+    dev.shifu.event.BlockEvents.weavingSource(entity);
+insert-after:
+    dev.shifu.event.BlockEvents.weavingSource(null);
+
+# EntityChangeBlockEvent。取り消されたらその場所は飛ばす
+file: net/minecraft/world/effect/WeavingMobEffect.java
+anchor:
+    world.setBlock(blockPos3, Blocks.COBWEB.defaultBlockState(), 3);
+insert:
+    if (!dev.shifu.event.BlockEvents.weavingCobweb(blockPos3)) {
+        continue;
+    }
