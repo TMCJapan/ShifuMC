@@ -2829,4 +2829,35 @@ public final class EntityEvents {
 
         return CraftEventFactory.handleNonLivingEntityDamageEvent(item, source, damage);
     }
+
+    /**
+     * EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。checkPositionAndTeleport で
+     * 行き先を確かめたあと、移す直前。プレイヤーは PlayerTeleportEvent の側で出す。元の位置は Paper と同じく oldPosition。
+     *
+     * @return 0 は vanilla のまま移す、1 は取り消された(移さずに失敗)、2 はプラグインが変えた行き先へ移した
+     */
+    public static int randomTeleport(final net.minecraft.world.entity.LivingEntity entity, final double x, final double y,
+                                     final double z) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer
+                || !listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return 0;
+        }
+
+        final org.bukkit.event.entity.EntityTeleportEvent event = new org.bukkit.event.entity.EntityTeleportEvent(
+                entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(entity.oldPosition(), entity.level()),
+                new org.bukkit.Location(entity.level().getWorld(), x, y, z));
+
+        if (!event.callEvent() || event.getTo() == null) {
+            return 1;
+        }
+
+        final org.bukkit.Location to = event.getTo();
+
+        if (to.getX() == x && to.getY() == y && to.getZ() == z) {
+            return 0;
+        }
+
+        entity.teleportTo(to.getX(), to.getY(), to.getZ());
+        return 2;
+    }
 }

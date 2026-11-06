@@ -1,0 +1,23 @@
+# EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。Paper 26.3 は
+# checkPositionAndTeleport で、行き先を確かめたあとプレイヤー以外なら出し、取り消されたら移さずに失敗を返すが、
+# Shifu の規則に無かった。移す行は 1 行で場所が定まらないので、前の if の開きのあとで開き、移す行のあとで閉じる。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(checkPositionAndTeleport)
+
+# 移す直前に出す(開き)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    if (this.canRandomlyTeleportTo(xx, y, zz)) {
+insert-after:
+    final int shifuTeleport = dev.shifu.event.EntityEvents.randomTeleport(this, xx, y, zz);
+    if (shifuTeleport == 1) {
+        return false;
+    }
+    if (shifuTeleport == 0) {
+
+# (閉じ)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(xx, y, zz);
+insert-after:
+    }
