@@ -2169,4 +2169,26 @@ public final class EntityEvents {
 
         return true;
     }
+
+    /**
+     * EntityDamageEvent(生き物でない実体が傷つく)。CraftBukkit の handleNonLivingEntityDamageEvent と同じ引数。
+     *
+     * @return 取り消されたか
+     */
+    public static boolean nonLivingDamage(final Entity entity, final net.minecraft.world.damagesource.DamageSource source,
+                                           final float damage, final boolean ignoreInvulnerable) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            return false;
+        }
+
+        return CraftEventFactory.handleNonLivingEntityDamageEvent(entity, source, damage, ignoreInvulnerable);
+    }
+
+    /**
+     * EntityDamageEvent(生き物でない実体が傷つく)で取り消されたか、イベントのあいだに取り除かれたか(額縁。CraftBukkit の
+     * if の条件の || this.isRemoved() を、verify_additive が許す形にするためここで見る)。
+     */
+    public static boolean nonLivingDamageOrGone(final Entity entity, final net.minecraft.world.damagesource.DamageSource source, final float damage, final boolean ignoreInvulnerable) {
+        return nonLivingDamage(entity, source, damage, ignoreInvulnerable) || entity.isRemoved();
+    }
 }
