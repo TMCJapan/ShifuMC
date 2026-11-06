@@ -1,0 +1,12 @@
+# FoodLevelChangeEvent(ケーキを食べる)。Paper 26.3 は CakeBlock で eat(2, 0.1F) の前に出すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/CakeBlock.java.patch(eat)
+
+# 食べる行を囲む。値が替えられたら発火層が食べさせる
+file: net/minecraft/world/level/block/CakeBlock.java
+anchor:
+    player.getFoodData().eat(2, 0.1F);
+insert:
+    if (dev.shifu.event.PlayerEvents.cakeFood(player)) {
+insert-after:
+    }
