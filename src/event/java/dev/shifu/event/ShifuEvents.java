@@ -2529,4 +2529,17 @@ public final class ShifuEvents {
 
         new io.papermc.paper.threadedregions.RegionizedServerInitEvent().callEvent();
     }
+
+    /**
+     * BlockFormEvent(銅などが時間で変わる)。vanilla はラムダの中で置くので、置いたかどうかを控えと比べて見る。
+     * 変わっていなければ出さない。
+     */
+    public static void blockFormChanged(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
+                                        final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags) {
+        if (before == null || before.getHandle() == level.getBlockState(pos)) {
+            return;
+        }
+
+        blockForm(level, pos, before, flags, null);
+    }
 }
