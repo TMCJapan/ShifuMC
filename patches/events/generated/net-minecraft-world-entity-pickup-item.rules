@@ -1,0 +1,37 @@
+# EntityPickupItemEvent。Paper 1.19.2 は次の所で出すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server の net/minecraft/world/entity/npc/InventoryCarrier.java、Paper-Server の net/minecraft/world/entity/monster/piglin/PiglinAi.java、Paper-Server の net/minecraft/world/entity/animal/Dolphin.java
+
+# EntityPickupItemEvent(村人・アレイが持ち物に入れる)。取り消されたら拾わない
+file: net/minecraft/world/entity/npc/InventoryCarrier.java
+anchor:
+    entity.onItemPickup(item);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!dev.shifu.event.EntityEvents.carrierPickup(entity, inventory, item, item1)) {
+            return;
+        }
+    }
+
+# EntityPickupItemEvent(ピグリン)。取り消されたら拾わない
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+anchor:
+    ItemStack item;
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(piglin, drop, drop.getItem().is(Items.GOLD_NUGGET) ? 0 : drop.getItem().getCount() - 1, false).isCancelled()) {
+            return;
+        }
+    }
+
+# EntityPickupItemEvent(イルカ)。取り消されたら拾わない
+file: net/minecraft/world/entity/animal/Dolphin.java
+anchor:
+    if (this.canHoldItem(item1)) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, item, 0, false).isCancelled()) {
+            return;
+        }
+        item1 = item.getItem();
+    }
