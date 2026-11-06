@@ -1,0 +1,20 @@
+# EntityChangeBlockEvent(燃えている飛び道具が TNT に当たって点く)。Paper 1.21.11 は prime に渡す Supplier の中で、
+# TNTPrimeEvent(PROJECTILE)の前に出すが、Shifu の規則に無かった。理由(block.rules)と同じく呼ぶ直前に置き、
+# prime の中の ShifuEvents.tntPrime で出す。
+#
+# 読んだ位置(Paper 1.21.11): paper-server/patches/sources/net/minecraft/world/level/block/TntBlock.java.patch(onProjectileHit)
+
+# 飛び道具を置く(理由を置く規則のあと)
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    if (projectile.isOnFire()
+insert:
+    dev.shifu.event.ShifuEvents.tntProjectile(projectile);
+
+# prime まで行かなかったときに残さない
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    level.removeBlock(blockPos, false);
+    }
+insert-after:
+    dev.shifu.event.ShifuEvents.tntProjectile(null);
