@@ -1,0 +1,25 @@
+# EntityPickupItemEvent。Paper 1.20 は次の所で出すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.20): Paper-Server の net/minecraft/world/entity/npc/InventoryCarrier.java、Paper-Server の net/minecraft/world/entity/monster/piglin/PiglinAi.java
+
+# EntityPickupItemEvent(村人・アレイが持ち物に入れる)。取り消されたら拾わない
+file: net/minecraft/world/entity/npc/InventoryCarrier.java
+anchor:
+    entity.onItemPickup(item);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!dev.shifu.event.EntityEvents.carrierPickup(entity, simpleContainer, item, itemStack)) {
+            return;
+        }
+    }
+
+# EntityPickupItemEvent(ピグリン)。取り消されたら拾わない
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+anchor:
+    ItemStack itemStack;
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(piglin, drop, drop.getItem().is(Items.GOLD_NUGGET) ? 0 : drop.getItem().getCount() - 1, false).isCancelled()) {
+            return;
+        }
+    }
