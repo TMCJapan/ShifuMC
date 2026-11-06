@@ -1,0 +1,61 @@
+# EntityDamageByBlockEvent(ブロックからの被害。CactusBlock・ConduitBlockEntity・MagmaBlock・SweetBerryBushBlock)。Paper 1.16.2 は hurt の前に CraftEventFactory.blockDamage に
+# そのブロックを置き、終わったら null に戻すが、Shifu はどこでも置いていなかった(原因が CUSTOM などになる)。
+# 同じ所で ShifuEvents.blockDamager を呼ぶ。
+#
+# 読んだ位置(Paper 1.16.2): Paper-Server の CactusBlock.java、MagmaBlock.java、SweetBerryBushBlock.java、ConduitBlockEntity.java
+
+# CactusBlock: 被害を与えるブロックを置く
+file: net/minecraft/world/level/block/CactusBlock.java
+anchor:
+    entity.hurt(DamageSource.CACTUS, 1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.blockDamager(world, pos);
+
+# CactusBlock: 戻す
+file: net/minecraft/world/level/block/CactusBlock.java
+anchor:
+    entity.hurt(DamageSource.CACTUS, 1.0F);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockDamager(null, null);
+
+# MagmaBlock: 被害を与えるブロックを置く
+file: net/minecraft/world/level/block/MagmaBlock.java
+anchor:
+    entity.hurt(DamageSource.HOT_FLOOR, 1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.blockDamager(world, pos);
+
+# MagmaBlock: 戻す
+file: net/minecraft/world/level/block/MagmaBlock.java
+anchor:
+    entity.hurt(DamageSource.HOT_FLOOR, 1.0F);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockDamager(null, null);
+
+# SweetBerryBushBlock: 被害を与えるブロックを置く
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor:
+    entity.hurt(DamageSource.SWEET_BERRY_BUSH, 1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.blockDamager(world, pos);
+
+# SweetBerryBushBlock: 戻す
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor:
+    entity.hurt(DamageSource.SWEET_BERRY_BUSH, 1.0F);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockDamager(null, null);
+
+# ConduitBlockEntity: 被害を与えるブロックを置く
+file: net/minecraft/world/level/block/entity/ConduitBlockEntity.java
+anchor:
+    this.destroyTarget.hurt(DamageSource.MAGIC, 4.0F);
+insert:
+    dev.shifu.event.ShifuEvents.blockDamager(this.level, this.worldPosition);
+
+# ConduitBlockEntity: 戻す
+file: net/minecraft/world/level/block/entity/ConduitBlockEntity.java
+anchor:
+    this.destroyTarget.hurt(DamageSource.MAGIC, 4.0F);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockDamager(null, null);
