@@ -1,0 +1,31 @@
+# EntityChangeBlockEvent(銅のゴーレムが像になる・斧で像から戻す)。Paper 1.21.10 は CopperGolem.turnToStatue と
+# WeatheringCopperGolemStatueBlock.useItemOn で出すが、Shifu の規則に無かった。像になるときは向きを置く式の中で
+# 乱数から引くので、像のポーズ変え(block-change.rules)と同じく置いてから出し、取り消されたら控えに戻す。
+#
+# 読んだ位置(Paper 1.21.10): paper-server/patches/sources/net/minecraft/world/entity/animal/coppergolem/CopperGolem.java.patch(turnToStatue)、net/minecraft/world/level/block/WeatheringCopperGolemStatueBlock.java.patch(useItemOn)
+
+# 像を置く前の控え
+file: net/minecraft/world/entity/animal/coppergolem/CopperGolem.java
+anchor:
+    level.setBlock(
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuStatue = dev.shifu.event.ShifuEvents.blockChangeBefore(level, blockPos, org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList());
+
+# 置いたあとに出す。取り消されたら控えに戻して、ゴーレムを残す
+file: net/minecraft/world/entity/animal/coppergolem/CopperGolem.java
+anchor:
+    Block.UPDATE_ALL
+    );
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.entityChangeBlock(level, blockPos, shifuStatue, net.minecraft.world.level.block.Block.UPDATE_ALL, this)) {
+        return;
+    }
+
+# 斧で像から戻す。道具を傷める前に出す
+file: net/minecraft/world/level/block/WeatheringCopperGolemStatueBlock.java
+anchor:
+    stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+insert:
+    if (!dev.shifu.event.BlockEvents.statueReanimate(player, level, pos, copperGolem)) {
+        return InteractionResult.PASS;
+    }
