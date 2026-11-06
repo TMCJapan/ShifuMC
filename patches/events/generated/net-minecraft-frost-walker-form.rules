@@ -1,0 +1,36 @@
+# EntityBlockFormEvent(氷渡りで氷を張る)。Paper 1.21.8 は setBlockAndUpdate を handleBlockFormEvent に置き換えて出すが、
+# Shifu の規則に無かった。ほかの BlockFormEvent と同じく置いてから出し、取り消されたら控えに戻す。
+#
+# 読んだ位置(Paper 1.21.8): paper-server/patches/sources/net/minecraft/world/item/enchantment/effects/ReplaceDisk.java.patch(apply)、paper-server/patches/sources/net/minecraft/world/item/enchantment/effects/ReplaceBlock.java.patch(apply)
+
+# 置く前の控え(条件の中で置くので if の前)
+file: net/minecraft/world/item/enchantment/effects/ReplaceDisk.java
+anchor:
+    if (blockPos1.distToCenterSqr(origin.x(), blockPos1.getY() + 0.5, origin.z()) < Mth.square(i)
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(level, blockPos1, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+
+# 置いたあとに出す。取り消されたら控えに戻し、ゲームイベントを飛ばす
+file: net/minecraft/world/item/enchantment/effects/ReplaceDisk.java
+anchor:
+    && level.setBlockAndUpdate(blockPos1, this.blockState.getState(random, blockPos1))) {
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockForm(level, blockPos1, shifuForm, 3, entity)) {
+        continue;
+    }
+
+# 置く前の控え(条件の中で置くので if の前)
+file: net/minecraft/world/item/enchantment/effects/ReplaceBlock.java
+anchor:
+    if (this.predicate.map(blockPredicate -> blockPredicate.test(level, blockPos)).orElse(true)
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(level, blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+
+# 置いたあとに出す。取り消されたら控えに戻し、ゲームイベントを飛ばす
+file: net/minecraft/world/item/enchantment/effects/ReplaceBlock.java
+anchor:
+    && level.setBlockAndUpdate(blockPos, this.blockState.getState(entity.getRandom(), blockPos))) {
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockForm(level, blockPos, shifuForm, 3, entity)) {
+        return;
+    }
