@@ -2791,4 +2791,17 @@ public final class BlockEvents {
         return physicalInteract(entity, level, pos)
                 && entityChangeBlock(entity, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
     }
+
+    /**
+     * BlockIgniteEvent(LIGHTNING)。落雷が火を置く直前。
+     *
+     * @return 置いてよいか
+     */
+    public static boolean lightningIgnite(final Level level, final BlockPos pos, final Entity lightning) {
+        if (!listening(org.bukkit.event.block.BlockIgniteEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !CraftEventFactory.callBlockIgniteEvent(level, pos, lightning).isCancelled();
+    }
 }
