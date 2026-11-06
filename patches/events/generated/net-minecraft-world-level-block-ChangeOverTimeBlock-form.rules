@@ -1,0 +1,19 @@
+# BlockFormEvent(銅などが時間で変わる)。Paper 1.19 はラムダの中の setBlockAndUpdate を handleBlockFormEvent に置き換えて
+# 出すが、Shifu の規則に無かった。ラムダの中は変えられないので、その行の前で控え、後ろで変わっていたら出す
+# (次の状態が無ければ何も変わらず、出さない)。取り消されたら控えに戻す。
+#
+# 読んだ位置(Paper 1.19): Paper-Server の net/minecraft/world/level/block/ChangeOverTimeBlock.java
+
+# 変わる前の控え
+file: net/minecraft/world/level/block/ChangeOverTimeBlock.java
+anchor:
+    this.getNext(state).ifPresent(state1 -> world.setBlockAndUpdate(pos, state1));
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+
+# 変わっていたら出す
+file: net/minecraft/world/level/block/ChangeOverTimeBlock.java
+anchor:
+    this.getNext(state).ifPresent(state1 -> world.setBlockAndUpdate(pos, state1));
+insert-after:
+    dev.shifu.event.ShifuEvents.blockFormChanged(world, pos, shifuForm, 3);
