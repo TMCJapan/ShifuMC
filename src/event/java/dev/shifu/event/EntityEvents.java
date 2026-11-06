@@ -1813,4 +1813,28 @@ public final class EntityEvents {
         final net.minecraft.world.entity.Entity target = ((org.bukkit.craftbukkit.entity.CraftEntity) event.getTarget()).getHandle();
         return target instanceof net.minecraft.world.entity.player.Player ? (net.minecraft.world.entity.player.Player) target : player;
     }
+
+    /**
+     * EntityTeleportEvent(シュルカーの瞬間移動、飼い主の元へ移る)。CraftBukkit の callEntityTeleportEvent と同じく、
+     * 向きは今のまま、行き先を (x, y, z) にして出す。
+     *
+     * @return 行き先。取り消されたか、行き先が null にされたら null
+     */
+    public static org.bukkit.Location teleportTo(final net.minecraft.world.entity.Entity entity, final double x, final double y, final double z) {
+        final org.bukkit.entity.Entity bukkit = entity.getBukkitEntity();
+        final org.bukkit.Location from = bukkit.getLocation();
+        final org.bukkit.event.entity.EntityTeleportEvent event = new org.bukkit.event.entity.EntityTeleportEvent(bukkit, from,
+                new org.bukkit.Location(from.getWorld(), x, y, z, from.getYaw(), from.getPitch()));
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return event.isCancelled() ? null : event.getTo();
+    }
+
+    /**
+     * エンダーマンの setTarget で、super.setTarget のあと。入った相手が引数と違えば true(本体を走らせない)。
+     * EntityTargetEvent が取り消されたときと、相手が替えられたとき(替えた相手での本体は {@link #mobTarget} の中の
+     * setTarget で済んでいる)。登録が無ければ引数のまま入るので false。
+     */
+    public static boolean targetNotSet(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.LivingEntity target) {
+        return mob.getTarget() != target;
+    }
 }
