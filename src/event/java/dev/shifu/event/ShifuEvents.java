@@ -2498,4 +2498,19 @@ public final class ShifuEvents {
             CraftEventFactory.blockDamage = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
         }
     }
+
+    /**
+     * CraftEventFactory.entityDamage を置く(EntityDamageByEntityEvent の元の実体)。CraftBukkit と同じく hurt の前に置き、
+     * 終わったら null で戻す。登録が無ければ置かない(戻すのはいつでも)。
+     */
+    public static void entityDamager(final Entity damager) {
+        if (damager == null) {
+            CraftEventFactory.entityDamage = null;
+            return;
+        }
+
+        if (listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            CraftEventFactory.entityDamage = damager;
+        }
+    }
 }
