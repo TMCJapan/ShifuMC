@@ -1,0 +1,29 @@
+# EntityTargetEvent(アレイが落ちている物へ向かう)。Paper 1.19.2 は向かう物を決めたあとに CLOSEST_ENTITY で出すが、
+# Shifu の規則に無かった。取り消されたら向かわず、物でない相手なら記憶を消して向かわない。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server の net/minecraft/world/entity/ai/behavior/GoToWantedItem.java(start)
+
+# EntityTargetEvent。アレイのときだけ
+file: net/minecraft/world/entity/ai/behavior/GoToWantedItem.java
+anchor:
+    BehaviorUtils.setWalkAndLookTargetMemories(entity, this.getClosestLovedItem(entity), this.speedModifier, 0);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (entity instanceof net.minecraft.world.entity.animal.allay.Allay) {
+            final net.minecraft.world.entity.item.ItemEntity shifuItem = this.getClosestLovedItem(entity);
+            final org.bukkit.event.entity.EntityTargetEvent shifuEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(entity, shifuItem, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+            if (shifuEvent.isCancelled()) {
+                return;
+            }
+            final net.minecraft.world.entity.Entity shifuChosen = shifuEvent.getTarget() == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) shifuEvent.getTarget()).getHandle();
+            if (shifuChosen != shifuItem) {
+                if (shifuChosen instanceof net.minecraft.world.entity.item.ItemEntity shifuNew) {
+                    entity.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_WANTED_ITEM, java.util.Optional.of(shifuNew));
+                    BehaviorUtils.setWalkAndLookTargetMemories(entity, shifuNew, this.speedModifier, 0);
+                } else {
+                    entity.getBrain().eraseMemory(MemoryModuleType.NEAREST_VISIBLE_WANTED_ITEM);
+                }
+                return;
+            }
+        }
+    }

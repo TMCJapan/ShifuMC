@@ -1,0 +1,29 @@
+# EntityTargetLivingEntityEvent(ヤギが突進の相手を決めた)。Paper 1.19.2 は start で相手を選んだあとに出すが、
+# Shifu の規則に無かった。1.21.3 以降の枝と同じく chooseRamPosition の先頭で出し、start から来たかを旗で見分ける。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server の net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java(start)
+
+# start で相手を選ぶ間だけ旗を立てる
+file: net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java
+anchor:
+    brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
+insert:
+    dev.shifu.event.EntityEvents.ramStart(true);
+
+file: net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java
+anchor:
+    .ifPresent(mob -> this.chooseRamPosition(entity, mob));
+insert-after:
+    dev.shifu.event.EntityEvents.ramStart(false);
+
+# EntityTargetLivingEntityEvent。取り消されたら相手も位置も選ばず、替えられたら替えた相手で選び直す
+file: net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java
+anchor:
+    private void chooseRamPosition(PathfinderMob entity, LivingEntity target) {
+insert-after:
+    if (!dev.shifu.event.EntityEvents.ramTarget(entity, target)) {
+        if (dev.shifu.event.EntityEvents.changedRamTarget() != null) {
+            this.chooseRamPosition(entity, dev.shifu.event.EntityEvents.changedRamTarget());
+        }
+        return;
+    }
