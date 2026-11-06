@@ -1,0 +1,14 @@
+# EntityPickupItemEvent。Paper 1.21.7 は次の所で出すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.21.7): paper-server/patches/sources/net/minecraft/world/entity/npc/InventoryCarrier.java.patch
+
+# EntityPickupItemEvent(村人・アレイが持ち物に入れる)。取り消されたら拾わない
+file: net/minecraft/world/entity/npc/InventoryCarrier.java
+anchor:
+    mob.onItemPickup(itemEntity);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!dev.shifu.event.EntityEvents.carrierPickup(mob, inventory, itemEntity, item)) {
+            return;
+        }
+    }
