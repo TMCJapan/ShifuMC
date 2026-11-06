@@ -1,0 +1,22 @@
+# VehicleDestroyEvent(ボートが高い所から落ちて壊れる)。Paper 1.20.4 は checkFallDamage で壊す相手を null にして出し、
+# 取り消されたら壊さず物も落とさない。Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.20.4): Paper-Server の net/minecraft/world/entity/vehicle/Boat.java(checkFallDamage)
+
+# 取り消されなかったときだけ壊して物を落とす
+file: net/minecraft/world/entity/vehicle/Boat.java
+anchor:
+    this.kill();
+    if (this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+    for (int i = 0; i < 3; i++) {
+    this.spawnAtLocation(this.getVariant().getPlanks());
+    }
+
+    for (int j = 0; j < 2; j++) {
+    this.spawnAtLocation(Items.STICK);
+    }
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.boatFallDestroy(this)) {
+insert-after:
+    }
