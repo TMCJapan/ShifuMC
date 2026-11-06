@@ -2503,4 +2503,24 @@ public final class BlockEvents {
         final int target = powered ? 15 : 0;
         return redstonePower(level, pos, wasPowered ? 15 : 0, target) == target;
     }
+
+    private static Entity weavingSource;
+
+    /** 蜘蛛の巣の効果で死んだ実体を置く(null で外す)。登録が無ければ置かない。 */
+    public static void weavingSource(final Entity entity) {
+        weavingSource = entity != null && listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList()) ? entity : null;
+    }
+
+    /**
+     * EntityChangeBlockEvent(蜘蛛の巣の効果で巣を張る)。{@link #weavingSource} が置いた実体が主。
+     *
+     * @return その場所に張ってよいか
+     */
+    public static boolean weavingCobweb(final BlockPos pos) {
+        if (weavingSource == null) {
+            return true;
+        }
+
+        return entityChangeBlock(weavingSource, pos, net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState());
+    }
 }
