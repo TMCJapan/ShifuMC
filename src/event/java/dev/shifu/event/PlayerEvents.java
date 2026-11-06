@@ -2311,4 +2311,51 @@ public final class PlayerEvents {
             }
         }
     }
+
+    /**
+     * TimeSkipEvent(/time set)。量は「指定の時刻 - 今の時刻」。
+     *
+     * @return vanilla の setDayTime へ進んでよいか(取り消し、または量が替えられてここで書いたら false)
+     */
+    public static boolean timeSet(final net.minecraft.server.level.ServerLevel level, final int time) {
+        if (!timeListening()) {
+            return true;
+        }
+
+        final long current = level.getDayTime();
+        final org.bukkit.event.world.TimeSkipEvent event = timeSkip(level.getWorld(), org.bukkit.event.world.TimeSkipEvent.SkipReason.COMMAND, time - current);
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
+        if (current + event.getSkipAmount() == time) {
+            return true;
+        }
+
+        level.setDayTime(current + event.getSkipAmount());
+
+        return false;
+    }
+
+    /** TimeSkipEvent(/time add)。 */
+    public static boolean timeAdd(final net.minecraft.server.level.ServerLevel level, final int amount) {
+        if (!timeListening()) {
+            return true;
+        }
+
+        final org.bukkit.event.world.TimeSkipEvent event = timeSkip(level.getWorld(), org.bukkit.event.world.TimeSkipEvent.SkipReason.COMMAND, amount);
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
+        if (event.getSkipAmount() == amount) {
+            return true;
+        }
+
+        level.setDayTime(level.getDayTime() + event.getSkipAmount());
+
+        return false;
+    }
 }
