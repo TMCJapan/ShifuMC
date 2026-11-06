@@ -2468,4 +2468,62 @@ public final class BlockEvents {
 
         return signal;
     }
+
+    /**
+     * PlayerInteractEvent(PHYSICAL)か EntityInteractEvent。踏んだ・触れたもの 1 つについて出す。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean physicalInteract(final Entity entity, final Level level, final BlockPos pos) {
+        if (entity instanceof net.minecraft.world.entity.player.Player) {
+            if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
+                return true;
+            }
+
+            return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((net.minecraft.world.entity.player.Player) entity,
+                    org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null).isCancelled();
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityInteractEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), bukkit(level, pos));
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    /**
+     * 感圧板。乗っているもの 1 つずつ {@link #physicalInteract} を出し、取り消されなかった数を返す。
+     * skipIgnoring は vanilla と同じく isIgnoringBlockTriggers のものを数えない(出さない)とき true。
+     */
+    public static int pressurePlateCount(final Level level, final BlockPos pos, final java.util.List<? extends Entity> entities,
+                                         final boolean skipIgnoring) {
+        int count = 0;
+
+        for (final Entity entity : entities) {
+            if (skipIgnoring && entity.isIgnoringBlockTriggers()) {
+                continue;
+            }
+
+            if (physicalInteract(entity, level, pos)) {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /** 重さの感圧板の信号。vanilla と同じ式で、数えるのは {@link #pressurePlateCount} が数えたものだけ。 */
+    public static int weightedPlateSignal(final Level level, final BlockPos pos, final java.util.List<? extends Entity> entities,
+                                          final int maxWeight, final boolean skipIgnoring) {
+        final int count = Math.min(pressurePlateCount(level, pos, entities, skipIgnoring), maxWeight);
+
+        if (count > 0) {
+            final float f = (float) Math.min(maxWeight, count) / (float) maxWeight;
+            return net.minecraft.util.Mth.ceil(f * 15.0F);
+        }
+
+        return 0;
+    }
 }
