@@ -2568,4 +2568,13 @@ public final class BlockEvents {
 
         return entityChangeBlock(source, pos, tilted);
     }
+
+    /**
+     * 斧で銅のゴーレムの像から戻す。EntityChangeBlockEvent(流体の古いブロックへ)。像から作るゴーレムが無ければ出さない。
+     *
+     * @return 戻してよいか
+     */
+    public static boolean statueReanimate(final Entity player, final Level level, final BlockPos pos, final Entity golem) {
+        return golem == null || entityChangeBlock(player, pos, level.getFluidState(pos).createLegacyBlock());
+    }
 }
