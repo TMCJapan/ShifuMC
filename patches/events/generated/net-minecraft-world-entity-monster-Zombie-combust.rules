@@ -1,0 +1,15 @@
+# EntityCombustByEntityEvent(ゾンビの攻撃で燃える)。Paper 1.15.1 は doHurtTarget で出すが、Shifu の規則に無かった
+# (entity-animal.rules に注記だけ残っていた)。1.20.6 の枝と同じく燃やす行を囲む。秒数の差し替えが効く。
+#
+# 読んだ位置(Paper 1.15.1): Paper-Server の net/minecraft/world/entity/monster/Zombie.java(doHurtTarget)
+
+# 燃やす行を囲む
+file: net/minecraft/world/entity/monster/Zombie.java
+anchor:
+    target.setSecondsOnFire(2 * (int)effectiveDifficulty);
+insert:
+    // 秒数が変わったときは発火層が点火する(秒数を局所変数に受けると、公式の doHurtTarget にも
+    // float があるので @Local float の候補が増える)
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, 2 * (int)effectiveDifficulty)) {
+insert-after:
+    }
