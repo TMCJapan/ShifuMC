@@ -1,0 +1,22 @@
+# PlayerInteractEvent(PHYSICAL)/ EntityInteractEvent(感圧板)。Paper 1.15 は getSignalStrength で出すが、
+# Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.15): Paper-Server の net/minecraft/world/level/block/PressurePlateBlock.java・WeightedPressurePlateBlock.java(getSignalStrength)
+
+# 木・石などの感圧板。踏み始めだけ、乗っているもの 1 つずつ出す
+file: net/minecraft/world/level/block/PressurePlateBlock.java
+anchor:
+    if (!entities.isEmpty()) {
+insert:
+    if (dev.shifu.event.BlockEvents.listeningPressurePlate() && this.getSignalForState(world.getBlockState(pos)) == 0) {
+        return dev.shifu.event.BlockEvents.pressurePlateCount(world, pos, entities, true) > 0 ? 15 : 0;
+    }
+
+# 重さの感圧板。乗っているもの 1 つずつ出し、取り消されなかった数で信号を決める
+file: net/minecraft/world/level/block/WeightedPressurePlateBlock.java
+anchor:
+    int min = Math.min(world.getEntitiesOfClass(Entity.class, TOUCH_AABB.move(pos)).size(), this.maxWeight);
+insert:
+    if (dev.shifu.event.BlockEvents.listeningPressurePlate()) {
+        return dev.shifu.event.BlockEvents.weightedPlateSignal(world, pos, world.getEntitiesOfClass(Entity.class, TOUCH_AABB.move(pos)), this.maxWeight, false);
+    }
