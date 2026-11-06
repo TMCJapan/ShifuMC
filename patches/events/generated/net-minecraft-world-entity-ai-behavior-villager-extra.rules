@@ -1,0 +1,30 @@
+# 扉を開ける(EntityInteractEvent)・職業を失う(VillagerCareerChangeEvent)。Paper 1.18.2 は出すが、Shifu の規則に無かった(1.19.3 以降の枝には既にある)。
+#
+# 読んだ位置(Paper 1.18.2): Paper-Server の InteractWithDoor.java、ResetProfession.java
+
+# 扉を開ける前の EntityInteractEvent
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+anchor:
+    doorBlock.setOpen(entity, world, blockState, blockPos, true);
+insert:
+    if (!dev.shifu.event.EntityEvents.doorInteract(entity, blockPos)) {
+        return;
+    }
+
+# 扉を開ける前の EntityInteractEvent
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+anchor:
+    doorBlock1.setOpen(entity, world, blockState1, blockPos1, true);
+insert:
+    if (!dev.shifu.event.EntityEvents.doorInteract(entity, blockPos1)) {
+        return;
+    }
+
+# 職業を失う前の VillagerCareerChangeEvent(理由は Paper のとおり LOSING_JOB)
+file: net/minecraft/world/entity/ai/behavior/ResetProfession.java
+anchor:
+    entity.setVillagerData(entity.getVillagerData().setProfession(VillagerProfession.NONE));
+insert:
+    if (dev.shifu.event.AnimalEvents.loseCareer(entity, world, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB)) {
+        return;
+    }
