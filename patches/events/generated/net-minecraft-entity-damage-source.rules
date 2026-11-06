@@ -1,0 +1,103 @@
+# EntityDamageByEntityEvent(Entity・EvokerFangs・FallingBlockEntity・FireworkRocketEntity・ThrownEnderpearl・Turtle の被害)。Paper 1.17 は hurt の前に CraftEventFactory.entityDamage に被害を与える実体を
+# 置き、終わったら null に戻すが、Shifu はどこでも置いていなかった(原因が CUSTOM などになる)。
+# 同じ所で ShifuEvents.entityDamager を呼ぶ。落ちてくるブロックは forEach のラムダの文の前後で置く・戻す。
+#
+# 読んだ位置(Paper 1.17): Paper-Server の Entity.java、Turtle.java、FallingBlockEntity.java、EvokerFangs.java、FireworkRocketEntity.java、ThrownEnderpearl.java
+
+# Entity: 被害を与える実体を置く
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.hurt(DamageSource.LIGHTNING_BOLT, 5.0F);
+insert:
+    dev.shifu.event.ShifuEvents.entityDamager(lightning);
+
+# Entity: 戻す
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.hurt(DamageSource.LIGHTNING_BOLT, 5.0F);
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDamager(null);
+
+# Turtle: 被害を与える実体を置く
+file: net/minecraft/world/entity/animal/Turtle.java
+anchor:
+    this.hurt(DamageSource.LIGHTNING_BOLT, Float.MAX_VALUE);
+insert:
+    dev.shifu.event.ShifuEvents.entityDamager(lightning);
+
+# Turtle: 戻す
+file: net/minecraft/world/entity/animal/Turtle.java
+anchor:
+    this.hurt(DamageSource.LIGHTNING_BOLT, Float.MAX_VALUE);
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDamager(null);
+
+# FallingBlockEntity: 被害を与える実体を置く
+file: net/minecraft/world/entity/item/FallingBlockEntity.java
+anchor:
+    this.level.getEntities(this, this.getBoundingBox(), hurtsEntitySelector).forEach(entity -> entity.hurt(fallDamageSource, f));
+insert:
+    dev.shifu.event.ShifuEvents.entityDamager(this);
+
+# FallingBlockEntity: 戻す
+file: net/minecraft/world/entity/item/FallingBlockEntity.java
+anchor:
+    this.level.getEntities(this, this.getBoundingBox(), hurtsEntitySelector).forEach(entity -> entity.hurt(fallDamageSource, f));
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDamager(null);
+
+# EvokerFangs: 被害を与える実体を置く
+file: net/minecraft/world/entity/projectile/EvokerFangs.java
+anchor:
+    target.hurt(DamageSource.MAGIC, 6.0F);
+insert:
+    dev.shifu.event.ShifuEvents.entityDamager(this);
+
+# EvokerFangs: 戻す
+file: net/minecraft/world/entity/projectile/EvokerFangs.java
+anchor:
+    target.hurt(DamageSource.MAGIC, 6.0F);
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDamager(null);
+
+# FireworkRocketEntity: 被害を与える実体を置く
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+anchor:
+    this.attachedToEntity.hurt(DamageSource.fireworks(this, this.getOwner()), 5.0F + listTag.size() * 2);
+insert:
+    dev.shifu.event.ShifuEvents.entityDamager(this);
+
+# FireworkRocketEntity: 戻す
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+anchor:
+    this.attachedToEntity.hurt(DamageSource.fireworks(this, this.getOwner()), 5.0F + listTag.size() * 2);
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDamager(null);
+
+# FireworkRocketEntity: 被害を与える実体を置く
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+anchor:
+    livingEntity.hurt(DamageSource.fireworks(this, this.getOwner()), f1);
+insert:
+    dev.shifu.event.ShifuEvents.entityDamager(this);
+
+# FireworkRocketEntity: 戻す
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+anchor:
+    livingEntity.hurt(DamageSource.fireworks(this, this.getOwner()), f1);
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDamager(null);
+
+# ThrownEnderpearl: 被害を与える実体を置く
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    owner.hurt(DamageSource.FALL, 5.0F);
+insert:
+    dev.shifu.event.ShifuEvents.entityDamager(this);
+
+# ThrownEnderpearl: 戻す
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    owner.hurt(DamageSource.FALL, 5.0F);
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDamager(null);
