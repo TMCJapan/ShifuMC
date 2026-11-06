@@ -2523,4 +2523,17 @@ public final class ShifuEvents {
 
         blockForm(level, pos, before, flags, null);
     }
+
+    /**
+     * ブロックからの被害の DamageSource に元のブロックを持たせる(EntityDamageByBlockEvent にするため。Paper の .eventBlockDamager と同じ)。
+     * 登録が無ければ渡されたものをそのまま返す。
+     */
+    public static net.minecraft.world.damagesource.DamageSource blockSource(final net.minecraft.world.damagesource.DamageSource source,
+                                                                           final net.minecraft.world.level.LevelAccessor level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            return source;
+        }
+
+        return source.eventBlockDamager(level, pos);
+    }
 }
