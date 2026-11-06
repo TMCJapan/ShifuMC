@@ -1,0 +1,13 @@
+# VillagerAcquireTradeEvent(行商人が珍しい取引を覚える)。Paper 1.14.2 は updateTrades で出すが、Shifu の規則に無かった。
+# 普通の取引は AbstractVillager の規則が出す。珍しい取引を足す行を、同じ villagerAcquireTrade(取り消しだけを見る)で囲む。
+#
+# 読んだ位置(Paper 1.14.2): Paper-Server の net/minecraft/world/entity/npc/WanderingTrader.java(updateTrades)
+
+# 珍しい取引を足す行を囲む
+file: net/minecraft/world/entity/npc/WanderingTrader.java
+anchor:
+    offers.add(offer);
+insert:
+    if (dev.shifu.event.AnimalEvents.villagerAcquireTrade(this, offer)) {
+insert-after:
+    }
