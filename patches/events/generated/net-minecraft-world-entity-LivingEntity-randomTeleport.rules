@@ -1,0 +1,16 @@
+# EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。Paper 1.19.2 は行き先で
+# ぶつからないと確かめたあと、プレイヤー以外なら出し、取り消されたら元の位置のまま false を返すが、Shifu の規則に
+# 無かった。vanilla は行き先へ移してから確かめるので、確かめが通った直後に出し、取り消されたら flag を false に戻す
+# (vanilla が元の位置に戻して false を返す)。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server の net/minecraft/world/entity/LivingEntity.java(randomTeleport)
+
+# 確かめが通った直後に出す
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    if (level.noCollision(this) && !level.containsAnyLiquid(this.getBoundingBox())) {
+    flag = true;
+insert-after:
+    if (!dev.shifu.event.EntityEvents.randomTeleportMoved(this, x1, y1, z1)) {
+        flag = false;
+    }
