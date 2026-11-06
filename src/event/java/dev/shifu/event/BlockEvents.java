@@ -2561,4 +2561,14 @@ public final class BlockEvents {
 
         return 0;
     }
+
+    /**
+     * 耕地を踏み荒らす。PHYSICAL / EntityInteractEvent を出し、取り消されなければ土への EntityChangeBlockEvent を出す。
+     *
+     * @return 土に戻してよいか
+     */
+    public static boolean farmTrample(final Entity entity, final Level level, final BlockPos pos) {
+        return physicalInteract(entity, level, pos)
+                && entityChangeBlock(entity, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+    }
 }
