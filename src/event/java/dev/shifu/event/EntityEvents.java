@@ -2039,4 +2039,37 @@ public final class EntityEvents {
         final net.minecraft.world.entity.Entity target = ((org.bukkit.craftbukkit.entity.CraftEntity) event.getTarget()).getHandle();
         return target instanceof net.minecraft.world.entity.player.Player ? (net.minecraft.world.entity.player.Player) target : player;
     }
+
+    /**
+     * エンダーマンの setTarget で、super.setTarget のあと。入った相手が引数と違えば true(本体を走らせない)。
+     * EntityTargetEvent が取り消されたときと、相手が替えられたとき(替えた相手での本体は {@link #mobTarget} の中の
+     * setTarget で済んでいる)。登録が無ければ引数のまま入るので false。
+     */
+    public static boolean targetNotSet(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.LivingEntity target) {
+        return mob.getTarget() != target;
+    }
+
+    private static org.bukkit.event.entity.EntityTargetEvent.TargetReason forgetReason;
+
+    /** {@code StopAttackingIfTargetInvalid.start} で、相手を外す枝の頭で理由を置く(登録が無ければ置かない)。 */
+    public static void forgetReason(final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
+        forgetReason = org.bukkit.event.entity.EntityTargetEvent.getHandlerList().getRegisteredListeners().length != 0 ? reason : null;
+    }
+
+    /**
+     * EntityTargetLivingEntityEvent(攻撃の相手を外す、相手は null)。{@code StopAttackingIfTargetInvalid.clearAttackTarget} の先頭。
+     * 取り消されたら外さない。相手を替えられても外す(Paper はそこで相手を入れる処理を外している)。
+     *
+     * @return vanilla の外す処理へ進んでよいか
+     */
+    public static boolean brainForget(final net.minecraft.world.entity.Mob mob) {
+        final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason = forgetReason;
+        forgetReason = null;
+
+        if (reason == null) {
+            return true;
+        }
+
+        return !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(mob, null, reason).isCancelled();
+    }
 }
