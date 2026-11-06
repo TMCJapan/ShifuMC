@@ -745,4 +745,37 @@ public final class AnimalEvents {
 
         return false;
     }
+
+    /**
+     * VillagerCareerChangeEvent(村人が職業を失う。ResetProfession)。取り消されたら何もしない。プラグインが NONE 以外にしたら
+     * その職業にして refreshBrain する。
+     *
+     * @return 済ませたか(true なら vanilla の続きを飛ばす。NONE のままなら false で vanilla が NONE にする)
+     */
+    public static boolean loseCareer(final net.minecraft.world.entity.npc.Villager villager, final net.minecraft.server.level.ServerLevel level,
+                                     final org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason reason) {
+        if (!listening(org.bukkit.event.entity.VillagerCareerChangeEvent.getHandlerList())) {
+            return false;
+        }
+
+        final org.bukkit.event.entity.VillagerCareerChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callVillagerCareerChangeEvent(
+                villager, org.bukkit.craftbukkit.entity.CraftVillager.nmsToBukkitProfession(net.minecraft.world.entity.npc.VillagerProfession.NONE),
+                reason);
+
+        if (event.isCancelled()) {
+            return true;
+        }
+
+        final net.minecraft.world.entity.npc.VillagerProfession chosen =
+                org.bukkit.craftbukkit.entity.CraftVillager.bukkitToNmsProfession(event.getProfession());
+
+        if (chosen == net.minecraft.world.entity.npc.VillagerProfession.NONE) {
+            return false;
+        }
+
+        villager.setVillagerData(villager.getVillagerData().setProfession(chosen));
+        villager.refreshBrain(level);
+
+        return true;
+    }
 }
