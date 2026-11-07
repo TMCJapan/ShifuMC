@@ -1,0 +1,37 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// RecipeMap.shifuAdded
+    // Paper は RecipeMap.create で表を書き換えられる形にして addRecipe で足す。Shifu の create は vanilla のままで不変なので、
+    // 足すときに写しを作って置き換える(RecipeManager の欄)。vanilla の getRecipeFor は先頭を返すので、足した物を先頭に置く
+    // (Paper は同じ入力であとから足した物を優先する。SPIGOT-4638)。
+    // 読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/world/item/crafting/RecipeMap.java.patch
+    public RecipeMap shifuAdded(final RecipeHolder<?> holder) {
+        if (this.byKey.containsKey(holder.id())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + holder.id());
+        }
+
+        final com.google.common.collect.Multimap<RecipeType<?>, RecipeHolder<?>> types = com.google.common.collect.LinkedHashMultimap.create();
+        types.put(holder.value().getType(), holder);
+        types.putAll(this.byType);
+        final java.util.Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> keys = com.google.common.collect.Maps.newLinkedHashMap(this.byKey);
+        keys.put(holder.id(), holder);
+
+        return new RecipeMap(types, keys);
+    }
+
+// RecipeMap.shifuRemoved
+    // 無ければ null
+    public RecipeMap shifuRemoved(final ResourceKey<Recipe<?>> id) {
+        final RecipeHolder<?> holder = this.byKey.get(id);
+
+        if (holder == null) {
+            return null;
+        }
+
+        final com.google.common.collect.Multimap<RecipeType<?>, RecipeHolder<?>> types = com.google.common.collect.LinkedHashMultimap.create(this.byType);
+        types.remove(holder.value().getType(), holder);
+        final java.util.Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> keys = com.google.common.collect.Maps.newLinkedHashMap(this.byKey);
+        keys.remove(id);
+
+        return new RecipeMap(types, keys);
+    }
