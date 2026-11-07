@@ -1,0 +1,15 @@
+# Paper が ServerLevel の構築子の最後で呼ぶ addWorld と、その前に要る欄。入れないと次のものが全部空になる。
+#   uuid         — CraftWorld.getUID()(patches/adapter でこの欄を読む)。Paper は世界ごとのフォルダの
+#                  uid.dat を LevelStorage が読む。Shifu は 1 つのフォルダに 3 次元を置き、
+#                  LevelStorage も 1 つなので、次元ごとのフォルダ(overworld は世界の直下、
+#                  他は DIM-1 / DIM1)から作る。addWorld は UUID が同じ世界を「重複」として弾く
+#   worlds       — Bukkit.getWorlds() と Bukkit.getWorld(名前)。addWorld で入る
+#
+# 読んだ位置(Paper 1.14.3): Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java:217
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.wanderingTraderSpawner = this.dimension.getType() == DimensionType.OVERWORLD ? new WanderingTraderSpawner(this) : null;
+insert-after:
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(dimensionType.getStorageFolder(levelStorage.getFolder()));
+    this.getCraftServer().addWorld(this.getWorld());
