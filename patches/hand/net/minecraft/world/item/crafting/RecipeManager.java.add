@@ -14,3 +14,25 @@
         this.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
         server.getPlayerList().reloadResources();
     }
+
+// RecipeManager.addRecipe
+    // 読んだ位置(Paper 1.21.7): paper-server/patches/sources/net/minecraft/world/item/crafting/RecipeManager.java.patch(addRecipe・removeRecipe)
+    public void addRecipe(RecipeHolder<?> holder) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        this.recipes = this.recipes.shifuAdded(holder);
+        this.finalizeRecipeLoading();
+    }
+
+// RecipeManager.removeRecipe
+    public boolean removeRecipe(ResourceKey<Recipe<?>> mcKey) {
+        final RecipeMap after = this.recipes.shifuRemoved(mcKey);
+
+        if (after == null) {
+            return false;
+        }
+
+        this.recipes = after;
+        this.finalizeRecipeLoading();
+
+        return true;
+    }
