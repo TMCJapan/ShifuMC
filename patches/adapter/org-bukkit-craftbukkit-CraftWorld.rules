@@ -70,3 +70,10 @@ replace:
             ret.complete(chunk == null ? null : chunk.bukkitChunk);
 with:
             ret.complete(chunk == null ? null : chunk.getBukkitChunk()); // Shifu
+
+# Paper は世界ごとに LevelStorage を持ち、その uid.dat を読む。vanilla は 3 つの次元で 1 つの LevelStorage なので
+# UUID が同じになり、addWorld が重複として弾く。次元ごとに作った ServerLevel.uuid を読む(patches/wire)。
+replace:
+        return this.world.getLevelStorage().getUUID();
+with:
+        return this.world.uuid; // Shifu - 次元ごとの UUID
