@@ -2403,4 +2403,22 @@ public final class EntityEvents {
     public static boolean spawnCancelled(final net.minecraft.world.entity.Entity entity) {
         return ShifuEvents.entityAddListening() && entity.isRemoved();
     }
+
+    // ------------------------------------------------------------ 柵の結び目のリード
+
+    /**
+     * PlayerLeashEntityEvent(柵の結び目からリードを繋ぎ直す)。{@code LeashFenceKnotEntity.interact} の
+     * {@code setLeashedTo} を囲む(1.20.6 以降の枝と同じ)。
+     *
+     * @return 繋いでよいか
+     */
+    public static boolean playerLeash(final net.minecraft.world.entity.Mob leashed, final net.minecraft.world.entity.Entity holder,
+                                      final net.minecraft.world.entity.player.Player player,
+                                      final net.minecraft.world.InteractionHand hand) {
+        if (!listening(org.bukkit.event.entity.PlayerLeashEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(leashed, holder, player).isCancelled();
+    }
 }
