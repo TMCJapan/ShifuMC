@@ -142,4 +142,28 @@ public final class ShifuBootstrap {
         org.spigotmc.WatchdogThread.doStart(org.spigotmc.SpigotConfig.timeoutTime, org.spigotmc.SpigotConfig.restartOnCrash);
         watchdog = true;
     }
+
+    /**
+     * 世界の UUID。Paper は世界ごとのフォルダの uid.dat から作る({@code LevelStorage.getUUID})。Shifu は 1 つのフォルダに
+     * 3 次元を置くので、次元ごとのフォルダから作る。次元のフォルダはチャンクを保存するときに作られるので、先に作る。
+     */
+    public static java.util.UUID worldUuid(final java.io.File dir) {
+        dir.mkdirs();
+        final java.io.File file = new java.io.File(dir, "uid.dat");
+        if (file.exists()) {
+            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(file))) {
+                return new java.util.UUID(in.readLong(), in.readLong());
+            } catch (final java.io.IOException ex) {
+                org.apache.logging.log4j.LogManager.getLogger().warn("Failed to read " + file + ", generating new random UUID", ex);
+            }
+        }
+        final java.util.UUID uuid = java.util.UUID.randomUUID();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.io.FileOutputStream(file))) {
+            out.writeLong(uuid.getMostSignificantBits());
+            out.writeLong(uuid.getLeastSignificantBits());
+        } catch (final java.io.IOException ex) {
+            org.apache.logging.log4j.LogManager.getLogger().warn("Failed to write " + file, ex);
+        }
+        return uuid;
+    }
 }
