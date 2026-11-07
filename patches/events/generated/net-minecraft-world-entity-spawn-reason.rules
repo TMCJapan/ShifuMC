@@ -1,0 +1,299 @@
+# CreatureSpawnEvent の湧きの理由。Paper 26.3 は addFreshEntity(実体, 理由) などで理由を渡すが、Shifu は vanilla の
+# 署名を変えないので、世界に足す処理(entity-spawn.rules)が Entity.spawnReason を読む。ここで置いていなかったので
+# 繁殖・スポーンエッグ・襲撃などはどれも DEFAULT だった。vanilla の足す行の前で理由を置く(乗っている実体にも置く)。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources の各ファイル(理由付きの addFreshEntity・addFreshEntityWithPassengers・
+# tryAddFreshEntityWithPassengers・addWithUUID)
+
+# SummonCommand(COMMAND)
+file: net/minecraft/server/commands/SummonCommand.java
+anchor:
+    if (!level.tryAddFreshEntityWithPassengers(entity)) {
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.COMMAND);
+
+# ServerPlayer(SHOULDER_ENTITY)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    serverLevel.addWithUUID(entity);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SHOULDER_ENTITY);
+
+# InfestedMobEffect(POTION_EFFECT)
+file: net/minecraft/world/effect/InfestedMobEffect.java
+anchor:
+    level.addFreshEntity(silverfish);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(silverfish, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.POTION_EFFECT);
+
+# OozingMobEffect(POTION_EFFECT)
+file: net/minecraft/world/effect/OozingMobEffect.java
+anchor:
+    level.addFreshEntity(slime);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(slime, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.POTION_EFFECT);
+
+# OminousItemSpawner(OMINOUS_ITEM_SPAWNER)
+file: net/minecraft/world/entity/OminousItemSpawner.java
+anchor:
+    level.addFreshEntity(spawnedEntity);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(spawnedEntity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.OMINOUS_ITEM_SPAWNER);
+
+# VillagerMakeLove(BREEDING)
+file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
+anchor:
+    level.addFreshEntityWithPassengers(child);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(child, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING);
+
+# VillageSiege(VILLAGE_INVASION)
+file: net/minecraft/world/entity/ai/village/VillageSiege.java
+anchor:
+    level.addFreshEntityWithPassengers(zombie);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(zombie, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.VILLAGE_INVASION);
+
+# Animal(BREEDING)
+file: net/minecraft/world/entity/animal/Animal.java
+anchor:
+    level.addFreshEntityWithPassengers(offspring);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING);
+
+# Allay(DUPLICATION。手書きの追加にも同じ行があり、2 か所に置く)
+file: net/minecraft/world/entity/animal/allay/Allay.java
+anchor:
+    this.level().addFreshEntity(allay);
+count: 2
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(allay, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DUPLICATION);
+
+# SkeletonTrapGoal(JOCKEY)
+file: net/minecraft/world/entity/animal/equine/SkeletonTrapGoal.java
+anchor:
+    level.addFreshEntityWithPassengers(otherHorse);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(otherHorse, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.JOCKEY);
+
+# SkeletonTrapGoal(TRAP)
+file: net/minecraft/world/entity/animal/equine/SkeletonTrapGoal.java
+anchor:
+    level.addFreshEntityWithPassengers(skeleton);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(skeleton, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.TRAP);
+
+# Fox(BREEDING)
+file: net/minecraft/world/entity/animal/fox/Fox.java
+anchor:
+    this.level.addFreshEntityWithPassengers(offspring);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING);
+
+# Creeper(EXPLOSION)
+file: net/minecraft/world/entity/monster/Creeper.java
+anchor:
+    this.level().addFreshEntity(cloud);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(cloud, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EXPLOSION);
+
+# Shulker(BREEDING)
+file: net/minecraft/world/entity/monster/Shulker.java
+anchor:
+    this.level().addFreshEntity(baby);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(baby, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING);
+
+# Evoker(SPELL)
+file: net/minecraft/world/entity/monster/illager/Evoker.java
+anchor:
+    serverLevel.addFreshEntityWithPassengers(vex);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(vex, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPELL);
+
+# Zombie(MOUNT)
+file: net/minecraft/world/entity/monster/zombie/Zombie.java
+anchor:
+    level.addFreshEntity(chicken);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(chicken, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT);
+
+# Zombie(REINFORCEMENTS)
+file: net/minecraft/world/entity/monster/zombie/Zombie.java
+anchor:
+    level.addFreshEntityWithPassengers(reinforcement);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(reinforcement, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.REINFORCEMENTS);
+
+# DragonFireball(EXPLOSION)
+file: net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball.java
+anchor:
+    this.level().addFreshEntity(cloud);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(cloud, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EXPLOSION);
+
+# ThrownEgg(EGG)
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
+anchor:
+    this.level().addFreshEntity(chicken);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(chicken, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EGG);
+
+# ThrownEnderpearl(ENDER_PEARL)
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+anchor:
+    level.addFreshEntity(endermite);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(endermite, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.ENDER_PEARL);
+
+# Raid(RAID)
+file: net/minecraft/world/entity/raid/Raid.java
+anchor:
+    level.addFreshEntityWithPassengers(raider);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(raider, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.RAID);
+
+# MobBucketItem(BUCKET)
+file: net/minecraft/world/item/MobBucketItem.java
+anchor:
+    level.addFreshEntityWithPassengers(mob);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(mob, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUCKET);
+
+# SpawnEggItem(SPAWNER_EGG)
+file: net/minecraft/world/item/SpawnEggItem.java
+anchor:
+    level.addFreshEntityWithPassengers(offspring);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER_EGG);
+
+# BaseSpawner(SPAWNER)
+file: net/minecraft/world/level/BaseSpawner.java
+anchor:
+    if (!level.tryAddFreshEntityWithPassengers(entity)) {
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER);
+
+# NaturalSpawner(NATURAL。子のヤマネコは OCELOT_BABY)
+file: net/minecraft/world/level/NaturalSpawner.java
+anchor:
+    level.addFreshEntityWithPassengers(mob);
+    spawnCallback.run(mob, chunk);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(mob, dev.shifu.event.EntityEvents.naturalReason(mob));
+
+# NaturalSpawner(CHUNK_GEN)
+file: net/minecraft/world/level/NaturalSpawner.java
+anchor:
+    level.addFreshEntityWithPassengers(mob);
+    success = true;
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(mob, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN);
+
+# DriedGhastBlock(REHYDRATION)
+file: net/minecraft/world/level/block/DriedGhastBlock.java
+anchor:
+    level.addFreshEntity(ghastling);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(ghastling, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.REHYDRATION);
+
+# FrogspawnBlock(EGG)
+file: net/minecraft/world/level/block/FrogspawnBlock.java
+anchor:
+    level.addFreshEntity(tadpole);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(tadpole, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EGG);
+
+# InfestedBlock(SILVERFISH_BLOCK)
+file: net/minecraft/world/level/block/InfestedBlock.java
+anchor:
+    level.addFreshEntity(silverfish);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(silverfish, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SILVERFISH_BLOCK);
+
+# SnifferEggBlock(EGG)
+file: net/minecraft/world/level/block/SnifferEggBlock.java
+anchor:
+    level.addFreshEntity(sniffer);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(sniffer, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EGG);
+
+# TurtleEggBlock(EGG)
+file: net/minecraft/world/level/block/TurtleEggBlock.java
+anchor:
+    level.addFreshEntity(turtle);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(turtle, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.EGG);
+
+# WeatheringCopperGolemStatueBlock(REANIMATE)
+file: net/minecraft/world/level/block/WeatheringCopperGolemStatueBlock.java
+anchor:
+    level.addFreshEntity(copperGolem);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(copperGolem, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.REANIMATE);
+
+# WitherSkullBlock(BUILD_WITHER)
+file: net/minecraft/world/level/block/WitherSkullBlock.java
+anchor:
+    level.addFreshEntity(witherBoss);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(witherBoss, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_WITHER);
+
+# BeehiveBlockEntity(BEEHIVE)
+file: net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
+anchor:
+    return level.addFreshEntity(entity);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BEEHIVE);
+
+# TrialSpawner(TRIAL_SPAWNER)
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+anchor:
+    if (!level.tryAddFreshEntityWithPassengers(entity)) {
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.TRIAL_SPAWNER);
+
+# PatrolSpawner(PATROL)
+file: net/minecraft/world/level/levelgen/PatrolSpawner.java
+anchor:
+    level.addFreshEntityWithPassengers(mob);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(mob, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.PATROL);
+
+# PhantomSpawner(NATURAL)
+file: net/minecraft/world/level/levelgen/PhantomSpawner.java
+anchor:
+    level.addFreshEntityWithPassengers(phantom);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(phantom, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+
+# SwampHutPiece(CHUNK_GEN)
+file: net/minecraft/world/level/levelgen/structure/structures/SwampHutPiece.java
+anchor:
+    level.addFreshEntityWithPassengers(cat);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(cat, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN);
+
+# SwampHutPiece(CHUNK_GEN)
+file: net/minecraft/world/level/levelgen/structure/structures/SwampHutPiece.java
+anchor:
+    level.addFreshEntityWithPassengers(witch);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(witch, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN);
+
+# 豚の落雷・スライムの分裂は convertTo を通る。Paper はここで EntityTransformEvent を出さず、呼び出し側で
+# PigZapEvent・分裂の EntityTransformEvent(SPLIT)を出してから LIGHTNING・SLIME_SPLIT で足す
+
+# Pig(LIGHTNING。EntityTransformEvent は出さない)
+file: net/minecraft/world/entity/animal/pig/Pig.java
+anchor:
+    ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityTypes.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), zp -> {
+insert:
+    dev.shifu.event.EntityEvents.silentConversion(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING);
+
+# AbstractCubeMob(SLIME_SPLIT。EntityTransformEvent は出さない)
+file: net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
+anchor:
+    this.convertTo(
+insert:
+    dev.shifu.event.EntityEvents.silentConversion(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SLIME_SPLIT);
