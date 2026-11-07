@@ -1,0 +1,15 @@
+# PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。Paper 1.15.2 は interact の
+# 何も繋がなかった枝で、結び目を消す前に生き物ごとに出して外し(クリエイティブ以外でも)、取り消されたものがあれば
+# 結び目を残す。Shifu はこの版で出していなかった。vanilla の行は残し、その枝の前で EntityEvents.knotUnleash を呼ぶ。
+# 取り消されたものがあれば flag を立てて vanilla の枝(結び目を消し、クリエイティブなら外す)を飛ばす。
+#
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java(interact)
+
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+anchor:
+    if (!flag) {
+    this.remove();
+insert:
+    if (!flag && !dev.shifu.event.EntityEvents.knotUnleash(this, entitiesOfClass, player, hand)) {
+        flag = true;
+    }
