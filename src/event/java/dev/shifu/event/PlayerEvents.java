@@ -2302,4 +2302,77 @@ public final class PlayerEvents {
 
         return vanilla;
     }
+
+    // ------------------------------------------------------------ カボチャを刈る
+
+    /** 刈る前のイベントが通ったときの落とす物。登録が無ければ null。{@link #pumpkinDrop} が読む。 */
+    private static java.util.List<org.bukkit.inventory.ItemStack> pumpkinDrops;
+
+    /**
+     * PlayerShearBlockEvent(カボチャをハサミで刈る)。Paper と同じく、刈る前に種 4 つを落とす物として出す。
+     *
+     * @return 刈ってよいか
+     */
+    public static boolean pumpkinShear(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                       final net.minecraft.world.entity.player.Player player,
+                                       final net.minecraft.world.InteractionHand hand,
+                                       final net.minecraft.world.item.ItemStack tool) {
+        pumpkinDrops = null;
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer)
+                || !ShifuEvents.listening(io.papermc.paper.event.block.PlayerShearBlockEvent.getHandlerList())) {
+            return true;
+        }
+
+        final java.util.List<org.bukkit.inventory.ItemStack> drops = new java.util.ArrayList<>();
+        drops.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PUMPKIN_SEEDS, 4)));
+        final io.papermc.paper.event.block.PlayerShearBlockEvent event = new io.papermc.paper.event.block.PlayerShearBlockEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(tool), ShifuEvents.hand(hand), drops);
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        pumpkinDrops = event.getDrops();
+        return true;
+    }
+
+    /**
+     * 刈ったカボチャの種を落とす。刈る前のイベントが無ければ vanilla のまま(true)。あれば Paper と同じく
+     * イベントの落とす物を 1 つずつ落とし(最初の 1 つは vanilla が作った実体に入れる)、false を返す。
+     */
+    public static boolean pumpkinDrop(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                      final net.minecraft.world.entity.item.ItemEntity entity,
+                                      final net.minecraft.core.Direction direction) {
+        final java.util.List<org.bukkit.inventory.ItemStack> drops = pumpkinDrops;
+        pumpkinDrops = null;
+        if (drops == null) {
+            return true;
+        }
+
+        pumpkinSpawn(level, pos, java.util.Collections.singletonList(entity), drops, direction);
+        return false;
+    }
+
+    /** 落とす物を 1 つずつ落とす。作ってある実体を順に使い、足りなければ Paper と同じ位置と速さで作る。 */
+    private static void pumpkinSpawn(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                     final java.util.List<net.minecraft.world.entity.item.ItemEntity> made,
+                                     final java.util.List<org.bukkit.inventory.ItemStack> drops,
+                                     final net.minecraft.core.Direction direction) {
+        for (int i = 0; i < drops.size(); i++) {
+            final net.minecraft.world.item.ItemStack stack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(drops.get(i));
+            final net.minecraft.world.entity.item.ItemEntity entity;
+            if (i < made.size()) {
+                entity = made.get(i);
+                entity.setItem(stack);
+            } else {
+                entity = new net.minecraft.world.entity.item.ItemEntity(level,
+                        pos.getX() + 0.5 + direction.getStepX() * 0.65, pos.getY() + 0.1, pos.getZ() + 0.5 + direction.getStepZ() * 0.65,
+                        stack);
+                entity.setDeltaMovement(0.05 * direction.getStepX() + level.getRandom().nextDouble() * 0.02, 0.05,
+                        0.05 * direction.getStepZ() + level.getRandom().nextDouble() * 0.02);
+            }
+            level.addFreshEntity(entity);
+        }
+    }
 }
