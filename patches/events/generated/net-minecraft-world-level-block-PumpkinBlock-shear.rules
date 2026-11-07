@@ -1,0 +1,23 @@
+# PlayerShearBlockEvent(カボチャをハサミで刈る)。Paper 26.1.2 は戦利品の表で落とす物を集めてから、音の前で出し、
+# 取り消されたら刈らない。通ったらイベントの落とす物を 1 つずつ同じ位置に落とす。Shifu はどの枝も出していなかった。
+# vanilla の行は残し、戦利品の表のラムダの中で落とす実体を控え(pumpkinCatch)、音の前で出して落とす(pumpkinShearCaught)。
+#
+# 読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/world/level/block/PumpkinBlock.java.patch(useItemOn)
+
+# 戦利品の表のラムダの中。登録があれば実体を控えて、まだ落とさない
+file: net/minecraft/world/level/block/PumpkinBlock.java
+anchor:
+    level.addFreshEntity(entity);
+insert:
+    if (dev.shifu.event.BlockEvents.pumpkinCatch(entity)) {
+insert-after:
+    }
+
+# 音の前。控えた実体の物で出し、通ったらイベントの落とす物を落とす
+file: net/minecraft/world/level/block/PumpkinBlock.java
+anchor:
+    level.playSound(null, pos, SoundEvents.PUMPKIN_CARVE, SoundSource.BLOCKS, 1.0F, 1.0F);
+insert:
+    if (!dev.shifu.event.BlockEvents.pumpkinShearCaught(level, pos, player, hand, itemStack, direction)) {
+        return InteractionResult.PASS;
+    }
