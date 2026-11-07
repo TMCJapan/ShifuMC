@@ -2419,6 +2419,39 @@ public final class EntityEvents {
     }
 
     /**
+     * PlayerItemFrameChangeEvent(PLACE)。{@code ItemFrame.interact} の {@code setItem(手の物)} を囲む。
+     *
+     * @return 0 = 取り消し(FAIL)、1 = vanilla、2 = 済み(差し替えた物を入れた)
+     */
+    public static int frameChange(final net.minecraft.world.entity.decoration.ItemFrame frame,
+                                  final net.minecraft.world.entity.player.Player player,
+                                  final net.minecraft.world.item.ItemStack itemStack) {
+        if (!listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.getHandlerList())) {
+            return 1;
+        }
+
+        final io.papermc.paper.event.player.PlayerItemFrameChangeEvent event =
+                new io.papermc.paper.event.player.PlayerItemFrameChangeEvent(
+                        (org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) frame.getBukkitEntity(),
+                        org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack),
+                        io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.PLACE);
+
+        if (!event.callEvent()) {
+            return 0;
+        }
+
+        final net.minecraft.world.item.ItemStack chosen = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack());
+
+        if (net.minecraft.world.item.ItemStack.matches(chosen, itemStack)) {
+            return 1;
+        }
+
+        frame.setItem(chosen);
+
+        return 2;
+    }
+
+    /**
      * EntityDamageEvent(生き物でない実体が傷つく)。CraftBukkit の handleNonLivingEntityDamageEvent と同じ引数。
      *
      * @return 取り消されたか
