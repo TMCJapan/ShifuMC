@@ -191,4 +191,23 @@ public final class ShifuBootstrap {
         org.spigotmc.WatchdogThread.doStart(org.spigotmc.SpigotConfig.timeoutTime, org.spigotmc.SpigotConfig.restartOnCrash);
         watchdog = true;
     }
+
+    /**
+     * createWorld の世界の名前。{@code ServerLevel.bukkitName} は vanilla の次元の名前から作るので、CraftServer.createWorld の
+     * worlds.containsKey(名前) に当たらない。Paper の世界の名前はフォルダの名前。主世界の LevelStorageAccess でなければ
+     * createWorld が作ったものなので、フォルダの名前にする。
+     */
+    public static void nameCreatedWorld(final net.minecraft.server.level.ServerLevel level,
+                                        final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess session) {
+        if (session != net.minecraft.server.MinecraftServer.getServer().storageSource) {
+            level.bukkitName = session.getLevelId();
+        }
+    }
+
+    /** CraftServer.createWorld が読む(Paper の MinecraftServer.worldLoader)。Main の WorldLoader.load の中で入れる。 */
+    public static net.minecraft.server.WorldLoader.DataLoadContext worldLoader;
+
+    public static void keepWorldLoader(final net.minecraft.server.WorldLoader.DataLoadContext context) {
+        worldLoader = context;
+    }
 }
