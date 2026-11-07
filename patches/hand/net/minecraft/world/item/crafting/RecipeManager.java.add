@@ -1,1 +1,38 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// RecipeManager.addRecipe
+    // Paper は apply で表を書き換えられる形にする。Shifu の apply は vanilla のままで不変なので、足すときに写しへ置き換える。
+    // vanilla の getRecipeFor は先頭を返すので、足した物を先頭に置く(Paper は同じ入力であとから足した物を優先する。SPIGOT-4638)。
+    // 読んだ位置(Paper 1.21.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/crafting/RecipeManager.java(addRecipe・removeRecipe)
+    public void addRecipe(RecipeHolder<?> irecipe) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        if (this.byName.containsKey(irecipe.id())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.id());
+        }
+
+        final com.google.common.collect.Multimap<RecipeType<?>, RecipeHolder<?>> types = com.google.common.collect.LinkedHashMultimap.create();
+        types.put(irecipe.value().getType(), irecipe);
+        types.putAll(this.byType);
+        final Map<ResourceLocation, RecipeHolder<?>> names = com.google.common.collect.Maps.newHashMap(this.byName);
+        names.put(irecipe.id(), irecipe);
+        this.byType = types;
+        this.byName = names;
+    }
+
+// RecipeManager.removeRecipe
+    public boolean removeRecipe(ResourceLocation mcKey) {
+        final RecipeHolder<?> holder = this.byName.get(mcKey);
+
+        if (holder == null) {
+            return false;
+        }
+
+        final com.google.common.collect.Multimap<RecipeType<?>, RecipeHolder<?>> types = com.google.common.collect.LinkedHashMultimap.create(this.byType);
+        types.remove(holder.value().getType(), holder);
+        final Map<ResourceLocation, RecipeHolder<?>> names = com.google.common.collect.Maps.newHashMap(this.byName);
+        names.remove(mcKey);
+        this.byType = types;
+        this.byName = names;
+
+        return true;
+    }
