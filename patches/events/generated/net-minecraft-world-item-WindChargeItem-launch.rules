@@ -1,0 +1,27 @@
+# PlayerLaunchProjectileEvent(ウィンドチャージを投げる)。Paper 1.21.1 は撃ったあと世界に足す前に出し、取り消されたら
+# (足せなかったときも)手元とクールダウンを送り直して失敗にする。通ったら shouldConsume のときだけ減らす。
+# Shifu はどの枝も出していなかった。世界に足す行を ItemEvents.windCharge で、減らす行を windChargeConsume で囲む。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/item/WindChargeItem.java(use)
+
+# 世界に足す前。登録があれば発火してから ItemEvents.windCharge が足す。取り消されたら(足せなかったときも)失敗
+file: net/minecraft/world/item/WindChargeItem.java
+anchor:
+    world.addFreshEntity(windCharge);
+insert:
+    if (dev.shifu.event.ItemEvents.launchListening()) {
+        if (!dev.shifu.event.ItemEvents.windCharge(world, user, hand, windCharge, this)) {
+            return InteractionResultHolder.fail(user.getItemInHand(hand));
+        }
+    } else {
+insert-after:
+    }
+
+# 減らす。イベントの shouldConsume が false なら減らさない
+file: net/minecraft/world/item/WindChargeItem.java
+anchor:
+    itemStack.consume(1, user);
+insert:
+    if (dev.shifu.event.ItemEvents.windChargeConsume()) {
+insert-after:
+    }

@@ -1384,4 +1384,44 @@ public final class ItemEvents {
             level.addFreshEntity(dropped);
         }
     }
+
+    // ------------------------------------------------------------ ウィンドチャージ
+
+    /** ウィンドチャージのイベントの shouldConsume。{@link #windChargeConsume} が読んで true に戻す。 */
+    private static boolean windChargeConsume = true;
+
+    /**
+     * PlayerLaunchProjectileEvent(ウィンドチャージを投げる)。撃ったあと、世界に足す前に出し、通ったら足す。
+     *
+     * @return 続けてよいか。取り消されたら(足せなかったときも)手元とクールダウンを送り直して false(呼ぶ側は失敗を返す)
+     */
+    public static boolean windCharge(final net.minecraft.world.level.Level level, final net.minecraft.world.entity.player.Player player,
+                                     final net.minecraft.world.InteractionHand hand,
+                                     final net.minecraft.world.entity.projectile.windcharge.WindCharge charge,
+                                     final net.minecraft.world.item.Item item) {
+        final net.minecraft.world.item.ItemStack stack = player.getItemInHand(hand);
+        final com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent event = new com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack),
+                (org.bukkit.entity.Projectile) charge.getBukkitEntity());
+        if (!event.callEvent() || !level.addFreshEntity(charge)) {
+            player.containerMenu.sendAllDataToRemote();
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundCooldownPacket(item, 0));
+            }
+            return false;
+        }
+
+        windChargeConsume = event.shouldConsume();
+        if (!windChargeConsume && !player.hasInfiniteMaterials()) {
+            player.containerMenu.sendAllDataToRemote();
+        }
+        return true;
+    }
+
+    /** 減らしてよいか(直前のウィンドチャージのイベントの shouldConsume。イベントが無ければ true)。 */
+    public static boolean windChargeConsume() {
+        final boolean consume = windChargeConsume;
+        windChargeConsume = true;
+        return consume;
+    }
 }
