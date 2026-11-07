@@ -46,3 +46,10 @@
     // ServerTickEndEvent が 1 tick の長さを出すのに要る。tick の頭で入れる(patches/events)
     public long currentTickStart;
 
+// MinecraftServer.executeModerately
+    // createWorld の世界を待つ prepareLevels が呼ぶ。Paper は runAllTasks と parkNanos だけで、チャンクの仕事は Paper の haveTime
+    // (forceTicks で常に true)に頼る。Shifu の haveTime は vanilla のままなので進まず、サーバーが止まる。vanilla の prepareLevels と同じ待ち方にする。
+    private void executeModerately() {
+        this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
+        this.waitUntilNextTick();
+    }
