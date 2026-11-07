@@ -83,3 +83,11 @@ insert-after:
 # 未対応: 取り消しによる蘇生。取り消されたときは落とし物と経験値を vanilla のとおり出す。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:809
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.dropAllDeathLoot(damageSource);
+insert:
+    final java.util.List<net.minecraft.world.entity.item.ItemEntity> shifuDeathDrops =
+            dev.shifu.event.ShifuEvents.beginDeathDrops();
+insert-after:
+    dev.shifu.event.ShifuEvents.entityDeath(this, shifuDeathDrops);
