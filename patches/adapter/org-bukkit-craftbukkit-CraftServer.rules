@@ -33,3 +33,30 @@ replace:
         return false;
 with:
         return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - vanilla の表は書き換えられない
+
+# CraftBukkit は Dimension.getType を this.type にしている。vanilla の NormalDimension.getType は OVERWORLD を返すので、
+# createWorld が主世界を置き換える。vanilla の行は残し、手書きの Dimension.shifuType を読む。
+replace:
+                used = server.getDimension().getType().getId() + 1 == dimension; // Paper - getDimensionID returns the dimension - 1, so we have to add 1
+with:
+                used = server.getDimension().shifuType().getId() + 1 == dimension; // Paper - getDimensionID returns the dimension - 1, so we have to add 1
+
+replace:
+        DimensionType dimensionManager = handle.getDimension().getType();
+with:
+        DimensionType dimensionManager = handle.getDimension().shifuType();
+
+replace:
+        console.levels.put(internal.getDimension().getType(), internal);
+with:
+        console.levels.put(internal.getDimension().shifuType(), internal);
+
+replace:
+        if (!(console.levels.containsKey(handle.getDimension().getType()))) {
+with:
+        if (!(console.levels.containsKey(handle.getDimension().shifuType()))) {
+
+replace:
+        if (handle.getDimension().getType() == DimensionType.OVERWORLD) {
+with:
+        if (handle.getDimension().shifuType() == DimensionType.OVERWORLD) {
