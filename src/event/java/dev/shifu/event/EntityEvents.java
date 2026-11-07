@@ -2578,4 +2578,17 @@ public final class EntityEvents {
     public static boolean spawnCancelled(final net.minecraft.world.entity.Entity entity) {
         return ShifuEvents.entityAddListening() && entity.isRemoved();
     }
+
+    // ------------------------------------------------------------ SpawnUtil の湧きの理由
+
+    /** SpawnUtil.trySpawnMob の湧きの理由。Paper は呼び出し側が渡す(村人のゴーレムは VILLAGE_DEFENSE、ウォーデンは NATURAL、ほかは DEFAULT)。 */
+    public static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason utilReason(final net.minecraft.world.entity.EntityType<?> type) {
+        if (type == net.minecraft.world.entity.EntityType.IRON_GOLEM) {
+            return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.VILLAGE_DEFENSE;
+        }
+        if (type == net.minecraft.world.entity.EntityType.WARDEN) {
+            return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL;
+        }
+        return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
+    }
 }
