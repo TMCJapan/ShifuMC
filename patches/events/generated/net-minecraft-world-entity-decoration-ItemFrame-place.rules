@@ -1,0 +1,17 @@
+# PlayerItemFrameChangeEvent(PLACE。額縁に物を入れる)。Paper 1.21 は interact で setItem の前に出し、取り消されたら FAIL、
+# プラグインが変えた物を入れるが、Shifu の規則に無かった。1.21.3 以降の枝と同じく setItem の 1 行を囲む。
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/entity/decoration/ItemFrame.java(interact)
+
+# setItem を囲む
+file: net/minecraft/world/entity/decoration/ItemFrame.java
+anchor:
+    this.setItem(itemStack);
+insert:
+    final int shifuFrame = dev.shifu.event.EntityEvents.frameChange(this, player, itemStack);
+    if (shifuFrame == 0) {
+        return InteractionResult.FAIL;
+    }
+    if (shifuFrame == 1) {
+insert-after:
+    }
