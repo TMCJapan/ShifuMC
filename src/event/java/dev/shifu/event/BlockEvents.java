@@ -2694,4 +2694,81 @@ public final class BlockEvents {
 
         return !CraftEventFactory.callBlockIgniteEvent(level, pos, lightning).isCancelled();
     }
+
+    // ------------------------------------------------------------ カボチャを刈る
+
+    /** 戦利品の表で落とすはずだった実体。登録があるあいだ {@link #pumpkinCatch} が控え、{@link #pumpkinShearCaught} が落とす。 */
+    private static java.util.List<net.minecraft.world.entity.item.ItemEntity> pumpkinCaught;
+
+    /** 戦利品の表で落とす実体。登録があれば控えて false(まだ落とさない)。 */
+    public static boolean pumpkinCatch(final net.minecraft.world.entity.item.ItemEntity entity) {
+        if (!ShifuEvents.listening(io.papermc.paper.event.block.PlayerShearBlockEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (pumpkinCaught == null) {
+            pumpkinCaught = new java.util.ArrayList<>();
+        }
+        pumpkinCaught.add(entity);
+        return false;
+    }
+
+    /**
+     * PlayerShearBlockEvent(カボチャをハサミで刈る。戦利品の表で落とす物を集めたあと)。落とす物は控えた実体の物。
+     * 通ったら Paper と同じくイベントの落とす物を 1 つずつ落とす(控えた実体を順に使う)。
+     *
+     * @return 刈ってよいか
+     */
+    public static boolean pumpkinShearCaught(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                             final net.minecraft.world.entity.player.Player player,
+                                             final net.minecraft.world.InteractionHand hand,
+                                             final net.minecraft.world.item.ItemStack tool,
+                                             final net.minecraft.core.Direction direction) {
+        final java.util.List<net.minecraft.world.entity.item.ItemEntity> made =
+                pumpkinCaught != null ? pumpkinCaught : new java.util.ArrayList<>();
+        pumpkinCaught = null;
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer)
+                || !ShifuEvents.listening(io.papermc.paper.event.block.PlayerShearBlockEvent.getHandlerList())) {
+            for (final net.minecraft.world.entity.item.ItemEntity entity : made) {
+                level.addFreshEntity(entity);
+            }
+            return true;
+        }
+
+        final java.util.List<org.bukkit.inventory.ItemStack> drops = new java.util.ArrayList<>();
+        for (final net.minecraft.world.entity.item.ItemEntity entity : made) {
+            drops.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(entity.getItem()));
+        }
+        final io.papermc.paper.event.block.PlayerShearBlockEvent event = new io.papermc.paper.event.block.PlayerShearBlockEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(tool), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), drops);
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        pumpkinSpawn(level, pos, made, event.getDrops(), direction);
+        return true;
+    }
+
+    /** 落とす物を 1 つずつ落とす。作ってある実体を順に使い、足りなければ Paper と同じ位置と速さで作る。 */
+    private static void pumpkinSpawn(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                     final java.util.List<net.minecraft.world.entity.item.ItemEntity> made,
+                                     final java.util.List<org.bukkit.inventory.ItemStack> drops,
+                                     final net.minecraft.core.Direction direction) {
+        for (int i = 0; i < drops.size(); i++) {
+            final net.minecraft.world.item.ItemStack stack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(drops.get(i));
+            final net.minecraft.world.entity.item.ItemEntity entity;
+            if (i < made.size()) {
+                entity = made.get(i);
+                entity.setItem(stack);
+            } else {
+                entity = new net.minecraft.world.entity.item.ItemEntity(level,
+                        pos.getX() + 0.5 + direction.getStepX() * 0.65, pos.getY() + 0.1, pos.getZ() + 0.5 + direction.getStepZ() * 0.65,
+                        stack);
+                entity.setDeltaMovement(0.05 * direction.getStepX() + level.getRandom().nextDouble() * 0.02, 0.05,
+                        0.05 * direction.getStepZ() + level.getRandom().nextDouble() * 0.02);
+            }
+            level.addFreshEntity(entity);
+        }
+    }
 }
