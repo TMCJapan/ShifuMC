@@ -1,0 +1,25 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// CustomRecipe.toBukkitRecipe
+    // Paper 1.14.x は特殊なレシピをそれぞれ ShapelessRecipe か ShapedRecipe の子にして、決まった結果を持たせる。
+    // vanilla の CustomRecipe には実装が無く、Bukkit.recipeIterator が AbstractMethodError で止まる。
+    // 読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/crafting/*(各クラスの構築子の結果)
+    @Override
+    public org.bukkit.inventory.Recipe toBukkitRecipe() {
+        // 組むときの木では Paper の子クラスが ShapelessRecipe の子なので、CustomRecipe のままでは instanceof が通らない
+        final Object self = this;
+        final net.minecraft.world.item.ItemStack result = self instanceof ArmorDyeRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET)
+                : self instanceof BannerDuplicateRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHITE_BANNER)
+                : self instanceof BookCloningRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WRITTEN_BOOK)
+                : self instanceof FireworkRocketRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FIREWORK_ROCKET, 3)
+                : self instanceof FireworkStarFadeRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FIREWORK_STAR)
+                : self instanceof FireworkStarRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FIREWORK_STAR)
+                : self instanceof MapCloningRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MAP)
+                : self instanceof ShieldDecorationRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD)
+                : self instanceof ShulkerBoxColoring ? new net.minecraft.world.item.ItemStack(net.minecraft.world.level.block.Blocks.WHITE_SHULKER_BOX)
+                : self instanceof SuspiciousStewRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SUSPICIOUS_STEW)
+                : self instanceof TippedArrowRecipe ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TIPPED_ARROW, 8)
+                : net.minecraft.world.item.ItemStack.EMPTY;
+        return new org.bukkit.inventory.ShapelessRecipe(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(this.getId()),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(result));
+    }
