@@ -739,12 +739,8 @@ public final class EntityEvents {
 
     private static EntityTransformEvent.TransformReason transformReason;
 
-    /** 次の {@code convertTo} の理由を置く。登録が無ければ何もしない。 */
+    /** 次の {@code convertTo} の理由を置く。変換で湧く実体の湧きの理由にも使うので、登録が無くても置く。 */
     public static void transformReason(final EntityTransformEvent.TransformReason reason) {
-        if (!listening(EntityTransformEvent.getHandlerList())) {
-            return;
-        }
-
         transformReason = reason;
     }
 
@@ -758,12 +754,28 @@ public final class EntityEvents {
         final EntityTransformEvent.TransformReason stashed = transformReason;
         transformReason = null;
 
+        if (stashed != null && converted.spawnReason == null) {
+            converted.spawnReason = spawnReasonOf(stashed);
+        }
+
         if (!listening(EntityTransformEvent.getHandlerList())) {
             return true;
         }
 
         return !CraftEventFactory.callEntityTransformEvent(original, converted,
                 stashed == null ? EntityTransformEvent.TransformReason.UNKNOWN : stashed).isCancelled();
+    }
+
+    /**
+     * 変換で湧く実体の湧きの理由。Paper は convertTo に変換の理由と同じ名前の湧きの理由を渡す(DROWNED・CURED など)。
+     * 同じ名前が無ければ null(DEFAULT のまま)。
+     */
+    private static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReasonOf(final EntityTransformEvent.TransformReason reason) {
+        try {
+            return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.valueOf(reason.name());
+        } catch (final IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** BatToggleSleepEvent。{@code Bat} の {@code setResting} を囲む。 */
@@ -2340,5 +2352,28 @@ public final class EntityEvents {
         frame.setItem(chosen);
 
         return 2;
+    }
+
+    // ------------------------------------------------------------ 湧きの理由
+
+    /**
+     * 世界に足す実体に湧きの理由を置く(CreatureSpawnEvent の理由。Paper は addFreshEntity の引数で渡す)。
+     * 乗っている実体にも同じ理由を置く(Paper の addFreshEntityWithPassengers と同じ)。
+     */
+    public static void spawnReason(final net.minecraft.world.entity.Entity entity,
+                                   final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        entity.spawnReason = reason;
+        for (final net.minecraft.world.entity.Entity passenger : entity.getIndirectPassengers()) {
+            passenger.spawnReason = reason;
+        }
+    }
+
+    /** 自然湧きの理由。Paper と同じく、子のヤマネコだけ OCELOT_BABY。 */
+    public static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason naturalReason(final net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity
+                && ((net.minecraft.world.entity.LivingEntity) entity).isBaby()
+                && entity.getBukkitEntity() instanceof org.bukkit.entity.Ocelot
+                ? org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.OCELOT_BABY
+                : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL;
     }
 }
