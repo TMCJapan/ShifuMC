@@ -1,0 +1,8 @@
+file: org/bukkit/craftbukkit/block/CraftBlock.java
+
+# Paper 1.14.x は Block.getDrops の実体を省けるように書き換えている。vanilla は必須で読み、null だと例外になる。
+# 同じ内容の LootContext をここで作る(読んだ位置: Paper 1.14.4 の Block.java の getDrops)。
+replace:
+            return net.minecraft.world.level.block.Block.getDrops(iblockdata, (ServerLevel) this.world.getLevel(), position, this.world.getBlockEntity(position), null, nms)
+with:
+            return iblockdata.getDrops(new net.minecraft.world.level.storage.loot.LootContext.Builder((ServerLevel) this.world.getLevel()).withRandom(this.world.getLevel().random).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_POS, position).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, nms).withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, this.world.getBlockEntity(position))) // Shifu
