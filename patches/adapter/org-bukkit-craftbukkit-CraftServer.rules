@@ -29,3 +29,10 @@ replace:
         return worldmap.mapView;
 with:
         if (worldmap.id == null) worldmap.id = new MapId(id); return worldmap.mapView; // Shifu - getMapData の代わりにここで id を入れる
+
+# Paper は MinecraftServer の構築子で worldLoader を受け取る。Shifu の構築子は vanilla のままなので、
+# Main が控えたものを読む(patches/wire/net-minecraft-server-Main.rules)。
+replace:
+        WorldLoader.DataLoadContext context = this.console.worldLoader;
+with:
+        WorldLoader.DataLoadContext context = dev.shifu.event.ShifuBootstrap.worldLoader;
