@@ -700,20 +700,39 @@ public final class AnimalEvents {
     }
 
     /**
-     * TurtleLayEggEvent。卵を置く直前。
+     * TurtleLayEggEvent と EntityChangeBlockEvent。卵を産む直前。数は Paper と同じく亀の乱数で先に引く(どちらかの登録が
+     * あるときだけ)。TurtleLayEggEvent が通ったら、その数の卵への EntityChangeBlockEvent を出す。
      *
-     * <p>個数は vanilla が置く行の中で乱数から決めるので、
-     * <b>{@code getEggCount} は使っていない。</b>渡すのも取り消しだけ。
+     * <p>読んだ位置(Paper 1.20.6): Turtle.java の TurtleLayEggEvent と callEntityChangeBlockEvent(this.turtle, …)
+     *
+     * @return 置く数。取り消されたら 0。どちらの登録も無ければ -1(vanilla の数のまま)
      */
-    public static boolean turtleLayEgg(final net.minecraft.world.entity.animal.Turtle turtle,
-                                       final net.minecraft.core.BlockPos pos) {
-        if (!listening(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.getHandlerList())) {
-            return true;
+    public static int turtleLayEgg(final net.minecraft.world.entity.animal.Turtle turtle,
+                                   final net.minecraft.core.BlockPos pos) {
+        final boolean lay = listening(com.destroystokyo.paper.event.entity.TurtleLayEggEvent.getHandlerList());
+
+        if (!lay && !BlockEvents.listeningEntityChangeBlock()) {
+            return -1;
         }
 
-        return new com.destroystokyo.paper.event.entity.TurtleLayEggEvent(
-                (org.bukkit.entity.Turtle) turtle.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, turtle.level()), 1).callEvent();
+        int count = turtle.getRandom().nextInt(4) + 1;
+
+        if (lay) {
+            final com.destroystokyo.paper.event.entity.TurtleLayEggEvent event =
+                    new com.destroystokyo.paper.event.entity.TurtleLayEggEvent(
+                            (org.bukkit.entity.Turtle) turtle.getBukkitEntity(),
+                            org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, turtle.level()),
+                            count);
+
+            if (!event.callEvent() || event.getEggCount() < 1) {
+                return 0;
+            }
+
+            count = Math.min(event.getEggCount(), 4);
+        }
+
+        return BlockEvents.entityChangeBlock(turtle, pos, net.minecraft.world.level.block.Blocks.TURTLE_EGG.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.TurtleEggBlock.EGGS, count)) ? count : 0;
     }
 
     /**
