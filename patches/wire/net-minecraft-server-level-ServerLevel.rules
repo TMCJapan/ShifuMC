@@ -19,6 +19,7 @@ insert-after:
     // 局所変数を足すと vanilla の LVT がずれるので、同じ式を 2 回書く。
     session.getDimensionPath(worldKey).toFile().mkdirs();
     this.uuid = org.bukkit.craftbukkit.util.WorldUUID.getUUID(session.getDimensionPath(worldKey).toFile());
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, session);
     this.getCraftServer().addWorld(this.getWorld());
 
 # 1.18.2 に updateDynamicGameEventListener は無い。onTrackingEnd の末尾は
@@ -56,7 +57,7 @@ insert-after:
 # テレポートが必ず失敗し、EntityEvents.mount も先頭で return していた。
 # 1.18.2 に updateDynamicGameEventListener は無い。onTrackingStart の末尾は EnderDragonPart の登録で、
 # その後ろには generated の entityAddToWorld が入る。Paper は valid を立ててからイベントを出すので、前に置く。
-# 読んだ位置: D:/.pw182/Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java(onTrackingStart の `entity.valid = true; // CraftBukkit`)
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java(onTrackingStart の `entity.valid = true; // CraftBukkit`)
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
             if (entity instanceof EnderDragon enderDragon) {
