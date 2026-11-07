@@ -23,3 +23,10 @@ with:
         if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
 
         // Refresh commands
+
+# Paper は MinecraftServer の構築子で worldLoader を受け取る。Shifu の構築子は vanilla のままなので、
+# Main が控えたものを読む(patches/wire/net-minecraft-server-Main.rules)。
+replace:
+        WorldLoader.DataLoadContext worldloader_a = console.worldLoader;
+with:
+        WorldLoader.DataLoadContext worldloader_a = dev.shifu.event.ShifuBootstrap.worldLoader;
