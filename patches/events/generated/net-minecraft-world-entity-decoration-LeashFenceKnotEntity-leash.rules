@@ -1,0 +1,14 @@
+# PlayerLeashEntityEvent(柵の結び目からリードを繋ぎ直す)。Paper 1.18.1 は LeashFenceKnotEntity.interact で、プレイヤーが
+# 連れている生き物を結び目に繋ぐ前に出し、取り消されたら繋がない。Shifu はこの版で出していなかった
+# (1.20.6 以降の枝は entity-core.rules にある)。同じく setLeashedTo とその次の行を囲む。
+#
+# 読んだ位置(Paper 1.18.1): Paper-Server の net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java(interact)
+
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+anchor:
+    mob.setLeashedTo(this, true);
+    flag = true;
+insert:
+    if (dev.shifu.event.EntityEvents.playerLeash(mob, this, player, hand)) {
+insert-after:
+    }
