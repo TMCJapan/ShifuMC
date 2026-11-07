@@ -1,0 +1,90 @@
+# CauldronLevelChangeEvent(1 つのブロックの大釜)。Paper 1.14.2(CraftBukkit)は使い方ごとの分かれ目の直後で changeLevel を呼んで出し、
+# 取り消されたら物を変えずに返す。シュルカーボックスを洗う・雨は setWaterLevel を通って UNKNOWN で出す。Shifu はどれも
+# 出していなかった。vanilla の行は残し、分かれ目の if の直後で BlockEvents.cauldronChange を出す(通ったら位置を控え、
+# そのあとの setWaterLevel では二重に出さない)。setWaterLevel の頭で cauldronSet、雨は cauldronRain。
+# 効かないもの: プラグインが変えた新しい水位(vanilla の行が決めた水位で置く)。
+#
+# 読んだ位置(Paper 1.14.2): Paper-Server の net/minecraft/world/level/block/CauldronBlock.java(entityInside・use・setWaterLevel・changeLevel・handleRain)
+
+# EXTINGUISH(火のついた実体が入る)。火を消す前に出し、取り消されたら消さない
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    entity.clearFire();
+insert:
+    if (!dev.shifu.event.BlockEvents.cauldronChange(world, pos, state, levelValue - 1, entity, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.EXTINGUISH)) {
+        return;
+    }
+
+# BUCKET_EMPTY
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    if (item == Items.WATER_BUCKET) {
+    if (levelValue < 3 && !world.isClientSide) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.cauldronChange(world, pos, state, 3, player, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.BUCKET_EMPTY)) {
+        return true;
+    }
+
+# BUCKET_FILL
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    if (levelValue == 3 && !world.isClientSide) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.cauldronChange(world, pos, state, 0, player, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.BUCKET_FILL)) {
+        return true;
+    }
+
+# BOTTLE_FILL
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    if (levelValue > 0 && !world.isClientSide) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.cauldronChange(world, pos, state, levelValue - 1, player, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.BOTTLE_FILL)) {
+        return true;
+    }
+
+# BOTTLE_EMPTY
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    } else if (item == Items.POTION && PotionUtils.getPotion(itemInHand) == Potions.WATER) {
+    if (levelValue < 3 && !world.isClientSide) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.cauldronChange(world, pos, state, levelValue + 1, player, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.BOTTLE_EMPTY)) {
+        return true;
+    }
+
+# ARMOR_WASH
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    if (dyeableLeatherItem.hasCustomColor(itemInHand) && !world.isClientSide) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.cauldronChange(world, pos, state, levelValue - 1, player, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.ARMOR_WASH)) {
+        return true;
+    }
+
+# BANNER_WASH
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    if (BannerBlockEntity.getPatternCount(itemInHand) > 0 && !world.isClientSide) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.cauldronChange(world, pos, state, levelValue - 1, player, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.BANNER_WASH)) {
+        return true;
+    }
+
+# setWaterLevel(シュルカーボックスを洗うなど、理由の分からない変化は UNKNOWN。分かれ目で出したものは二重に出さない)
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(LEVEL, Mth.clamp(level, 0, 3)), 2);
+insert:
+    if (!dev.shifu.event.BlockEvents.cauldronSet(world, pos, state, level)) {
+        return;
+    }
+
+# 雨で満ちる(UNKNOWN)。取り消されたら満たさない
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    world.setBlock(pos, blockState.cycle(LEVEL), 2);
+insert:
+    if (dev.shifu.event.BlockEvents.cauldronRain(world, pos, blockState)) {
+insert-after:
+    }
