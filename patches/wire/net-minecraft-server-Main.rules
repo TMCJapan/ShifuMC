@@ -7,3 +7,9 @@ anchor:
 insert:
     io.papermc.paper.plugin.PluginInitializerManager.load(dev.shifu.event.ShifuBootstrap.options);
 
+# Paper は WorldLoader.load の中で読み込みの中身を控え、MinecraftServer に渡す。CraftServer.createWorld が読む。
+file: net/minecraft/server/Main.java
+anchor:
+    Registry<LevelStem> registry = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
+insert:
+    dev.shifu.event.ShifuBootstrap.keepWorldLoader(context);
