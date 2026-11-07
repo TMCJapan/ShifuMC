@@ -132,4 +132,11 @@ public final class ShifuBootstrap {
         org.spigotmc.WatchdogThread.doStart(org.spigotmc.SpigotConfig.timeoutTime, org.spigotmc.SpigotConfig.restartOnCrash);
         watchdog = true;
     }
+
+    /** CraftServer.createWorld が読む(Paper の MinecraftServer.worldLoader)。Main の WorldLoader.load の中で入れる。 */
+    public static net.minecraft.server.WorldLoader.DataLoadContext worldLoader;
+
+    public static void keepWorldLoader(final net.minecraft.server.WorldLoader.DataLoadContext context) {
+        worldLoader = context;
+    }
 }
