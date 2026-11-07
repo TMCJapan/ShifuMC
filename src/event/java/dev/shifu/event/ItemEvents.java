@@ -1245,4 +1245,41 @@ public final class ItemEvents {
 
         return event.callEvent() ? event.getDamage() : 0;
     }
+
+    // ------------------------------------------------------------ ウィンドチャージ
+
+    /**
+     * PlayerLaunchProjectileEvent(ウィンドチャージを投げる)。登録があるとき、vanilla の
+     * {@code Projectile.spawnProjectileFromRotation} の代わりに同じ手順で作って撃ち、発火してから世界に足す。
+     * 通ったら Paper と同じく統計と消費をここで行う(vanilla の行は飛ばす)。
+     *
+     * @return 続けてよいか。取り消されたら(足せなかったときも)手元とクールダウンを送り直して false(呼ぶ側は FAIL を返す)
+     */
+    public static boolean windCharge(final net.minecraft.server.level.ServerLevel level, final net.minecraft.world.item.ItemStack stack,
+                                     final net.minecraft.world.entity.player.Player player, final net.minecraft.world.InteractionHand hand,
+                                     final net.minecraft.world.item.Item item,
+                                     final float yOffset, final float pow, final float uncertainty) {
+        final net.minecraft.world.entity.projectile.windcharge.WindCharge charge = new net.minecraft.world.entity.projectile.windcharge.WindCharge(
+                player, level, player.position().x(), player.getEyePosition().y(), player.position().z());
+        charge.shootFromRotation(player, player.getXRot(), player.getYRot(), yOffset, pow, uncertainty);
+        final com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent event = new com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack),
+                (org.bukkit.entity.Projectile) charge.getBukkitEntity());
+        if (!event.callEvent() || !level.addFreshEntity(charge)) {
+            player.containerMenu.sendAllDataToRemote();
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundCooldownPacket(player.getCooldowns().getCooldownGroup(stack), 0));
+            }
+            return false;
+        }
+
+        charge.applyOnProjectileSpawned(level, stack);
+        player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(item));
+        if (event.shouldConsume()) {
+            stack.consume(1, player);
+        } else if (!player.hasInfiniteMaterials()) {
+            player.containerMenu.sendAllDataToRemote();
+        }
+        return true;
+    }
 }
