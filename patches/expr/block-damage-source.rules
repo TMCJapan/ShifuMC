@@ -1,0 +1,42 @@
+# EntityDamageByBlockEvent(ブロックからの被害。CactusBlock・CampfireBlock・MagmaBlock・PointedDripstoneBlock・SweetBerryBushBlock・ConduitBlockEntity)。Paper 1.21 は hurt に渡す DamageSource の後ろに
+# .directBlock(世界, 位置) を付けて元のブロックを持たせるが、Shifu はどこでも持たせておらず、原因が CUSTOM になっていた。
+# vanilla の式は書き換えられないので、ウィザースカルの規則と同じく vanilla の式を発火層の第 1 引数に渡して包む
+# (行の一部として照合する)。溶岩は CraftBukkit が足した欄 lastLavaContact を使うので写していない。
+#
+# 読んだ位置(Paper 1.21): Paper-Server の net/minecraft/world/level/block/CactusBlock.java、Paper-Server の net/minecraft/world/level/block/CampfireBlock.java、Paper-Server の net/minecraft/world/level/block/MagmaBlock.java、Paper-Server の net/minecraft/world/level/block/PointedDripstoneBlock.java、Paper-Server の net/minecraft/world/level/block/SweetBerryBushBlock.java、Paper-Server の net/minecraft/world/level/block/entity/ConduitBlockEntity.java
+
+file: net/minecraft/world/level/block/CactusBlock.java
+replace:
+    entity.hurt(world.damageSources().cactus(), 1.0F);
+with:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().cactus(), world, pos), 1.0F);
+
+file: net/minecraft/world/level/block/CampfireBlock.java
+replace:
+    entity.hurt(world.damageSources().campfire(), (float)this.fireDamage);
+with:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().campfire(), world, pos), (float)this.fireDamage);
+
+file: net/minecraft/world/level/block/MagmaBlock.java
+replace:
+    entity.hurt(world.damageSources().hotFloor(), 1.0F);
+with:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().hotFloor(), world, pos), 1.0F);
+
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
+replace:
+    entity.causeFallDamage(fallDistance + 2.0F, 2.0F, world.damageSources().stalagmite());
+with:
+    entity.causeFallDamage(fallDistance + 2.0F, 2.0F, dev.shifu.event.ShifuEvents.blockSource(world.damageSources().stalagmite(), world, pos));
+
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+replace:
+    entity.hurt(world.damageSources().sweetBerryBush(), 1.0F);
+with:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().sweetBerryBush(), world, pos), 1.0F);
+
+file: net/minecraft/world/level/block/entity/ConduitBlockEntity.java
+replace:
+    blockEntity.destroyTarget.hurt(world.damageSources().magic(), 4.0F);
+with:
+    blockEntity.destroyTarget.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().magic(), world, pos), 4.0F);
