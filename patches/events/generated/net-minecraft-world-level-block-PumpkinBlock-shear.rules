@@ -1,0 +1,23 @@
+# PlayerShearBlockEvent(カボチャをハサミで刈る)。Paper 1.20.1 は刈る前に種 4 つを落とす物として出し、
+# 取り消されたら刈らない。通ったらイベントの落とす物を 1 つずつ同じ位置に落とす。Shifu はどの枝も出していなかった。
+# vanilla の行は残し、刈る前に出し(pumpkinShear)、種を落とす行を pumpkinDrop で囲む(最初の 1 つは vanilla の実体に入れる)。
+#
+# 読んだ位置(Paper 1.20.1): Paper-Server の net/minecraft/world/level/block/PumpkinBlock.java(use)
+
+# 刈る前
+file: net/minecraft/world/level/block/PumpkinBlock.java
+anchor:
+    Direction direction = hit.getDirection();
+insert:
+    if (!dev.shifu.event.PlayerEvents.pumpkinShear(world, pos, player, hand, itemStack)) {
+        return InteractionResult.PASS;
+    }
+
+# 種を落とす。イベントの落とす物が控えてあれば、発火層が 1 つずつ落とす
+file: net/minecraft/world/level/block/PumpkinBlock.java
+anchor:
+    world.addFreshEntity(itemEntity);
+insert:
+    if (dev.shifu.event.PlayerEvents.pumpkinDrop(world, pos, itemEntity, direction2)) {
+insert-after:
+    }
