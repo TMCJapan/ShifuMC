@@ -2336,4 +2336,60 @@ public final class EntityEvents {
             passenger.spawnReason = reason;
         }
     }
+
+    // ------------------------------------------------------------ EntityType.spawn の湧きの理由
+
+    /** 次の EntityType.spawn に渡す湧きの理由。{@link #takeSpawnReason} が受け取って消す。 */
+    private static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason nextSpawnReason;
+
+    /** 次の EntityType.spawn の湧きの理由を控える(Paper は spawn の引数で渡す)。 */
+    public static void nextSpawnReason(final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        nextSpawnReason = reason;
+    }
+
+    /** 控えた湧きの理由を受け取って消す。無ければ渡された既定の理由。 */
+    public static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason takeSpawnReasonOr(
+            final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason fallback) {
+        final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason = nextSpawnReason;
+        nextSpawnReason = null;
+        return reason != null ? reason : fallback;
+    }
+
+    /** 控えた理由があれば置く。 */
+    public static void spawnReasonIf(final net.minecraft.world.entity.Entity entity,
+                                     final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        if (reason != null) {
+            spawnReason(entity, reason);
+        }
+    }
+
+    /**
+     * PreCreatureSpawnEvent(EntityType.spawn で作る前)。理由は控えたもの(無ければ DEFAULT。Paper と同じ)。
+     *
+     * @return 作ってよいか
+     */
+    public static boolean preCreatureSpawn(final net.minecraft.server.level.ServerLevel level, final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.world.entity.EntityType<?> type,
+                                           final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        if (!listening(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.EntityType bukkitType =
+                org.bukkit.entity.EntityType.fromName(net.minecraft.world.entity.EntityType.getKey(type).getPath());
+
+        if (bukkitType == null) {
+            return true;
+        }
+
+        return new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
+                new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()),
+                bukkitType,
+                reason != null ? reason : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT).callEvent();
+    }
+
+    /** 世界に足したあと消えていれば true(CreatureSpawnEvent の取り消し。登録が無ければ false で vanilla のまま)。 */
+    public static boolean spawnCancelled(final net.minecraft.world.entity.Entity entity) {
+        return ShifuEvents.entityAddListening() && entity.isRemoved();
+    }
 }
