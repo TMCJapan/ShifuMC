@@ -2338,4 +2338,54 @@ public final class EntityEvents {
 
         return true;
     }
+
+    /**
+     * EntityDamageEvent(生き物でない実体が傷つく)。CraftBukkit の handleNonLivingEntityDamageEvent と同じ引数。
+     *
+     * @return 取り消されたか
+     */
+    public static boolean nonLivingDamage(final Entity entity, final net.minecraft.world.damagesource.DamageSource source,
+                                           final float damage, final boolean ignoreInvulnerable) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            return false;
+        }
+
+        return CraftEventFactory.handleNonLivingEntityDamageEvent(entity, source, damage, ignoreInvulnerable);
+    }
+
+    /**
+     * PlayerItemFrameChangeEvent(REMOVE)。プレイヤーが額縁の中身を落とす直前(EntityDamageEvent のあと)。
+     * プラグインが変えた物を入れてから落とす。
+     *
+     * @return 取り消されたか(hurt は true を返す。被害は取り消さず、中身の変化だけを取り消す)
+     */
+    public static boolean frameRemove(final net.minecraft.world.entity.decoration.ItemFrame frame,
+                                      final net.minecraft.world.damagesource.DamageSource source) {
+        if (!listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.getHandlerList())
+                || !(source.getEntity() instanceof net.minecraft.world.entity.player.Player)) {
+            return false;
+        }
+
+        final io.papermc.paper.event.player.PlayerItemFrameChangeEvent event =
+                new io.papermc.paper.event.player.PlayerItemFrameChangeEvent(
+                        (org.bukkit.entity.Player) source.getEntity().getBukkitEntity(), (org.bukkit.entity.ItemFrame) frame.getBukkitEntity(),
+                        org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(frame.getItem()),
+                        io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE);
+
+        if (!event.callEvent()) {
+            return true;
+        }
+
+        frame.setItem(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()), false);
+
+        return false;
+    }
+
+    /**
+     * EntityDamageEvent(生き物でない実体が傷つく)で取り消されたか、イベントのあいだに取り除かれたか(額縁。CraftBukkit の
+     * if の条件の || this.isRemoved() を、verify_additive が許す形にするためここで見る)。
+     */
+    public static boolean nonLivingDamageOrGone(final Entity entity, final net.minecraft.world.damagesource.DamageSource source, final float damage, final boolean ignoreInvulnerable) {
+        return nonLivingDamage(entity, source, damage, ignoreInvulnerable) || entity.isRemoved();
+    }
 }
