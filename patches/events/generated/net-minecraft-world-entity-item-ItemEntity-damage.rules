@@ -1,0 +1,12 @@
+# EntityDamageEvent(落ちているアイテムが傷つく)。Paper 1.21.3 は hurtServer で markHurt の前に
+# handleNonLivingEntityDamageEvent を呼び、取り消されたら false を返すが、Shifu の規則に無かった。
+#
+# 読んだ位置(Paper 1.21.3): Paper-Server の net/minecraft/world/entity/item/ItemEntity.java
+
+file: net/minecraft/world/entity/item/ItemEntity.java
+anchor:
+    this.markHurt();
+insert:
+    if (dev.shifu.event.EntityEvents.itemEntityDamage(this, source, amount)) {
+        return false;
+    }
