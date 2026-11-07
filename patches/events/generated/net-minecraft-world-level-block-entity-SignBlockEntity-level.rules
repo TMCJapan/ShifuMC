@@ -1,0 +1,13 @@
+# CraftSign は世界に無い写しの SignBlockEntity に setText する。Paper は markUpdated で level が null なら送らない。
+# 無いと Sign.update が NullPointerException で止まる。
+#
+# 読んだ位置(Paper 1.18.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/entity/SignBlockEntity.java(markUpdated)
+
+file: net/minecraft/world/level/block/entity/SignBlockEntity.java
+anchor:
+    private void markUpdated() {
+    this.setChanged();
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.signInWorld(this.level)) {
+        return;
+    }
