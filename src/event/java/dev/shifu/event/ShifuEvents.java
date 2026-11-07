@@ -2440,4 +2440,9 @@ public final class ShifuEvents {
         dropAllItems(drops, mirrors, event.getDrops(), victim.getBukkitEntity().getWorld(), victim.getBukkitEntity().getLocation());
         releaseExperience(victim, current, event.getDroppedExp());
     }
+
+    /** 看板が世界に入っているか。CraftSign は世界に無い写しに setText する(Paper は level が null なら送らない)。 */
+    public static boolean signInWorld(final net.minecraft.world.level.Level level) {
+        return level != null;
+    }
 }
