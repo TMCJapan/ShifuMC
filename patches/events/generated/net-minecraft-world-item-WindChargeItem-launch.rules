@@ -1,0 +1,37 @@
+# PlayerLaunchProjectileEvent(ウィンドチャージを投げる)。Paper 1.21.8 は撃ったあと世界に足す前に出し、取り消されたら
+# (足せなかったときも)手元とクールダウンを送り直して失敗にする。通ったら shouldConsume のときだけ減らす。
+# Shifu はどの枝も出していなかった。登録があるときは ItemEvents.windCharge が vanilla と同じ手順で作って撃ち、統計と消費も行う
+# (Paper は統計と消費を音の前へ移す。雪玉などの launch と同じ形)。
+#
+# 読んだ位置(Paper 1.21.8): paper-server/patches/sources/net/minecraft/world/item/WindChargeItem.java.patch(use)
+
+# 生成。登録があれば ItemEvents.windCharge が同じ手順で作り、発火してから足す。取り消されたら FAIL
+file: net/minecraft/world/item/WindChargeItem.java
+anchor:
+    Projectile.spawnProjectileFromRotation(
+        (level1, owner, spawnedFrom) -> new WindCharge(player, level, player.position().x(), player.getEyePosition().y(), player.position().z()),
+        serverLevel,
+        itemInHand,
+        player,
+        0.0F,
+        PROJECTILE_SHOOT_POWER,
+        1.0F
+    );
+insert:
+    if (dev.shifu.event.ItemEvents.launchListening()) {
+        if (!dev.shifu.event.ItemEvents.windCharge(serverLevel, itemInHand, player, hand, this, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F)) {
+            return InteractionResult.FAIL;
+        }
+    } else {
+insert-after:
+    }
+
+# 統計と消費。登録があれば windCharge が済ませている(Paper は音の前へ移す)
+file: net/minecraft/world/item/WindChargeItem.java
+anchor:
+    player.awardStat(Stats.ITEM_USED.get(this));
+    itemInHand.consume(1, player);
+insert:
+    if (!dev.shifu.event.ItemEvents.launchListening()) {
+insert-after:
+    }
