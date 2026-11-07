@@ -2584,4 +2584,66 @@ public final class BlockEvents {
 
         return !CraftEventFactory.callBlockIgniteEvent(level, pos, lightning).isCancelled();
     }
+
+    // ------------------------------------------------------------ 大釜(1 つのブロックの CauldronBlock)
+
+    /** 分かれ目で出して通った大釜の位置。そのあとの setWaterLevel(cauldronSet)で二重に出さないため。 */
+    private static net.minecraft.core.BlockPos cauldronDone;
+
+    /**
+     * CauldronLevelChangeEvent(使う・火が消える)。Paper の changeLevel と同じく、使い方ごとの分かれ目の直後で出す。
+     *
+     * @return 続けてよいか
+     */
+    public static boolean cauldronChange(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                         final net.minecraft.world.level.block.state.BlockState state, final int newLevel,
+                                         final net.minecraft.world.entity.Entity entity,
+                                         final org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason reason) {
+        cauldronDone = null;
+        if (!listening(org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (!cauldronEvent(level, pos, state, newLevel, entity, reason)) {
+            return false;
+        }
+
+        cauldronDone = pos.immutable();
+        return true;
+    }
+
+    /** setWaterLevel の頭。分かれ目で出したものでなければ UNKNOWN で出す。 */
+    public static boolean cauldronSet(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                      final net.minecraft.world.level.block.state.BlockState state, final int newLevel) {
+        final net.minecraft.core.BlockPos done = cauldronDone;
+        cauldronDone = null;
+        if (pos.equals(done) || !listening(org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        return cauldronEvent(level, pos, state, newLevel, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.UNKNOWN);
+    }
+
+    /** 雨で満ちる(UNKNOWN。vanilla のとおり 1 つ増やす)。 */
+    public static boolean cauldronRain(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                       final net.minecraft.world.level.block.state.BlockState state) {
+        if (!listening(org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        return cauldronEvent(level, pos, state, state.getValue(net.minecraft.world.level.block.CauldronBlock.LEVEL) + 1, null,
+                org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.UNKNOWN);
+    }
+
+    private static boolean cauldronEvent(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                         final net.minecraft.world.level.block.state.BlockState state, final int newLevel,
+                                         final net.minecraft.world.entity.Entity entity,
+                                         final org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason reason) {
+        final org.bukkit.event.block.CauldronLevelChangeEvent event = new org.bukkit.event.block.CauldronLevelChangeEvent(
+                level.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
+                entity == null ? null : entity.getBukkitEntity(), reason,
+                state.getValue(net.minecraft.world.level.block.CauldronBlock.LEVEL), net.minecraft.util.Mth.clamp(newLevel, 0, 3));
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
 }
