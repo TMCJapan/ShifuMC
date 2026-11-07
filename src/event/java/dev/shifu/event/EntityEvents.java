@@ -2769,4 +2769,70 @@ public final class EntityEvents {
                 ? org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.OCELOT_BABY
                 : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL;
     }
+
+    // ------------------------------------------------------------ EntityType.spawn の湧きの理由
+
+    /** 次の EntityType.spawn に渡す湧きの理由。{@link #takeSpawnReason} が受け取って消す。 */
+    private static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason nextSpawnReason;
+
+    /** 次の EntityType.spawn の湧きの理由を控える(Paper は spawn の引数で渡す)。 */
+    public static void nextSpawnReason(final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        nextSpawnReason = reason;
+    }
+
+    /** 控えた湧きの理由を受け取って消す。無ければ null。 */
+    public static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason takeSpawnReason() {
+        final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason = nextSpawnReason;
+        nextSpawnReason = null;
+        return reason;
+    }
+
+    /** 物から湧かせるときの理由(Paper の EntityType.spawn と同じ)。 */
+    public static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason eggReason(final net.minecraft.world.entity.EntitySpawnReason reason) {
+        return reason == net.minecraft.world.entity.EntitySpawnReason.DISPENSER
+                ? org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DISPENSE_EGG
+                : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER_EGG;
+    }
+
+    /** 控えた理由があれば置く。 */
+    public static void spawnReasonIf(final net.minecraft.world.entity.Entity entity,
+                                     final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        if (reason != null) {
+            spawnReason(entity, reason);
+        }
+    }
+
+    /**
+     * PreCreatureSpawnEvent(EntityType.spawn で作る前)。理由は控えたもの(無ければ DEFAULT。Paper と同じ)。
+     *
+     * @return 作ってよいか
+     */
+    public static boolean preCreatureSpawn(final net.minecraft.server.level.ServerLevel level, final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.world.entity.EntityType<?> type,
+                                           final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        if (!listening(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
+                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
+                org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type),
+                reason != null ? reason : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT).callEvent();
+    }
+
+    /** 世界に足したあと消えていれば true(CreatureSpawnEvent の取り消し。登録が無ければ false で vanilla のまま)。 */
+    public static boolean spawnCancelled(final net.minecraft.world.entity.Entity entity) {
+        return ShifuEvents.entityAddListening() && entity.isRemoved();
+    }
+
+    /** ゴーレムを組んだときの理由(Paper の CarvedPumpkinBlock.spawnGolemInWorld と同じ)。 */
+    public static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason golemReason(final net.minecraft.world.entity.Entity golem) {
+        if (golem.getBukkitEntity() instanceof org.bukkit.entity.Snowman) {
+            return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_SNOWMAN;
+        }
+        if (golem.getBukkitEntity() instanceof org.bukkit.entity.CopperGolem) {
+            return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_COPPERGOLEM;
+        }
+        return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_IRONGOLEM;
+    }
 }
