@@ -2546,4 +2546,54 @@ public final class ShifuEvents {
 
         return source.directBlock(level, pos);
     }
+
+    /**
+     * 生き物が死んで落とし物を出す直前。登録が無ければ null で vanilla のまま。
+     */
+    public static List<net.minecraft.world.entity.Entity.DefaultDrop> beginDeathDrops() {
+        if (!listening(org.bukkit.event.entity.EntityDeathEvent.getHandlerList())) {
+            return null;
+        }
+
+        capture = new DeathCapture(capture);
+
+        return capture.drops;
+    }
+
+    /**
+     * EntityDeathEvent。vanilla が落とし物と経験値を出し終えた直後(控えから世界へ出す)。
+     * 取り消されたら蘇生はせず、落とし物と経験値を vanilla のとおり出す。
+     */
+    public static void entityDeath(final LivingEntity victim,
+                                   final net.minecraft.world.damagesource.DamageSource source,
+                                   final List<net.minecraft.world.entity.Entity.DefaultDrop> drops) {
+        if (drops == null) {
+            return;
+        }
+
+        final DeathCapture current = endCapture(drops);
+
+        if (current == null) {
+            return;
+        }
+
+        final int experience = current.experience();
+        final org.bukkit.event.entity.EntityDeathEvent event = new org.bukkit.event.entity.EntityDeathEvent(
+                (org.bukkit.entity.LivingEntity) victim.getBukkitEntity(),
+                new org.bukkit.craftbukkit.damage.CraftDamageSource(source), new io.papermc.paper.util.TransformingRandomAccessList<>( drops, net.minecraft.world.entity.Entity.DefaultDrop::stack, org.bukkit.craftbukkit.event.CraftEventFactory.FROM_FUNCTION),
+                experience);
+        org.bukkit.craftbukkit.event.CraftEventFactory.populateFields(victim, event);
+        event.callEvent();
+
+        if (event.isCancelled()) {
+            dropAllItems(drops, victim.getBukkitEntity().getWorld(), victim.getBukkitEntity().getLocation());
+            releaseExperience(victim, current, experience);
+
+            return;
+        }
+
+        victim.expToDrop = event.getDroppedExp();
+        dropAllItems(drops, victim.getBukkitEntity().getWorld(), victim.getBukkitEntity().getLocation());
+        releaseExperience(victim, current, event.getDroppedExp());
+    }
 }
