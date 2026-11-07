@@ -1903,4 +1903,18 @@ public final class EntityEvents {
 
         return CraftEventFactory.handleNonLivingEntityDamageEvent(entity, source, damage, ignoreInvulnerable);
     }
+
+    // ------------------------------------------------------------ 湧きの理由
+
+    /**
+     * 世界に足す実体に湧きの理由を置く(CreatureSpawnEvent の理由。Paper は addFreshEntity の引数で渡す)。
+     * 乗っている実体にも同じ理由を置く(Paper の addFreshEntityWithPassengers と同じ)。
+     */
+    public static void spawnReason(final net.minecraft.world.entity.Entity entity,
+                                   final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        entity.spawnReason = reason;
+        for (final net.minecraft.world.entity.Entity passenger : entity.getIndirectPassengers()) {
+            passenger.spawnReason = reason;
+        }
+    }
 }
