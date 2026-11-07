@@ -233,4 +233,19 @@ public final class ShifuBootstrap {
         net.minecraft.util.datafix.fixes.ItemIdFix.ITEM_NAMES.put(453, "minecraft:knowledge_book");
         net.minecraft.util.datafix.fixes.ItemSpawnEggFix.ID_TO_ENTITY[23] = "Arrow";
     }
+
+    /**
+     * createWorld の世界の名前。{@code ServerLevel.bukkitName} は vanilla の次元の名前から作るので、CraftServer.createWorld の
+     * worlds.containsKey(名前) に当たらない。Paper の世界の名前は世界ごとの LevelData の名前。主世界の LevelStorage でなければ
+     * createWorld が作ったものなので、その名前にする。
+     */
+    public static void nameCreatedWorld(final net.minecraft.server.level.ServerLevel level,
+                                        final net.minecraft.world.level.storage.LevelStorage storage) {
+        final net.minecraft.server.level.ServerLevel main =
+                net.minecraft.server.MinecraftServer.getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD);
+
+        if (main != null && storage != main.getLevelStorage()) {
+            level.bukkitName = level.getLevelData().getLevelName();
+        }
+    }
 }
