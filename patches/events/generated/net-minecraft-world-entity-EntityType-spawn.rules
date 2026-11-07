@@ -1,0 +1,56 @@
+# EntityType.spawn を通る湧きの理由と PreCreatureSpawnEvent。Paper 1.19.4 は spawn に湧きの理由の引数を足し、
+# 物から湧かせる版は SPAWNER_EGG(ディスペンサーなら DISPENSE_EGG)、行商人・ネザーゲートのゾンビピグリンなどは呼び出し側が理由を渡す。
+# Shifu は vanilla の署名を変えないので、呼び出し側で EntityEvents.nextSpawnReason で控え、中の spawn の頭で
+# takeSpawnReason で受け取って足す前に置く。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/entity/EntityType.java(spawn)
+#   ほかに同じフォルダの WanderingTraderSpawner・NetherPortalBlock
+
+# 物から湧かせる版(スポーンエッグ・ディスペンサー)。Paper はここで SPAWNER_EGG(ディスペンサーなら DISPENSE_EGG) を渡す
+file: net/minecraft/world/entity/EntityType.java
+anchor:
+    return this.spawn(world, tag, consumer, pos, spawnReason, alignPosition, invertY);
+insert:
+    dev.shifu.event.EntityEvents.nextSpawnReason(dev.shifu.event.EntityEvents.eggReason(spawnReason));
+
+# 作る前。控えた理由を受け取る。PreCreatureSpawnEvent を出し、取り消されたら null(Paper と同じ)
+file: net/minecraft/world/entity/EntityType.java
+anchor:
+    T entity = this.create(world, itemNbt, afterConsumer, pos, reason, alignPosition, invertY);
+insert:
+    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason shifuSpawnReason = dev.shifu.event.EntityEvents.takeSpawnReason();
+    if (!dev.shifu.event.EntityEvents.preCreatureSpawn(world, pos, this, shifuSpawnReason)) {
+        return null;
+    }
+
+# 世界に足す前に理由を置く。足したあと消えていれば(CreatureSpawnEvent の取り消し)null(Paper と同じ)
+file: net/minecraft/world/entity/EntityType.java
+anchor:
+    world.addFreshEntityWithPassengers(entity);
+insert:
+    dev.shifu.event.EntityEvents.spawnReasonIf(entity, shifuSpawnReason);
+insert-after:
+    if (dev.shifu.event.EntityEvents.spawnCancelled(entity)) {
+        return null;
+    }
+
+# WanderingTraderSpawner(NATURAL)
+file: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
+anchor:
+    WanderingTrader wanderingTrader = EntityType.WANDERING_TRADER.spawn(world, blockPos2, MobSpawnType.EVENT);
+insert:
+    dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+
+# WanderingTraderSpawner(NATURAL)
+file: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
+anchor:
+    TraderLlama traderLlama = EntityType.TRADER_LLAMA.spawn(world, blockPos, MobSpawnType.EVENT);
+insert:
+    dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+
+# NetherPortalBlock(NETHER_PORTAL)
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    Entity entity = EntityType.ZOMBIFIED_PIGLIN.spawn(world, pos.above(), MobSpawnType.STRUCTURE);
+insert:
+    dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NETHER_PORTAL);
