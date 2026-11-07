@@ -1,0 +1,22 @@
+# SpawnUtil.trySpawnMob(村人が呼ぶアイアンゴーレム・ウォーデン・きしむもの)。Paper 1.20.4 は湧きの理由を足し、村人は
+# VILLAGE_DEFENSE、スカルクシュリーカーは NATURAL を渡す。作る前に PreCreatureSpawnEvent(位置は探し始めの位置)を出し、取り消されたら探すのを
+# やめる。呼び出し側と湧く種類は 1 対 1 なので、Shifu は種類から理由を決める(EntityEvents.utilReason)。
+# shouldAbortSpawn のときに呼び出し側が渡す後始末(村人がゴーレムを見たことにする)は写していない。
+#
+# 読んだ位置(Paper 1.20.4): Paper-Server の net/minecraft/util/SpawnUtil.java(trySpawnMob)、呼び出し側の Villager・SculkShriekerBlockEntity
+
+# 作る前
+file: net/minecraft/util/SpawnUtil.java
+anchor:
+    T mob = (T)entityType.create(world, null, null, mutableBlockPos, reason, false, false);
+insert:
+    if (!dev.shifu.event.EntityEvents.preCreatureSpawn(world, pos, entityType, dev.shifu.event.EntityEvents.utilReason(entityType))) {
+        break;
+    }
+
+# 世界に足す前に理由を置く
+file: net/minecraft/util/SpawnUtil.java
+anchor:
+    world.addFreshEntityWithPassengers(mob);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(mob, dev.shifu.event.EntityEvents.utilReason(entityType));
