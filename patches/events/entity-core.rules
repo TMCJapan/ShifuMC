@@ -480,6 +480,7 @@ insert-after:
 # ============================================================ LeashFenceKnotEntity
 
 # PlayerLeashEntityEvent(フェンスに繋ぐ・フェンスから自分へ)
+# 取り消されたら flag を立てて、結び目を消す枝へ進まない(Paper 1.21.4 と同じ)。
 file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
 anchor:
     leashable.setLeashedTo(this, true);
@@ -487,6 +488,8 @@ anchor:
 insert:
     if (dev.shifu.event.EntityEvents.playerLeash(leashable, this, player, hand)) {
 insert-after:
+    } else {
+        flag = true;
     }
 
 # ============================================================ ItemEntity
