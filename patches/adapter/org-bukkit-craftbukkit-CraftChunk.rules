@@ -3,3 +3,17 @@
 # 1.19.4 では CraftChunk の this.worldServer = chunk.level に ServerLevel の絞りを
 # 入れていた。1.18.2 の Paper は
 # 「this.worldServer = (ServerLevel) this.getHandle().level;」と自分で絞っているので要らない。
+
+file: org/bukkit/craftbukkit/CraftChunk.java
+
+# Paper(Spigot)は LevelChunk に entitySlices を足して vanilla の entitySections の代わりに使う。
+# Shifu の LevelChunk は vanilla のままで、欄は入らない。vanilla の entitySections を読む。
+replace:
+            count += chunk.entitySlices[i].size();
+with:
+            count += chunk.getEntitySections()[i].size();
+
+replace:
+            for (net.minecraft.world.entity.Entity entity : chunk.entitySlices[i]) {
+with:
+            for (net.minecraft.world.entity.Entity entity : chunk.getEntitySections()[i]) {
