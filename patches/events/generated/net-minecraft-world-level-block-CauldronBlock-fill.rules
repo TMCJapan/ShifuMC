@@ -1,0 +1,52 @@
+# CauldronLevelChangeEvent(NATURAL_FILL)。雨・雪・鍾乳石で空の大釜が満ちる。Paper 1.21.4 は CauldronBlock の
+# handlePrecipitation・receiveStalactiteDrip で LayeredCauldronBlock.changeLevel を通して出す。1.21.3 と 26.x の枝は
+# block-change.rules に同じ 4 つの規則があるが、1.21.11 で make_block_events.py から作り直したときに消え、この枝に無かった。
+# 1.21.3 の規則と同じく、置く前に控え、置いてから出して取り消されたら戻して return する。
+#
+# 読んだ位置(Paper 1.21.4): paper-server/patches/sources/net/minecraft/world/level/block/CauldronBlock.java.patch(handlePrecipitation・receiveStalactiteDrip)
+
+# handleCauldronLevelChangeEvent
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    level.setBlockAndUpdate(pos, Blocks.WATER_CAULDRON.defaultBlockState());
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron1 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(level, pos, shifuCauldron1, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
+
+# handleCauldronLevelChangeEvent
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    level.setBlockAndUpdate(pos, Blocks.POWDER_SNOW_CAULDRON.defaultBlockState());
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron2 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(level, pos, shifuCauldron2, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
+
+# handleCauldronLevelChangeEvent
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    BlockState blockState = Blocks.WATER_CAULDRON.defaultBlockState();
+    level.setBlockAndUpdate(pos, blockState);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron3 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(level, pos, shifuCauldron3, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
+
+# handleCauldronLevelChangeEvent
+file: net/minecraft/world/level/block/CauldronBlock.java
+anchor:
+    BlockState blockState = Blocks.LAVA_CAULDRON.defaultBlockState();
+    level.setBlockAndUpdate(pos, blockState);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuCauldron4 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.cauldronLevelChange(level, pos, shifuCauldron4, null, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL)) {
+        return;
+    }
