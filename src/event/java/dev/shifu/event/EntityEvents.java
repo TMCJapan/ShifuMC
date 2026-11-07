@@ -2837,4 +2837,38 @@ public final class EntityEvents {
         }
         return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
     }
+
+    // ------------------------------------------------------------ 柵の結び目から外す
+
+    /**
+     * PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。{@code LeashFenceKnotEntity.interact} の
+     * 結び目を消す枝の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
+     *
+     * @return 結び目を消してよいか(取り消されたものがあれば false)
+     */
+    public static boolean knotUnleash(final net.minecraft.world.entity.decoration.LeashFenceKnotEntity knot,
+                                      final java.util.List<? extends net.minecraft.world.entity.Leashable> list,
+                                      final net.minecraft.world.entity.player.Player player,
+                                      final net.minecraft.world.InteractionHand hand) {
+        if (!listening(org.bukkit.event.player.PlayerUnleashEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        boolean die = true;
+        for (final net.minecraft.world.entity.Leashable mob : list) {
+            if (mob.isLeashed() && mob.getLeashHolder() == knot) {
+                boolean dropLeash = !player.hasInfiniteMaterials();
+                if (mob instanceof net.minecraft.world.entity.Entity leashed) {
+                    org.bukkit.event.player.PlayerUnleashEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerUnleashEntityEvent(leashed, player, hand, dropLeash);
+                    dropLeash = event.isDropLeash();
+                    if (event.isCancelled()) {
+                        die = false;
+                        continue;
+                    }
+                }
+                mob.dropLeash(true, dropLeash);
+            }
+        }
+        return die;
+    }
 }
