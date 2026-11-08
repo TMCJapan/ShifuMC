@@ -1,0 +1,13 @@
+# BlockRedstoneEvent。試験的なレッドストーン回路が導線の強さを変える直前。プラグインが変えた強さで置く。
+# 26.1.1 以上の枝の同じ規則を、この版の変数名に合わせて写したもの。
+#
+# 読んだ位置(Paper 1.21.6): paper-server/patches/sources/net/minecraft/world/level/redstone/ExperimentalRedstoneWireEvaluator.java.patch(updatePowerStrength)
+file: net/minecraft/world/level/redstone/ExperimentalRedstoneWireEvaluator.java
+anchor:
+    if (blockState.is(this.wireBlock) && !blockState.getValue(RedStoneWireBlock.POWER).equals(i)) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (blockState.is(this.wireBlock) && !blockState.getValue(RedStoneWireBlock.POWER).equals(i)) {
+            i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, blockPos, blockState.getValue(RedStoneWireBlock.POWER), i).getNewCurrent();
+        }
+    }
