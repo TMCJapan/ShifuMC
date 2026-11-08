@@ -2034,4 +2034,28 @@ public final class EntityEvents {
                 ? (org.bukkit.projectiles.ProjectileSource) bukkit : null;
     }
 
+    /**
+     * HangingBreakEvent・HangingBreakByEntityEvent。{@code HangingEntity.hurt} で壊す前(Paper と同じ位置)。
+     *
+     * @return 壊してよいか
+     */
+    public static boolean hangingHurt(final net.minecraft.world.entity.decoration.HangingEntity hanging,
+                                      final net.minecraft.world.damagesource.DamageSource source) {
+        if (!listening(org.bukkit.event.hanging.HangingBreakEvent.getHandlerList())) {
+            return true;
+        }
+
+        org.bukkit.event.hanging.HangingBreakEvent event = new org.bukkit.event.hanging.HangingBreakEvent((org.bukkit.entity.Hanging) hanging.getBukkitEntity(), org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
+        if (source.getEntity() != null) {
+            event = new org.bukkit.event.hanging.HangingBreakByEntityEvent((org.bukkit.entity.Hanging) hanging.getBukkitEntity(), source.getEntity() == null ? null : source.getEntity().getBukkitEntity(), source.isExplosion() ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
+        } else if (source.isExplosion()) {
+            event = new org.bukkit.event.hanging.HangingBreakEvent((org.bukkit.entity.Hanging) hanging.getBukkitEntity(), org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION);
+        }
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (hanging.removed || event.isCancelled()) {
+            return false;
+        }
+        return true;
+    }
+
 }
