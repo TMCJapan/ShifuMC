@@ -1,0 +1,20 @@
+# 草・菌糸が土に戻る BlockFadeEvent と、広がる BlockSpreadEvent。
+# 読んだ位置(Paper 1.14.4): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/SpreadingSnowyDirtBlock.java
+
+# BlockFadeEvent。取り消されたら戻さない
+file: net/minecraft/world/level/block/SpreadingSnowyDirtBlock.java
+anchor:
+    world.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
+insert:
+    if (!dev.shifu.event.BlockEvents.fade(world, pos, Blocks.DIRT.defaultBlockState())) {
+        return;
+    }
+
+# BlockSpreadEvent。Paper は handleBlockSpreadEvent で発火して通ったら置く。Shifu は置いてから出し、取り消されたら戻す
+file: net/minecraft/world/level/block/SpreadingSnowyDirtBlock.java
+anchor:
+    world.setBlockAndUpdate(blockPos, blockState.setValue(SNOWY, world.getBlockState(blockPos.above()).getBlock() == Blocks.SNOW));
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuGrassSpread = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos, shifuGrassSpread, 3);
