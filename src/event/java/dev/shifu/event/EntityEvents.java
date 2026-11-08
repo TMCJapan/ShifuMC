@@ -2707,4 +2707,11 @@ public final class EntityEvents {
         return new org.bukkit.event.weather.LightningStrikeEvent(strike.getWorld(), strike, cause).callEvent();
     }
 
+    /** {@code Mob.setTarget} を EntityTargetEvent を出さずに通す(Paper の fireEvent が false のとき)。 */
+    public static void setTargetQuiet(final Mob mob, final LivingEntity target) {
+        settingTarget = true;
+        mob.setTarget(target);
+        settingTarget = false;
+    }
+
 }
