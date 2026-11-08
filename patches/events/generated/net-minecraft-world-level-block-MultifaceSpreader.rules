@@ -1,0 +1,14 @@
+# BlockSpreadEvent。マルチフェイス(スカルクの脈、つた)が広がる直前(Paper 1.21.9 の MultifaceSpreader.spreadToFace)。
+file: net/minecraft/world/level/block/MultifaceSpreader.java
+anchor:
+    if (face.getAxis() == spreadDirection.getAxis()) {
+insert:
+    dev.shifu.event.BlockEvents.multifaceSource(level, pos);
+
+file: net/minecraft/world/level/block/MultifaceSpreader.java
+anchor:
+    return level.setBlock(pos.pos(), stateForPlacement, 2);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockSpreadEvent.class) && level instanceof net.minecraft.world.level.Level) {
+        return org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockSpreadEvent(level, dev.shifu.event.BlockEvents.multifaceSource(), pos.pos(), stateForPlacement, 2);
+    }
