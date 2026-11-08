@@ -1,0 +1,15 @@
+# 1.20 の枝の同じ規則を写したもの(錨はこの版の行と同じ。位置と新しい状態はこの版の変数名 clickedPos・optional1 にした)。
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callEntityChangeBlockEvent
+file: net/minecraft/world/item/AxeItem.java
+anchor:
+    if (player instanceof ServerPlayer) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, optional1.get()).isCancelled()) {
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
