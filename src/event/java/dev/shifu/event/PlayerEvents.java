@@ -2590,4 +2590,18 @@ public final class PlayerEvents {
         return org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(player, menu) != null;
     }
 
+    /**
+     * PlayerToggleSneakEvent(乗り物に乗っているとき)。{@code ServerPlayer.setPlayerInput} でしゃがみが変わる直前。
+     * しゃがみが変わるときだけ出す。取り消されたらしゃがみを変えない(Paper と同じ)。
+     *
+     * @return 変えてよいか
+     */
+    public static boolean rideSneak(final net.minecraft.server.level.ServerPlayer player, final boolean sneaking) {
+        if (sneaking == player.isShiftKeyDown()
+                || !ShifuEvents.listening(org.bukkit.event.player.PlayerToggleSneakEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.player.PlayerToggleSneakEvent(player.getBukkitEntity(), sneaking).callEvent();
+    }
 }
