@@ -1,0 +1,14 @@
+# EntityEffectTickEvent。毎 tick の効果を掛ける直前(Paper 1.21.7 の MobEffectInstance)。
+# Paper は if の条件の真ん中に項を足す。取り消されたら vanilla の else と同じ 3 文を先に回して返す(26.1.1 の枝と同じ)。
+file: net/minecraft/world/effect/MobEffectInstance.java
+anchor:
+    int i = this.isInfiniteDuration() ? entity.tickCount : this.duration;
+insert-after:
+    if (!dev.shifu.event.EntityEvents.effectTick(this, entity, i)) {
+        this.tickDownDuration();
+        if (this.downgradeToHiddenEffect()) {
+            onEffectUpdated.run();
+        }
+
+        return this.hasRemainingDuration();
+    }
