@@ -1,0 +1,9 @@
+# BlockReceiveGameEvent。振動を受ける判定の直前(Paper 1.19.4 の VibrationListener)。
+file: net/minecraft/world/level/gameevent/vibrations/VibrationListener.java
+anchor:
+    if (!this.config.shouldListen(world, this, BlockPos.containing(emitterPos), event, emitter)) {
+insert:
+    if (dev.shifu.event.BlockEvents.listeningReceiveGameEvent()
+            && !dev.shifu.event.BlockEvents.vibrationListen(world, event, emitter.sourceEntity(), BlockPos.containing(vec3), this.config.shouldListen(world, this, BlockPos.containing(emitterPos), event, emitter))) {
+        return false;
+    }
