@@ -1447,20 +1447,22 @@ public final class BlockEvents {
 
     /**
      * BlockPistonExtendEvent と BlockPistonRetractEvent。動かす位置が決まった直後。
+     * vanilla の {@code moveBlocks} の {@code retract} は伸びるときに true で、Paper もそれで選ぶ。
+     * {@code face} は Paper の {@code retract ? dir : dir.getOpposite()}。
+     * 取り消されたら、壊す・動かすはずだった位置をクライアントへ送り直す(Paper と同じ)。
      *
-     * <p>Paper は粘着でないピストンが空を引くときも RetractEvent を出す。
-     * vanilla のその位置は分岐の外なので、<b>出しているのは動かす物があるときだけ。</b>
+     * <p>何も動かさないときの RetractEvent は {@link #pistonRetractEmpty}。
      *
      * @return 動かしてよいか
      */
     public static boolean pistonMove(final net.minecraft.world.level.Level level,
                                      final net.minecraft.core.BlockPos pos,
-                                     final net.minecraft.core.Direction facing, final boolean retract,
+                                     final net.minecraft.core.Direction facing, final boolean extending,
                                      final java.util.List<net.minecraft.core.BlockPos> push,
                                      final java.util.List<net.minecraft.core.BlockPos> destroy) {
-        final org.bukkit.event.HandlerList handlers = retract
-                ? org.bukkit.event.block.BlockPistonRetractEvent.getHandlerList()
-                : org.bukkit.event.block.BlockPistonExtendEvent.getHandlerList();
+        final org.bukkit.event.HandlerList handlers = extending
+                ? org.bukkit.event.block.BlockPistonExtendEvent.getHandlerList()
+                : org.bukkit.event.block.BlockPistonRetractEvent.getHandlerList();
 
         if (!ShifuEvents.listening(handlers)) {
             return true;
@@ -1478,10 +1480,44 @@ public final class BlockEvents {
 
         final org.bukkit.block.Block piston = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
         final org.bukkit.block.BlockFace face = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(facing);
+        final boolean go = extending
+                ? new org.bukkit.event.block.BlockPistonExtendEvent(piston, blocks, face).callEvent()
+                : new org.bukkit.event.block.BlockPistonRetractEvent(piston, blocks, face).callEvent();
 
-        return retract
-                ? new org.bukkit.event.block.BlockPistonRetractEvent(piston, blocks, face).callEvent()
-                : new org.bukkit.event.block.BlockPistonExtendEvent(piston, blocks, face).callEvent();
+        if (go) {
+            return true;
+        }
+
+        final net.minecraft.world.level.block.state.BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+
+        for (final net.minecraft.core.BlockPos one : destroy) {
+            level.sendBlockUpdated(one, air, level.getBlockState(one), 3);
+        }
+
+        for (final net.minecraft.core.BlockPos one : push) {
+            level.sendBlockUpdated(one, air, level.getBlockState(one), 3);
+            final net.minecraft.core.BlockPos ahead = one.relative(facing);
+            level.sendBlockUpdated(ahead, air, level.getBlockState(ahead), 3);
+        }
+
+        return false;
+    }
+
+    /**
+     * BlockPistonRetractEvent。動かす物が無いまま引くとき(粘着でないピストンが頭を引く)。
+     *
+     * @return 引いてよいか
+     */
+    public static boolean pistonRetractEmpty(final net.minecraft.world.level.Level level,
+                                             final net.minecraft.core.BlockPos pos,
+                                             final net.minecraft.core.Direction facing) {
+        if (!ShifuEvents.listening(org.bukkit.event.block.BlockPistonRetractEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+                java.util.Collections.<org.bukkit.block.Block>emptyList(),
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(facing)).callEvent();
     }
 
 
