@@ -1,0 +1,13 @@
+# PaperServerListPingEvent と ServerListPingEvent(サーバー一覧)。Paper は一覧の情報を Paper の実装で組み直して送る。
+# PaperServerListPingEvent は ServerListPingEvent の登録の表を使うので、ServerListPingEvent に登録があるときだけ Paper の実装を呼ぶ。
+#
+# 読んだ位置(Paper 1.21.5): paper-server/patches/sources/net/minecraft/server/network/ServerStatusPacketListenerImpl.java.patch(handleStatusRequest)
+file: net/minecraft/server/network/ServerStatusPacketListenerImpl.java
+anchor:
+    this.connection.send(new ClientboundStatusResponsePacket(this.status));
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.server.ServerListPingEvent.class)) {
+        com.destroystokyo.paper.network.StandardPaperServerListPingEventImpl.processRequest(
+                net.minecraft.server.MinecraftServer.getServer(), this.connection);
+        return;
+    }
