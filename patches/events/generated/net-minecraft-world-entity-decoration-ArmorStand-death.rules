@@ -1,0 +1,28 @@
+# EntityDeathEvent(防具立て)。プレイヤーが壊すときは本体のアイテムも落とし物に載せるので、その前から控える(Paper 1.16.1)。
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    Block.popResource(this.level, this.blockPosition(), new ItemStack(Items.ARMOR_STAND));
+insert:
+    dev.shifu.event.EntityEvents.armorStandBegin();
+
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    private void brokenByAnything(DamageSource damageSource) {
+insert-after:
+    dev.shifu.event.EntityEvents.armorStandBegin();
+
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    this.armorItems.set(ix, ItemStack.EMPTY);
+    }
+    }
+insert-after:
+    dev.shifu.event.EntityEvents.armorStandDeath(this, damageSource);
+
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    public void kill() {
+insert-after:
+    if (!dev.shifu.event.EntityEvents.armorStandKill(this)) {
+        return;
+    }
