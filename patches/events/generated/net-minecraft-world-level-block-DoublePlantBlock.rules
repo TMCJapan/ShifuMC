@@ -1,0 +1,9 @@
+# BlockPhysicsEvent。上の段を壊して下の段を消す直前(Paper 1.16.2)。
+file: net/minecraft/world/level/block/DoublePlantBlock.java
+anchor:
+    public void playerWillDestroy(Level world, BlockPos pos, BlockState state, Player player) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPhysicsEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(world, pos).isCancelled()) {
+        return;
+    }
