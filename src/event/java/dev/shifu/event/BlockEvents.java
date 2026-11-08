@@ -2057,4 +2057,35 @@ public final class BlockEvents {
 
         return false;
     }
+
+    /**
+     * BlockPlaceEvent(スイレンの葉)。1.15.2 以下の vanilla は {@code WaterLilyBlockItem.use} の中で直に置く。置く前の控え。
+     * 登録が無ければ null。
+     */
+    public static org.bukkit.block.BlockState lilyBefore(final Level level, final BlockPos pos) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel) || !ShifuEvents.blockPlaceListening()) {
+            return null;
+        }
+
+        return org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, pos);
+    }
+
+    /**
+     * スイレンの葉を置いたあと。取り消されたら控えに戻す(Paper と同じ)。
+     *
+     * <p>読んだ位置(Paper 1.14.4): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/WaterLilyBlockItem.java(use)
+     *
+     * @return 続けてよいか
+     */
+    public static boolean lilyPlace(final Level level, final net.minecraft.world.entity.player.Player player,
+                                    final net.minecraft.world.InteractionHand hand, final org.bukkit.block.BlockState before,
+                                    final BlockPos clicked) {
+        if (before == null
+                || ShifuEvents.blockPlace((net.minecraft.server.level.ServerLevel) level, player, hand, before, clicked)) {
+            return true;
+        }
+
+        before.update(true, false);
+        return false;
+    }
 }
