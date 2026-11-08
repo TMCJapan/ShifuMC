@@ -1,0 +1,10 @@
+# PlayerBundleItemSelectEvent(バンドルの中の選択を変える)。Paper は選択を変える直前に callPlayerBundleItemSelectEvent を呼ぶ
+# (取り消しは無く、結果も使わない)。
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player.containerMenu.setSelectedBundleItemIndex(packet.slotId(), packet.selectedItemIndex());
+insert:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.inventory.PlayerBundleItemSelectEvent.class)) {
+        org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBundleItemSelectEvent(this.player, packet.slotId(), packet.selectedItemIndex());
+    }
