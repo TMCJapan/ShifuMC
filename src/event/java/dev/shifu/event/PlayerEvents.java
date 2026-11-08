@@ -2110,4 +2110,23 @@ public final class PlayerEvents {
         return event.getCommand().equals(trimmed) ? command : event.getCommand();
     }
 
+    /**
+     * InventoryOpenEvent(馬などの持ち物)。画面を開く直前。Paper は持ち物の画面を先に作って渡す。
+     * vanilla は画面を開く処理の中で作るので、見せるための画面を別に作る(番号は 0。プラグインが変えた分は残らない)。
+     *
+     * <p>読んだ位置(Paper 1.16.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerPlayer.java(openHorseInventory)
+     *
+     * @return 開いてよいか
+     */
+    public static boolean horseOpen(final net.minecraft.server.level.ServerPlayer player, final net.minecraft.world.entity.animal.horse.AbstractHorse horse,
+                                    final net.minecraft.world.Container container) {
+        if (!ShifuEvents.listening(org.bukkit.event.inventory.InventoryOpenEvent.getHandlerList())) {
+            return true;
+        }
+
+        final net.minecraft.world.inventory.AbstractContainerMenu menu = new net.minecraft.world.inventory.HorseInventoryMenu(0, player.inventory, container, horse);
+        menu.setTitle(horse.getDisplayName());
+
+        return org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(player, menu) != null;
+    }
 }
