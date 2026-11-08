@@ -2044,4 +2044,30 @@ public final class PlayerEvents {
         return true;
     }
 
+    /**
+     * PlayerVelocityEvent。攻撃で飛ばされたプレイヤーへ速度を送る直前(Paper の {@code Player.attack})。
+     * 取り消されたら送らない。速度が変えられていたら {@code setVelocity} で入れ直す。
+     *
+     * @return 送ってよいか
+     */
+    public static boolean attackVelocity(final net.minecraft.world.entity.Entity target, final net.minecraft.world.phys.Vec3 velocity) {
+        if (!ShifuEvents.listening(org.bukkit.event.player.PlayerVelocityEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.Player player = (org.bukkit.entity.Player) target.getBukkitEntity();
+        final org.bukkit.util.Vector before = new org.bukkit.util.Vector(velocity.x, velocity.y, velocity.z);
+        final org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, before.clone());
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (!before.equals(event.getVelocity())) {
+            player.setVelocity(event.getVelocity());
+        }
+
+        return true;
+    }
+
 }
