@@ -1,0 +1,20 @@
+# LightningStrikeEvent(天候・スケルトンの罠・チャネリング・避雷針)。Paper は strikeLightning で出す。doEntityAddEventCalling は理由が
+# DEFAULT なら出さずに返すので、vanilla の addFreshEntity を通る落雷では出ていなかった。
+#
+# 読んだ位置(Paper 1.21.6): ServerLevel.java、SkeletonTrapGoal.java
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.addFreshEntity(lightningBolt);
+insert:
+    if (dev.shifu.event.EntityEvents.lightningStrike(lightningBolt, org.bukkit.event.weather.LightningStrikeEvent.Cause.WEATHER)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/animal/horse/SkeletonTrapGoal.java
+anchor:
+    serverLevel.addFreshEntity(lightningBolt);
+insert:
+    if (dev.shifu.event.EntityEvents.lightningStrike(lightningBolt, org.bukkit.event.weather.LightningStrikeEvent.Cause.TRAP)) {
+insert-after:
+    }
