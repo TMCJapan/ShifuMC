@@ -2761,4 +2761,53 @@ public final class BlockEvents {
 
         return cancelled;
     }
+
+    /**
+     * BlockLockCheckEvent(鍵つきの容器)。Paper 1.21.7 は {@code BaseContainerBlockEntity.canUnlock} に容器を渡す形を足し、
+     * その中で出す。呼ぶのは容器を開くとき({@code canOpen})とビーコンを開くとき。
+     *
+     * <p>読んだ位置(Paper 1.21.7): paper-server/patches/sources/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java.patch
+     *
+     * @return 開けてよいか
+     */
+    public static boolean lockCheck(final net.minecraft.world.entity.player.Player player, final net.minecraft.world.LockCode code,
+                                    final net.minecraft.network.chat.Component displayName,
+                                    final net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) || blockEntity.getLevel() == null
+                || blockEntity.getLevel().getBlockEntity(blockEntity.getBlockPos()) != blockEntity) {
+            return net.minecraft.world.level.block.entity.BaseContainerBlockEntity.canUnlock(player, code, displayName);
+        }
+
+        final org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(blockEntity.getLevel(), blockEntity.getBlockPos());
+        final net.kyori.adventure.text.Component lockedMessage = net.kyori.adventure.text.Component.translatable("container.isLocked",
+                io.papermc.paper.adventure.PaperAdventure.asAdventure(displayName));
+        final net.kyori.adventure.sound.Sound lockedSound = net.kyori.adventure.sound.Sound.sound(org.bukkit.Sound.BLOCK_CHEST_LOCKED,
+                net.kyori.adventure.sound.Sound.Source.BLOCK, 1.0F, 1.0F);
+        final io.papermc.paper.event.block.BlockLockCheckEvent event = new io.papermc.paper.event.block.BlockLockCheckEvent(block,
+                serverPlayer.getBukkitEntity(), lockedMessage, lockedSound);
+        event.callEvent();
+        if (event.getResult() == org.bukkit.event.Event.Result.ALLOW) {
+            return true;
+        }
+
+        if (event.getResult() == org.bukkit.event.Event.Result.DENY || (!player.isSpectator() && !code.unlocksWith(event.isUsingCustomKeyItemStack()
+                ? org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getKeyItem()) : player.getMainHandItem()))) {
+            if (event.getLockedMessage() != null) {
+                event.getPlayer().sendActionBar(event.getLockedMessage());
+            }
+
+            if (event.getLockedSound() != null) {
+                event.getPlayer().playSound(event.getLockedSound());
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** BlockLockCheckEvent に登録があるか。 */
+    public static boolean listeningLockCheck() {
+        return listening(io.papermc.paper.event.block.BlockLockCheckEvent.getHandlerList());
+    }
 }
