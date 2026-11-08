@@ -2446,4 +2446,22 @@ public final class PlayerEvents {
         return true;
     }
 
+    /**
+     * HangingPlaceEvent。引き紐で柵に結び目を作った直後。取り消されたら呼ぶ側が結び目を消す(Paper と同じ)。
+     * vanilla の {@code bindPlayerMobs} は手を受け取らないので、手は渡さない(この版の API も取らない)。
+     *
+     * <p>読んだ位置(Paper 1.18.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/LeadItem.java
+     *
+     * @return 置いてよいか
+     */
+    public static boolean knotPlaced(final net.minecraft.world.entity.Entity knot, final net.minecraft.world.entity.player.Player player,
+                                     final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!ShifuEvents.listening(org.bukkit.event.hanging.HangingPlaceEvent.getHandlerList())) {
+            return true;
+        }
+
+        return new org.bukkit.event.hanging.HangingPlaceEvent((org.bukkit.entity.Hanging) knot.getBukkitEntity(),
+                player != null ? (org.bukkit.entity.Player) player.getBukkitEntity() : null,
+                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), org.bukkit.block.BlockFace.SELF).callEvent();
+    }
 }
