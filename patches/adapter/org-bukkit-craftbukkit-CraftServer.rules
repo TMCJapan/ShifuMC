@@ -60,3 +60,13 @@ replace:
         if (handle.getDimension().getType() == DimensionType.OVERWORLD) {
 with:
         if (handle.getDimension().shifuType() == DimensionType.OVERWORLD) {
+
+# Bukkit.createMap。Paper は MapItem.getMapId の既定を -1 に変えて、札の無い地図で新しい地図を作る。vanilla の既定は 0 で、
+# 毎回 map_0 を返す。札に -1 を入れて渡すと、-1 の地図は無いので vanilla の行が新しい地図を作る。
+#
+# 読んだ位置(Paper 1.15.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/MapItem.java(getMapId)
+replace:
+    net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(Items.MAP, 1);
+with:
+    net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(Items.MAP, 1);
+        stack.getOrCreateTag().putInt("map", -1); // Shifu - vanilla の既定は 0
