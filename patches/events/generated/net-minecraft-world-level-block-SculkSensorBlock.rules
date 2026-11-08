@@ -33,3 +33,12 @@ insert:
         power = eventRedstone.getNewCurrent();
         // CraftBukkit end
     }
+
+# PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。踏んで反応する直前(Paper 1.20.6 の stepOn)。
+file: net/minecraft/world/level/block/SculkSensorBlock.java
+anchor:
+    sculkSensorBlockEntity.getListener().forceScheduleVibration(serverLevel, GameEvent.STEP, GameEvent.Context.of(entity), entity.position());
+insert:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        return;
+    }
