@@ -87,3 +87,14 @@ anchor:
     blockEntity.destroyTarget.hurt(DamageSource.MAGIC, 4.0F);
 insert-after:
     dev.shifu.event.ShifuEvents.blockDamager(null, null);
+
+# Entity.lavaHurt: 被害を与えるブロックを置いて、終わったら戻す(Paper 1.19.1 の lastLavaContact)。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    if (this.hurt(DamageSource.LAVA, 4.0F)) {
+    this.playSound(SoundEvents.GENERIC_BURN, 0.4F, 2.0F + this.random.nextFloat() * 0.4F);
+    }
+insert:
+    dev.shifu.event.ShifuEvents.blockDamager(this.level, this.shifuLastLavaContact);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockDamager(null, null);
