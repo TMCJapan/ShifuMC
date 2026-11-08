@@ -2608,4 +2608,15 @@ public final class ShifuEvents {
                                                                            final net.minecraft.world.entity.Entity entity) {
         return entity.shifuLastLavaContact == null ? source : blockSource(source, entity.level(), entity.shifuLastLavaContact);
     }
+
+    /** WorldLoadEvent。起動時の世界を読み終えた直後(Paper は loadLevel で世界ごとに出す)。 */
+    public static void worldLoad(final net.minecraft.server.MinecraftServer server) {
+        if (!listening(org.bukkit.event.world.WorldLoadEvent.getHandlerList())) {
+            return;
+        }
+
+        for (final net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+            new org.bukkit.event.world.WorldLoadEvent(level.getWorld()).callEvent();
+        }
+    }
 }
