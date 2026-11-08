@@ -1,0 +1,12 @@
+# BlockDispenseEvent(既定の挙動)。世界に足す直前で出す。1.20.6 へ写すときに drop_bad_helpers で消えたまま、呼び出し元を置くだけになっていた。
+# 効かないもの: 種類の違うアイテムに差し替えたときに、その種類の挙動へ渡し直すこと(差し替えたアイテムをそのまま落とす)。
+#
+# 読んだ位置(Paper 1.16.2): net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java(spawnItem)
+
+file: net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java
+anchor:
+    world.addFreshEntity(itemEntity);
+insert:
+    if (dev.shifu.event.BlockEvents.dispenseItem(world, itemEntity)) {
+insert-after:
+    }
