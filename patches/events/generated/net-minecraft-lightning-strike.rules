@@ -1,0 +1,36 @@
+# LightningStrikeEvent(天候・スケルトンの罠・チャネリング・避雷針)。Paper は strikeLightning で出す。doEntityAddEventCalling は理由が
+# DEFAULT なら出さずに返すので、vanilla の addFreshEntity を通る落雷では出ていなかった。
+#
+# 読んだ位置(Paper 1.14): ServerLevel.java、SkeletonTrapGoal.java、ThrownTrident.java、SummonCommand.java
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.addGlobalEntity(new LightningBolt(this, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, flag));
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.WEATHER);
+
+file: net/minecraft/world/entity/animal/horse/SkeletonTrapGoal.java
+anchor:
+    ((ServerLevel)this.horse.level).addGlobalEntity(new LightningBolt(this.horse.level, this.horse.x, this.horse.y, this.horse.z, true));
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.TRAP);
+
+file: net/minecraft/world/entity/projectile/ThrownTrident.java
+anchor:
+    ((ServerLevel)this.level).addGlobalEntity(lightningBolt);
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.TRIDENT);
+
+file: net/minecraft/server/commands/SummonCommand.java
+anchor:
+    source.getLevel().addGlobalEntity(lightningBolt);
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.COMMAND);
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    public void addGlobalEntity(LightningBolt lightningBolt) {
+insert-after:
+    if (!dev.shifu.event.EntityEvents.lightningStrike(lightningBolt)) {
+        return;
+    }

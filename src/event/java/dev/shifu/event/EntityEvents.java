@@ -1995,6 +1995,41 @@ public final class EntityEvents {
         }
         return die;
     }
+
+    // ------------------------------------------------------------ 落雷
+
+    /**
+     * LightningStrikeEvent。落雷を世界に入れる直前。
+     *
+     * @return 入れてよいか
+     */
+    public static boolean lightningStrike(final net.minecraft.world.entity.Entity bolt,
+                                          final org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
+        if (!listening(org.bukkit.event.weather.LightningStrikeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.LightningStrike strike = (org.bukkit.entity.LightningStrike) bolt.getBukkitEntity();
+
+        return new org.bukkit.event.weather.LightningStrikeEvent(strike.getWorld(), strike, cause).callEvent();
+    }
+
+    private static org.bukkit.event.weather.LightningStrikeEvent.Cause lightningCause;
+
+    /** 次の addGlobalEntity の落雷の理由を置く。 */
+    public static void lightningCause(final org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
+        lightningCause = cause;
+    }
+
+    /** {@code addGlobalEntity} の頭。理由が置かれていなければ UNKNOWN(Paper の strikeLightning(落雷) と同じ)。 */
+    public static boolean lightningStrike(final net.minecraft.world.entity.Entity bolt) {
+        final org.bukkit.event.weather.LightningStrikeEvent.Cause cause = lightningCause == null
+                ? org.bukkit.event.weather.LightningStrikeEvent.Cause.UNKNOWN : lightningCause;
+        lightningCause = null;
+
+        return lightningStrike(bolt, cause);
+    }
+
     // ------------------------------------------------------------ 投げた物の持ち主
 
     /** {@code Entity.projectileSource}。Paper は持ち主を入れる行で一緒に入れる({@code Projectile.getShooter} が読む)。 */
