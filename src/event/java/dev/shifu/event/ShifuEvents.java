@@ -475,6 +475,13 @@ public final class ShifuEvents {
             return false;
         }
 
+        final List<net.minecraft.world.entity.item.ItemEntity> broken = blockDrops;
+
+        if (broken != null && entity instanceof net.minecraft.world.entity.item.ItemEntity dropped) {
+            // 壊したブロックの落とし物。世界へは vanilla のとおり入れる。控えるのは「どれが出たか」だけで、発火はあとから。
+            broken.add(dropped);
+        }
+
         final DeathCapture current = capture;
 
         if (current == null) {
@@ -2572,4 +2579,61 @@ public final class ShifuEvents {
     public static boolean signInWorld(final net.minecraft.world.level.Level level) {
         return level != null;
     }
+
+    private static List<net.minecraft.world.entity.item.ItemEntity> blockDrops;
+
+    /**
+     * BlockDropItemEvent の控えを始める。{@code playerDestroy} の直前。
+     * Paper は落とし物を世界に入れる前に押さえて通ったものだけ入れる。Shifu は vanilla のとおり先に入れて、あとで発火し、外されたものだけ消す。
+     *
+     * @return 壊す前のブロックの様子。登録が無ければ null
+     */
+    public static org.bukkit.block.BlockState blockDropArm(final ServerLevel level, final BlockPos pos,
+            final net.minecraft.world.level.block.state.BlockState state,
+            final net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        if (!listening(org.bukkit.event.block.BlockDropItemEvent.getHandlerList())) {
+            blockDrops = null;
+
+            return null;
+        }
+
+        blockDrops = new java.util.ArrayList<>();
+
+        return org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level.getWorld(), pos, state, blockEntity);
+    }
+
+    /** BlockDropItemEvent。落とし物が出そろった直後。プラグインが並びから外した分は消す。 */
+    public static void blockDropFire(final ServerLevel level, final BlockPos pos,
+                                     final org.bukkit.block.BlockState state, final ServerPlayer player) {
+        final List<net.minecraft.world.entity.item.ItemEntity> dropped = blockDrops;
+        blockDrops = null;
+
+        if (dropped == null || dropped.isEmpty()) {
+            return;
+        }
+
+        final List<org.bukkit.entity.Item> items = new java.util.ArrayList<>();
+
+        for (final net.minecraft.world.entity.item.ItemEntity one : dropped) {
+            items.add((org.bukkit.entity.Item) one.getBukkitEntity());
+        }
+
+        final org.bukkit.event.block.BlockDropItemEvent event = new org.bukkit.event.block.BlockDropItemEvent(
+                CraftBlock.at(level, pos), state, player.getBukkitEntity(), items);
+
+        if (!event.callEvent()) {
+            for (final net.minecraft.world.entity.item.ItemEntity one : dropped) {
+                one.discard();
+            }
+
+            return;
+        }
+
+        for (final net.minecraft.world.entity.item.ItemEntity one : dropped) {
+            if (!items.contains(one.getBukkitEntity())) {
+                one.discard();
+            }
+        }
+    }
+
 }
