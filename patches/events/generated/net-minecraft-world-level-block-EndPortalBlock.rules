@@ -1,1 +1,11 @@
 # EntityInsideBlockEvent の規則は外した。1.16.4 の Paper-API に無い
+
+# EntityPortalEnterEvent(エンドポータル。Paper 1.16.1 の entityInside)。
+file: net/minecraft/world/level/block/EndPortalBlock.java
+anchor:
+    ResourceKey<Level> resourceKey = world.dimension() == Level.END ? Level.OVERWORLD : Level.END;
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) {
+        new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
+                new org.bukkit.Location(world.getWorld(), pos.getX(), pos.getY(), pos.getZ())).callEvent();
+    }
