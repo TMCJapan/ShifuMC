@@ -2998,4 +2998,22 @@ public final class EntityEvents {
         return true;
     }
 
+    /**
+     * EntityJumpEvent。{@code LivingEntity.aiStep} で跳ぶ直前。取り消されたら跳ぶ状態を外す(Paper と同じ。繰り返さないように)。
+     *
+     * @return 跳んでよいか
+     */
+    public static boolean entityJump(final LivingEntity entity) {
+        if (!listening(com.destroystokyo.paper.event.entity.EntityJumpEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (new com.destroystokyo.paper.event.entity.EntityJumpEvent((org.bukkit.entity.LivingEntity) entity.getBukkitEntity()).callEvent()) {
+            return true;
+        }
+
+        entity.setJumping(false);
+
+        return false;
+    }
 }
