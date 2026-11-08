@@ -1,0 +1,14 @@
+# 1.18.2 の枝の同じ規則を写したもの。この版は destroyBlock の行が 2 つあるので、トライデントの条件の終わりの後に入れる。
+
+# callEntityChangeBlockEvent(トライデントで鍾乳石を壊す。Paper 1.18.1 の onProjectileHit)
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
+anchor:
+    && projectile.getDeltaMovement().length() > 0.6) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, blockPos, state.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            return;
+        }
+        // CraftBukkit end
+    }
