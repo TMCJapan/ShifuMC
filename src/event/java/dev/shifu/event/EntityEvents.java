@@ -588,7 +588,10 @@ public final class EntityEvents {
             reason = EntityTargetEvent.TargetReason.UNKNOWN;
         }
 
-        final EntityTargetLivingEntityEvent event = CraftEventFactory.callEntityTargetLivingEvent(mob, target, reason);
+        // 1.14.x の CraftEventFactory.callEntityTargetLivingEvent は相手が null だと落ちるので、Paper の Mob.setGoalTarget と同じく直に作る
+        final EntityTargetLivingEntityEvent event = new EntityTargetLivingEntityEvent(mob.getBukkitEntity(),
+                target == null ? null : (org.bukkit.entity.LivingEntity) target.getBukkitEntity(), reason);
+        mob.getBukkitEntity().getServer().getPluginManager().callEvent(event);
 
         if (event.isCancelled()) {
             return false;
