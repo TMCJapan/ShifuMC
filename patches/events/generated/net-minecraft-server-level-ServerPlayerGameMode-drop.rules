@@ -1,0 +1,14 @@
+# BlockDropItemEvent。落とし物が出そろった直後。vanilla のとおり先に世界へ入れて、あとで発火し、外された分だけ消す(1.20.6 の枝と同じ形)。
+#
+# 読んだ位置(Paper 26.1.1): net/minecraft/server/level/ServerPlayerGameMode.java(destroyBlock)
+
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+anchor:
+    if (changed && canDestroy) {
+    block.playerDestroy(this.level, this.player, pos, adjustedState, blockEntity, destroyedWith);
+    }
+insert:
+    final org.bukkit.block.BlockState shifuBrokenState =
+            dev.shifu.event.ShifuEvents.blockDropArm(this.level, pos, adjustedState, blockEntity);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockDropFire(this.level, pos, shifuBrokenState, this.player);
