@@ -11,3 +11,12 @@ insert:
         return;
     }
     // CraftBukkit end
+
+# PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。卵を踏んで減らす直前(Paper 1.15.2 の destroyEgg)。
+file: net/minecraft/world/level/block/TurtleEggBlock.java
+anchor:
+    if (!world.isClientSide && world.random.nextInt(inverseChance) == 0) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        return;
+    }
