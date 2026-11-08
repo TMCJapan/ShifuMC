@@ -1,0 +1,14 @@
+# PreCreatureSpawnEvent(村人が鉄ゴーレムを呼ぶ。理由は VILLAGE_DEFENSE)。取り消されたらこの村人の呼び出しを終える。
+# 湧きをやめさせたときは null を返す(Paper と同じ。発火層が村人にゴーレムを見たことにする)。
+# 読んだ位置(Paper 1.18): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/npc/Villager.java
+file: net/minecraft/world/entity/npc/Villager.java
+anchor:
+    IronGolem ironGolem = EntityType.IRON_GOLEM.create(world, null, null, null, blockPos1, MobSpawnType.MOB_SUMMONED, false, false);
+insert:
+    if (!dev.shifu.event.EntityEvents.golemPreSpawn(this, world, blockPos1)) {
+        if (dev.shifu.event.EntityEvents.golemAbort()) {
+            return null;
+        }
+
+        break;
+    }
