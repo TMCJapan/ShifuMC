@@ -24,3 +24,12 @@ insert:
         }
         // CraftBukkit end
     }
+
+# BlockFadeEvent。農地が土に戻る直前(Paper 1.21.4 の turnToDirt)。
+file: net/minecraft/world/level/block/FarmBlock.java
+anchor:
+    public static void turnToDirt(@Nullable Entity entity, BlockState state, Level level, BlockPos pos) {
+insert-after:
+    if (entity == null && !dev.shifu.event.BlockEvents.fade(level, pos, Blocks.DIRT.defaultBlockState())) {
+        return;
+    }
