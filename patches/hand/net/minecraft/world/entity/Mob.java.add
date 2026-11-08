@@ -2,15 +2,17 @@
 
 // Mob.setTarget
     // 1.20.6 の CraftBukkit は 3 引数で呼ぶ(発火するかどうかを渡す)。
-    // 発火は vanilla の中で出るので、渡さないときは理由を置かずに通す。
+    // 発火は vanilla の中で出るので、渡さないときは出さずに通す(CraftMob.setTarget は渡さない)。
     public boolean setTarget(final LivingEntity target,
                              final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason,
                              final boolean fireEvent) {
         if (fireEvent) {
             dev.shifu.event.EntityEvents.targetReason(reason);
+            this.setTarget(target);
+        } else {
+            dev.shifu.event.EntityEvents.setTargetQuiet(this, target);
         }
 
-        this.setTarget(target);
         return true;
     }
 
