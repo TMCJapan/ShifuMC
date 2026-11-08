@@ -2444,7 +2444,10 @@ public final class PlayerEvents {
                                       final net.minecraft.world.phys.BlockHitResult hit,
                                       final net.minecraft.world.item.ItemStack bucket,
                                       final net.minecraft.world.InteractionHand hand) {
+        // 26.x の vanilla は空のバケツでも先に emptyContents を通る。Paper と同じく、中身が流体でなければ出さない
         if (!(player instanceof net.minecraft.server.level.ServerPlayer)
+                || !(bucket.getItem() instanceof net.minecraft.world.item.BucketItem item)
+                || !(item.getContent() instanceof net.minecraft.world.level.material.FlowingFluid)
                 || !ShifuEvents.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.getHandlerList())) {
             return true;
         }
