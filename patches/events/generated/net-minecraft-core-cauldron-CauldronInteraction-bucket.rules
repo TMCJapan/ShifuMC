@@ -1,0 +1,24 @@
+# PlayerBucketFillEvent と PlayerBucketEmptyEvent(大釜)。Paper 1.21.3。Paper は interact の引数に当てた面を足す。Shifu は発火層に置く。
+file: net/minecraft/world/level/block/AbstractCauldronBlock.java
+anchor:
+    return cauldronInteraction.interact(state, world, pos, player, hand, stack);
+insert:
+    dev.shifu.event.PlayerEvents.cauldronHit(hit.getDirection());
+
+file: net/minecraft/core/cauldron/CauldronInteraction.java
+anchor:
+    Item item = stack.getItem();
+    player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, output));
+insert:
+    if (!dev.shifu.event.PlayerEvents.cauldronFill(world, player, pos, stack, output, hand)) {
+        return InteractionResult.PASS;
+    }
+
+file: net/minecraft/core/cauldron/CauldronInteraction.java
+anchor:
+    Item item = stack.getItem();
+    player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
+insert:
+    if (!dev.shifu.event.PlayerEvents.cauldronEmpty(world, player, pos, stack, hand)) {
+        return InteractionResult.PASS;
+    }
