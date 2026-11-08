@@ -5,7 +5,7 @@ file: org/bukkit/craftbukkit/CraftWorld.java
 # 1.20.6 から写した STANDARD → BLOCK の置き換えは入れない。1.19.4 の CraftWorld.createExplosion は
 # explosionType の変数を持たず、`breakBlocks ? MOB : NONE` を直に渡している(STANDARD を使わない)ので、
 # 当たる行が無く、--report 無しの patch_adapter が止まっていた。
-# 読んだ位置: D:/.pw194/Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftWorld.java:909,914
+# 読んだ位置: Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftWorld.java:909,914
 
 # vanilla の ServerLevel.serverLevelData は ServerLevelData 型。Paper は PrimaryLevelData に
 # 狭めているので、worldGenOptions と settings は素の型では見えない。呼ぶ側で戻す。
@@ -77,7 +77,7 @@ with:
 # IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分の版を synchronized にしている)。
 # 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
 # (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
-# 読んだ位置: D:/.pw194/Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:564
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:564
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
             net.minecraft.world.level.chunk.storage.RegionFile file;
@@ -93,3 +93,12 @@ replace:
             }
 with:
             // Shifu - RegionFile の下見は外す(regionFileCache は null。下の EMPTY の読み込みで決まる)
+
+# World.getChunkAt(x, z) の返り値。Paper は LevelChunk の構築子が入れる欄 bukkitChunk をそのまま返すが、
+# Shifu の LevelChunk は vanilla の構築子のままで欄は null のまま(null の Chunk が返っていた)。
+# 初めて聞かれたときに作る getBukkitChunk(patches/hand の LevelChunk.java.add)を通す。
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        return chunk.bukkitChunk;
+with:
+        return chunk.getBukkitChunk(); // Shifu - 欄は構築子で入らない
