@@ -1,0 +1,11 @@
+# EntityChangeBlockEvent(狐が光る液果を食べる)。Paper は CaveVines.use(1.17.x は harvest)に狐を渡し、実を外す前に出す。
+# 取り消されたら食べない。プレイヤーが摘む分は CaveVines.rules。
+#
+# 読んだ位置(Paper 1.19): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/animal/Fox.java(pickGlowBerry)、HEAD:src/main/java/net/minecraft/world/level/block/CaveVines.java
+file: net/minecraft/world/entity/animal/Fox.java
+anchor:
+    CaveVines.use(state, Fox.this.level, this.blockPos);
+insert:
+    if (!dev.shifu.event.BlockEvents.entityChangeBlock(Fox.this, this.blockPos, state.setValue(CaveVines.BERRIES, false))) {
+        return;
+    }
