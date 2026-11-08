@@ -1,0 +1,10 @@
+# EntityPlaceEvent(クッションを置く)。世界に足す直前。取り消されたら FAIL を返す(Paper と同じ)。
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/item/CushionItem.java.patch
+file: net/minecraft/world/item/CushionItem.java
+anchor:
+    serverLevel.addFreshEntity(cushion);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, cushion).isCancelled()) {
+        return InteractionResult.FAIL;
+    }
