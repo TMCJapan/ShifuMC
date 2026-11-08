@@ -559,18 +559,15 @@ insert:
 insert-after:
     }
 
-# ServerCommandEvent(コマンドブロック)
+# ServerCommandEvent(コマンドブロック)。取り消されたら実行だけ飛ばす(最後に実行した時刻は vanilla のとおり残す)
 file: net/minecraft/world/level/BaseCommandBlock.java
 anchor:
     minecraftServer.getCommands().performPrefixedCommand(commandSourceStack, this.command);
 insert:
     final String shifuCommand = dev.shifu.event.PlayerEvents.commandBlock(commandSourceStack, this.command);
-    if (shifuCommand == null) {
-        return true;
-    }
     if (shifuCommand == this.command) {
 insert-after:
-    } else {
+    } else if (shifuCommand != null) {
         minecraftServer.getCommands().performPrefixedCommand(commandSourceStack, shifuCommand);
     }
 
