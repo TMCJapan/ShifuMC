@@ -2399,4 +2399,26 @@ public final class PlayerEvents {
 
         return vanilla;
     }
+
+    /**
+     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
+     * 差し替えた持ち物は vanilla の行が持つので使っていない。
+     *
+     * @return 置いてよいか
+     */
+    public static boolean bucketEmpty(final net.minecraft.world.entity.player.Player player,
+                                      final net.minecraft.world.level.Level level,
+                                      final net.minecraft.core.BlockPos pos,
+                                      final net.minecraft.world.phys.BlockHitResult hit,
+                                      final net.minecraft.world.item.ItemStack bucket,
+                                      final net.minecraft.world.InteractionHand hand) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer)
+                || !ShifuEvents.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(
+                level, player, pos, hit.getBlockPos(), hit.getDirection(), bucket, hand).isCancelled();
+    }
+
 }
