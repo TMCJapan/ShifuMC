@@ -1795,4 +1795,34 @@ public final class PlayerEvents {
 
         return vanilla;
     }
+
+    /**
+     * PlayerBucketFillEvent。バケツで汲む直前。Paper の {@code BucketItem.use} の CraftBukkit の節と同じ。
+     * 差し替えた持ち物({@code setItemStack})は vanilla の行が持つので使っていない。
+     *
+     * <p>読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/BucketItem.java:68
+     *
+     * @return 汲んでよいか
+     */
+    public static boolean bucketPickup(final net.minecraft.world.entity.player.Player user,
+                                     final net.minecraft.world.level.Level level,
+                                     final net.minecraft.core.BlockPos pos,
+                                     final net.minecraft.world.phys.BlockHitResult hit,
+                                     final net.minecraft.world.item.ItemStack stack,
+                                     final net.minecraft.world.InteractionHand hand,
+                                     final net.minecraft.world.level.block.state.BlockState state) {
+        if (!(user instanceof net.minecraft.server.level.ServerPlayer)
+                || !ShifuEvents.listening(org.bukkit.event.player.PlayerBucketFillEvent.getHandlerList())) {
+            return true;
+        }
+
+        net.minecraft.world.level.material.Fluid dummyFluid = ((net.minecraft.world.level.block.BucketPickup) state.getBlock()).takeLiquid(org.bukkit.craftbukkit.util.DummyGeneratorAccess.INSTANCE, pos, state);
+        org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent(user, pos.getX(), pos.getY(), pos.getZ(), null, stack, dummyFluid.getBucket(), hand);
+        if (event.isCancelled()) {
+            ((net.minecraft.server.level.ServerPlayer) user).getBukkitEntity().updateInventory();
+            return false;
+        }
+        return true;
+    }
+
 }
