@@ -1,0 +1,13 @@
+# ServerCommandEvent(コマンドブロック)。実行の直前。取り消されたら実行だけ飛ばす。変えられた文はその文で実行する。
+#
+# 読んだ位置(Paper 1.20.1): Paper-Server の HEAD:src/main/java/net/minecraft/commands/Commands.java(dispatchServerCommand)、BaseCommandBlock.java(performCommand)
+file: net/minecraft/world/level/BaseCommandBlock.java
+anchor:
+    minecraftServer.getCommands().performPrefixedCommand(commandSourceStack, this.command);
+insert:
+    final String shifuCommand = dev.shifu.event.PlayerEvents.commandBlock(commandSourceStack, this.command);
+    if (shifuCommand == this.command) {
+insert-after:
+    } else if (shifuCommand != null) {
+        minecraftServer.getCommands().performPrefixedCommand(commandSourceStack, shifuCommand);
+    }
