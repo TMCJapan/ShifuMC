@@ -99,3 +99,12 @@ replace:
             }
 with:
             // Shifu - RegionFile の下見は外す(regionFileCache は null。下の EMPTY の読み込みで決まる)
+
+# World.getChunkAt(x, z) の返り値。Paper は LevelChunk の構築子が入れる欄 bukkitChunk をそのまま返すが、
+# Shifu の LevelChunk は vanilla の構築子のままで欄は null のまま(null の Chunk が返っていた)。
+# 初めて聞かれたときに作る getBukkitChunk(patches/hand の LevelChunk.java.add)を通す。
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+        return chunk.bukkitChunk;
+with:
+        return chunk.getBukkitChunk(); // Shifu - 欄は構築子で入らない
