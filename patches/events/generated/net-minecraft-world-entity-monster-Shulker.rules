@@ -1,0 +1,14 @@
+# EntityTeleportEvent(シュルカーが瞬間移動する)。取り消されたらこの場所はやめる(Paper は向きの for を抜け、次の場所を試す)。
+# 読んだ位置(Paper 1.15.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/monster/Shulker.java
+file: net/minecraft/world/entity/monster/Shulker.java
+anchor:
+    if (this.level.loadedAndEntityCanStandOn(blockPos1.relative(direction), this)) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) {
+        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this, blockPos1.getX(), blockPos1.getY(), blockPos1.getZ());
+        if (shifuTo == null) {
+            break;
+        }
+
+        blockPos1 = new BlockPos(shifuTo.getBlockX(), shifuTo.getBlockY(), shifuTo.getBlockZ());
+    }
