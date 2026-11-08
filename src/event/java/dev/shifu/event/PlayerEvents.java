@@ -2293,4 +2293,44 @@ public final class PlayerEvents {
         return true;
     }
 
+    // ------------------------------------------------------------ 大釜とバケツ
+
+    private static net.minecraft.core.Direction cauldronHit;
+
+    /** 大釜を使った面。Paper は {@code interact} の引数に足して渡す。 */
+    public static void cauldronHit(final net.minecraft.core.Direction direction) {
+        cauldronHit = direction;
+    }
+
+    /**
+     * PlayerBucketFillEvent。大釜から汲む直前。差し替えた持ち物は vanilla の行が持つので使っていない。
+     *
+     * <p>読んだ位置(Paper 1.21.4): paper-server/patches/sources/net/minecraft/core/cauldron/CauldronInteraction.java.patch
+     *
+     * @return 汲んでよいか
+     */
+    public static boolean cauldronFill(final net.minecraft.world.level.Level level, final net.minecraft.world.entity.player.Player player,
+                                       final net.minecraft.core.BlockPos pos, final net.minecraft.world.item.ItemStack empty,
+                                       final net.minecraft.world.item.ItemStack filled, final net.minecraft.world.InteractionHand hand) {
+        if (!ShifuEvents.listening(org.bukkit.event.player.PlayerBucketFillEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent((net.minecraft.server.level.ServerLevel) level, player, pos, pos, cauldronHit, empty, filled.getItem(), hand).isCancelled();
+    }
+
+    /**
+     * PlayerBucketEmptyEvent。大釜を満たす直前。差し替えた持ち物は vanilla の行が持つので使っていない。
+     *
+     * @return 満たしてよいか
+     */
+    public static boolean cauldronEmpty(final net.minecraft.world.level.Level level, final net.minecraft.world.entity.player.Player player,
+                                        final net.minecraft.core.BlockPos pos, final net.minecraft.world.item.ItemStack filled,
+                                        final net.minecraft.world.InteractionHand hand) {
+        if (!ShifuEvents.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent((net.minecraft.server.level.ServerLevel) level, player, pos, pos, cauldronHit, filled, hand).isCancelled();
+    }
 }
