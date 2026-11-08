@@ -2642,4 +2642,51 @@ public final class EntityEvents {
 
     // ------------------------------------------------------------ 防具立ての EntityDeathEvent
 
+    private static java.util.List<net.minecraft.world.entity.item.ItemEntity> armorStandDrops;
+    private static net.minecraft.world.entity.decoration.ArmorStand armorStandFired;
+
+    /** {@code brokenByPlayer} で本体を落とす前と {@code brokenByAnything} の頭。落とし物を控え始める(2 度目は何もしない)。 */
+    public static void armorStandBegin() {
+        if (armorStandDrops == null) {
+            armorStandDrops = ShifuEvents.beginDeathDrops();
+        }
+    }
+
+    /**
+     * EntityDeathEvent(防具立てが壊れた)。{@code brokenByAnything} の末尾。控えた落とし物を載せて出す。
+     * 取り消しは {@code LivingEntity} の死亡と同じく効かない(落とし物は出て、{@code kill} も進む)。
+     *
+     * <p>読んだ位置(Paper 1.19): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/decoration/ArmorStand.java(brokenByAnything、kill)
+     */
+    public static void armorStandDeath(final net.minecraft.world.entity.decoration.ArmorStand stand,
+                                       final net.minecraft.world.damagesource.DamageSource source) {
+        final java.util.List<net.minecraft.world.entity.item.ItemEntity> drops = armorStandDrops;
+        armorStandDrops = null;
+
+        if (drops == null) {
+            return;
+        }
+
+        armorStandFired = stand;
+        ShifuEvents.entityDeath(stand, drops);
+    }
+
+    /**
+     * EntityDeathEvent(壊れずに消える {@code ArmorStand.kill})。直前に {@link #armorStandDeath} が出していれば出さない。
+     *
+     * @return 消してよいか
+     */
+    public static boolean armorStandKill(final net.minecraft.world.entity.decoration.ArmorStand stand) {
+        if (armorStandFired == stand) {
+            armorStandFired = null;
+
+            return true;
+        }
+
+        if (!listening(EntityDeathEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !CraftEventFactory.callEntityDeathEvent(stand).isCancelled();
+    }
 }
