@@ -1,0 +1,10 @@
+# PlayerVelocityEvent。攻撃で飛ばされたプレイヤーへ速度を送る直前。取り消されたら送らない(Paper 1.16.5 の Player.attack)。
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    ((ServerPlayer)target).connection.send(new ClientboundSetEntityMotionPacket(target));
+    target.hurtMarked = false;
+    target.setDeltaMovement(deltaMovement);
+insert:
+    if (dev.shifu.event.PlayerEvents.attackVelocity(target, deltaMovement)) {
+insert-after:
+    }
