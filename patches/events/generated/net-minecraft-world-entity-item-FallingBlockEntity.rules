@@ -17,3 +17,14 @@ insert:
         this.remove();
         return;
     }
+
+# callEntityChangeBlockEvent。落ちてきた砂などがブロックになる直前(Paper 1.16.1 の FallingBlockEntity.tick)。
+file: net/minecraft/world/entity/item/FallingBlockEntity.java
+anchor:
+    if (this.level.setBlock(blockPos, this.blockState, 3)) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, this.blockState).isCancelled()) {
+            return;
+        }
+    }
