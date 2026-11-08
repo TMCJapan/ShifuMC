@@ -2547,4 +2547,27 @@ public final class PlayerEvents {
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent((net.minecraft.server.level.ServerLevel) level, player, pos, pos, cauldronHit, filled, hand).isCancelled();
     }
+
+    /**
+     * ServerCommandEvent(コマンドブロック)。実行の直前。Paper は Commands.dispatchServerCommand の中で出す。
+     *
+     * @return 実行する文。取り消されたら null。変えられていなければ渡した参照そのもの
+     */
+    public static String commandBlock(final net.minecraft.commands.CommandSourceStack source, final String command) {
+        if (!ShifuEvents.listening(org.bukkit.event.server.ServerCommandEvent.getHandlerList())) {
+            return command;
+        }
+
+        // Paper の Commands.dispatchServerCommand と同じく先頭の / だけを外す
+        final String trimmed = command.startsWith("/") ? command.substring(1) : command;
+        final org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(
+                source.getBukkitSender(), trimmed);
+
+        if (!event.callEvent()) {
+            return null;
+        }
+
+        return event.getCommand().equals(trimmed) ? command : event.getCommand();
+    }
+
 }
