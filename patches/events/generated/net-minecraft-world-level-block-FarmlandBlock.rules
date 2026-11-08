@@ -24,3 +24,12 @@ insert:
         }
         // CraftBukkit end
     }
+
+# BlockFadeEvent。農地が土に戻る直前(Paper 26.3 の turnToBaseBlock)。
+file: net/minecraft/world/level/block/FarmlandBlock.java
+anchor:
+    public void turnToBaseBlock(final @Nullable Entity sourceEntity, final BlockState state, final Level level, final BlockPos pos) {
+insert-after:
+    if (sourceEntity == null && !dev.shifu.event.BlockEvents.fade(level, pos, this.baseBlock.defaultBlockState())) {
+        return;
+    }
