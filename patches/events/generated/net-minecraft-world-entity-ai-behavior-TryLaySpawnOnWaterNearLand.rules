@@ -1,0 +1,11 @@
+# EntityChangeBlockEvent(カエルが卵を産む)。取り消されたら産まずに、身ごもった記憶だけ消す(Paper と同じ)。
+# 読んだ位置(Paper 1.19.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/ai/behavior/TryLaySpawnOnWaterNearLand.java
+file: net/minecraft/world/entity/ai/behavior/TryLaySpawnOnWaterNearLand.java
+anchor:
+    world.setBlock(blockPos2, this.spawnBlock.defaultBlockState(), 3);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, blockPos2, this.spawnBlock.defaultBlockState()).isCancelled()) {
+        entity.getBrain().eraseMemory(this.memoryModule);
+        return;
+    }
