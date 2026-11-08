@@ -1798,10 +1798,10 @@ public final class PlayerEvents {
 
 
     /**
-     * PlayerPurchaseEvent。Bukkit の API で作った商人から買うとき、取引の直前。
+     * PlayerTradeEvent(村人)と PlayerPurchaseEvent(Bukkit の API で作った商人)。取引を確定する直前。
      *
-     * <p>村人は {@code AbstractVillager.notifyTrade} で PlayerTradeEvent を出している。
-     * ここで出すのは、村人でない商人(CraftMerchantCustom)の分だけ。
+     * <p>差し替えた取引({@code setTrade})はここで返す。経験値を渡すか・使用回数を増やすかの指定は、
+     * Paper は {@code processTrade} の引数で渡すが、vanilla の {@code notifyTrade} の署名は変えられないので使っていない。
      *
      * <p>取り消されたら null を返す。呼び出し側の {@code if (merchantOffer != null)} が
      * まるごと飛ぶので、取引も経験値も起きない。
@@ -1814,16 +1814,26 @@ public final class PlayerEvents {
             final net.minecraft.world.item.trading.Merchant merchant,
             final net.minecraft.world.entity.player.Player player,
             final net.minecraft.world.item.ItemStack taken) {
-        if (offer == null
-                || !(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || !(merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant)
-                || !listening(io.papermc.paper.event.player.PlayerPurchaseEvent.getHandlerList())) {
+        if (offer == null || !(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) {
             return offer;
         }
 
-        final io.papermc.paper.event.player.PlayerPurchaseEvent event =
-                new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(),
-                        offer.asBukkit(), false, true);
+        final io.papermc.paper.event.player.PlayerPurchaseEvent event;
+
+        if (merchant instanceof net.minecraft.world.entity.npc.AbstractVillager villager) {
+            if (!listening(io.papermc.paper.event.player.PlayerTradeEvent.getHandlerList())) {
+                return offer;
+            }
+
+            event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(),
+                    (org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit(), true, true);
+        } else if (merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant
+                && listening(io.papermc.paper.event.player.PlayerPurchaseEvent.getHandlerList())) {
+            event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(),
+                    offer.asBukkit(), false, true);
+        } else {
+            return offer;
+        }
 
         if (!event.callEvent()) {
             taken.setCount(0);
