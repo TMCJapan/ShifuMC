@@ -8,3 +8,14 @@ insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
+
+# PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。線が作動し始める直前。全部取り消されたら作動しない。
+#
+# 読んだ位置(Paper 26.3): TripWireBlock(checkPressed の Call interact even when triggering connected tripwire)
+file: net/minecraft/world/level/block/TripWireBlock.java
+anchor:
+    if (shouldBePressed != wasPressed) {
+insert:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(level, pos, entities, wasPressed != shouldBePressed && shouldBePressed && state.getValue(ATTACHED))) {
+        return;
+    }
