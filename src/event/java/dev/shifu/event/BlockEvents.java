@@ -1443,7 +1443,6 @@ public final class BlockEvents {
     /**
      * BlockExpEvent。かまどの経験値を出す直前。
      *
-     * <p>効かないもの: FurnaceExtractEvent(取り出したプレイヤーと数は結果の枠の側にしか無い)。
      *
      * @return 出す経験値
      */
@@ -1454,7 +1453,15 @@ public final class BlockEvents {
             return xp;
         }
 
-        final org.bukkit.event.block.BlockExpEvent event = new org.bukkit.event.block.BlockExpEvent(bukkit(level, pos), xp);
+        final org.bukkit.entity.Player shifuTaker = furnaceTaker == null ? null : furnaceTaker.getBukkitEntity();
+        final net.minecraft.world.item.ItemStack taken = furnaceTaken;
+        final int count = furnaceCount;
+        furnaceTaker = null;
+        furnaceTaken = null;
+        furnaceCount = 0;
+        final org.bukkit.event.block.BlockExpEvent event = shifuTaker != null && taken != null
+                ? new org.bukkit.event.inventory.FurnaceExtractEvent(shifuTaker, bukkit(level, pos), org.bukkit.craftbukkit.inventory.CraftItemType.minecraftToBukkit(taken.getItem()), count, xp)
+                : new org.bukkit.event.block.BlockExpEvent(bukkit(level, pos), xp);
         event.callEvent();
 
         return event.getExpToDrop();
@@ -2667,4 +2674,18 @@ public final class BlockEvents {
             level.addFreshEntity(entity);
         }
     }
+
+    private static net.minecraft.server.level.ServerPlayer furnaceTaker;
+    private static net.minecraft.world.item.ItemStack furnaceTaken;
+    private static int furnaceCount;
+
+    /** FurnaceExtractEvent。{@code FurnaceResultSlot.checkTakeAchievements} で取り出した人と数を控える。経験値を出す {@link #furnaceExp} が読む。 */
+    public static void furnaceTakeBy(final net.minecraft.world.entity.player.Player player, final net.minecraft.world.item.ItemStack stack, final int count) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer && listening(org.bukkit.event.block.BlockExpEvent.getHandlerList())) {
+            furnaceTaker = serverPlayer;
+            furnaceTaken = stack.copy();
+            furnaceCount = count;
+        }
+    }
+
 }
