@@ -2736,4 +2736,29 @@ public final class BlockEvents {
         return multifaceSource;
     }
 
+    private static boolean crafterMoveCancelled;
+
+    /**
+     * InventoryMoveItemEvent。クラフターが作った物を前の入れ物へ移す直前。
+     *
+     * <p>読んだ位置(Paper 1.21.6): CrafterBlock(dispenseItem の InventoryMoveItemEvent)
+     *
+     * @return 移す物(プラグインが変えていれば変えた物)
+     */
+    public static net.minecraft.world.item.ItemStack crafterMove(final net.minecraft.world.Container from, final net.minecraft.world.Container into,
+                                                                 final net.minecraft.world.item.ItemStack stack) {
+        final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(inventoryOf(from),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack), inventoryOf(into), true);
+        crafterMoveCancelled = !event.callEvent();
+
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
+    }
+
+    /** 取り消されたか(読むと消える)。 */
+    public static boolean crafterMoveCancelled() {
+        final boolean cancelled = crafterMoveCancelled;
+        crafterMoveCancelled = false;
+
+        return cancelled;
+    }
 }
