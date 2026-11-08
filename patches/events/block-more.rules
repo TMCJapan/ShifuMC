@@ -986,8 +986,11 @@ file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
 anchor:
     if (this.lockKey.canUnlock(player)) {
 insert:
-    if (dev.shifu.event.BlockEvents.listeningLockCheck()
-            && !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockLockCheckEvent(this, this.lockKey, this.getDisplayName(), player)) {
+    if (dev.shifu.event.BlockEvents.listeningLockCheck()) {
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockLockCheckEvent(this, this.lockKey, this.getDisplayName(), player)) {
+            return new BeaconMenu(containerId, playerInventory, this.dataAccess, ContainerLevelAccess.create(this.level, this.getBlockPos()));
+        }
+
         BaseContainerBlockEntity.sendChestLockedNotifications(net.minecraft.world.phys.Vec3.atCenterOf(this.getBlockPos()), player, this.getDisplayName());
         return null;
     }
