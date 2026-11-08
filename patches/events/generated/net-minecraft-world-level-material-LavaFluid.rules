@@ -1,0 +1,22 @@
+# BlockIgniteEvent(溶岩が近くを燃やす)。もう火なら出さない。取り消されたらその場所は飛ばす(Paper と同じ continue)。
+# 読んだ位置(Paper 1.14): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/material/LavaFluid.java
+
+file: net/minecraft/world/level/material/LavaFluid.java
+anchor:
+    world.setBlockAndUpdate(blockPos, Blocks.FIRE.defaultBlockState());
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            && world.getBlockState(blockPos).getBlock() != Blocks.FIRE
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos, pos).isCancelled()) {
+        continue;
+    }
+
+file: net/minecraft/world/level/material/LavaFluid.java
+anchor:
+    world.setBlockAndUpdate(blockPos1.above(), Blocks.FIRE.defaultBlockState());
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            && world.getBlockState(blockPos1.above()).getBlock() != Blocks.FIRE
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos1.above(), pos).isCancelled()) {
+        continue;
+    }
