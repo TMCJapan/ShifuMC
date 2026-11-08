@@ -8,3 +8,14 @@ insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
+
+# PlayerHarvestBlockEvent。実を摘む直前(Paper 1.21.6)。
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor:
+    popResource(level, pos, new ItemStack(Items.SWEET_BERRIES, i + (flag ? 1 : 0)));
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerHarvestBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerHarvestBlockEvent(level, pos, player,
+                    net.minecraft.world.InteractionHand.MAIN_HAND, java.util.Collections.singletonList(new ItemStack(Items.SWEET_BERRIES, i + (flag ? 1 : 0)))).isCancelled()) {
+        return InteractionResult.SUCCESS;
+    }
