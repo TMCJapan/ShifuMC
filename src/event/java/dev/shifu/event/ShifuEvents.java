@@ -2436,4 +2436,11 @@ public final class ShifuEvents {
         dropAllItems(drops, mirrors, event.getDrops(), victim.getBukkitEntity().getWorld(), victim.getBukkitEntity().getLocation());
         releaseExperience(victim, current, event.getDroppedExp());
     }
+
+    /** WorldInitEvent。起動時の世界を作った直後(Paper は initWorld で出す)。 */
+    public static void worldInit(final net.minecraft.server.level.ServerLevel level) {
+        if (listening(org.bukkit.event.world.WorldInitEvent.getHandlerList())) {
+            new org.bukkit.event.world.WorldInitEvent(level.getWorld()).callEvent();
+        }
+    }
 }
