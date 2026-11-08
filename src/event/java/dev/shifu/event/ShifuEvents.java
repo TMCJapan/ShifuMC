@@ -1659,6 +1659,18 @@ public final class ShifuEvents {
     }
 
     /**
+     * PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口の門を通るとき、vanilla がリスポーン先を
+     * 決めた直後。Paper は決める側のメソッドに理由を渡して中で出す。1.21.1 以下の枝の endExitRespawn と同じ。
+     *
+     * <p>読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/world/level/block/EndPortalBlock.java.patch(getPortalDestination)
+     *
+     * @return 行き先。変えられていなければ渡されたもの
+     */
+    public static TeleportTransition endExitRespawn(final TeleportTransition transition, final ServerPlayer player) {
+        return playerRespawn(player, transition, true) ? changedRespawn() : transition;
+    }
+
+    /**
      * リスポーンで新しい {@link ServerPlayer} が出来て、vanilla が古いものから
      * 状態を写した直後。
      *

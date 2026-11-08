@@ -1,0 +1,12 @@
+# PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口の門を通るとき、
+# vanilla がリスポーン先を決めた直後。Paper は決める側のメソッドに理由を渡して中で出す。
+# 式の一部を差し替える形なので、vanilla の式を第 1 引数に渡して包む(決める処理はアンカーの残量を減らすので 1 回だけ呼ぶ)。
+# 1.21 と 1.21.1 の枝の同じ規則を TeleportTransition に直して写したもの。
+#
+# 読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/world/level/block/EndPortalBlock.java.patch(getPortalDestination)
+
+file: net/minecraft/world/level/block/EndPortalBlock.java
+replace:
+                return serverPlayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
+with:
+                return dev.shifu.event.ShifuEvents.endExitRespawn(serverPlayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING), serverPlayer);
