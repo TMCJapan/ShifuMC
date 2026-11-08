@@ -2646,4 +2646,40 @@ public final class BlockEvents {
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
+
+    /**
+     * BlockDispenseEvent(既定の挙動)。{@code spawnItem} で ItemEntity を作って速度を決めたあと、世界に足す直前。
+     * Paper と同じ位置で、取り消し・アイテムの差し替え・速度の差し替えが効く。
+     *
+     * @return 世界に足してよいか
+     */
+    public static boolean dispenseItem(final net.minecraft.world.level.Level level, final net.minecraft.world.entity.item.ItemEntity itemEntity) {
+        final net.minecraft.core.BlockSource source = dispenseSource;
+        final net.minecraft.world.item.ItemStack remaining = dispenseRemaining;
+        dispenseSource = null;
+        dispenseRemaining = null;
+
+        if (source == null || !listening(org.bukkit.event.block.BlockDispenseEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemEntity.getItem());
+        final net.minecraft.world.phys.Vec3 motion = itemEntity.getDeltaMovement();
+        final org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(
+                bukkit(level, source.getPos()), craftItem.clone(), new org.bukkit.util.Vector(motion.x, motion.y, motion.z));
+
+        if (!event.callEvent()) {
+            // Paper と同じく、取り出した 1 個を戻す
+            remaining.grow(1);
+
+            return false;
+        }
+
+        itemEntity.setItem(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+        final org.bukkit.util.Vector velocity = event.getVelocity();
+        itemEntity.setDeltaMovement(new net.minecraft.world.phys.Vec3(velocity.getX(), velocity.getY(), velocity.getZ()));
+
+        return true;
+    }
+
 }
