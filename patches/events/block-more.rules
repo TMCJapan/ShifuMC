@@ -950,7 +950,24 @@ insert:
 insert-after:
     }
 
-# BlockLockCheckEvent(鍵つきの容器)は 1.21.10 の Paper に無い(1.21.11 で足された)ので外した
+# BlockLockCheckEvent(鍵つきの容器)。Paper は canUnlock に容器を渡す形を足し、その中で出す
+file: net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
+anchor:
+    return canUnlock(player, this.lockKey, this.getDisplayName());
+insert:
+    if (dev.shifu.event.BlockEvents.listeningLockCheck()) {
+        return dev.shifu.event.BlockEvents.lockCheck(player, this.lockKey, this.getDisplayName(), this);
+    }
+
+file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
+anchor:
+    return BaseContainerBlockEntity.canUnlock(player, this.lockKey, this.getDisplayName())
+insert:
+    if (dev.shifu.event.BlockEvents.listeningLockCheck()) {
+        return dev.shifu.event.BlockEvents.lockCheck(player, this.lockKey, this.getDisplayName(), this)
+            ? new BeaconMenu(containerId, playerInventory, this.dataAccess, ContainerLevelAccess.create(this.level, this.getBlockPos()))
+            : null;
+    }
 
 # ------------------------------------------------------------ 怪しい砂・トライアルスポナー・宝物庫
 
