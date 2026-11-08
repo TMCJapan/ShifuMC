@@ -2897,4 +2897,19 @@ public final class EntityEvents {
 
         return !CraftEventFactory.callEntityDeathEvent(stand, stand.damageSources().genericKill()).isCancelled();
     }
+
+    /**
+     * EntityDeathEvent(エンダードラゴンを kill で消す)。{@code EnderDragon.kill} の頭。取り消されたら消さない(Paper と同じ)。
+     *
+     * <p>読んだ位置(Paper 1.21.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java(kill)
+     *
+     * @return 消してよいか
+     */
+    public static boolean dragonKill(final net.minecraft.world.entity.LivingEntity dragon) {
+        if (!listening(EntityDeathEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !CraftEventFactory.callEntityDeathEvent(dragon, dragon.damageSources().genericKill()).isCancelled();
+    }
 }
