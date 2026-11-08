@@ -2634,4 +2634,41 @@ public final class EntityEvents {
 
         return !CraftEventFactory.callEntityDeathEvent(stand).isCancelled();
     }
+
+    /** 直前の {@link #golemPreSpawn} が湧きをやめさせたか(PreCreatureSpawnEvent.shouldAbortSpawn)。 */
+    private static boolean golemAbort;
+
+    /**
+     * PreCreatureSpawnEvent(村人が鉄ゴーレムを呼ぶ。理由は VILLAGE_DEFENSE)。ゴーレムを作る前。
+     * 湧きをやめさせたときは、Paper と同じく村人にゴーレムを見たことにして、しばらく呼ばせない。
+     *
+     * <p>読んだ位置(Paper 1.18.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/npc/Villager.java(trySpawnGolem)
+     *
+     * @return 作ってよいか。false のときは {@link #golemAbort()} で、この村人の呼び出しをやめるかを見る
+     */
+    public static boolean golemPreSpawn(final net.minecraft.world.entity.npc.Villager villager,
+                                        final net.minecraft.server.level.ServerLevel level, final net.minecraft.core.BlockPos pos) {
+        golemAbort = false;
+        if (!listening(com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList())) {
+            return true;
+        }
+
+        final com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
+                new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ()), org.bukkit.entity.EntityType.IRON_GOLEM,
+                org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.VILLAGE_DEFENSE);
+        if (event.callEvent()) {
+            return true;
+        }
+
+        if (event.shouldAbortSpawn()) {
+            net.minecraft.world.entity.ai.sensing.GolemSensor.golemDetected(villager);
+            golemAbort = true;
+        }
+
+        return false;
+    }
+
+    public static boolean golemAbort() {
+        return golemAbort;
+    }
 }
