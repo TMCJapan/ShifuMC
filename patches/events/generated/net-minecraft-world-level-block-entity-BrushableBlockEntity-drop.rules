@@ -1,0 +1,11 @@
+# BlockDropItemEvent(ブラシで怪しい砂・砂利から掘り出す)。Paper は addFreshEntity を handleBlockDropItemEvent に置き換え、
+# 取り消されなければその中で世界に足す。発火の側で足したときは vanilla の addFreshEntity を飛ばす。
+#
+# 読んだ位置(Paper 1.20.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/entity/BrushableBlockEntity.java(dropContent)
+file: net/minecraft/world/level/block/entity/BrushableBlockEntity.java
+anchor:
+    this.level.addFreshEntity(itemEntity);
+insert:
+    if (!dev.shifu.event.BlockEvents.brushDrop(this, player, itemEntity)) {
+insert-after:
+    }
