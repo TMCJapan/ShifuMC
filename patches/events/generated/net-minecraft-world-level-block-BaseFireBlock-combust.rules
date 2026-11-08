@@ -1,0 +1,16 @@
+# EntityCombustByBlockEvent(火のブロック)。燃やす直前。
+#
+# 読んだ位置(Paper 1.21.8): paper-server/patches/sources/net/minecraft/world/level/block/BaseFireBlock.java.patch
+file: net/minecraft/world/level/block/BaseFireBlock.java
+anchor:
+    effectApplier.apply(InsideBlockEffectType.FIRE_IGNITE);
+insert:
+    dev.shifu.event.EntityEvents.firePos(pos);
+
+file: net/minecraft/world/level/block/BaseFireBlock.java
+anchor:
+    entity.igniteForSeconds(8.0F);
+insert:
+    if (dev.shifu.event.EntityEvents.fireCombust(entity, dev.shifu.event.EntityEvents.firePos())) {
+insert-after:
+    }
