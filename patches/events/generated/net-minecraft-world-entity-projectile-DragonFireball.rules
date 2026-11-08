@@ -1,1 +1,13 @@
-# DragonFireballHitEvent の規則は外した。1.15.2 の Paper-API に無い
+# EnderDragonFireballHitEvent。ドラゴンの火の玉が雲を置く直前。取り消されたら雲を置かない。
+# 前の版の注に「1.15.2 の Paper-API に無い」とあったが、Paper-API の com.destroystokyo.paper.event.entity にある。
+# 読んだ位置(Paper 1.15.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/DragonFireball.java
+file: net/minecraft/world/entity/projectile/DragonFireball.java
+anchor:
+    this.level.levelEvent(2006, new BlockPos(this), 0);
+    this.level.addFreshEntity(areaEffectCloud);
+insert:
+    if (dev.shifu.event.EntityEvents.dragonFireballHit(this, entitiesOfClass, areaEffectCloud)) {
+insert-after:
+    } else {
+        areaEffectCloud.remove();
+    }
