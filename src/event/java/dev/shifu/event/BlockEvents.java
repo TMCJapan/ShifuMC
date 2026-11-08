@@ -3167,4 +3167,23 @@ public final class BlockEvents {
     public static BlockPos multifaceSource() {
         return multifaceSource;
     }
+
+    /**
+     * BlockDropItemEvent(ブラシで怪しい砂・砂利から掘り出す)。Paper は {@code dropContent} の {@code addFreshEntity} を
+     * {@code handleBlockDropItemEvent} に置き換え、取り消されなければその中で世界に足す。
+     *
+     * <p>読んだ位置(Paper 1.20.4): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/entity/BrushableBlockEntity.java(dropContent)
+     *
+     * @return 発火の側で足したか。false なら vanilla の addFreshEntity に進む
+     */
+    public static boolean brushDrop(final net.minecraft.world.level.block.entity.BlockEntity blockEntity, final Entity user,
+                                    final net.minecraft.world.entity.item.ItemEntity item) {
+        if (!(user instanceof ServerPlayer player) || !listening(org.bukkit.event.block.BlockDropItemEvent.getHandlerList())) {
+            return false;
+        }
+
+        final org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(blockEntity.getLevel(), blockEntity.getBlockPos());
+        org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDropItemEvent(block, block.getState(), player, java.util.List.of(item));
+        return true;
+    }
 }
