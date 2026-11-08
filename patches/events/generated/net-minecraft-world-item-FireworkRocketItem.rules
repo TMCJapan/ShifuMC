@@ -1,0 +1,12 @@
+# PlayerElytraBoostEvent。滑空中に花火を焚く直前(Paper 1.14.1)。
+file: net/minecraft/world/item/FireworkRocketItem.java
+anchor:
+    world.addFreshEntity(new FireworkRocketEntity(world, itemInHand, user));
+insert:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class)
+            && !dev.shifu.event.PlayerEvents.elytraBoost(user, itemInHand, new FireworkRocketEntity(world, itemInHand, user), hand)) {
+        if (user instanceof net.minecraft.server.level.ServerPlayer) {
+            ((net.minecraft.server.level.ServerPlayer) user).getBukkitEntity().updateInventory();
+        }
+        return new InteractionResultHolder<>(InteractionResult.SUCCESS, user.getItemInHand(hand));
+    }
