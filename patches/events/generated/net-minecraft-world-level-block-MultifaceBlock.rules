@@ -1,0 +1,16 @@
+# BlockSpreadEvent(光る地衣類が骨粉で広がる)。1.19 以上の枝の MultifaceSpreader の規則と同じ形。
+# vanilla は spreadToFace に広がりの元を渡さないので、呼ぶ前に発火層に置く(Paper は署名に足して渡す)。
+# 読んだ位置(Paper 1.18): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/MultifaceBlock.java
+file: net/minecraft/world/level/block/MultifaceBlock.java
+anchor:
+    return this.spreadToFace(world, pair.getFirst(), pair.getSecond(), postProcess);
+insert:
+    dev.shifu.event.BlockEvents.multifaceSource(world, pos);
+
+file: net/minecraft/world/level/block/MultifaceBlock.java
+anchor:
+    return world.setBlock(pos, stateForPlacement, 2);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockSpreadEvent.class) && world instanceof net.minecraft.world.level.Level) {
+        return org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockSpreadEvent(world, dev.shifu.event.BlockEvents.multifaceSource(), pos, stateForPlacement, 2);
+    }
