@@ -23,3 +23,12 @@ insert:
     // CraftBukkit end
 
 # EntityInsideBlockEvent の規則は外した。1.15.2 の Paper-API に無い
+
+# EntityInteractEvent。矢がボタンを押し始める直前。全部取り消されたら押さない(Paper 1.15.1 の checkPressed)。
+file: net/minecraft/world/level/block/ButtonBlock.java
+anchor:
+    if (flag != poweredValue) {
+insert:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, entitiesOfClass, poweredValue != flag && flag)) {
+        return;
+    }
