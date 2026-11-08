@@ -2338,4 +2338,14 @@ public final class EntityEvents {
         }
         return die;
     }
+    // ------------------------------------------------------------ 投げた物の持ち主
+
+    /** {@code Entity.projectileSource}。Paper は持ち主を入れる行で一緒に入れる({@code Projectile.getShooter} が読む)。 */
+    public static void projectileOwner(final net.minecraft.world.entity.Entity projectile, final net.minecraft.world.entity.Entity owner) {
+        final org.bukkit.entity.Entity bukkit = owner == null ? null : owner.getBukkitEntity();
+
+        projectile.projectileSource = bukkit instanceof org.bukkit.projectiles.ProjectileSource
+                ? (org.bukkit.projectiles.ProjectileSource) bukkit : null;
+    }
+
 }
