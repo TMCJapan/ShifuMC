@@ -2890,4 +2890,48 @@ public final class EntityEvents {
         return new org.bukkit.event.weather.LightningStrikeEvent(strike.getWorld(), strike, cause).callEvent();
     }
 
+    // ------------------------------------------------------------ トロッコの移動
+
+    private static double cartX;
+    private static double cartY;
+    private static double cartZ;
+    private static float cartYaw;
+    private static float cartPitch;
+
+    /** VehicleMoveEvent の from。{@code AbstractMinecart.tick} の頭で控える。 */
+    public static void cartTickBegin(final net.minecraft.world.entity.Entity cart) {
+        cartX = cart.getX();
+        cartY = cart.getY();
+        cartZ = cart.getZ();
+        cartYaw = cart.getYRot();
+        cartPitch = cart.getXRot();
+    }
+
+    /**
+     * VehicleUpdateEvent と VehicleMoveEvent。{@code behavior.tick()} の直後(Paper と同じ位置)。
+     *
+     * <p>読んだ位置(Paper 1.21.4): paper-server/patches/sources/net/minecraft/world/entity/vehicle/AbstractMinecart.java.patch
+     */
+    public static void cartTickEnd(final net.minecraft.world.entity.Entity cart) {
+        final boolean update = listening(org.bukkit.event.vehicle.VehicleUpdateEvent.getHandlerList());
+        final boolean move = listening(org.bukkit.event.vehicle.VehicleMoveEvent.getHandlerList());
+
+        if (!update && !move) {
+            return;
+        }
+
+        final org.bukkit.World world = cart.level().getWorld();
+        final org.bukkit.Location from = new org.bukkit.Location(world, cartX, cartY, cartZ, cartYaw, cartPitch);
+        final org.bukkit.Location to = new org.bukkit.Location(world, cart.getX(), cart.getY(), cart.getZ(), cart.getYRot(), cart.getXRot());
+        final org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) cart.getBukkitEntity();
+
+        if (update) {
+            new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle).callEvent();
+        }
+
+        if (move && !from.equals(to)) {
+            new org.bukkit.event.vehicle.VehicleMoveEvent(vehicle, from, to).callEvent();
+        }
+    }
+
 }
