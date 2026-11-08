@@ -2688,4 +2688,26 @@ public final class BlockEvents {
         }
     }
 
+    /**
+     * 仕掛け線と矢のボタン。Paper は上にいる全部について PlayerInteractEvent(PHYSICAL)か EntityInteractEvent を出し、
+     * 全部取り消されたら作動させない。
+     *
+     * @param rising 作動し始めるときか(Paper の条件)
+     * @return 続けてよいか
+     */
+    public static boolean physicalInteractAny(final Level level, final BlockPos pos,
+                                              final java.util.List<? extends Entity> entities, final boolean rising) {
+        if (!rising || !listeningPhysical()) {
+            return true;
+        }
+
+        for (final Entity entity : entities) {
+            if (entity != null && physicalInteract(entity, level, pos)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
 }
