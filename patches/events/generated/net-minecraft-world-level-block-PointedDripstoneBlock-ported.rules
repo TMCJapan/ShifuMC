@@ -1,0 +1,15 @@
+# 1.18.2 の枝の同じ規則を写したもの(錨はこの版の行と同じ)。
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# callEntityChangeBlockEvent
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
+anchor:
+    world.destroyBlock(blockPos, true);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, blockPos, state.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            return;
+        }
+        // CraftBukkit end
+    }
