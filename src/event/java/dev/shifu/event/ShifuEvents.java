@@ -2581,4 +2581,9 @@ public final class ShifuEvents {
         }
     }
 
+    /** 溶岩の被害の元のブロック。Paper は {@code lastLavaContact} を渡す。触れた場所がまだ無ければ vanilla の式のまま。 */
+    public static net.minecraft.world.damagesource.DamageSource lavaSource(final net.minecraft.world.damagesource.DamageSource source,
+                                                                           final net.minecraft.world.entity.Entity entity) {
+        return entity.shifuLastLavaContact == null ? source : blockSource(source, entity.level(), entity.shifuLastLavaContact);
+    }
 }
