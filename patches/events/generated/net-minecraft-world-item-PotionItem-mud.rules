@@ -1,0 +1,12 @@
+# EntityChangeBlockEvent(水のポーションで泥にする)。1.20 の枝の規則と同じ位置。位置はこの版の変数名 clickedPos。
+# 取り消されたら手持ちを送り直して PASS を返す(Paper と同じ)。
+# 読んだ位置(Paper 1.19.3): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/PotionItem.java
+file: net/minecraft/world/item/PotionItem.java
+anchor:
+    level.playSound(null, clickedPos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 1.0F, 1.0F);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, Blocks.MUD.defaultBlockState()).isCancelled()) {
+        player.containerMenu.sendAllDataToRemote();
+        return InteractionResult.PASS;
+    }
