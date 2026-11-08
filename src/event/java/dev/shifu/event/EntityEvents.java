@@ -2204,4 +2204,51 @@ public final class EntityEvents {
         settingTarget = false;
     }
 
+    // ------------------------------------------------------------ convertTo を通らない変身
+
+    /**
+     * EntityTransformEvent。キノコウシを刈る、村人が雷に打たれる、オタマジャクシが育つ。vanilla は {@code convertTo} を通らない。
+     *
+     * <p>読んだ位置(Paper 1.16.4): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/npc/Villager.java(thunderHit)、MushroomCow.java(shear)、animal/frog/Tadpole.java(ageUp)
+     *
+     * @return 変身してよいか
+     */
+    public static boolean transformDirect(final Mob original, final Mob converted,
+                                          final EntityTransformEvent.TransformReason reason) {
+        if (converted.spawnReason == null) {
+            converted.spawnReason = spawnReasonOf(reason);
+        }
+
+        if (!listening(EntityTransformEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !CraftEventFactory.callEntityTransformEvent(original, converted, reason).isCancelled();
+    }
+
+    /**
+     * EntityTransformEvent(SHEARED)。vanilla は牛の位置を決める前に元の個体を消すので、消す前に出す。
+     * Paper は全部を整えた牛を渡す。ここで渡すのは位置だけ入れた牛で、体力と名前は vanilla の行があとで入れる。
+     * {@code cow} が null の版は牛が消したあとで作られるので、見せるための牛を別に作る(プラグインが変えた分は残らない)。
+     *
+     * @return 変身してよいか
+     */
+    public static boolean transformShear(final Mob mooshroom, final Mob cow) {
+        if (!listening(EntityTransformEvent.getHandlerList())) {
+            return true;
+        }
+
+        final Mob shown = cow != null ? cow : net.minecraft.world.entity.EntityType.COW.create(
+                ((org.bukkit.craftbukkit.CraftWorld) mooshroom.getBukkitEntity().getWorld()).getHandle());
+
+        if (shown == null) {
+            return true;
+        }
+
+        final org.bukkit.Location at = mooshroom.getBukkitEntity().getLocation();
+        shown.moveTo(at.getX(), at.getY(), at.getZ(), at.getYaw(), at.getPitch());
+
+        return !CraftEventFactory.callEntityTransformEvent(mooshroom, shown, EntityTransformEvent.TransformReason.SHEARED).isCancelled();
+    }
+
 }
