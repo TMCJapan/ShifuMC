@@ -1,0 +1,27 @@
+# EntityCombustByEntityEvent(火属性)。Paper は Player.attack と Mob.doHurtTarget で火を付ける前に出す。
+#
+# 読んだ位置(Paper 1.14.4): net/minecraft/world/entity/player/Player.java、Mob.java
+
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    target.setSecondsOnFire(1);
+insert:
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, 1)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    target.setSecondsOnFire(fireAspect * 4);
+insert:
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, fireAspect * 4)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    target.setSecondsOnFire(fireAspect * 4);
+insert:
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, fireAspect * 4)) {
+insert-after:
+    }
