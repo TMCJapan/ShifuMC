@@ -1167,12 +1167,17 @@ public final class PlayerEvents {
      *
      * <p>Paper は消された名前を根から抜く。抜く口({@code removeCommand})が
      * 1.18.2 の木に無いので、<b>出しているだけで反映はしていない。</b>
-     *
-     * <p>AsyncPlayerSendCommandsEvent は Paper-API 1.18.2 に無いので出さない。
      */
     public static void commandSend(final ServerPlayer player,
                                    final com.mojang.brigadier.tree.RootCommandNode<
                                            net.minecraft.commands.SharedSuggestionProvider> root) {
+        // Paper-MojangAPI のクラス(Paper-Server が依存している)。読んだ位置(Paper 1.18): Paper-Server の HEAD:src/main/java/net/minecraft/commands/Commands.java(sendCommands、runSync)
+        if (ShifuEvents.listening(
+                com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.getHandlerList())) {
+            new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(
+                    player.getBukkitEntity(), (com.mojang.brigadier.tree.RootCommandNode) root, false).callEvent();
+        }
+
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerCommandSendEvent.getHandlerList())) {
             return;
         }
