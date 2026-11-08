@@ -1,0 +1,11 @@
+# InventoryMoveItemEvent。作った物を前の入れ物へ移す直前。取り消されたら移さず前へ落とす(Paper 1.21.8 の dispenseItem)。
+file: net/minecraft/world/level/block/CrafterBlock.java
+anchor:
+    ItemStack itemStack = stack.copy();
+insert-after:
+    if (containerAt != null && dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryMoveItemEvent.class)) {
+        itemStack = dev.shifu.event.BlockEvents.crafterMove(crafter, containerAt, itemStack);
+        if (dev.shifu.event.BlockEvents.crafterMoveCancelled()) {
+            containerAt = null;
+        }
+    }
