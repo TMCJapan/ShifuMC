@@ -1566,25 +1566,6 @@ public final class EntityEvents {
     }
 
     /**
-     * PlayerTradeEvent。取引が成立した直後。
-     *
-     * <p>Paper は {@code processTrade} に引数を足して、取り消しと
-     * 「使用回数を増やすか」を通している。vanilla の署名は変えられないので、
-     * <b>渡しているのは出すことだけ。</b>
-     */
-    public static void playerTrade(final net.minecraft.world.entity.npc.AbstractVillager villager,
-                                   final net.minecraft.world.item.trading.MerchantOffer offer) {
-        if (!(villager.getTradingPlayer() instanceof net.minecraft.server.level.ServerPlayer player)
-                || !listening(io.papermc.paper.event.player.PlayerTradeEvent.getHandlerList())) {
-            return;
-        }
-
-        new io.papermc.paper.event.player.PlayerTradeEvent(player.getBukkitEntity(),
-                (org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(),
-                offer.asBukkit(), true, true).callEvent();
-    }
-
-    /**
      * 持ち主のいないウィザースカルの EntityDamageByEntityEvent。
      *
      * <p>vanilla は {@code magic()} をそのまま渡すので、催しの「殴った者」が
