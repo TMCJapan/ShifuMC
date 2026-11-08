@@ -1,0 +1,15 @@
+# EntityExplodeEvent。ドラゴンが壁を壊すとき。登録があれば壊す場所を集めて、ループのあとでまとめて出す(Paper 1.15.1 の checkWalls)。
+file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+anchor:
+    flag1 = this.level.removeBlock(blockPos, false) || flag1;
+insert:
+    if (dev.shifu.event.EntityEvents.dragonWall(this, blockPos)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+anchor:
+    if (flag1) {
+    BlockPos blockPos1 = new BlockPos(
+insert:
+    flag1 = dev.shifu.event.EntityEvents.dragonWallsEnd(this, flag1);
