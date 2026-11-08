@@ -1,0 +1,10 @@
+# BlockIgniteEvent。火打ち石のディスペンサーが火を置く直前(Paper 1.21.10)。
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor:
+    serverLevel.setBlockAndUpdate(blockPos, BaseFireBlock.getState(serverLevel, blockPos));
+    serverLevel.gameEvent(null, GameEvent.BLOCK_PLACE, blockPos);
+insert:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(serverLevel, blockPos, blockSource.pos()).isCancelled()) {
+insert-after:
+    }
