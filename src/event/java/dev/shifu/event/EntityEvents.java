@@ -3093,4 +3093,23 @@ public final class EntityEvents {
 
         return false;
     }
+
+    /**
+     * EntityEffectTickEvent。毎 tick の効果を掛ける直前(掛ける tick だけ)。Paper は vanilla の if の条件の真ん中に項を足す。
+     *
+     * <p>読んだ位置(Paper 1.21.4): paper-server/patches/sources/net/minecraft/world/effect/MobEffectInstance.java.patch
+     *
+     * @return 掛けてよいか。取り消されたら false
+     */
+    public static boolean effectTick(final net.minecraft.world.effect.MobEffectInstance instance,
+                                     final net.minecraft.world.entity.LivingEntity target, final int tickCount) {
+        if (!listening(io.papermc.paper.event.entity.EntityEffectTickEvent.getHandlerList())
+                || !instance.getEffect().value().shouldApplyEffectTickThisTick(tickCount, instance.getAmplifier())) {
+            return true;
+        }
+
+        return new io.papermc.paper.event.entity.EntityEffectTickEvent(target.getBukkitLivingEntity(),
+                org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftHolderToBukkit(instance.getEffect()),
+                instance.getAmplifier()).callEvent();
+    }
 }

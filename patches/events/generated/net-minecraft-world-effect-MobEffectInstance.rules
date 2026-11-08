@@ -1,0 +1,13 @@
+# EntityEffectTickEvent。毎 tick の効果を掛ける直前(Paper 1.21.4 の MobEffectInstance)。
+# Paper は if の条件の真ん中に項を足す。取り消されたら効果を掛けない(if 文ごと飛ばす)。
+file: net/minecraft/world/effect/MobEffectInstance.java
+anchor:
+    if (entity.level() instanceof ServerLevel serverLevel
+    && this.effect.value().shouldApplyEffectTickThisTick(i, this.amplifier)
+    && !this.effect.value().applyEffectTick(serverLevel, entity, this.amplifier)) {
+    entity.removeEffect(this.effect);
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.effectTick(this, entity, i)) {
+insert-after:
+    }
