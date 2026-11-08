@@ -17,3 +17,14 @@ insert:
         }
         // CraftBukkit end
     }
+
+# PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。取り消されたら vanilla の失敗と同じ結果で返す。
+#
+# 読んだ位置(Paper 1.21.10): paper-server/patches/sources/net/minecraft/world/item/BucketItem.java.patch(emptyContents)
+file: net/minecraft/world/item/BucketItem.java
+anchor:
+    if (this.emptyContents(player, level, blockPos2, playerPovHitResult)) {
+insert:
+    if (!dev.shifu.event.PlayerEvents.bucketEmpty(player, level, blockPos2, playerPovHitResult, itemInHand, hand)) {
+        return InteractionResult.FAIL;
+    }
