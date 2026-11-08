@@ -2969,4 +2969,17 @@ public final class BlockEvents {
 
         return received.callEvent();
     }
+
+    /** マルチフェイスの広がりの元(Paper は spreadToFace の署名に足して渡す)。世界の生成では出さないので覚えない。 */
+    private static BlockPos multifaceSource;
+
+    public static void multifaceSource(final Object level, final BlockPos pos) {
+        if (level instanceof net.minecraft.world.level.Level) {
+            multifaceSource = pos.immutable();
+        }
+    }
+
+    public static BlockPos multifaceSource() {
+        return multifaceSource;
+    }
 }
