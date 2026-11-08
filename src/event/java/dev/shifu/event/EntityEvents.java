@@ -2591,4 +2591,66 @@ public final class EntityEvents {
         return !CraftEventFactory.callEntityTransformEvent(mooshroom, shown, EntityTransformEvent.TransformReason.SHEARED).isCancelled();
     }
 
+    // ------------------------------------------------------------ ドラゴンの壁壊し
+
+    private static java.util.List<org.bukkit.block.Block> dragonBlocks;
+
+    /**
+     * {@code EnderDragon.checkWalls} の壊す行を囲む。登録があれば壊す場所を集めるだけにして、ループのあとで {@link #dragonWallsEnd} が出す。
+     *
+     * @return vanilla の行で壊してよいか
+     */
+    public static boolean dragonWall(final Entity dragon, final net.minecraft.core.BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityExplodeEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (dragonBlocks == null) {
+            dragonBlocks = new java.util.ArrayList<>();
+        }
+
+        dragonBlocks.add(dragon.getBukkitEntity().getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()));
+
+        return false;
+    }
+
+    /**
+     * EntityExplodeEvent。ドラゴンが壊す場所が出そろったところ(何も無ければ出さない)。Paper と同じく、取り消されたら壊さず、
+     * 収率が 0 なら落とさず、0 でなければ落としながら壊す。Paper の収率つきの壊し方は確率で落とすルートテーブルだが、ここでは
+     * {@code breakNaturally} で必ず落とす。
+     *
+     * <p>読んだ位置(Paper 1.20.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java(checkWalls)
+     *
+     * @return 壊したか(vanilla の粒子を出すかの変数へ戻す)
+     */
+    public static boolean dragonWallsEnd(final Entity dragon, final boolean destroyed) {
+        final java.util.List<org.bukkit.block.Block> blocks = dragonBlocks;
+        dragonBlocks = null;
+
+        if (blocks == null) {
+            return destroyed;
+        }
+
+        final org.bukkit.entity.Entity bukkit = dragon.getBukkitEntity();
+        final org.bukkit.event.entity.EntityExplodeEvent event = new org.bukkit.event.entity.EntityExplodeEvent(bukkit, bukkit.getLocation(), blocks, 0F);
+
+        bukkit.getServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
+        final net.minecraft.server.level.ServerLevel level = ((org.bukkit.craftbukkit.CraftWorld) bukkit.getWorld()).getHandle();
+
+        for (final org.bukkit.block.Block block : event.blockList()) {
+            if (event.getYield() != 0F) {
+                block.breakNaturally();
+            }
+
+            level.removeBlock(new net.minecraft.core.BlockPos(block.getX(), block.getY(), block.getZ()), false);
+        }
+
+        return true;
+    }
+
 }
