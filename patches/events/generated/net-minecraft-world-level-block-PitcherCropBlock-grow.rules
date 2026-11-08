@@ -1,0 +1,12 @@
+# BlockGrowEvent(ピッチャーが育つ)。Paper は handleBlockGrowEvent で発火して通ったら置き、取り消されたら上の段も置かない。
+# Shifu は置いてから出し、取り消されたら戻して上の段を置かない。
+# 読んだ位置(Paper 1.20.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/PitcherCropBlock.java
+file: net/minecraft/world/level/block/PitcherCropBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(AGE, Integer.valueOf(i)), 2);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuPitcher = dev.shifu.event.ShifuEvents.blockChangeBefore(world, pos, org.bukkit.event.block.BlockGrowEvent.getHandlerList());
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockGrow(world, pos, shifuPitcher, 2)) {
+        return;
+    }
