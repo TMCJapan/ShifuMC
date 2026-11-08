@@ -1056,9 +1056,12 @@ public final class ItemEvents {
     /**
      * PrepareItemCraftEvent。作業台の結果が決まった直後。
      *
+     * <p>読んだ位置(Paper 1.19): Paper-Server の HEAD:src/main/java/net/minecraft/world/inventory/CraftingMenu.java(slotChangedCraftingGrid の callPreCraftEvent)
+     *
      * @return 結果のアイテム。プラグインが差し替えたらそれ
      */
-    public static ItemStack prepareCraft(final AbstractContainerMenu menu, final Player player, final ItemStack result) {
+    public static ItemStack prepareCraft(final AbstractContainerMenu menu, final Player player, final ItemStack result,
+                                     final java.util.Optional<?> recipe) {
         if (!ShifuEvents.listening(org.bukkit.event.inventory.PrepareItemCraftEvent.getHandlerList())) {
             return result;
         }
@@ -1070,7 +1073,9 @@ public final class ItemEvents {
         }
 
         inventory.setResult(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(result));
-        new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, view, false).callEvent();
+        // Paper と同じく、修理のレシピのときだけ isRepair を立てる
+        final boolean repair = recipe.orElse(null) instanceof net.minecraft.world.item.crafting.RepairItemRecipe;
+        new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, view, repair).callEvent();
 
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(inventory.getResult());
     }
