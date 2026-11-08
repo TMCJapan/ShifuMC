@@ -1,0 +1,9 @@
+# BlockSpreadEvent(昆布が上に伸びる)。Paper は handleBlockSpreadEvent で発火して通ったら置く。Shifu は置いてから出し、取り消されたら戻す。
+# 読んだ位置(Paper 1.14.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/KelpBlock.java
+file: net/minecraft/world/level/block/KelpBlock.java
+anchor:
+    world.setBlockAndUpdate(blockPos, state.cycle(AGE));
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuKelp = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos, org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+insert-after:
+    dev.shifu.event.ShifuEvents.blockSpread(world, pos, blockPos, shifuKelp, 3);
