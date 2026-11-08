@@ -4,7 +4,7 @@ file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
 anchor:
             Map<BlockPos, BlockState> map = Maps.newHashMap();
 insert:
-    if (!dev.shifu.event.BlockEvents.pistonMove(world, pos, dir, retract,
+    if (!dev.shifu.event.BlockEvents.pistonMove(world, pos, retract ? dir : dir.getOpposite(), retract,
             pistonStructureResolver.getToPush(), pistonStructureResolver.getToDestroy())) {
         return false;
     }
@@ -19,3 +19,14 @@ insert:
     dev.shifu.event.ShifuEvents.armBreakBlock();
 insert-after:
     dev.shifu.event.ShifuEvents.fireBreakBlock(world, blockPos2, pos);
+
+# BlockPistonRetractEvent。粘着でないピストンが頭を引く直前。
+#
+# 読んだ位置(Paper 1.17.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/piston/PistonBaseBlock.java(triggerEvent の Move empty piston retract call)
+file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
+anchor:
+    world.setBlock(pos, blockState, 20);
+insert:
+    if (!this.isSticky && !dev.shifu.event.BlockEvents.pistonRetractEmpty(world, pos, direction)) {
+        return false;
+    }
