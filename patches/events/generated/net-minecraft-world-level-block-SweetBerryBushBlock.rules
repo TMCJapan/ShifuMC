@@ -8,3 +8,21 @@ insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
+
+# PlayerHarvestBlockEvent。実を摘む直前(Paper 26.1.2)。Paper はルートテーブルの落とし物を集めて渡す。
+# Shifu は vanilla のラムダがそのまま落とすので、渡す物は空(CaveVines と同じ)。
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor:
+    Block.dropFromBlockInteractLootTable(
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerHarvestBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.event.player.PlayerHarvestBlockEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerHarvestBlockEvent(
+            level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, java.util.List.of()
+        );
+        if (event.isCancelled()) {
+            return InteractionResult.SUCCESS;
+        }
+        for (org.bukkit.inventory.ItemStack itemStack : event.getItemsHarvested()) {
+            Block.popResource(level, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(itemStack));
+        }
+    }
