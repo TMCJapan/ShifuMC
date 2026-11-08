@@ -2978,4 +2978,40 @@ public final class EntityEvents {
         }
     }
 
+    /** {@code entityInside} で火に入った場所。Paper は効果と一緒に覚える(InsideBlockEffectApplier の RecordedEffect)。 */
+    private static net.minecraft.core.BlockPos firePos;
+
+    public static void firePos(final net.minecraft.core.BlockPos pos) {
+        firePos = pos.immutable();
+    }
+
+    public static net.minecraft.core.BlockPos firePos() {
+        return firePos;
+    }
+
+    /**
+     * EntityCombustByBlockEvent(火のブロック)。{@code igniteForSeconds(8.0F)} を囲む。
+     * 取り消されたら Paper と同じく残り火の時間を 1 戻す。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/BaseFireBlock.java.patch
+     *
+     * @return vanilla の行へ進んでよいか
+     */
+    public static boolean fireCombust(final Entity entity, final net.minecraft.core.BlockPos pos) {
+        if (!listening(EntityCombustEvent.getHandlerList())) {
+            return true;
+        }
+
+        final EntityCombustByBlockEvent event = new EntityCombustByBlockEvent(
+                pos == null ? null : org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), pos), entity.getBukkitEntity(), 8.0F);
+
+        if (!event.callEvent()) {
+            entity.setRemainingFireTicks(entity.getRemainingFireTicks() - 1);
+
+            return false;
+        }
+
+        return ignite(entity, event.getDuration(), 8.0F);
+    }
+
 }
