@@ -2343,4 +2343,36 @@ public final class PlayerEvents {
             level.addFreshEntity(entity);
         }
     }
+
+    /**
+     * PlayerBucketFillEvent。バケツで汲む直前。Paper の {@code BucketItem.use} の CraftBukkit の節と同じ。
+     * 差し替えた持ち物({@code setItemStack})は vanilla の行が持つので使っていない。
+     *
+     * <p>読んだ位置(Paper 1.19.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/BucketItem.java:74
+     *
+     * @return 汲んでよいか
+     */
+    public static boolean bucketPickup(final net.minecraft.world.entity.player.Player user,
+                                     final net.minecraft.world.level.Level level,
+                                     final net.minecraft.core.BlockPos pos,
+                                     final net.minecraft.world.phys.BlockHitResult hit,
+                                     final net.minecraft.world.item.ItemStack stack,
+                                     final net.minecraft.world.InteractionHand hand,
+                                     final net.minecraft.world.level.block.state.BlockState state) {
+        if (!(user instanceof net.minecraft.server.level.ServerPlayer)
+                || !ShifuEvents.listening(org.bukkit.event.player.PlayerBucketFillEvent.getHandlerList())) {
+            return true;
+        }
+
+        net.minecraft.world.item.ItemStack dummyFluid = ((net.minecraft.world.level.block.BucketPickup) state.getBlock()).pickupBlock(org.bukkit.craftbukkit.util.DummyGeneratorAccess.INSTANCE, pos, state);
+        if (dummyFluid.isEmpty()) return false;
+        org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent((net.minecraft.server.level.ServerLevel) level, user, pos, pos, hit.getDirection(), stack, dummyFluid.getItem(), hand);
+        if (event.isCancelled()) {
+            ((net.minecraft.server.level.ServerPlayer) user).connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
+            ((net.minecraft.server.level.ServerPlayer) user).getBukkitEntity().updateInventory();
+            return false;
+        }
+        return true;
+    }
+
 }
