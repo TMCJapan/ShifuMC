@@ -1,0 +1,10 @@
+# EntityDropItemEvent。ウィザーに倒されて、置けなかった枯れたバラを落とす直前。取り消されたら落とさない。
+#
+# 読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(createWitherRose)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.level().addFreshEntity(itemEntity);
+insert:
+    if (!dev.shifu.event.EntityEvents.dropItem(this, itemEntity)) {
+        return;
+    }
