@@ -1,0 +1,18 @@
+# EntityInteractEvent(村人などが扉を開ける)。取り消されたらその扉は開けない。
+# この版の vanilla は扉を開けるメソッドに村人を渡さないので、呼ぶ前に発火層に置く(Paper は署名に足して渡す)。
+# 読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+anchor:
+    this.method_19568(world, list1, set, i);
+insert:
+    dev.shifu.event.EntityEvents.doorOpenerBegin(entity);
+insert-after:
+    dev.shifu.event.EntityEvents.doorOpenerEnd();
+
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+anchor:
+    ((DoorBlock)block).setOpen(serverLevel, blockPos, index >= i);
+insert:
+    if (!dev.shifu.event.EntityEvents.doorInteract(blockPos)) {
+        return;
+    }

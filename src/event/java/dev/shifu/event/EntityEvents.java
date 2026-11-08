@@ -2179,4 +2179,35 @@ public final class EntityEvents {
 
         return !CraftEventFactory.callEntityDeathEvent(stand).isCancelled();
     }
+
+    /** 扉を開ける村人。この版の vanilla は扉を開けるメソッドに村人を渡さない(Paper は署名に足して渡す)。 */
+    private static Entity doorOpener;
+
+    /** 扉を開ける前に、開ける村人を置く。 */
+    public static void doorOpenerBegin(final Entity entity) {
+        doorOpener = entity;
+    }
+
+    /** 扉を開け終えたら外す。 */
+    public static void doorOpenerEnd() {
+        doorOpener = null;
+    }
+
+    /**
+     * EntityInteractEvent(村人などが扉を開ける。InteractWithDoor)。開ける村人は {@link #doorOpenerBegin} で置いたもの。
+     *
+     * <p>読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+     *
+     * @return 開けてよいか
+     */
+    public static boolean doorInteract(final net.minecraft.core.BlockPos pos) {
+        if (doorOpener == null || !listening(org.bukkit.event.entity.EntityInteractEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.Entity bukkit = doorOpener.getBukkitEntity();
+
+        return new org.bukkit.event.entity.EntityInteractEvent(bukkit, bukkit.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()))
+                .callEvent();
+    }
 }
