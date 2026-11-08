@@ -2571,4 +2571,11 @@ public final class ShifuEvents {
     public static boolean signInWorld(final net.minecraft.world.level.Level level) {
         return level != null;
     }
+
+    /** WorldInitEvent。起動時の世界を作った直後(Paper は initWorld で出す)。 */
+    public static void worldInit(final net.minecraft.server.level.ServerLevel level) {
+        if (listening(org.bukkit.event.world.WorldInitEvent.getHandlerList())) {
+            new org.bukkit.event.world.WorldInitEvent(level.getWorld()).callEvent();
+        }
+    }
 }
