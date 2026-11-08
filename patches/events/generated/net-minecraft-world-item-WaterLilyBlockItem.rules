@@ -1,0 +1,11 @@
+# BlockPlaceEvent(スイレンの葉)。この版の vanilla は use の中で直に置く。取り消されたら戻して PASS を返す(Paper と同じ)。
+# 読んだ位置(Paper 1.15.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/WaterLilyBlockItem.java
+file: net/minecraft/world/item/WaterLilyBlockItem.java
+anchor:
+    world.setBlock(blockPos1, Blocks.LILY_PAD.defaultBlockState(), 11);
+insert:
+    final org.bukkit.block.BlockState shifuLily = dev.shifu.event.BlockEvents.lilyBefore(world, blockPos1);
+insert-after:
+    if (!dev.shifu.event.BlockEvents.lilyPlace(world, user, hand, shifuLily, blockPos)) {
+        return new InteractionResultHolder<>(net.minecraft.world.InteractionResult.PASS, itemInHand);
+    }
