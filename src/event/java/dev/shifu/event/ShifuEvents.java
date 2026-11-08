@@ -2633,4 +2633,30 @@ public final class ShifuEvents {
             new org.bukkit.event.world.WorldLoadEvent(level.getWorld()).callEvent();
         }
     }
+
+    /**
+     * Paper の古い TNTPrimeEvent({@code com.destroystokyo.paper.event.block})。Paper は FireBlock で、Bukkit の TNTPrimeEvent とは別に出す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/FireBlock.java.patch(checkBurnOut)
+     *
+     * @return 点火してよいか
+     */
+    public static boolean tntPrimeLegacy(final net.minecraft.world.level.Level level, final BlockPos pos,
+                                         final com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason reason,
+                                         final Entity entity) {
+        if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (new com.destroystokyo.paper.event.block.TNTPrimeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
+                reason, entity == null ? null : entity.getBukkitEntity()).callEvent()) {
+            return true;
+        }
+
+        // 置いておいた新しい TNTPrimeEvent の理由を外す(prime を呼ばないので、残ると次の prime で使われる)
+        primeCause = null;
+        primeEntity = null;
+        primeBlock = null;
+        return false;
+    }
 }
