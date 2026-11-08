@@ -1,0 +1,17 @@
+# EntityTransformEvent。vanilla が convertTo を通らない変身(Paper 1.18.2 の同じ位置)。
+
+file: net/minecraft/world/entity/animal/MushroomCow.java
+anchor:
+    this.discard();
+insert:
+    if (!dev.shifu.event.EntityEvents.transformShear(this, null)) {
+        return;
+    }
+
+file: net/minecraft/world/entity/npc/Villager.java
+anchor:
+    world.addFreshEntityWithPassengers(witch);
+insert:
+    if (!dev.shifu.event.EntityEvents.transformDirect(this, witch, org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING)) {
+        return;
+    }
