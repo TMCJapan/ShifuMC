@@ -1,3 +1,13 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent の規則は外した。1.15.2 の Paper-API に無い
+
+# EntityPortalEnterEvent(エンドポータル。Paper 1.14.1 の entityInside)。
+file: net/minecraft/world/level/block/EndPortalBlock.java
+anchor:
+    entity.changeDimension(world.dimension.getType() == DimensionType.THE_END ? DimensionType.OVERWORLD : DimensionType.THE_END);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) {
+        new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
+                new org.bukkit.Location(world.getWorld(), pos.getX(), pos.getY(), pos.getZ())).callEvent();
+    }
