@@ -1,3 +1,14 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent の規則は外した。1.15.2 の Paper-API に無い
+
+# PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。線が作動し始める直前。全部取り消されたら作動しない。
+#
+# 読んだ位置(Paper 1.14): TripWireBlock(checkPressed の Call interact even when triggering connected tripwire)
+file: net/minecraft/world/level/block/TripWireBlock.java
+anchor:
+    if (flag != poweredValue) {
+insert:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, entities, poweredValue != flag && flag && blockState.getValue(ATTACHED))) {
+        return;
+    }
