@@ -207,7 +207,8 @@ public final class EntityEvents {
      */
     public static void lavaContact(final Entity entity, final net.minecraft.world.level.material.FluidState fluidState,
                                    final net.minecraft.core.BlockPos pos) {
-        if (!listening(EntityCombustEvent.getHandlerList()) || !fluidState.is(net.minecraft.tags.FluidTags.LAVA)) {
+        if ((!listening(EntityCombustEvent.getHandlerList()) && !listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList()))
+                || !fluidState.is(net.minecraft.tags.FluidTags.LAVA)) {
             return;
         }
 
