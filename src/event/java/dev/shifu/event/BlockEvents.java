@@ -2915,4 +2915,19 @@ public final class BlockEvents {
         return multifaceSource;
     }
 
+    /**
+     * BlockReceiveGameEvent。振動を受ける判定の直前。vanilla の判定を既定の取り消しとして渡す。
+     * vanilla の判定はこのあとにも残るので、取り消しを外しても受けない(1.20 以降の枝と同じ)。
+     *
+     * @return 受けてよいか
+     */
+    public static boolean vibrationListen(final net.minecraft.world.level.Level level, final net.minecraft.world.level.gameevent.GameEvent event,
+                                          final net.minecraft.world.entity.Entity source, final net.minecraft.core.BlockPos at, final boolean listen) {
+        final org.bukkit.event.block.BlockReceiveGameEvent received = new org.bukkit.event.block.BlockReceiveGameEvent(
+                org.bukkit.GameEvent.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(net.minecraft.core.Registry.GAME_EVENT.getKey(event))),
+                org.bukkit.craftbukkit.block.CraftBlock.at(level, at), source == null ? null : source.getBukkitEntity());
+        received.setCancelled(!listen);
+
+        return received.callEvent();
+    }
 }
