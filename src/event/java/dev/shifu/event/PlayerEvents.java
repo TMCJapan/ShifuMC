@@ -2496,4 +2496,27 @@ public final class PlayerEvents {
 
         return true;
     }
+
+    /**
+     * InventoryOpenEvent(馬などの持ち物)。画面を開く直前。Paper は持ち物の画面を先に作って渡す。
+     * vanilla は画面を開く処理の中で作るので、見せるための画面を別に作る(番号は 0。プラグインが変えた分は残らない)。
+     *
+     * <p>読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(openHorseInventory)
+     *
+     * @return 開いてよいか
+     */
+    public static boolean horseOpen(final net.minecraft.server.level.ServerPlayer player, final net.minecraft.world.entity.animal.equine.AbstractHorse horse,
+                                    final net.minecraft.world.Container container) {
+        if (!ShifuEvents.listening(org.bukkit.event.inventory.InventoryOpenEvent.getHandlerList())) {
+            return true;
+        }
+
+        final net.minecraft.world.inventory.AbstractContainerMenu menu = new net.minecraft.world.inventory.HorseInventoryMenu(0, player.getInventory(), container, horse, horse.getInventoryColumns());
+        menu.setTitle(horse.getDisplayName());
+
+        return org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(player, menu) != null;
+    }
+
+    // ------------------------------------------------------------ 大釜とバケツ
+
 }

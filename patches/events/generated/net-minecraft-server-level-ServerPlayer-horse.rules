@@ -1,0 +1,9 @@
+# InventoryOpenEvent(馬などの持ち物)。画面を開く直前。取り消されたら開かない(Paper 26.2 の openHorseInventory)。
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    public void openHorseInventory(final AbstractHorse horse, final Container container) {
+insert-after:
+    if (!dev.shifu.event.PlayerEvents.horseOpen(this, horse, container)) {
+        container.stopOpen(this);
+        return;
+    }
