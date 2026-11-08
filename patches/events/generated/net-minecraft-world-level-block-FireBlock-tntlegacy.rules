@@ -1,0 +1,14 @@
+# 古い TNTPrimeEvent(com.destroystokyo、FIRE)。火で TNT に点く直前。1.21.3・1.21.4 の枝の同じ規則を写したもの。
+# 新しい TNTPrimeEvent(block.rules)はこの前に入るので、Paper と同じく新しい方が先に出る。
+# 効かないもの: 取り消したときに TNT を残すこと。Paper は removeBlock をこのあとに回すが、Shifu は vanilla の順のままなので、
+# TNT は消えて爆発だけが止まる。
+#
+# 読んだ位置(Paper 1.21.9): paper-server/patches/sources/net/minecraft/world/level/block/FireBlock.java.patch(checkBurnOut)
+file: net/minecraft/world/level/block/FireBlock.java
+anchor:
+    TntBlock.prime(level, pos);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null)) {
+        return;
+    }
