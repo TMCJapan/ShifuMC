@@ -2848,4 +2848,23 @@ public final class EntityEvents {
         }
         return org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
     }
+
+    // ------------------------------------------------------------ 落雷
+
+    /**
+     * LightningStrikeEvent。落雷を世界に入れる直前。
+     *
+     * @return 入れてよいか
+     */
+    public static boolean lightningStrike(final net.minecraft.world.entity.Entity bolt,
+                                          final org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
+        if (!listening(org.bukkit.event.weather.LightningStrikeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.LightningStrike strike = (org.bukkit.entity.LightningStrike) bolt.getBukkitEntity();
+
+        return new org.bukkit.event.weather.LightningStrikeEvent(strike.getWorld(), strike, cause).callEvent();
+    }
+
 }
