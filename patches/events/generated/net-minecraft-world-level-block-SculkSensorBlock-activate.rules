@@ -1,0 +1,9 @@
+# BlockRedstoneEvent。スカルクセンサーが振動で起動して出力が上がる直前(Paper 26.3 の activate)。
+# vanilla の引数は final なので、強さを変えられたら発火層がその強さで activate を呼び直す。0 にされたら起動しない。
+file: net/minecraft/world/level/block/SculkSensorBlock.java
+anchor:
+    level.setBlockAndUpdate(pos, state.setValue(PHASE, SculkSensorPhase.ACTIVE).setValue(POWER, calculatedPower));
+insert:
+    if (dev.shifu.event.BlockEvents.sculkActivate(this, sourceEntity, level, pos, state, calculatedPower, vibrationFrequency)) {
+        return;
+    }
