@@ -1074,6 +1074,82 @@ public final class ShifuEvents {
         return placed != null ? placed : TeleportCause.UNKNOWN;
     }
 
+    // ------------------------------------------------------------ エンダーパール
+
+    /** {@link #pearlLanding} が通したプレイヤーと、変えられた行き先(変わらなければ null)。 */
+    private static ServerPlayer pearlPlayer;
+    private static Location pearlTo;
+
+    /**
+     * PlayerTeleportEvent(ENDER_PEARL)。パールが着地したとき、エンダーマイト・転移・落下の 5 ダメージの前(Paper と同じ位置)。
+     * 取り消されたら false を返し、呼ぶ側は 3 つとも飛ばす。通ったら、続く vanilla の転移では出さない。
+     * 行き先が変えられたら、{@link #pearlRedirect} でその場所へ動かし直す。
+     *
+     * <p>読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)
+     *
+     * @return 続けてよいか
+     */
+    public static boolean pearlLanding(final ServerPlayer player, final Entity pearl) {
+        pearlPlayer = null;
+        pearlTo = null;
+        if (!listening(PlayerTeleportEvent.getHandlerList())) {
+            return true;
+        }
+
+        final Location from = player.getBukkitEntity().getLocation();
+        final Location to = pearl.getBukkitEntity().getLocation();
+        to.setPitch(from.getPitch());
+        to.setYaw(from.getYaw());
+        final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), from, to.clone(), TeleportCause.ENDER_PEARL);
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        silentTeleport = player;
+        pearlPlayer = player;
+        pearlTo = to.equals(event.getTo()) ? null : event.getTo();
+        return true;
+    }
+
+    /** {@link #pearlLanding} で行き先が変えられていたら、その場所へ動かす(発火しない)。落下の 5 ダメージの前。 */
+    public static void pearlRedirect(final ServerPlayer player) {
+        if (pearlPlayer != player || pearlTo == null) {
+            return;
+        }
+
+        final Location to = pearlTo;
+        pearlTo = null;
+        silentTeleport = player;
+        if (to.getWorld() == player.getBukkitEntity().getWorld()) {
+            player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
+        } else {
+            suppressTransition = player;
+            player.teleportTo(((CraftWorld) to.getWorld()).getHandle(), to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
+        }
+    }
+
+    /**
+     * パールの着地の終わり。出さずに済ませた印と、転移の規則が置いた理由を外す
+     * (乗り物から降ろす dismountTo のように connection.teleport を通らないと残るため)。
+     */
+    public static void pearlLandingEnd(final ServerPlayer player) {
+        if (pearlPlayer != player) {
+            return;
+        }
+
+        pearlPlayer = null;
+        pearlTo = null;
+        if (silentTeleport == player) {
+            silentTeleport = null;
+        }
+
+        if (suppressTransition == player) {
+            suppressTransition = null;
+        }
+
+        takeCause(player);
+    }
+
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags)} の先頭。
      *
