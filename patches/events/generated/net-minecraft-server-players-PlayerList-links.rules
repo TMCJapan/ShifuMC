@@ -1,0 +1,9 @@
+# PlayerLinksSendEvent。参加のとき(ログインの packet の直後、PlayerJoinEvent の前)。リンクが変わっていれば遊びの段で送り直す。
+# この版の Paper は設定フェーズの始めに出すが、vanilla は設定フェーズにプレイヤーがまだいない。
+#
+# 読んだ位置(Paper 1.21): Paper-Server の HEAD:src/main/java/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java(startConfiguration)
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverGamePacketListenerImpl.send(new ClientboundChangeDifficultyPacket(levelData.getDifficulty(), levelData.isDifficultyLocked()));
+insert:
+    dev.shifu.event.PlayerEvents.linksSendJoined(player, serverGamePacketListenerImpl);
