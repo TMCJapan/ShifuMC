@@ -1,0 +1,30 @@
+# EntityPortalEvent。プレイヤー以外が門をくぐるとき(Paper 1.16.1 の Entity.changeDimension)。取り消されたら null を返す(Paper と同じ)。
+# vanilla は先に乗り物から降ろすので、入口で同じ計算をして出す。変えられた世界は引数、位置は出口の位置を決めた直後で差し替える。
+# 効かないもの: 門を探す半径。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    public Entity changeDimension(ServerLevel destination) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.entityPortal(this, destination)) {
+        return null;
+    }
+
+    destination = dev.shifu.event.BlockEvents.portalWorld(this, destination);
+
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    heightmapPos = destination.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, destination.getSharedSpawnPos());
+insert-after:
+    heightmapPos = dev.shifu.event.BlockEvents.portalPos(this, heightmapPos);
+
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    heightmapPos = ServerLevel.END_SPAWN_POINT;
+insert-after:
+    heightmapPos = dev.shifu.event.BlockEvents.portalPos(this, heightmapPos);
+
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    heightmapPos = new BlockPos(x, this.getY(), z);
+insert-after:
+    heightmapPos = dev.shifu.event.BlockEvents.portalPos(this, heightmapPos);
