@@ -2561,4 +2561,141 @@ public final class PlayerEvents {
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(level, player, pos, pos, cauldronHit, filled, hand).isCancelled();
     }
+    /** 参加の位置を決めるタスク(PrepareSpawnTask)ごとの控え。 */
+    private static final class SpawnPrepare {
+        /** 設定の相手。相手がタスクを持つので弱い参照にする(強い参照だと WeakHashMap の鍵が消えない)。 */
+        private java.lang.ref.WeakReference<ServerConfigurationPacketListenerImpl> listener;
+        private com.mojang.authlib.GameProfile profile;
+        private boolean newPlayer;
+        private Location vanilla;
+        private java.util.concurrent.CompletableFuture<Location> decided;
+        private Location moved;
+    }
+
+    private static final java.util.Map<Object, SpawnPrepare> SPAWN_PREPARE =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 参加の位置を決めるタスクを作った直後。設定の相手と GameProfile を控える(どちらかのイベントに登録があるときだけ)。 */
+    public static void spawnTaskOwner(final Object task, final ServerConfigurationPacketListenerImpl listener,
+                                      final com.mojang.authlib.GameProfile profile) {
+        if (!listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())
+                && !listening(io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent.getHandlerList())) {
+            return;
+        }
+
+        final SpawnPrepare prepare = new SpawnPrepare();
+        prepare.listener = new java.lang.ref.WeakReference<>(listener);
+        prepare.profile = profile;
+        SPAWN_PREPARE.put(task, prepare);
+    }
+
+    /** 保存されたデータが無い(初めての参加)か。PrepareSpawnTask.start が読んだ直後。 */
+    public static void spawnNewPlayer(final Object task, final boolean newPlayer) {
+        final SpawnPrepare prepare = SPAWN_PREPARE.get(task);
+
+        if (prepare != null) {
+            prepare.newPlayer = newPlayer;
+        }
+    }
+
+    /**
+     * PlayerSpawnLocationEvent と AsyncPlayerSpawnLocationEvent。出る位置が決まり、まわりのチャンクを読む前(Paper と同じ位置)。
+     * Spigot の方を先に主スレッドで、Paper の方をそのあと設定フェーズのスレッドで出し、終わるまで待つ(Paper と同じ)。
+     * 位置が変わったら true を返し、呼ぶ側は {@link #spawnMoved} の位置で Preparing を作り直す
+     * (vanilla の Preparing の欄は final なので。Paper は final を外して書き換える)。作り直しのぶん 1 tick 遅れる。
+     *
+     * <p>Spigot の方に渡すプレイヤーは、Paper と同じく主世界に作った ServerPlayer。Paper はそれを参加するプレイヤーに使い回すが、
+     * Shifu は使い回さない(vanilla は spawn で作り直し、使い回すには final の欄を書き換える)。
+     * このイベントで持ったプレイヤーは、参加したプレイヤーとは別のものになる。
+     *
+     * <p>読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch
+     *
+     * @param first チャンクをまだ読み始めていないか
+     * @return 呼ぶ側の tick を null で抜けるか(Paper の方を待っている、か位置が変わった)
+     */
+    public static boolean spawnLocation(final Object task, final boolean first, final Vec3 pos, final ServerLevel level,
+                                        final net.minecraft.world.phys.Vec2 angle) {
+        if (!first) {
+            return false;
+        }
+
+        final SpawnPrepare prepare = SPAWN_PREPARE.get(task);
+
+        if (prepare == null) {
+            return false;
+        }
+
+        if (prepare.decided == null) {
+            final ServerConfigurationPacketListenerImpl listener = prepare.listener.get();
+
+            if (listener == null) {
+                SPAWN_PREPARE.remove(task);
+
+                return false;
+            }
+
+            prepare.vanilla = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level, angle.x, angle.y);
+            Location at = prepare.vanilla.clone();
+
+            if (listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
+                final MinecraftServer server = level.getServer();
+                final ServerPlayer player = new ServerPlayer(server, server.overworld(), prepare.profile,
+                        net.minecraft.server.level.ClientInformation.createDefault());
+                final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
+                        new org.spigotmc.event.player.PlayerSpawnLocationEvent(player.getBukkitEntity(), at);
+                event.callEvent();
+                at = event.getSpawnLocation().clone();
+
+                if (at.getWorld() == null) {
+                    at.setWorld(prepare.vanilla.getWorld());
+                }
+            }
+
+            if (listening(io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent.getHandlerList())) {
+                final Location from = at;
+                final io.papermc.paper.connection.PlayerConfigurationConnection connection = listener.paperConnection;
+                final boolean newPlayer = prepare.newPlayer;
+                prepare.decided = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                    final io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent event =
+                            new io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent(connection, from, newPlayer);
+                    event.callEvent();
+
+                    return event.getSpawnLocation();
+                }, io.papermc.paper.connection.PaperConfigurationTask.CONFIGURATION_POOL);
+            } else {
+                prepare.decided = java.util.concurrent.CompletableFuture.completedFuture(at);
+            }
+        }
+
+        if (!prepare.decided.isDone()) {
+            return true;
+        }
+
+        final Location to = prepare.decided.join();
+        final Location from = prepare.vanilla;
+
+        if (to == null || to.getWorld() == null || to.getWorld().equals(from.getWorld()) && to.getX() == from.getX() && to.getY() == from.getY()
+                && to.getZ() == from.getZ() && to.getYaw() == from.getYaw() && to.getPitch() == from.getPitch()) {
+            SPAWN_PREPARE.remove(task);
+
+            return false;
+        }
+
+        prepare.moved = to;
+
+        return true;
+    }
+
+    /** {@link #spawnLocation} で変わった位置(変わっていなければ null)。読んだら控えを消す。 */
+    public static Location spawnMoved(final Object task) {
+        final SpawnPrepare prepare = SPAWN_PREPARE.get(task);
+
+        if (prepare == null || prepare.moved == null) {
+            return null;
+        }
+
+        SPAWN_PREPARE.remove(task);
+
+        return prepare.moved;
+    }
 }
