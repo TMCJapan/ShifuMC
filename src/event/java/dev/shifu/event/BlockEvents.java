@@ -617,6 +617,34 @@ public final class BlockEvents {
 
     // ------------------------------------------------------------ ホッパー・ドロッパー
 
+    /** PrepareHopperTransferEvent でプラグインが止めた枠(1 ビットが 1 枠)。直前の {@link #hopperPrepare} が置き、ループの中で読む。 */
+    private static long hopperDisallowed;
+
+    /**
+     * PrepareHopperTransferEvent。ホッパーが出す・取る前に 1 回。止めた枠は {@link #hopperSlotBlocked} でループが飛ばす。
+     * 元の入れ物が空なら出さない(Paper と同じ)。Paper は止めた枠を局所変数に持つが、Shifu は欄に持つ
+     * (公式に無い局所変数を足さないため)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/entity/HopperBlockEntity.java.patch
+     * (callPrepareTransferEvent)
+     */
+    public static void hopperPrepare(final Container source, final Container destination, final boolean sourceInitiated) {
+        hopperDisallowed = 0L;
+        if (!listening(io.papermc.paper.event.inventory.PrepareHopperTransferEvent.getHandlerList()) || source.isEmpty()) {
+            return;
+        }
+
+        final io.papermc.paper.event.inventory.PaperPrepareHopperTransferEvent event =
+                new io.papermc.paper.event.inventory.PaperPrepareHopperTransferEvent(inventoryOf(source), inventoryOf(destination), sourceInitiated);
+        event.callEvent();
+        hopperDisallowed = event.getDisallowedSlots();
+    }
+
+    /** 直前の {@link #hopperPrepare} で止められた枠か(Paper の isSlotDisallowed と同じ式。64 以上の枠は 64 で割った余りの位置を見る)。 */
+    public static boolean hopperSlotBlocked(final int slot) {
+        return hopperDisallowed != 0L && (hopperDisallowed & (1L << slot)) != 0;
+    }
+
     private static org.bukkit.inventory.Inventory inventoryOf(final Container container) {
         if (container instanceof net.minecraft.world.CompoundContainer compound) {
             return new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compound);

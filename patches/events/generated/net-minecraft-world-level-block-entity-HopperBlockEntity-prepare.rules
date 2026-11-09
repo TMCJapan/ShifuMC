@@ -1,0 +1,36 @@
+# PrepareHopperTransferEvent。ホッパーが出す・取る前に 1 回出し、プラグインが止めた枠はループで飛ばす(Paper 26.3 と同じ)。
+# Paper は止めた枠を局所変数に持つが、Shifu は発火層の欄に持つ(公式に無い局所変数を足すと @Local の候補が変わる)。
+# 元の入れ物が空なら出さない(Paper と同じ)。Paper の設定の hopper.disableMoveEvent は Shifu に無い。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/entity/HopperBlockEntity.java.patch
+#   (callPrepareTransferEvent、isSlotDisallowed)
+
+# 出す
+file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
+anchor:
+    for (int slot = 0; slot < self.getContainerSize(); slot++) {
+insert:
+    dev.shifu.event.BlockEvents.hopperPrepare(self, container, true);
+
+file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
+anchor:
+    ItemStack itemStack = self.getItem(slot);
+insert:
+    if (dev.shifu.event.BlockEvents.hopperSlotBlocked(slot)) {
+        continue;
+    }
+
+# 取る
+file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
+anchor:
+    for (int slot : getSlots(container, direction)) {
+insert:
+    dev.shifu.event.BlockEvents.hopperPrepare(container, hopper, false);
+
+file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
+anchor:
+    if (tryTakeInItemFromSlot(hopper, container, slot, direction)) {
+insert:
+    if (dev.shifu.event.BlockEvents.hopperSlotBlocked(slot)) {
+        continue;
+    }
