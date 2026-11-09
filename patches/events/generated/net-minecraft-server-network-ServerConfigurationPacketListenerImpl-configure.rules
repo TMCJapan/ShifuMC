@@ -1,3 +1,15 @@
+# AsyncPlayerConnectionConfigureEvent。Paper と同じく、任意の設定タスクのあとにタスクを足して設定フェーズのスレッドで出す。
+# 出し終えたら主スレッドでタスクを閉じる(Paper は出したスレッドのまま閉じる)。登録が無ければ足さない。
+#
+# 読んだ位置(Paper 26.1.1): paper-server/patches/sources/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch(startConfiguration)、
+# paper-server/src/main/java/io/papermc/paper/connection/PaperConfigurationTask.java
+file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+anchor:
+    this.addOptionalTasks();
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent.class)) {
+        this.configurationTasks.add(dev.shifu.event.PlayerEvents.configureTask(this, this.server));
+    }
 
 # 参加の位置を決めるタスクを作った直後。PlayerSpawnLocationEvent・AsyncPlayerSpawnLocationEvent に渡す相手と GameProfile を控える
 file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
