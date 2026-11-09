@@ -2088,4 +2088,174 @@ public final class BlockEvents {
         before.update(true, false);
         return false;
     }
+
+    // ------------------------------------------------------------ 門(1.16.1 以下の作り)
+
+    /** 入口の発火で変えられた行き先。持ち主の changeDimension の中だけで読む。 */
+    private static Entity oldPortalOwner;
+    private static ServerLevel oldPortalWorld;
+    private static double[] oldPortalExit;
+
+    /** 入口の発火で変えられた世界(変えられていなければ渡されたもの)。 */
+    public static net.minecraft.world.level.dimension.DimensionType portalWorld(final Entity entity, final net.minecraft.world.level.dimension.DimensionType destination) {
+        return oldPortalOwner == entity && oldPortalWorld != null ? oldPortalWorld.getDimension().getType() : destination;
+    }
+
+    /** 入口の発火で変えられた位置(変えられていなければ渡されたもの)。 */
+    public static double portalX(final Entity entity, final double x) {
+        return oldPortalOwner == entity && oldPortalExit != null ? oldPortalExit[0] : x;
+    }
+
+    public static double portalY(final Entity entity, final double y) {
+        return oldPortalOwner == entity && oldPortalExit != null ? oldPortalExit[1] : y;
+    }
+
+    public static double portalZ(final Entity entity, final double z) {
+        return oldPortalOwner == entity && oldPortalExit != null ? oldPortalExit[2] : z;
+    }
+
+    /**
+     * PlayerPortalEvent。{@code ServerPlayer.changeDimension} の入口。エンドからオーバーワールドへ戻る(クレジット)ときは出さない
+     * (Paper と同じ)。出口は vanilla と同じ計算で出す(vanilla は計算する前に新しい世界の Respawn を送るので、入口で出す)。
+     * 取り消されたら true を返し、呼ぶ側は null を返す。変えられた世界と位置は {@link #portalWorld}・{@link #portalX} などで差し替える。
+     *
+     * <p>効かないもの: 門を探す半径・作る半径・作るか(vanilla の門の探し方には渡せない)。
+     *
+     * <p>読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerPlayer.java(changeDimension)
+     *
+     * @return 取り消されたか
+     */
+    public static boolean playerPortal(final ServerPlayer player, final net.minecraft.world.level.dimension.DimensionType destination) {
+        oldPortalOwner = null;
+        oldPortalWorld = null;
+        oldPortalExit = null;
+        if (!listening(org.bukkit.event.player.PlayerPortalEvent.getHandlerList())) {
+            return false;
+        }
+
+        final net.minecraft.world.level.dimension.DimensionType from = player.dimension;
+        if (from == net.minecraft.world.level.dimension.DimensionType.THE_END
+                && destination == net.minecraft.world.level.dimension.DimensionType.OVERWORLD) {
+            return false;
+        }
+
+        final ServerLevel to = player.getServer().getLevel(destination);
+        final boolean toEnd = destination == net.minecraft.world.level.dimension.DimensionType.THE_END;
+        final boolean end = toEnd || from == net.minecraft.world.level.dimension.DimensionType.THE_END;
+        final org.bukkit.Location at = player.getBukkitEntity().getLocation();
+        double x = at.getX();
+        double y = at.getY();
+        double z = at.getZ();
+        float yaw = at.getYaw();
+        float pitch = at.getPitch();
+        if (from == net.minecraft.world.level.dimension.DimensionType.OVERWORLD && destination == net.minecraft.world.level.dimension.DimensionType.NETHER) {
+            x /= 8.0;
+            z /= 8.0;
+        } else if (from == net.minecraft.world.level.dimension.DimensionType.NETHER && destination == net.minecraft.world.level.dimension.DimensionType.OVERWORLD) {
+            x *= 8.0;
+            z *= 8.0;
+        } else if (from == net.minecraft.world.level.dimension.DimensionType.OVERWORLD && toEnd) {
+            final BlockPos spawn = to.getDimensionSpecificSpawn();
+            x = spawn.getX();
+            y = spawn.getY();
+            z = spawn.getZ();
+            yaw = 90.0F;
+            pitch = 0.0F;
+        }
+
+        final org.bukkit.Location enter = player.getBukkitEntity().getLocation();
+        final org.bukkit.Location exit = new org.bukkit.Location(to.getWorld(), x, y, z, yaw, pitch);
+        final org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause = end
+                ? org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_PORTAL
+                : org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL;
+        // この版の Paper-API の PlayerPortalEvent には半径を受ける構築子が無い
+        final org.bukkit.event.player.PlayerPortalEvent event = new org.bukkit.event.player.PlayerPortalEvent(
+                player.getBukkitEntity(), enter, exit.clone(), cause);
+        event.callEvent();
+        if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null) {
+            return true;
+        }
+
+        ShifuEvents.teleportCause(player, cause);
+        final org.bukkit.Location changed = event.getTo();
+        oldPortalOwner = player;
+        oldPortalWorld = ((org.bukkit.craftbukkit.CraftWorld) changed.getWorld()).getHandle();
+        if (changed.getX() != x || changed.getY() != y || changed.getZ() != z) {
+            oldPortalExit = new double[] {changed.getX(), changed.getY(), changed.getZ()};
+        }
+
+        return false;
+    }
+
+    /** 入口の発火で変えられた出口のブロックの位置(変えられていなければ渡されたもの)。 */
+    public static BlockPos portalPos(final Entity entity, final BlockPos pos) {
+        return oldPortalOwner == entity && oldPortalExit != null
+                ? new BlockPos(oldPortalExit[0], oldPortalExit[1], oldPortalExit[2]) : pos;
+    }
+
+    /**
+     * EntityPortalEvent。プレイヤー以外の {@code Entity.changeDimension} の入口。出口の位置は vanilla と同じ計算で出す
+     * (vanilla は先に乗り物から降ろすので、入口で出す)。取り消されたら true を返し、呼ぶ側は null を返す。
+     * 変えられた世界と位置は {@link #portalWorld}・{@link #portalPos} で差し替える。
+     *
+     * <p>効かないもの: 門を探す半径。
+     *
+     * <p>読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/Entity.java(teleportTo)、
+     * HEAD:src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java(callEntityPortalEvent)
+     *
+     * @return 取り消されたか
+     */
+    public static boolean entityPortal(final Entity entity, final net.minecraft.world.level.dimension.DimensionType destination) {
+        oldPortalOwner = null;
+        oldPortalWorld = null;
+        oldPortalExit = null;
+        if (!listening(org.bukkit.event.entity.EntityPortalEvent.getHandlerList()) || !(entity.level instanceof ServerLevel)) {
+            return false;
+        }
+
+        final net.minecraft.world.level.dimension.DimensionType from = entity.dimension;
+        final ServerLevel to = entity.getServer().getLevel(destination);
+        final org.bukkit.Location at = entity.getBukkitEntity().getLocation();
+        final BlockPos exitPos;
+        boolean search = false;
+        if (from == net.minecraft.world.level.dimension.DimensionType.THE_END && destination == net.minecraft.world.level.dimension.DimensionType.OVERWORLD) {
+            exitPos = to.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, to.getSharedSpawnPos());
+        } else if (destination == net.minecraft.world.level.dimension.DimensionType.THE_END) {
+            exitPos = to.getDimensionSpecificSpawn();
+        } else {
+            double x = at.getX();
+            double z = at.getZ();
+            if (from == net.minecraft.world.level.dimension.DimensionType.OVERWORLD && destination == net.minecraft.world.level.dimension.DimensionType.NETHER) {
+                x /= 8.0;
+                z /= 8.0;
+            } else if (from == net.minecraft.world.level.dimension.DimensionType.NETHER && destination == net.minecraft.world.level.dimension.DimensionType.OVERWORLD) {
+                x *= 8.0;
+                z *= 8.0;
+            }
+
+            x = net.minecraft.util.Mth.clamp(x, Math.min(-2.9999872E7, to.getWorldBorder().getMinX() + 16.0), Math.min(2.9999872E7, to.getWorldBorder().getMaxX() - 16.0));
+            z = net.minecraft.util.Mth.clamp(z, Math.min(-2.9999872E7, to.getWorldBorder().getMinZ() + 16.0), Math.min(2.9999872E7, to.getWorldBorder().getMaxZ() - 16.0));
+            exitPos = new BlockPos(x, at.getY(), z);
+            search = true;
+        }
+
+        final org.bukkit.Location enter = entity.getBukkitEntity().getLocation();
+        final org.bukkit.Location exit = new org.bukkit.Location(to.getWorld(), exitPos.getX(), exitPos.getY(), exitPos.getZ());
+        // この版の Paper-API の EntityPortalEvent には半径を受ける構築子が無い
+        final org.bukkit.event.entity.EntityPortalEvent event = new org.bukkit.event.entity.EntityPortalEvent(
+                entity.getBukkitEntity(), enter, exit.clone());
+        event.callEvent();
+        if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null || !entity.isAlive()) {
+            return true;
+        }
+
+        final org.bukkit.Location changed = event.getTo();
+        oldPortalOwner = entity;
+        oldPortalWorld = ((org.bukkit.craftbukkit.CraftWorld) changed.getWorld()).getHandle();
+        if (changed.getX() != exit.getX() || changed.getY() != exit.getY() || changed.getZ() != exit.getZ()) {
+            oldPortalExit = new double[] {changed.getX(), changed.getY(), changed.getZ()};
+        }
+
+        return false;
+    }
 }
