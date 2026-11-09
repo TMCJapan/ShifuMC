@@ -1,0 +1,28 @@
+# PlayerSpawnLocationEvent と AsyncPlayerSpawnLocationEvent。出る位置が決まり、まわりのチャンクを読む前(Paper と同じ位置)。
+# Spigot の方を主スレッドで、Paper の方を設定フェーズのスレッドで出して待つ。位置が変わったら、変わった位置で Preparing を作り直す
+# (vanilla の Preparing の欄は final。Paper は final を外して書き換える)。
+#
+# 読んだ位置(Paper 1.21.10): paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch
+
+# 初めての参加か(Paper の newPlayer)
+file: net/minecraft/server/network/config/PrepareSpawnTask.java
+anchor:
+    this.state = new PrepareSpawnTask.Preparing(serverLevel, completableFuture, vec2);
+insert:
+    dev.shifu.event.PlayerEvents.spawnNewPlayer(this, optional.isEmpty());
+
+file: net/minecraft/server/network/config/PrepareSpawnTask.java
+anchor:
+    Vec3 vec3 = this.spawnPosition.join();
+insert-after:
+    if (dev.shifu.event.PlayerEvents.spawnLocation(PrepareSpawnTask.this, this.chunkLoadFuture == null, vec3, this.spawnLevel, this.spawnAngle)) {
+        final org.bukkit.Location shifuMoved = dev.shifu.event.PlayerEvents.spawnMoved(PrepareSpawnTask.this);
+        if (shifuMoved != null) {
+            PrepareSpawnTask.this.state = PrepareSpawnTask.this.new Preparing(
+                    ((org.bukkit.craftbukkit.CraftWorld) shifuMoved.getWorld()).getHandle(),
+                    CompletableFuture.completedFuture(new Vec3(shifuMoved.getX(), shifuMoved.getY(), shifuMoved.getZ())),
+                    new Vec2(shifuMoved.getYaw(), shifuMoved.getPitch()));
+        }
+
+        return null;
+    }
