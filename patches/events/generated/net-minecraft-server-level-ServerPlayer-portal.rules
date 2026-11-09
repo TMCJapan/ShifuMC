@@ -1,0 +1,23 @@
+# PlayerPortalEvent。プレイヤーが門をくぐるとき(Paper 1.14.4 の ServerPlayer.changeDimension)。取り消されたら null を返す(Paper と同じ)。
+# vanilla は行き先を計算する前に新しい世界の Respawn を送るので、入口で同じ計算をして出す。
+# 変えられた世界は引数を差し替え、変えられた位置は最初の moveTo の前で座標を差し替える(このあと vanilla が境界に収め、門を探す)。
+# 効かないもの: 門を探す半径・作る半径・作るか。
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    public Entity changeDimension(DimensionType newDimension) {
+insert-after:
+    if (dev.shifu.event.BlockEvents.playerPortal(this, newDimension)) {
+        return null;
+    }
+
+    newDimension = dev.shifu.event.BlockEvents.portalWorld(this, newDimension);
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.moveTo(d, d1, d2, f1, f);
+    level.getProfiler().pop();
+    level.getProfiler().push("placing");
+insert:
+    d = dev.shifu.event.BlockEvents.portalX(this, d);
+    d1 = dev.shifu.event.BlockEvents.portalY(this, d1);
+    d2 = dev.shifu.event.BlockEvents.portalZ(this, d2);
