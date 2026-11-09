@@ -1,0 +1,11 @@
+# PreLookupProfileEvent と LookupProfileEvent。認証サービスから作った照会を dev.shifu.event.ProfileLookups で包む。
+# Paper は認証サービスごと子クラス(PaperAuthenticationService)に替え、その照会(PaperGameProfileRepository)の中で出す。
+# 構築を包むと認証サービスが 2 回作られ、公開鍵の取得も 2 回走るので、照会だけを包む。
+#
+# 読んだ位置(Paper 1.14.1): Paper-Server の HEAD:src/main/java/com/destroystokyo/paper/profile/PaperGameProfileRepository.java、net/minecraft/server/Main.java の Paper の差し替え(PaperAuthenticationService)
+
+file: net/minecraft/server/MinecraftServer.java
+replace:
+            GameProfileRepository gameProfileRepository = yggdrasilAuthenticationService.createProfileRepository();
+with:
+            GameProfileRepository gameProfileRepository = dev.shifu.event.ProfileLookups.wrap(yggdrasilAuthenticationService.createProfileRepository());
