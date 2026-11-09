@@ -2552,4 +2552,43 @@ public final class PlayerEvents {
 
         return org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(player, menu) != null;
     }
+
+    /**
+     * AsyncPlayerConnectionConfigureEvent を出すスレッド。この版の Paper の PaperConfigurationTask.CONFIGURATION_POOL は private なので、
+     * 同じ作り(名前「Configuration Thread #n」のキャッシュ付きのプール)で持つ。
+     */
+    private static final java.util.concurrent.ExecutorService CONFIGURE_POOL = java.util.concurrent.Executors.newCachedThreadPool(
+            new com.google.common.util.concurrent.ThreadFactoryBuilder().setNameFormat("Configuration Thread #%d")
+                    .setUncaughtExceptionHandler(new net.minecraft.DefaultUncaughtExceptionHandler(com.mojang.logging.LogUtils.getLogger())).build());
+
+    /**
+     * AsyncPlayerConnectionConfigureEvent。任意の設定タスク(リソースパックなど)のあとに足すタスクで、
+     * 設定フェーズのスレッド({@link #CONFIGURE_POOL})で出す(Paper と同じ)。
+     * 出し終えたら主スレッドでタスクを閉じる。Paper は出したスレッドのまま閉じるので、次のタスクもそのスレッドで始まる。
+     * vanilla は設定のタスクを主スレッドで進めるので、Shifu はそちらに合わせた。
+     * 登録が無ければ足さない(Paper は足して、すぐ閉じる)。
+     *
+     * <p>読んだ位置(Paper 1.21.8): paper-server/src/main/java/io/papermc/paper/connection/PaperConfigurationTask.java、
+     * paper-server/patches/sources/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch(startConfiguration)
+     */
+    public static net.minecraft.server.network.ConfigurationTask configureTask(final ServerConfigurationPacketListenerImpl listener,
+                                                                               final MinecraftServer server) {
+        return new net.minecraft.server.network.ConfigurationTask() {
+            @Override
+            public void start(final java.util.function.Consumer<net.minecraft.network.protocol.Packet<?>> task) {
+                CONFIGURE_POOL.execute(() -> {
+                    try {
+                        new io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent(listener.paperConnection).callEvent();
+                    } finally {
+                        server.execute(() -> listener.finishCurrentTask(io.papermc.paper.connection.PaperConfigurationTask.TYPE));
+                    }
+                });
+            }
+
+            @Override
+            public net.minecraft.server.network.ConfigurationTask.Type type() {
+                return io.papermc.paper.connection.PaperConfigurationTask.TYPE;
+            }
+        };
+    }
 }
