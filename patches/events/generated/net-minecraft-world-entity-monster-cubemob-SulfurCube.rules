@@ -1,3 +1,10 @@
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
-
-# EntityIgniteEvent は entity-animal.rules にある(AnimalEvents.sulfurIgnite)。primeTime で 2 回出ていた
+# EntityCollideWithEntityEvent(硫黄キューブがぶつかったプレイヤーを押し返す直前)。取り消されたら押し返さない(Paper と同じ)。
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/monster/cubemob/SulfurCube.java.patch
+file: net/minecraft/world/entity/monster/cubemob/SulfurCube.java
+anchor:
+    if (cubeToPusher.horizontalDistance() < 1.3F && pusherFeetPosition <= sulfurCubeTopPosition && pusherTopPosition > sulfurCubeBottomPosition) {
+insert-after:
+    if (io.papermc.paper.event.entity.EntityCollideWithEntityEvent.getHandlerList().getRegisteredListeners().length != 0
+            && !new io.papermc.paper.event.entity.EntityCollideWithEntityEvent(this.getBukkitEntity(), pusher.getBukkitEntity()).callEvent()) {
+        return;
+    }
