@@ -2726,4 +2726,67 @@ public final class ShifuEvents {
         primeBlock = null;
         return false;
     }
+
+    /** AsyncServerDataFixerRemoveBlockEntityEvent に渡す PDC の型の登録(Paper は RemoveBlockEntityTagFix の欄に持つ)。最初に使うときに作る。 */
+    private static final class DataFixTypes {
+        private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry REGISTRY =
+                new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
+    }
+
+    /**
+     * AsyncServerDataFixerRemoveBlockEntityEvent。古いチャンクを読むとき、データ変換(RemoveBlockEntityTagFix)がブロックエンティティを
+     * 消す直前。世界は変換の文脈(__context)から取る。Paper は自分で文脈に足した level_identifier を読むが、
+     * vanilla の文脈には dimension しか無いので、無ければ dimension を使う(vanilla の世界では同じ値)。
+     * 世界・位置が読めなければ出さない(Paper と同じ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/util/datafix/fixes/RemoveBlockEntityTagFix.java.patch、
+     * paper-server/patches/sources/net/minecraft/server/level/ChunkMap.java.patch(getChunkDataFixContextTag)
+     *
+     * @param dropped vanilla がこのブロックエンティティを消すか
+     */
+    public static void dataFixerRemove(final com.mojang.datafixers.Typed<?> chunk, final com.mojang.datafixers.Typed<?> blockEntity,
+                                       final String id, final boolean dropped) {
+        if (!dropped || !listening(io.papermc.paper.event.server.AsyncServerDataFixerRemoveBlockEntityEvent.getHandlerList())) {
+            return;
+        }
+
+        final java.util.Optional<? extends com.mojang.serialization.Dynamic<?>> context = chunk.write().result()
+                .map(data -> data.get(net.minecraft.util.datafix.fixes.ChunkHeightAndBiomeFix.DATAFIXER_CONTEXT_TAG).orElseEmptyMap());
+        if (context.isEmpty()) {
+            return;
+        }
+
+        java.util.Optional<String> level = context.get().get("level_identifier").asString().result();
+        if (level.isEmpty()) {
+            level = context.get().get("dimension").asString().result();
+        }
+        if (level.isEmpty()) {
+            return;
+        }
+
+        final java.util.Optional<? extends com.mojang.serialization.Dynamic<?>> data = blockEntity.write().result();
+        if (data.isEmpty()) {
+            return;
+        }
+
+        final java.util.Optional<Number> x = data.get().get("x").asNumber().result();
+        final java.util.Optional<Number> y = data.get().get("y").asNumber().result();
+        final java.util.Optional<Number> z = data.get().get("z").asNumber().result();
+        if (x.isEmpty() || y.isEmpty() || z.isEmpty()) {
+            return;
+        }
+
+        final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer container =
+                new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DataFixTypes.REGISTRY);
+        if (data.get().get("PublicBukkitValues").orElseEmptyMap().convert(net.minecraft.nbt.NbtOps.INSTANCE).getValue()
+                instanceof final net.minecraft.nbt.CompoundTag tag) {
+            container.putAll(tag);
+        }
+
+        new io.papermc.paper.event.server.AsyncServerDataFixerRemoveBlockEntityEvent(
+                net.kyori.adventure.key.Key.key(level.get()),
+                net.kyori.adventure.key.Key.key(id),
+                io.papermc.paper.math.Position.block(x.get().intValue(), y.get().intValue(), z.get().intValue()),
+                container).callEvent();
+    }
 }
