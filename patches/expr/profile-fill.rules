@@ -1,0 +1,11 @@
+# PreFillProfileEvent と FillProfileEvent。認証サービスから作ったセッションサービスを dev.shifu.event.ProfileFills で包む。
+# Paper は認証サービスごと子クラス(PaperAuthenticationService)に替え、そのセッションサービス(PaperMinecraftSessionService)の中で出す。
+# 構築を包むと認証サービスが 2 回作られるので、セッションサービスだけを包む(22 回目の照会と同じ)。
+#
+# 読んだ位置(Paper 1.14.1): Paper-Server の HEAD:src/main/java/com/destroystokyo/paper/profile/PaperMinecraftSessionService.java
+
+file: net/minecraft/server/MinecraftServer.java
+replace:
+            MinecraftSessionService minecraftSessionService = yggdrasilAuthenticationService.createMinecraftSessionService();
+with:
+            MinecraftSessionService minecraftSessionService = dev.shifu.event.ProfileFills.wrap(yggdrasilAuthenticationService.createMinecraftSessionService());
