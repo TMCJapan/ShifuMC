@@ -2276,4 +2276,26 @@ public final class PlayerEvents {
 
         return org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(player, menu) != null;
     }
+
+    /**
+     * PlayerLinksSendEvent。参加のとき(ログインの packet を送った直後、PlayerJoinEvent の前)。リンクが変わっていれば送り直す。
+     * この版の Paper はログインの段でプレイヤーを先に作り、設定フェーズの始めに出す。vanilla は設定フェーズにプレイヤーが
+     * まだいないので、本物のプレイヤーができてから出す(Paper と同じく PlayerLoginEvent と PlayerJoinEvent の間)。
+     * クライアントは設定フェーズで vanilla のリンクを受け取り、ここで送り直したリンクで置き換わる。設定のやり直しでは出さない。
+     *
+     * <p>読んだ位置(Paper 1.21.3): Paper-Server の HEAD:src/main/java/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java(startConfiguration)
+     */
+    public static void linksSendJoined(final ServerPlayer player, final ServerGamePacketListenerImpl connection) {
+        if (!listening(org.bukkit.event.player.PlayerLinksSendEvent.getHandlerList())) {
+            return;
+        }
+
+        final net.minecraft.server.ServerLinks links = player.getServer().serverLinks();
+        final org.bukkit.craftbukkit.CraftServerLinks wrapper = new org.bukkit.craftbukkit.CraftServerLinks(links);
+        new org.bukkit.event.player.PlayerLinksSendEvent(player.getBukkitEntity(), wrapper).callEvent();
+        final net.minecraft.server.ServerLinks changed = wrapper.getServerLinks();
+        if (!changed.equals(links)) {
+            connection.send(new net.minecraft.network.protocol.common.ClientboundServerLinksPacket(changed.untrust()));
+        }
+    }
 }
