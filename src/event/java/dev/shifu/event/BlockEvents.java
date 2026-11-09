@@ -2258,4 +2258,87 @@ public final class BlockEvents {
 
         return false;
     }
+
+    /** 門を通った個体(エンドの足場の PortalCreateEvent に載せる)。 */
+    private static Entity portalEntity;
+
+    /** 門を通った個体を置く。 */
+    public static void portalEntity(final Entity entity) {
+        portalEntity = entity;
+    }
+
+    /**
+     * 門を作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
+     *
+     * @return 位置ごとの前の状態。登録が無ければ null
+     */
+    public static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> portalCapture(
+            final net.minecraft.world.level.LevelAccessor level, final BlockPos from, final BlockPos to) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before = new java.util.LinkedHashMap<>();
+        for (final BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            before.put(pos.immutable(), level.getBlockState(pos));
+        }
+
+        return before;
+    }
+
+    /**
+     * PortalCreateEvent。vanilla が門(かエンドの足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す(1.16.2 以上の枝と同じ)。
+     * Paper は置く前に出し、取り消されたら置かない。
+     *
+     * <p>読んだ位置(Paper 1.14): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/NetherPortalBlock.java(createPortal)、
+     * HEAD:src/main/java/net/minecraft/server/level/ServerPlayer.java(changeDimension の足場)
+     *
+     * @return 取り消されなかったか(控えが無ければ true)
+     */
+    public static boolean portalCreated(final net.minecraft.world.level.LevelAccessor level,
+                                        final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before,
+                                        final org.bukkit.event.world.PortalCreateEvent.CreateReason reason, final Entity entity) {
+        if (before == null || !(level instanceof ServerLevel)) {
+            return true;
+        }
+
+        final java.util.List<org.bukkit.block.BlockState> changed = new java.util.ArrayList<>();
+        for (final java.util.Map.Entry<BlockPos, net.minecraft.world.level.block.state.BlockState> one : before.entrySet()) {
+            if (level.getBlockState(one.getKey()) != one.getValue()) {
+                changed.add(org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(level, one.getKey()));
+            }
+        }
+
+        if (changed.isEmpty()) {
+            return true;
+        }
+
+        // この版の Paper-API の PortalCreateEvent には個体を受ける構築子が無い
+        final org.bukkit.event.world.PortalCreateEvent event = new org.bukkit.event.world.PortalCreateEvent(
+                changed, ((ServerLevel) level).getWorld(), reason);
+        event.callEvent();
+        final java.util.Set<BlockPos> kept = new java.util.HashSet<>();
+        if (!event.isCancelled()) {
+            for (final org.bukkit.block.BlockState one : event.getBlocks()) {
+                kept.add(new BlockPos(one.getX(), one.getY(), one.getZ()));
+            }
+        }
+
+        for (final org.bukkit.block.BlockState one : changed) {
+            final BlockPos pos = new BlockPos(one.getX(), one.getY(), one.getZ());
+            if (!kept.contains(pos)) {
+                level.setBlock(pos, before.get(pos), 2 /* UPDATE_CLIENTS */);
+            }
+        }
+
+        return !event.isCancelled();
+    }
+
+    /** エンドの足場。門を通った個体({@link #portalEntity})を載せる。 */
+    public static boolean portalCreatedByEntity(final net.minecraft.world.level.LevelAccessor level,
+                                                final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before,
+                                                final org.bukkit.event.world.PortalCreateEvent.CreateReason reason) {
+        return portalCreated(level, before, reason, portalEntity);
+    }
 }
