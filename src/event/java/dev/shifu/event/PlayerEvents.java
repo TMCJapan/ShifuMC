@@ -2446,4 +2446,34 @@ public final class PlayerEvents {
 
         return org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEvent(player, menu) != null;
     }
+
+    /**
+     * PlayerBucketFishEvent(魚をバケツに入れる直前。PlayerBucketEntityEvent の子で、登録の表も同じ)。
+     * 取り消されたら、持ち物と魚をクライアントへ送り直す(Paper と同じ。クライアントは魚が消えたと思っている)。
+     *
+     * <p>渡すバケツは {@code getBucketItemStack} の素のもので、名前などの控え({@code saveToBucketTag}。protected)は付いていない。
+     * 差し替えたバケツは vanilla の行が持つので使っていない。
+     *
+     * <p>読んだ位置(Paper 1.16.5): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/animal/AbstractFish.java(mobInteract)
+     *
+     * @return 入れてよいか
+     */
+    public static boolean fishBucket(final net.minecraft.world.entity.animal.AbstractFish fish,
+                                     final net.minecraft.world.entity.player.Player player,
+                                     final net.minecraft.world.item.ItemStack water,
+                                     final net.minecraft.world.item.ItemStack filled) {
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || !ShifuEvents.listening(org.bukkit.event.player.PlayerBucketEntityEvent.getHandlerList())) {
+            return true;
+        }
+
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(fish, player, water, filled).isCancelled()) {
+            return true;
+        }
+
+        serverPlayer.refreshContainer(serverPlayer.containerMenu);
+        serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundAddMobPacket(fish));
+        serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(fish.getId(), fish.getEntityData(), true));
+        return false;
+    }
 }
