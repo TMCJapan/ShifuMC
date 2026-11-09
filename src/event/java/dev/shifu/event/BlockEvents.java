@@ -2760,4 +2760,40 @@ public final class BlockEvents {
 
         return cancelled;
     }
+
+    /** {@link #sculkActivate} が強さを変えて activate を呼び直している間。 */
+    private static boolean sculkActivating;
+
+    /**
+     * BlockRedstoneEvent(スカルクセンサーが振動で起動して出力が上がる)。Paper は activate の引数の強さを書き換えて続け、
+     * 0 にされたら起動しない。vanilla の引数は final なので、強さを変えられたらその強さで activate を呼び直す(呼び直しでは出さない)。
+     *
+     * <p>読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/world/level/block/SculkSensorBlock.java.patch(activate)
+     *
+     * @return vanilla の続きを飛ばすか(0 にされた、または変えた強さで呼び直した)
+     */
+    public static boolean sculkActivate(final net.minecraft.world.level.block.SculkSensorBlock block, final Entity source,
+                                        final net.minecraft.world.level.Level level, final BlockPos pos, final BlockState state,
+                                        final int power, final int frequency) {
+        if (sculkActivating || !listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
+            return false;
+        }
+
+        final int changed = CraftEventFactory.callRedstoneChange(level, pos,
+                state.getValue(net.minecraft.world.level.block.SculkSensorBlock.POWER), power).getNewCurrent();
+        if (changed == power) {
+            return false;
+        }
+
+        if (changed > 0) {
+            sculkActivating = true;
+            try {
+                block.activate(source, level, pos, state, changed, frequency);
+            } finally {
+                sculkActivating = false;
+            }
+        }
+
+        return true;
+    }
 }
