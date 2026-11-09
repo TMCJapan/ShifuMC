@@ -1559,17 +1559,64 @@ public final class PlayerEvents {
     }
 
 
-    /** PlayerRecipeBookClickEvent。レシピ本から並べる直前。 */
+    /**
+     * PlayerRecipeBookClickEvent。レシピ本から並べる直前。Paper と同じく com.destroystokyo の版を出し、
+     * org.bukkit の版に登録があればそちらにも渡す。
+     *
+     * <p>プラグインがレシピか「全部並べる」を変えたら、その内容でここで並べて false を返す(呼ぶ側は vanilla の行を飛ばす)。
+     * イベントの中で画面が閉じられたら並べない(Paper と同じ)。
+     *
+     * <p>読んだ位置(Paper 1.20.6): Paper-Server の HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(handlePlaceRecipe)
+     *
+     * @return vanilla の行へ進んでよいか
+     */
     public static boolean recipeBookClick(final ServerPlayer player,
                                           final net.minecraft.resources.ResourceLocation recipe,
                                           final boolean makeAll) {
-        if (!ShifuEvents.listening(
-                com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.getHandlerList())) {
+        final boolean paper = ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.getHandlerList());
+        final boolean bukkit = ShifuEvents.listening(org.bukkit.event.player.PlayerRecipeBookClickEvent.getHandlerList());
+        if (!paper && !bukkit) {
             return true;
         }
 
-        return new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(player.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe), makeAll).callEvent();
+        org.bukkit.NamespacedKey key = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe);
+        boolean all = makeAll;
+        if (paper) {
+            final com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent event =
+                    new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(player.getBukkitEntity(), key, all);
+            if (!event.callEvent()) {
+                return false;
+            }
+
+            key = event.getRecipe();
+            all = event.isMakeAll();
+        }
+
+        if (bukkit) {
+            final org.bukkit.inventory.Recipe found = player.getBukkitEntity().getServer().getRecipe(key);
+            if (found == null) {
+                return false;
+            }
+
+            final org.bukkit.event.player.PlayerRecipeBookClickEvent event =
+                    org.bukkit.craftbukkit.event.CraftEventFactory.callRecipeBookClickEvent(player, found, all);
+            key = ((org.bukkit.Keyed) event.getRecipe()).getKey();
+            all = event.isShiftClick();
+        }
+
+        if (!(player.containerMenu instanceof net.minecraft.world.inventory.RecipeBookMenu<?>)) {
+            return false;
+        }
+
+        final net.minecraft.resources.ResourceLocation chosen = org.bukkit.craftbukkit.util.CraftNamespacedKey.toMinecraft(key);
+        if (chosen.equals(recipe) && all == makeAll) {
+            return true;
+        }
+
+        final boolean placeAll = all;
+        player.server.getRecipeManager().byKey(chosen).ifPresent(holder ->
+                ((net.minecraft.world.inventory.RecipeBookMenu) player.containerMenu).handlePlacement(placeAll, (net.minecraft.world.item.crafting.RecipeHolder<?>) holder, player));
+        return false;
     }
 
 
