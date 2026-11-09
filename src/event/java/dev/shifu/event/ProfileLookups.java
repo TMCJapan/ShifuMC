@@ -1,0 +1,80 @@
+package dev.shifu.event;
+
+import com.destroystokyo.paper.profile.CraftPlayerProfile;
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.mojang.authlib.GameProfileRepository;
+import com.destroystokyo.paper.event.profile.LookupProfileEvent;
+import com.destroystokyo.paper.event.profile.PreLookupProfileEvent;
+import com.google.common.collect.Sets;
+import com.mojang.authlib.ProfileLookupCallback;
+import com.mojang.authlib.yggdrasil.response.NameAndId;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * PreLookupProfileEvent と LookupProfileEvent。名前からプロフィールを引くとき(GameProfileCache や Bukkit.getOfflinePlayer など)。
+ * Paper の PaperGameProfileRepository を、vanilla の照会({@code createProfileRepository} が返したもの)に委ねる形に写した。
+ * Paper は認証サービスごと子クラスに替えるが、vanilla の構築を包むと公開鍵の取得が 2 回走るので、照会だけを包む。
+ * イベントの出し方は Paper のクラスのまま(登録が無くても組み立てる)。
+ *
+ * <p>読んだ位置(Paper 1.21.10): paper-server/src/main/java/com/destroystokyo/paper/profile/PaperGameProfileRepository.java
+ */
+public final class ProfileLookups implements GameProfileRepository {
+
+    private final GameProfileRepository delegate;
+    private ProfileLookups(final GameProfileRepository delegate) {
+        this.delegate = delegate;
+    }
+
+    /** vanilla の照会を包む。認証サービスから照会を作る式(Services.create など)を包む規則が呼ぶ。 */
+    public static GameProfileRepository wrap(final GameProfileRepository vanilla) {
+        return new ProfileLookups(vanilla);
+    }
+
+    @Override
+    public void findProfilesByNames(String[] names, ProfileLookupCallback callback) {
+        Set<String> unfoundNames = Sets.newHashSet();
+        for (String name : names) {
+            PreLookupProfileEvent event = new PreLookupProfileEvent(name);
+            event.callEvent();
+            if (event.getUUID() != null) {
+                // Plugin provided UUID, we can skip network call.
+                callback.onProfileLookupSucceeded(name, event.getUUID());
+            } else {
+                unfoundNames.add(name);
+            }
+        }
+
+        // Some things were not found.... Proceed to look up.
+        if (!unfoundNames.isEmpty()) {
+            String[] namesArr = unfoundNames.toArray(new String[unfoundNames.size()]);
+            this.delegate.findProfilesByNames(namesArr, new PreProfileLookupCallback(callback));
+        }
+    }
+
+    @Override
+    public Optional<NameAndId> findProfileByName(final String name) {
+        PreLookupProfileEvent event = new PreLookupProfileEvent(name);
+        event.callEvent();
+        if (event.getUUID() != null) {
+            // Plugin provided UUID, we can skip network call.
+            return Optional.of(new NameAndId(event.getUUID(), name));
+        }
+        return this.delegate.findProfileByName(name);
+    }
+
+    private record PreProfileLookupCallback(ProfileLookupCallback callback) implements ProfileLookupCallback {
+        @Override
+        public void onProfileLookupSucceeded(final String  profileName, final UUID profileId) {
+            PlayerProfile from = new CraftPlayerProfile(profileId, profileName);
+            new LookupProfileEvent(from).callEvent();
+            this.callback.onProfileLookupSucceeded(profileName, profileId);
+        }
+
+        @Override
+        public void onProfileLookupFailed(final String profileName, final Exception exception) {
+            this.callback.onProfileLookupFailed(profileName, exception);
+        }
+    }
+}
