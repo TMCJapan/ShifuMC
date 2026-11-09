@@ -1,0 +1,52 @@
+# PortalCreateEvent。置く範囲の前の状態を控え、vanilla が置き終えた直後に変わったブロックを載せて出し、取り消されたら戻す
+# (1.16.2 以上の枝と同じ。Paper は置く前に出し、取り消されたら置かない)。
+# 出口の門(PortalForcer.createPortal、NETHER_PAIR)は出さない。この版の vanilla は門を作る前にプレイヤーを新しい世界へ送っていて、
+# 取り消して門を戻すと、門の無い場所に置かれる(Paper は門を作れなければ移さない)。
+
+# 火で門を開いた(FIRE)。取り消されたら門は消え、火も残らない(Paper は火を残す)
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    public void createPortalBlocks() {
+insert-after:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalCapture(this.level, this.bottomLeft,
+                    this.bottomLeft.relative(Direction.UP, this.height - 1).relative(this.rightDir, this.width - 1));
+
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    this.level.setBlock(blockPos.above(i1), Blocks.NETHER_PORTAL.defaultBlockState().setValue(NetherPortalBlock.AXIS, this.axis), 18);
+    }
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(this.level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE, null);
+
+# エンドの足場(END_PLATFORM)。ServerLevel.makeObsidianPlatform。載せる個体は呼ぶ側(プレイヤーと Entity の changeDimension)が置く
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    BlockPos.betweenClosed(x - 2, i + 1, z - 2, x + 2, i + 3, z + 2)
+    .forEach(blockPos1 -> world.setBlockAndUpdate(blockPos1, Blocks.AIR.defaultBlockState()));
+insert:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
+            dev.shifu.event.BlockEvents.portalCapture(world, new BlockPos(x - 2, i, z - 2), new BlockPos(x + 2, i + 3, z + 2));
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    BlockPos.betweenClosed(x - 2, i, z - 2, x + 2, i, z + 2).forEach(blockPos1 -> world.setBlockAndUpdate(blockPos1, Blocks.OBSIDIAN.defaultBlockState()));
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreatedByEntity(world, shifuPlatform, org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    ServerLevel.makeObsidianPlatform(destination);
+insert:
+    dev.shifu.event.BlockEvents.portalEntity(this);
+insert-after:
+    dev.shifu.event.BlockEvents.portalEntity(null);
+
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    ServerLevel.makeObsidianPlatform(destination);
+insert:
+    dev.shifu.event.BlockEvents.portalEntity(this);
+insert-after:
+    dev.shifu.event.BlockEvents.portalEntity(null);
