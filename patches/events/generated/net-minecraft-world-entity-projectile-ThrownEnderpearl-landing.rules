@@ -1,0 +1,23 @@
+# PlayerTeleportEvent(ENDER_PEARL)。パールが着地したとき、エンダーマイト・転移・落下の 5 ダメージの前(Paper と同じ位置)。
+# 取り消されたら 3 つとも飛ばす。音は囲まない(Paper 1.19.3 は取り消されても鳴らす)。通ったら続く vanilla の転移では出さない。
+# 行き先が変えられたら、vanilla が動かしたあと、5 ダメージの前にその場所へ出さずに動かし直す(Paper は 1 回で動かす)。
+#
+# 読んだ位置(Paper 1.19.3): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    if (this.random.nextFloat() < 0.05F && this.level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
+insert:
+    if (dev.shifu.event.ShifuEvents.pearlLanding(serverPlayer, this)) {
+
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    owner.hurt(DamageSource.FALL, 5.0F);
+insert:
+    dev.shifu.event.ShifuEvents.pearlRedirect(serverPlayer);
+
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    owner.hurt(DamageSource.FALL, 5.0F);
+insert-after:
+    }
+    dev.shifu.event.ShifuEvents.pearlLandingEnd(serverPlayer);
