@@ -1,0 +1,20 @@
+# EntityDropItemEvent(猫の朝の贈り物)。贈り物を渡す呼び出しの前後で印を付け、その間に addFreshEntity の入口へ来た品で出す。
+# Paper は品の ItemEntity を作ってから出すが、vanilla は品を作るのと足すのが 1 つの文なので、入口で出す。
+# 取り消されたら addFreshEntity は false を返して足さない(vanilla は戻り値を使わない)。
+#
+# 読んだ位置(Paper 1.20.4): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/animal/Cat.java(giveMorningGift)
+file: net/minecraft/world/entity/animal/Cat.java
+anchor:
+    this.giveMorningGift();
+insert:
+    dev.shifu.event.EntityEvents.giftBegin(this.cat);
+insert-after:
+    dev.shifu.event.EntityEvents.giftEnd();
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    public boolean addFreshEntity(Entity entity) {
+insert-after:
+    if (dev.shifu.event.EntityEvents.giftCancelled(entity)) {
+        return false;
+    }
