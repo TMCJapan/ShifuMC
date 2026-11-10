@@ -2451,7 +2451,8 @@ public final class PlayerEvents {
      * PlayerBucketFishEvent(魚をバケツに入れる直前。PlayerBucketEntityEvent の子で、登録の表も同じ)。
      * 取り消されたら、持ち物と魚をクライアントへ送り直す(Paper と同じ。クライアントは魚が消えたと思っている)。
      *
-     * <p>渡すバケツは {@code getBucketItemStack} の素のもので、名前などの控え({@code saveToBucketTag}。protected)は付いていない。
+     * <p>渡すバケツには、vanilla の {@code saveToBucketTag}(protected で呼べない)と同じ控えを写す。
+     * 写すのは名前(AbstractFish)と熱帯魚の模様(TropicalFish の BucketVariantTag)で、この版で上書きしているのはこの 2 つだけ。
      * 差し替えたバケツは vanilla の行が持つので使っていない。
      *
      * <p>読んだ位置(Paper 1.16.5): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/animal/AbstractFish.java(mobInteract)
@@ -2465,6 +2466,13 @@ public final class PlayerEvents {
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !ShifuEvents.listening(org.bukkit.event.player.PlayerBucketEntityEvent.getHandlerList())) {
             return true;
+        }
+
+        if (fish.hasCustomName()) {
+            filled.setHoverName(fish.getCustomName());
+        }
+        if (fish instanceof net.minecraft.world.entity.animal.TropicalFish tropical) {
+            filled.getOrCreateTag().putInt("BucketVariantTag", tropical.getVariant());
         }
 
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(fish, player, water, filled).isCancelled()) {
