@@ -3111,4 +3111,34 @@ public final class EntityEvents {
 
         return false;
     }
+
+    /** 朝の贈り物を渡している猫。この間に addFreshEntity へ来た品で EntityDropItemEvent を出す。登録が無ければ null。 */
+    private static Entity giftCat;
+
+    /** 猫が朝の贈り物を渡す直前。 */
+    public static void giftBegin(final Entity cat) {
+        giftCat = listening(org.bukkit.event.entity.EntityDropItemEvent.getHandlerList()) ? cat : null;
+    }
+
+    /** 猫が朝の贈り物を渡し終えた直後。 */
+    public static void giftEnd() {
+        giftCat = null;
+    }
+
+    /**
+     * EntityDropItemEvent(猫の朝の贈り物)。贈り物を渡している間に addFreshEntity の入口へ来た品で出す。
+     * Paper は品の ItemEntity を作ってから出し、取り消されたら足さない。vanilla は品を作るのと足すのが 1 つの文なので、入口で出す。
+     *
+     * <p>読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/world/entity/animal/feline/Cat.java.patch(giveMorningGift)
+     *
+     * @return 取り消されたか(呼ぶ側は足さずに false を返す)
+     */
+    public static boolean giftCancelled(final Entity entity) {
+        if (giftCat == null || !(entity instanceof net.minecraft.world.entity.item.ItemEntity)) {
+            return false;
+        }
+
+        return !new org.bukkit.event.entity.EntityDropItemEvent(giftCat.getBukkitEntity(),
+                (org.bukkit.entity.Item) entity.getBukkitEntity()).callEvent();
+    }
 }
