@@ -2637,4 +2637,22 @@ public final class ShifuEvents {
             new org.bukkit.event.world.WorldInitEvent(level.getWorld()).callEvent();
         }
     }
+
+    /**
+     * PlayerInteractEvent(ブロックへの左クリック。壊し始め)。vanilla の権限判定のあと、クリエイティブの即時破壊より前(Paper と同じ位置)。
+     * 権限で触れない場所でも出す(呼ぶ側は結果を使わない。Paper と同じ)。
+     *
+     * <p>読んだ位置(Paper 1.19.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerPlayerGameMode.java(handleBlockBreakAction)
+     *
+     * @return 続けてよいか
+     */
+    public static boolean interactBlockLeft(final ServerPlayer player, final BlockPos pos, final net.minecraft.core.Direction direction) {
+        if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
+            return true;
+        }
+
+        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(
+                player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction,
+                player.getInventory().getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND).isCancelled();
+    }
 }
