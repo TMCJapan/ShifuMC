@@ -100,8 +100,7 @@ public final class PluginMessages {
      *
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
-     * <p>{@code minecraft:brand} は Paper の {@code clientBrandName} が private で、
-     * 外から書けないため渡していない。
+     * <p>この版の Paper には {@code clientBrandName} が無い({@code Player#getClientBrandName} は 1.16.1 から)。
      *
      * <p>読んだ位置:
      *   Paper-Server@HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3545
