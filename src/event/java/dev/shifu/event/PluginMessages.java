@@ -20,6 +20,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 public final class PluginMessages {
     private static final ResourceLocation REGISTER = new ResourceLocation("register");
     private static final ResourceLocation UNREGISTER = new ResourceLocation("unregister");
+    private static final ResourceLocation BRAND = new ResourceLocation("brand");
 
     private PluginMessages() {
     }
@@ -100,11 +101,13 @@ public final class PluginMessages {
      *
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
-     * <p>{@code minecraft:brand} は Paper の {@code clientBrandName} が private で、
-     * 外から書けないため渡していない。
+     * <p>{@code minecraft:brand} は、Messenger へ渡す前にクライアントの名乗りとして Paper の
+     * {@code clientBrandName} に入れる(Paper と同じ)。欄は private なので、listener に足した
+     * {@code shifuClientBrandName} から書く(patches/hand/net/minecraft/server/network/ServerGamePacketListenerImpl.java.add)。
+     * 読み方も Paper と同じ {@code readUtf(256)} で、{@code StringIndexOutOfBoundsException} なら {@code "illegal"} を入れる。
+     * ほかの例外は外側の catch へ行き、Messenger へは渡さない(Paper はここで切る)。
      *
-     * <p>読んだ位置:
-     *   Paper-Server@HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3545
+     * <p>読んだ位置(Paper 1.20): Paper-Server の HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(handleCustomPayload)
      */
     public static void handle(final ServerGamePacketListenerImpl listener, final ServerboundCustomPayloadPacket packet) {
         if (!enabled() || REGISTER.equals(packet.getIdentifier()) || UNREGISTER.equals(packet.getIdentifier())) {
@@ -124,6 +127,14 @@ public final class PluginMessages {
         final org.bukkit.craftbukkit.entity.CraftPlayer bukkit = listener.player.getBukkitEntity();
 
         try {
+            if (BRAND.equals(identifier)) {
+                try {
+                    listener.shifuClientBrandName(new FriendlyByteBuf(io.netty.buffer.Unpooled.copiedBuffer(data)).readUtf(256));
+                } catch (final StringIndexOutOfBoundsException e) {
+                    listener.shifuClientBrandName("illegal");
+                }
+            }
+
             net.minecraft.server.MinecraftServer.getServer().server.getMessenger()
                     .dispatchIncomingMessage(bukkit, identifier.toString(), data);
         } catch (final RuntimeException e) {
