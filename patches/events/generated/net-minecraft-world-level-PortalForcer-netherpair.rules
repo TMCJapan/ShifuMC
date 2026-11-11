@@ -1,0 +1,35 @@
+# PortalCreateEvent(出口の門、NETHER_PAIR)。PortalForcer.createPortal が置く範囲の前の状態を控え、vanilla が置き終えた直後に
+# 変わったブロックを載せて出し、取り消されたら戻す(火の門と同じ作り。Paper は置く前に出し、取り消されたら置かない)。
+# 範囲は黒曜石の枠を囲む箱(幅 4・高さ 5)。平らな場所が無くて足場(幅 2・奥行き 3・高さ 4)も置くときは奥行きを 3 にする。
+# 足場を置かないときに奥行きを広げると、探した範囲の端に作ったとき vanilla が読んでいない列まで読むので、d で分ける。
+# 足場を置くとき vanilla は高さを Mth.clamp で直してから置くので、控える高さも同じ式で出す。
+# 載せるのは変わったブロックだけ(Paper は置いた全部を載せる。もとから同じだった場所も載る)。
+#
+# 取り消されたら、プレイヤーは門の無い出口の位置に置かれる(門を探した位置。x と z は行き先の座標に直して境界に収め、高さは入ったときのまま)。
+# この版の vanilla は門を作る前に新しい世界の Respawn を送り、元の世界から外していて、作ったあとの findAndMoveToPortal が
+# 門を見つけられなければそのまま移す。Paper のこの版も vanilla と同じ順(Respawn のあとに門を作る)で、取り消されると同じところに置く。
+#
+# 読んだ位置(Paper 1.14.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/level/PortalForcer.java(createPortal)、
+# HEAD:src/main/java/net/minecraft/server/level/ServerPlayer.java(a(DimensionType, TeleportCause)。changeDimension から呼ぶ)
+
+# 置く範囲が決まったあと、足場を置く前
+file: net/minecraft/world/level/PortalForcer.java
+anchor:
+    if (d < 0.0) {
+    i2 = Mth.clamp(i2, 70, this.level.getHeight() - 10);
+insert:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalCapture(this.level,
+                    new BlockPos(i18 - i20 - (d < 0.0 ? i21 : 0), (d < 0.0 ? Mth.clamp(i2, 70, this.level.getHeight() - 10) : i19) - 1,
+                            i7 - i21 + (d < 0.0 ? i20 : 0)),
+                    new BlockPos(i18 + 2 * i20 + (d < 0.0 ? i21 : 0), (d < 0.0 ? Mth.clamp(i2, 70, this.level.getHeight() - 10) : i19) + 3,
+                            i7 + 2 * i21 - (d < 0.0 ? i20 : 0)));
+
+# 門のブロックを置き終えた直後
+file: net/minecraft/world/level/PortalForcer.java
+anchor:
+    this.level.setBlock(mutableBlockPos, blockState, 18);
+    }
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(this.level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.NETHER_PAIR, entity);
