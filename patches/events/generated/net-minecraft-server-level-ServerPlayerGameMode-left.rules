@@ -1,0 +1,22 @@
+# PlayerInteractEvent(ブロックへの左クリック。壊し始め)。Paper と同じく 2 か所で出す:
+# 権限で触れない場所(結果は使わない)と、クリエイティブの即時破壊の前(取り消されたらブロックを送り直して抜ける)。
+#
+# 読んだ位置(Paper 1.14.4): Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerPlayerGameMode.java(handleBlockBreakAction)
+
+# 権限で触れない場所
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+anchor:
+    if (!this.level.mayInteract(this.player, blockPos)) {
+insert-after:
+    dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, blockPos, direction);
+
+# クリエイティブの即時破壊の前
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+anchor:
+    if (this.isCreative()) {
+    if (!this.level.extinguishFire(null, blockPos, direction)) {
+insert:
+    if (!dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, blockPos, direction)) {
+        this.player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(this.level, blockPos));
+        return;
+    }
