@@ -1083,7 +1083,7 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(ENDER_PEARL)。パールが着地したとき、エンダーマイト・転移・落下の 5 ダメージの前(Paper と同じ位置)。
      * 取り消されたら false を返し、呼ぶ側は 3 つとも飛ばす。通ったら、続く vanilla の転移では出さない。
-     * 行き先が変えられたら、{@link #pearlRedirect} でその場所へ動かし直す。
+     * 行き先が変えられたら、{@link #pearlMove} が vanilla の転移の代わりにその場所へ 1 回で動かす。
      *
      * <p>読んだ位置(Paper 1.15): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)
      *
@@ -1111,21 +1111,38 @@ public final class ShifuEvents {
         return true;
     }
 
-    /** {@link #pearlLanding} で行き先が変えられていたら、その場所へ動かす(発火しない)。落下の 5 ダメージの前。 */
-    public static void pearlRedirect(final ServerPlayer player) {
-        if (pearlPlayer != player || pearlTo == null) {
-            return;
+    /**
+     * パールの転移の文の前。{@link #pearlLanding} が通したプレイヤーなら、続く vanilla の転移では出さない印を付ける。
+     * 行き先が変えられていなければ true を返し、呼ぶ側は vanilla の転移へ進む。変えられていたら、その場所へ出さずに動かして
+     * false を返し、呼ぶ側は vanilla の転移の文を飛ばす(Paper と同じく 1 回で動かす)。
+     * 乗っていると vanilla の stopRiding の転移が {@link #pearlLanding} の印を先に使うので、ここで付け直す。
+     * 別の世界を指されたらその世界へ移す(Paper 1.15 は世界を見ずに、今の世界の同じ座標へ動かす)。
+     *
+     * <p>読んだ位置(Paper 1.15): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)、
+     * HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(Location))
+     *
+     * @return vanilla の転移へ進んでよいか
+     */
+    public static boolean pearlMove(final ServerPlayer player) {
+        if (pearlPlayer != player) {
+            return true;
+        }
+
+        silentTeleport = player;
+        if (pearlTo == null) {
+            return true;
         }
 
         final Location to = pearlTo;
         pearlTo = null;
-        silentTeleport = player;
         if (to.getWorld() == player.getBukkitEntity().getWorld()) {
             player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
         } else {
             suppressTransition = player;
             player.teleportTo(((CraftWorld) to.getWorld()).getHandle(), to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
         }
+
+        return false;
     }
 
     /**
