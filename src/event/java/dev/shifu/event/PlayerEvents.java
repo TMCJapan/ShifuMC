@@ -1248,6 +1248,15 @@ public final class PlayerEvents {
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
      * 木の中の並びが変わる。
+     *
+     * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code yRot})にする。新しいプレイヤー
+     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
+     * PlayerInitialSpawnEvent には Paper も体の向き(yRot)を渡す。
+     * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
+     * 揃えないので、Paper では新しいプレイヤーが乱数の向きで出る。
+     * 読んだ位置(Paper 1.14.4): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java:172(PlayerInitialSpawnEvent)、
+     *   Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java:196(PlayerSpawnLocationEvent)
      */
     public static void initialSpawn(final ServerPlayer player) {
         // 1.14.4 の Paper は PlayerInitialSpawnEvent と Spigot の PlayerSpawnLocationEvent を別々に出す
@@ -1256,7 +1265,8 @@ public final class PlayerEvents {
         if (ShifuEvents.listening(com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent.getHandlerList())) {
             final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
             final com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent event =
-                    new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, bukkit.getLocation());
+                    new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, new org.bukkit.Location(bukkit.getWorld(),
+                            player.x, player.y, player.z, player.yRot, player.xRot));
             event.callEvent();
             moveToSpawn(player, event.getSpawnLocation());
         }
@@ -1264,7 +1274,8 @@ public final class PlayerEvents {
         if (ShifuEvents.listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
             final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
             final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
-                    new org.spigotmc.event.player.PlayerSpawnLocationEvent(bukkit, bukkit.getLocation());
+                    new org.spigotmc.event.player.PlayerSpawnLocationEvent(bukkit, new org.bukkit.Location(bukkit.getWorld(),
+                            player.x, player.y, player.z, player.yRot, player.xRot));
             event.callEvent();
             moveToSpawn(player, event.getSpawnLocation());
         }
