@@ -1,0 +1,27 @@
+# PrepareItemCraftEvent(isRepair=true)。修理のレシピ(道具を 2 つ並べて直す)が結果を作った直後。
+# Paper 1.14.3 は RepairItemRecipe.assemble の中で、作業台の容器に CraftBukkit が足した欄(結果の容器と menu の画面)を使って出す。
+# Shifu はその欄を繋がないので、作業台が assemble を呼ぶ前後で容器と人を発火層に置き(ItemEvents.repairBegin / repairEnd)、
+# その間に同じ容器で assemble の終わりへ来たら出す。assemble はプラグインが差し替えた結果を返す(Paper と同じ)。
+# このあと作業台の側の PrepareItemCraftEvent(isRepair=false。CraftingMenu-prepare.rules)が、その結果で続く。Paper と同じく 2 回。
+# Paper との違い: Paper は出す前に修理の仮のレシピ(minecraft:repairitem の ShapelessRecipe)を容器に置き、
+# 2 回とも getRecipe() がそれを返す。Shifu は容器にレシピを置かない。
+#
+# 読んだ位置(Paper 1.14.3): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/crafting/RepairItemRecipe.java(assemble)、
+#   Paper-Server の HEAD:src/main/java/net/minecraft/world/inventory/CraftingMenu.java(a。vanilla の slotChangedCraftingGrid)
+# 1.14〜1.14.2 と 1.15 以上の Paper は RepairItemRecipe の中で callPreCraftEvent を呼ばない(レシピの中では出さない)。
+
+# 作業台がレシピの結果を作る呼び出しの前後
+file: net/minecraft/world/inventory/CraftingMenu.java
+anchor:
+    itemStack = craftingRecipe.assemble(craftingInventory);
+insert:
+    dev.shifu.event.ItemEvents.repairBegin(craftingInventory, player);
+insert-after:
+    dev.shifu.event.ItemEvents.repairEnd();
+
+# 修理のレシピが結果を作った直後
+file: net/minecraft/world/item/crafting/RepairItemRecipe.java
+anchor:
+    return itemStack2;
+insert:
+    itemStack2 = dev.shifu.event.ItemEvents.prepareRepair(inv, itemStack2);
