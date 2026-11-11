@@ -936,6 +936,55 @@ public final class ItemEvents {
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(inventory.getResult());
     }
 
+    /** 作業台がレシピの assemble を呼んでいる間の容器(修理のレシピの PrepareItemCraftEvent に使う)。登録が無ければ null。 */
+    private static net.minecraft.world.inventory.CraftingContainer repairGrid;
+
+    /** その作業台を開いている人。 */
+    private static Player repairPlayer;
+
+    /** 作業台がレシピの assemble を呼ぶ直前(slotChangedCraftingGrid)。 */
+    public static void repairBegin(final net.minecraft.world.inventory.CraftingContainer grid, final Player player) {
+        repairGrid = ShifuEvents.listening(org.bukkit.event.inventory.PrepareItemCraftEvent.getHandlerList()) ? grid : null;
+        repairPlayer = player;
+    }
+
+    /** 作業台がレシピの assemble を呼び終えた直後。 */
+    public static void repairEnd() {
+        repairGrid = null;
+        repairPlayer = null;
+    }
+
+    /**
+     * PrepareItemCraftEvent(isRepair=true)。修理のレシピが結果を作った直後。作業台が assemble を呼んでいる間
+     * ({@link #repairBegin} から {@link #repairEnd})に、その作業台の容器で来たときだけ出す。
+     * このあと作業台の側の {@link #prepareCraft}(isRepair=false)が、ここで決まった結果で続く(Paper と同じく 2 回)。
+     *
+     * <p>Paper は CraftBukkit が容器に足した欄(結果の容器と menu)で上の段を作り、出す前に修理の仮のレシピ
+     * (minecraft:repairitem の ShapelessRecipe)を容器に置く。Shifu は {@link #prepareCraft} と同じく画面の上の段
+     * (作業台の容器と結果の容器の CraftInventoryCrafting)を使い、容器にレシピは置かない。
+     *
+     * <p>読んだ位置(Paper 1.14.4): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/crafting/RepairItemRecipe.java(assemble)、
+     * Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java(callPreCraftEvent)
+     *
+     * @return 結果のアイテム。プラグインが差し替えたらそれ
+     */
+    public static ItemStack prepareRepair(final net.minecraft.world.inventory.CraftingContainer grid, final ItemStack result) {
+        if (repairGrid == null || grid != repairGrid) {
+            return result;
+        }
+
+        final org.bukkit.inventory.InventoryView view = view(grid.menu, repairPlayer);
+
+        if (view == null || !(view.getTopInventory() instanceof org.bukkit.inventory.CraftingInventory inventory)) {
+            return result;
+        }
+
+        inventory.setResult(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(result));
+        new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, view, true).callEvent();
+
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(inventory.getResult());
+    }
+
 
     /**
      * EnchantItemEvent。エンチャントを付ける直前。
