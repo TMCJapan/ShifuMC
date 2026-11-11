@@ -1610,6 +1610,14 @@ public final class PlayerEvents {
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
      * 木の中の並びが変わる。
+     *
+     * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
+     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
+     * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
+     * 揃えるので、渡す yaw は体の向きと同じになる。
+     * 読んだ位置(Paper 1.18.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java:249(PlayerSpawnLocationEvent)、
+     *   Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/Entity.java:1790(moveTo)
      */
     public static void initialSpawn(final ServerPlayer player) {
         if (!ShifuEvents.listening(org.spigotmc.event.player.PlayerSpawnLocationEvent.getHandlerList())) {
@@ -1618,7 +1626,8 @@ public final class PlayerEvents {
 
         final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
         final org.spigotmc.event.player.PlayerSpawnLocationEvent event =
-                new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, bukkit.getLocation());
+                new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(bukkit, new org.bukkit.Location(bukkit.getWorld(),
+                        player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()));
         event.callEvent();
 
         final org.bukkit.Location to = event.getSpawnLocation();
