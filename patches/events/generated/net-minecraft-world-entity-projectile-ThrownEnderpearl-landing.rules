@@ -1,19 +1,29 @@
 # PlayerTeleportEvent(ENDER_PEARL)。パールが着地したとき、エンダーマイト・転移・落下の 5 ダメージの前(Paper と同じ位置)。
 # 取り消されたら 3 つとも飛ばす。音は囲まない(Paper 1.17 は取り消されても鳴らす)。通ったら続く vanilla の転移では出さない。
-# 行き先が変えられたら、vanilla が動かしたあと、5 ダメージの前にその場所へ出さずに動かし直す(Paper は 1 回で動かす)。
+# 行き先が変えられたら、vanilla の dismountTo / teleportTo の if を pearlMove の if で飛ばし、発火層がその場所へ出さずに動かす
+# (Paper と同じく 1 回)。乗っていたら、Paper と同じく先に stopRiding で降ろす(この版の stopRiding は今の場所へも 1 回動かす。Paper も同じ)。
+# 別の世界を指されたらその世界へ移す(Paper 1.17 は世界を見ずに、今の世界の同じ座標へ動かす)。
 #
-# 読んだ位置(Paper 1.17): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)
+# 読んだ位置(Paper 1.17): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)、
+# HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(Location))
 file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
 anchor:
     if (this.random.nextFloat() < 0.05F && this.level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
 insert:
     if (dev.shifu.event.ShifuEvents.pearlLanding(serverPlayer, this)) {
 
+# パールの転移の文(dismountTo / teleportTo の if)。行き先が変えられていたら飛ばす
 file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
 anchor:
-    owner.hurt(DamageSource.FALL, 5.0F);
+    if (owner.isPassenger()) {
+    serverPlayer.dismountTo(this.getX(), this.getY(), this.getZ());
+    } else {
+    owner.teleportTo(this.getX(), this.getY(), this.getZ());
+    }
 insert:
-    dev.shifu.event.ShifuEvents.pearlRedirect(serverPlayer);
+    if (dev.shifu.event.ShifuEvents.pearlMove(serverPlayer)) {
+insert-after:
+    }
 
 file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
 anchor:
