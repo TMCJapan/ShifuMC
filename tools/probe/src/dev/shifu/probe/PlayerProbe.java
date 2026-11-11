@@ -346,15 +346,16 @@ public final class PlayerProbe extends JavaPlugin implements Listener {
         this.note("gamemode change " + event.getNewGameMode() + " cause=" + event.getCause());
     }
 
+    // この版の API には org.bukkit の TNTPrimeEvent が無いので Paper のものを見る。点火したブロックは取れない
     @EventHandler
-    public void onTntPrime(final org.bukkit.event.block.TNTPrimeEvent event) {
-        this.note("tnt prime cause=" + event.getCause() + " entity=" + event.getPrimingEntity()
-                + " block=" + (event.getPrimingBlock() == null ? null : event.getPrimingBlock().getType()));
+    public void onTntPrime(final com.destroystokyo.paper.event.block.TNTPrimeEvent event) {
+        this.note("tnt prime cause=" + event.getReason() + " entity=" + event.getPrimerEntity());
     }
 
+    // この版の API には PlayerItemConsumeEvent#getHand が無いので、hand は残さない
     @EventHandler
     public void onConsume(final org.bukkit.event.player.PlayerItemConsumeEvent event) {
-        this.note("consume " + event.getItem().getType() + " hand=" + event.getHand());
+        this.note("consume " + event.getItem().getType());
     }
 
     @EventHandler
@@ -409,9 +410,10 @@ public final class PlayerProbe extends JavaPlugin implements Listener {
         event.deathMessage(Component.text("[probe] the bot died"));
     }
 
+    // この版の API には getRespawnReason が無いので、reason は残さない
     @EventHandler
     public void onRespawn(final PlayerRespawnEvent event) {
-        this.note("respawn reason=" + event.getRespawnReason() + " at " + brief(event.getRespawnLocation()) + " bed=" + event.isBedSpawn());
+        this.note("respawn at " + brief(event.getRespawnLocation()) + " bed=" + event.isBedSpawn());
         event.setRespawnLocation(event.getRespawnLocation().clone().add(0, 5, 0));
     }
 
