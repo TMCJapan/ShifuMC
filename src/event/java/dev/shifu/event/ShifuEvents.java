@@ -2130,7 +2130,8 @@ public final class ShifuEvents {
 
         final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
                 player.getBukkitEntity(), connection.hostname,
-                inetAddress(connection.getRemoteAddress()), inetAddress(connection.channel.remoteAddress()));
+                // realAddress は Paper と同じく接続そのものの住所(port を含む。HorriblePlayerLoginEventHack)
+                inetAddress(connection.getRemoteAddress()), connection.channel.remoteAddress());
         event.callEvent();
 
         if (event.getResult() != org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
