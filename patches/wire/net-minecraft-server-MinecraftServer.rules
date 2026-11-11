@@ -124,3 +124,14 @@ insert-after:
     ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeGeneralTopics();
     ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
     this.server.syncCommands();
+
+# メインスレッド待ちのタスク列(processQueue)を毎 tick 流す。Paper は profilerFiller.popPush("levels"); の直後に置く。
+# 流さないと、別スレッドから積んだ Waitable が終わらない。同期版の PlayerPreLoginEvent を受けるプラグインがあると
+# 参加が止まる(上の「検証で足した 1 件」は止まっている間の道だけで流す)。
+#
+# 読んだ位置(Paper 1.21.8): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch(tickChildren の CraftBukkit start)
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    profilerFiller.popPush("levels");
+insert-after:
+    while (!this.processQueue.isEmpty()) { this.processQueue.remove().run(); }
