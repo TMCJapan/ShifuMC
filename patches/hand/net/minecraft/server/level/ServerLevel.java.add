@@ -112,7 +112,7 @@
     // savedDataStorage は使わない。vanilla の ServerChunkCache が
     // getDimensionPath(dimension)/data に対して SavedDataStorage をもう 1 つ作るので、
     // 渡された方へ書くと同じフォルダを 2 つの管理が持つことになる。
-    // environment と biomeProvider も使わない。入れ先は Level の world (CraftWorld) だが、
+    // biomeProvider も使わない。入れ先は Level の world (CraftWorld) だが、
     // それは Level で private final に宣言されていて ServerLevel からは触れない。
     public ServerLevel(final MinecraftServer server,
                        final Executor executor,
@@ -131,6 +131,10 @@
                        final SavedDataStorage savedDataStorage,
                        final io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData) {
         this(server, executor, levelStorage, loadedWorldData.levelOverrides(), dimension, levelStem, isDebug, biomeZoomSeed, customSpawners, tickTime);
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
+        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
+        this.getWorld().shifuSetEnvironment(environment);
         this.typeKey = typeKey;
         this.bukkitName = loadedWorldData.bukkitName();
         this.uuid = loadedWorldData.uuid();
