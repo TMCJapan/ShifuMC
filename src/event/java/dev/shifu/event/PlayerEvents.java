@@ -1472,6 +1472,21 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのはネットワークの
      * スレッド(オンライン認証なら認証のスレッド)で、どちらも主スレッドではない。
      *
+     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
+     * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
+     * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
+     * PlayerPreLoginEvent にもその名前と UUID を渡す。
+     * 変えていなければ vanilla のプロフィールのまま進む。Paper は変えていなくても {@code complete(true)} と写しを
+     * 通すが、登録があるだけで vanilla の値を別物にしないため、変えられたときだけにした。
+     * 読んだ位置(Paper 1.19):
+     *   patches/server/0832-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0637-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
+     *   patches/server/0181-Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
+     *   patches/server/0181-Player.setPlayerProfile-API.patch:22(complete(true))、
+     *   patches/server/0180-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:23(読み戻し)
+     *
      * @return 続けてよいか
      */
     public static boolean preLogin(final net.minecraft.server.MinecraftServer server,
@@ -1486,16 +1501,39 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        final org.bukkit.event.player.AsyncPlayerPreLoginEvent event =
-                new org.bukkit.event.player.AsyncPlayerPreLoginEvent(profile.getName(), address, profile.getId());
+        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        final java.net.InetAddress rawAddress =
+                connection.getRawAddress() instanceof java.net.InetSocketAddress real
+                        && real.getAddress() != null
+                        ? real.getAddress() : address;
+        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
+        final String hostname = connection.getPacketListener()
+                instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
+        // プラグインが変えたかを、出したあとに比べるための写し
+        final com.destroystokyo.paper.profile.PlayerProfile before =
+                com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(profile);
+        final org.bukkit.event.player.AsyncPlayerPreLoginEvent event = new org.bukkit.event.player.AsyncPlayerPreLoginEvent(
+                profile.getName(), address, rawAddress, profile.getId(),
+                com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitMirror(profile), hostname);
         event.callEvent();
+
+        // 読み戻し。プラグインが変えていたら Paper と同じく欠けを埋め、その値で login を進める
+        final com.destroystokyo.paper.profile.PlayerProfile after = event.getPlayerProfile();
+        final boolean changed = !preLoginSameProfile(before, after);
+
+        if (changed) {
+            after.complete(true);
+        }
+
+        final com.mojang.authlib.GameProfile accepted =
+                changed ? com.destroystokyo.paper.profile.CraftPlayerProfile.asAuthlibCopy(after) : profile;
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
         // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
-                    new org.bukkit.event.player.PlayerPreLoginEvent(profile.getName(), address, profile.getId());
+                    new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
 
             if (result != org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {
                 sync.disallow(org.bukkit.event.player.PlayerPreLoginEvent.Result.valueOf(result.name()),
@@ -1525,16 +1563,42 @@ public final class PlayerEvents {
                 return false;
             }
 
-            return true;
+            return preLoginAccepted(connection, accepted, changed);
         }
 
         if (result == org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {
-            return true;
+            return preLoginAccepted(connection, accepted, changed);
         }
 
         connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
 
         return false;
+    }
+
+    /**
+     * 名前・UUID・プロパティ(名前、値、署名)が同じか。CraftPlayerProfile の {@code getProperties().contains} は
+     * 名前しか見ないので、HashSet に移して ProfileProperty の equals で比べる。
+     */
+    private static boolean preLoginSameProfile(final com.destroystokyo.paper.profile.PlayerProfile a,
+                                               final com.destroystokyo.paper.profile.PlayerProfile b) {
+        return java.util.Objects.equals(a.getId(), b.getId()) && java.util.Objects.equals(a.getName(), b.getName())
+                && new java.util.HashSet<>(a.getProperties()).equals(new java.util.HashSet<>(b.getProperties()));
+    }
+
+    /**
+     * AsyncPlayerPreLoginEvent が通ったあと。プラグインがプロフィールを変えていたら login の gameProfile に入れる
+     * (vanilla の handleAcceptedLogin がそれで進む)。変えていなければ何もしない。
+     *
+     * @return いつも true(続けてよい)
+     */
+    private static boolean preLoginAccepted(final net.minecraft.network.Connection connection,
+                                            final com.mojang.authlib.GameProfile accepted, final boolean changed) {
+        if (changed && connection.getPacketListener()
+                instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+            login.gameProfile = accepted;
+        }
+
+        return true;
     }
 
 
