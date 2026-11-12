@@ -1851,11 +1851,26 @@ public final class EntityEvents {
      */
     public static boolean itemEntityDamage(final Entity item, final net.minecraft.world.damagesource.DamageSource source,
                                            final float damage) {
-        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList()) || removedInExplosion(item, source)) {
             return false;
         }
 
         return CraftEventFactory.handleNonLivingEntityDamageEvent(item, source, damage);
+    }
+
+    /**
+     * 爆発が remove() 済みの実体を傷つけるところか。Paper は爆発の範囲の実体を集めるときに
+     * !dead で絞るので、そこで落ちた実体には EntityDamageEvent が出ない。vanilla 1.14.4 は
+     * remove() した同じ tick のうちは実体をチャンクの一覧に残し、爆発はそれも拾って hurt を呼ぶ。
+     * 落とし物・飛び道具の hurt には removed を見る分岐が無いので、ここで見る。
+     *
+     * <p>爆発以外では見ない。Paper の EntityItem.damageEntity などは dead を見ずに発火する。
+     *
+     * <p>読んだ位置: Paper-Server fa9f2da70 src/main/java/net/minecraft/server/Explosion.java:153、
+     * src/main/java/net/minecraft/server/EntityItem.java:254
+     */
+    private static boolean removedInExplosion(final Entity entity, final net.minecraft.world.damagesource.DamageSource source) {
+        return entity.removed && source.isExplosion();
     }
 
     /**
@@ -1896,7 +1911,7 @@ public final class EntityEvents {
      */
     public static boolean nonLivingDamage(final Entity entity, final net.minecraft.world.damagesource.DamageSource source,
                                            final float damage) {
-        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList()) || removedInExplosion(entity, source)) {
             return false;
         }
 
@@ -1918,7 +1933,7 @@ public final class EntityEvents {
      */
     public static boolean nonLivingDamage(final Entity entity, final net.minecraft.world.damagesource.DamageSource source,
                                            final float damage, final boolean ignoreInvulnerable) {
-        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList()) || removedInExplosion(entity, source)) {
             return false;
         }
 
