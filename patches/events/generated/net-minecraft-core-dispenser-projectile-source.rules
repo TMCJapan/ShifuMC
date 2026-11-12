@@ -1,0 +1,14 @@
+# Entity.projectileSource(Projectile.getShooter が読む)。ディスペンサーが撃った投射物の撃ち手をそのディスペンサーにする。
+# Paper はディスペンサーの挙動の中で CraftBlockProjectileSource を入れる。Shifu は vanilla の行だけなので null のままだった。
+# 発火層は dev.shifu.event.BlockEvents の projectileSource。
+#
+# 読んだ位置(Paper 1.21.1):
+#   sources/net/minecraft/core/dispenser/ProjectileDispenseBehavior.java.patch.cb:97
+#     ((Entity) iprojectile).projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(pointer.blockEntity());
+
+# 投射物。世界に足す直前
+file: net/minecraft/core/dispenser/ProjectileDispenseBehavior.java
+anchor:
+    level.addFreshEntity(projectile);
+insert:
+    dev.shifu.event.BlockEvents.projectileSource(projectile, pointer);
