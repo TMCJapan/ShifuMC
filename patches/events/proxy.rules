@@ -1,0 +1,90 @@
+# プロキシ(BungeeCord / Velocity)からの転送。中身は dev.shifu.event.ProxyForwarding。
+# 設定が既定(spigot.yml の settings.bungeecord: false、paper-global.yml の proxies.velocity.enabled: false)で
+# PlayerHandshakeEvent に登録が無ければ、どの呼び出しも何もせずに vanilla の行へ戻る。
+# Paper が設定に関係なく足している動作(bungeecord が無効なのに転送の形のホスト名が来たら切る、
+# オフラインの login で名前の字を確かめない、など)は入れていない。
+# ただし前者("Unknown data in login hostname")は、PlayerHandshakeEvent に登録があるときは Paper と同じに切る。
+#
+# 読んだ位置(Paper 1.21、Paper-Server の HEAD:src/main/java):net/minecraft/server/network/ServerHandshakePacketListenerImpl.java(beginLogin)、
+# net/minecraft/server/network/ServerLoginPacketListenerImpl.java(handleHello、callPlayerPreLoginEvents、handleCustomQueryPacket、createOfflineProfile)、
+# net/minecraft/network/protocol/login/ServerboundCustomQueryAnswerPacket.java(readPayload)、
+# net/minecraft/network/protocol/login/ClientboundCustomQueryPacket.java(PlayerInfoChannelPayload)、
+# net/minecraft/server/dedicated/DedicatedServer.java(enforceSecureProfile)、
+# net/minecraft/server/players/GameProfileCache.java(usesAuthentication)、
+# com/destroystokyo/paper/proxy/VelocityProxy.java、io/papermc/paper/configuration/GlobalConfiguration.java(Proxies.isProxyOnlineMode)
+
+# PlayerHandshakeEvent と BungeeCord の IP 転送。login の listener を置いた直後(Paper と同じ位置)。
+# handleIntention の頭の PlayerEvents.handshake(generated の規則)は何もしない。
+# 切るときは connection を閉じるだけで、このあとに vanilla の行は無い
+file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
+anchor:
+    this.connection.setupInboundProtocol(LoginProtocols.SERVERBOUND, new ServerLoginPacketListenerImpl(this.server, this.connection, transfer));
+insert-after:
+    dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName());
+
+# オフラインの login。Velocity を使うなら問い合わせを送って抜ける。BungeeCord か PlayerHandshakeEvent が
+# UUID かプロパティを渡していれば、それで作ったプロフィールで先へ進めて抜ける。どちらでもなければ vanilla の行へ
+# (この下の startClientVerification の頭で AsyncPlayerPreLoginEvent が出る。generated の規則)
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic().getEncoded(), this.challenge, true));
+    } else {
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.offlineLogin(this, this.requestedUsername)) {
+        return;
+    }
+
+# Velocity を使う設定なのにプロキシを通らずに来た login を切る(Paper の callPlayerPreLoginEvents の頭)。
+# Paper は認証の担い手の中で見るが、そこは patches/decompile/captures.rules が書き換える範囲なので、
+# 担い手が呼ぶ startClientVerification の頭で見る。Velocity の返事で進めたときは問い合わせの番号があるので通る。
+# 同じ錨の preLogin(generated の規則)より先に当たる(apply_events.py は patches/events の直下のファイルを先に読む)
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    void startClientVerification(GameProfile profile) {
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.onlineLogin(this)) {
+        return;
+    }
+
+# Velocity の返事。検査して住所とプロフィールを入れ、先へ進める。Velocity の問い合わせへの返事でなければ vanilla の行へ
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    public void handleCustomQueryPacket(ServerboundCustomQueryAnswerPacket packet) {
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.queryAnswer(this, packet)) {
+        return;
+    }
+
+# 返事の本文の控え。vanilla の readPayload は本文を捨てる(readUnknownPayload の skipBytes)。
+# Paper は readPayload を書き換えて buffer を持たせるが、それは vanilla の行の書き換えになるので、readPayload へ渡す前に写しを取る。
+# readPayload の中に置かないのは、Fabric API が readPayload の頭で返して本文を自分の payload へ移し、
+# handleCustomQueryPacket の頭で自分の問い合わせでない返事の本文を読み捨てるため
+# (読んだ位置: fabric-networking-api-v1 3.1.9・4.2.0・5.0.13 の sources の
+# net/fabricmc/fabric/mixin/networking/LoginQueryResponseC2SPacketMixin.java と ServerLoginNetworkHandlerMixin.java)。
+# 読むだけで reader index は動かさない。Velocity を使わない設定なら何もしない
+file: net/minecraft/network/protocol/login/ServerboundCustomQueryAnswerPacket.java
+anchor:
+    return new ServerboundCustomQueryAnswerPacket(i, readPayload(i, buf));
+insert:
+    dev.shifu.event.ProxyForwarding.queryAnswerRead(i, buf);
+
+# enforce-secure-profile。Paper は online-mode の代わりに isProxyOnlineMode() を見る。
+# プロキシが online-mode のときだけここで true を返し、それ以外は vanilla の式。
+# 渡すのは欄の値だけで、確かめる式は発火層にある(条件に発火でない項を置かない。tools/verify_additive.py)
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor:
+    return dedicatedServerProperties.enforceSecureProfile && dedicatedServerProperties.onlineMode && this.services.canValidateProfileKeys();
+insert:
+    if (dev.shifu.event.ProxyForwarding.enforceSecureProfile(dedicatedServerProperties.enforceSecureProfile, this.services)) {
+        return true;
+    }
+
+# 名前から引けなかったときにオフラインの UUID を作るかどうか。Paper は usesAuthentication() を isProxyOnlineMode() にしている。
+# プロキシが online-mode のときだけここで true を返し、それ以外は vanilla の値(server.properties の online-mode)
+file: net/minecraft/server/players/GameProfileCache.java
+anchor:
+    return usesAuthentication;
+insert:
+    if (dev.shifu.event.ProxyForwarding.proxyOnline()) {
+        return true;
+    }
