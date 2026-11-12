@@ -11,3 +11,17 @@
     // 1.19.4 は Paper の startClientVerification が無く、handleAcceptedLogin の入口で出すので、
     // 済むまで受け入れを見送る(tick が毎回 handleAcceptedLogin を呼び直す)
     public volatile int shifuPreLogin;
+
+// ServerLoginPacketListenerImpl.velocityLoginMessageId
+    // Velocity の modern forwarding で送った問い合わせの番号。送っていなければ -1。
+    // Paper の宣言(private)を写し、発火層(ProxyForwarding)が読み書きするので public にした。
+    // 読んだ位置(Paper 1.14): Paper-Server の HEAD:src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+    public int velocityLoginMessageId = -1;
+
+// ServerLoginPacketListenerImpl.shifuAcceptForwarded
+    // プロキシから受け取ったプロフィールで受け入れへ進める口(ProxyForwarding が呼ぶ)。1.14 の vanilla の認証の担い手は
+    // プロフィールを入れて state を READY_TO_ACCEPT にする。同じ 2 つを入れる(state と State は発火層から見えない)。
+    public void shifuAcceptForwarded(final GameProfile profile) {
+        this.gameProfile = profile;
+        this.state = ServerLoginPacketListenerImpl.State.READY_TO_ACCEPT;
+    }
