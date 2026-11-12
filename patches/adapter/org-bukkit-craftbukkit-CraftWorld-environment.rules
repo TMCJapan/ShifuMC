@@ -1,0 +1,23 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# createWorld で作った世界の World.getEnvironment()。Paper は createWorld に渡された environment で CraftWorld を作る。
+# Shifu の CraftWorld は Level の構築子の末尾(patches/wire)で次元から決めた環境で作られるので、createWorld 用の
+# ServerLevel の構築子(patches/hand)が this(...) から戻ったあとで、ここから入れ直す。
+# 起動時の世界(主世界・地獄・果てとデータパックの次元)には呼ばないので今のまま。
+#
+# 読んだ位置(Paper 1.20.1):
+#   Paper-Server(HEAD) src/main/java/org/bukkit/craftbukkit/CraftServer.java:1340
+#     worlddata.isDebugWorld(), j, creator.environment() == Environment.NORMAL ? list : ImmutableList.of(), true, this.console.overworld().getRandomSequences(), creator.environment(), generator, biomeProvider);
+#   Paper-Server(HEAD) src/main/java/org/bukkit/craftbukkit/CraftWorld.java:239
+#     this.environment = env;
+file: org/bukkit/craftbukkit/CraftWorld.java
+
+replace:
+    private Environment environment;
+with:
+    private Environment environment;
+
+    // Shifu - createWorld の世界の環境を入れ直す。ServerLevel の createWorld 用の構築子が呼ぶ
+    public void shifuSetEnvironment(final Environment environment) {
+        this.environment = environment;
+    }

@@ -72,7 +72,7 @@
 // ServerLevel.ServerLevel
     // Paper が増やした 3 引数を受ける版。CraftServer.createWorld から呼ばれる。
     // vanilla の 12 引数の版へ this(...) で渡してから、増えた分を欄へ入れる。
-    // environment と biomeProvider は使わない。入れ先の world (CraftWorld) は Level の
+    // biomeProvider は使わない。入れ先の world (CraftWorld) は Level の
     // 構築子の末尾(配線)で、次元から決めた environment を渡して作っている。
     public ServerLevel(final MinecraftServer server,
                        final Executor dispatcher,
@@ -91,6 +91,10 @@
                        final org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem,
                 worldGenerationProgressListener, isDebug, biomeZoomSeed, customSpawners, tickTime, randomSequences);
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
+        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
+        this.getWorld().shifuSetEnvironment(environment);
         this.generator = generator;
     }
 
