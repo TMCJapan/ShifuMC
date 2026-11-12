@@ -1,0 +1,27 @@
+# Level.pvpMode(CraftWorld.getPVP / setPVP が読み書きする欄)。世界ごとの PvP の可否。
+# CraftBukkit は ServerLevel の構築子でサーバーの pvp の設定を入れ、ServerPlayer.isPvpAllowed() の
+# this.server.isPvpAllowed() を世界の pvpMode に替えている。
+#
+# 読んだ位置(Paper 1.21.8):
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:158
+#     this.pvpMode = server.isPvpAllowed();
+#   paper-server/patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:513
+#     return this.level().pvpMode; // CraftBukkit - this.server.isPvpAllowed() -> this.world.pvpMode
+
+# 世界ができたとき。CraftBukkit と同じく super(...) の直後に、サーバーの pvp の設定を入れる。
+# CraftServer.createWorld が使う構築子(patches/hand)も this(...) でここを通る。
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.tickTime = tickTime;
+insert:
+    this.pvpMode = server.isPvpAllowed();
+
+# PvP の判定。世界の pvpMode を返す。vanilla の行は変えられないので、サーバーの設定と違うときだけ先に返す。
+# 同じときは vanilla の行が同じ値を返す。
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    return this.server.isPvpAllowed();
+insert:
+    if (this.level().pvpMode != this.server.isPvpAllowed()) {
+        return this.level().pvpMode;
+    }
