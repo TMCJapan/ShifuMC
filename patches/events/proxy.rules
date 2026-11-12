@@ -1,0 +1,54 @@
+# プロキシ(BungeeCord / Velocity)からの転送。中身は dev.shifu.event.ProxyForwarding。
+# 設定が既定(spigot.yml の settings.bungeecord: false、paper.yml の settings.velocity-support.enabled: false)で
+# PlayerHandshakeEvent に登録が無ければ、どの呼び出しも何もせずに vanilla の行へ戻る。
+# Paper が設定に関係なく足している動作(オフラインの login の名前の字の検査、など)は入れていない。
+#
+# 読んだ位置(Paper 1.15.2、Paper-Server の HEAD:src/main/java): net/minecraft/server/network/ServerHandshakePacketListenerImpl.java(handleIntention)、
+# net/minecraft/server/network/ServerLoginPacketListenerImpl.java(initUUID、handleHello、handleKey、LoginHandler.fireEvents、handleCustomQueryPacket)、
+# net/minecraft/network/Connection.java(address、getRawAddress)、net/minecraft/server/players/PlayerList.java(canPlayerLogin)、
+# com/destroystokyo/paper/proxy/VelocityProxy.java、com/destroystokyo/paper/PaperConfig.java(velocitySupport、bungeeOnlineMode、isProxyOnlineMode)
+
+# PlayerHandshakeEvent と BungeeCord の IP 転送。login の listener を置いた直後(Paper と同じ位置)。
+# handleIntention の頭の PlayerEvents.handshake(generated の規則)は何もしない。切ったら Paper と同じく handleIntention を抜ける。
+# この版の Paper は転送のあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+# 同じ錨の player-server.rules の hostname の行(PlayerLoginEvent に登録があるときだけ、元のホスト名を入れる)より後に当たり、
+# 転送か PlayerHandshakeEvent が受け持ったときに ProxyForwarding が入れ直す
+file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
+anchor:
+    this.connection.setListener(new ServerLoginPacketListenerImpl(this.server, this.connection));
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName, packet.port)) {
+        return;
+    }
+
+# オフラインの login。Velocity を使うなら問い合わせを送って抜ける。BungeeCord か PlayerHandshakeEvent が
+# UUID かプロパティを渡していれば、それで作ったプロフィールで受け入れへ進めて抜ける。どちらでもなければ vanilla の行へ
+# (受け入れは tick の handleAcceptedLogin。その頭で AsyncPlayerPreLoginEvent が出る。generated の規則)
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic(), this.nonce));
+    } else {
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.offlineLogin(this)) {
+        return;
+    }
+
+# Velocity を使う設定なのにプロキシを通らずに来た login を切る。認証サーバーで確かめた直後
+# (Paper の LoginHandler.fireEvents の頭と同じ位置。online-mode が true のときだけここへ来る)
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    if (ServerLoginPacketListenerImpl.this.gameProfile != null) {
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.onlineLogin(ServerLoginPacketListenerImpl.this)) {
+        return;
+    }
+
+# Velocity の返事。検査して住所とプロフィールを入れ、受け入れへ進める。Velocity の問い合わせへの返事でなければ vanilla の行へ。
+# この版の返事の packet は本文を捨てずに持っている(read で読んだまま)ので、控えは要らない
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    public void handleCustomQueryPacket(ServerboundCustomQueryPacket packet) {
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.queryAnswer(this, packet)) {
+        return;
+    }
