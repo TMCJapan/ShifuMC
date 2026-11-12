@@ -675,6 +675,16 @@ public final class ShifuEvents {
             return true;
         }
 
+        // remove() 済みの実体には出さない。vanilla は removed を見ずに hurt を続けるので、発火だけを飛ばして
+        // 続きは vanilla のまま走らせる。CraftBukkit は hurt の入口で dead(vanilla の removed)を見て、
+        // イベントの前に false を返す。爆発は Paper がそもそも拾わない。
+        // remove() した同じ tick のうちは、vanilla 1.16.1 では実体がチャンクの一覧に残り、爆発に拾われる。
+        // 読んだ位置: Paper-Server 74445e750 src/main/java/net/minecraft/server/EntityLiving.java:1102、
+        // src/main/java/net/minecraft/server/Explosion.java:157
+        if (entity.removed) {
+            return true;
+        }
+
         float damage = amount;
 
         if (damage > 0.0F && entity.isDamageSourceBlocked(source)) {
