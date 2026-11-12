@@ -1,0 +1,31 @@
+# Entity.projectileSource(Projectile.getShooter が読む)。ディスペンサーが撃った投射物の撃ち手をそのディスペンサーにする。
+# Paper はディスペンサーの挙動の中で CraftBlockProjectileSource を入れる。Shifu は vanilla の行だけなので null のままだった。
+# 発火層は dev.shifu.event.BlockEvents の projectileSource。
+#
+# 読んだ位置(Paper 1.15):
+#   sources/net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior.java.patch.cb:61
+#     ((Entity) iprojectile).projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource((DispenserBlockEntity) pointer.getEntity());
+#   sources/net/minecraft/core/dispenser/DispenseItemBehavior.java.patch.cb:490
+#     entitysmallfireball.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource((DispenserBlockEntity) pointer.getEntity());
+
+# 投射物。世界に足す直前
+file: net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior.java
+anchor:
+    level.addFreshEntity((Entity)projectile);
+insert:
+    dev.shifu.event.BlockEvents.projectileSource((net.minecraft.world.entity.Entity) projectile, pointer);
+
+# 小さい火の玉。vanilla は addFreshEntity の引数の中で作り、火の玉は局所変数に無い。
+# 文の直前にディスペンサーを置き、SmallFireball(Level, double x6) の構築子の super の直後に取り出して入れる。
+# この構築子は素の木ではこの文だけが呼ぶ。
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor:
+    level.addFreshEntity(Util.make(new SmallFireball(level, d, d1, d2, d3, d4, d5), smallFireball -> smallFireball.setItem(stack)));
+insert:
+    dev.shifu.event.BlockEvents.dispensingProjectile(pointer);
+
+file: net/minecraft/world/entity/projectile/SmallFireball.java
+anchor:
+    super(EntityType.SMALL_FIREBALL, d, d1, d2, d3, d4, d5, level);
+insert-after:
+    dev.shifu.event.BlockEvents.dispensedProjectile(this);
