@@ -1,0 +1,17 @@
+# Bukkit.getWorlds() の並び。vanilla の createLevels は主世界を作ったあと LEVEL_STEM の entrySet() を回して残りの世界を作る。
+# MappedRegistry の byKey は HashMap で ResourceKey は hashCode を持たないので、地獄と果ての作られる順が起動ごとに変わる。
+# Shifu は ServerLevel の構築子の末尾で addWorld を呼ぶ(patches/wire)ので、CraftServer.worlds には作られた順に入る。
+# Paper は LEVEL_STEM を登録の順に回して世界を作るので、いつも world、world_nether、world_the_end の順。
+# vanilla が世界を作る順と tick の順は変えず、createLevels から戻ったところで CraftServer の並びだけを登録の順にする。
+# createWorld の世界はこのあとに作られ、addWorld で後ろに付く(unloadWorld して作り直した世界も後ろ)。Paper と同じ。
+# 発火層は dev.shifu.event.ShifuBootstrap の orderStartupWorlds。CraftServer の側は shifuOrderWorlds
+# (patches/adapter/org-bukkit-craftbukkit-CraftServer-worldorder.rules)。
+#
+# 読んだ位置(Paper 1.21.3):
+#   work/CraftBukkit/nms-patches/net/minecraft/server/MinecraftServer.patch:168
+#     for (WorldDimension worldDimension : dimensions) {
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+        this.createLevels(chunkProgressListener);
+insert-after:
+    dev.shifu.event.ShifuBootstrap.orderStartupWorlds(this, this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM));
