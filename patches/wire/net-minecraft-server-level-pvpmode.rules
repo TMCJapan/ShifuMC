@@ -1,0 +1,20 @@
+# 世界ごとの PvP の可否(CraftWorld.getPVP / setPVP)。
+# Paper は ServerPlayer.isPvpAllowed() の this.server.isPvpAllowed() を this.level().getWorld().getPVP() に
+# 替えている。getPVP() は Level.pvpMode(setPVP が入れる TriState)が決まっていればその値、
+# 決まっていなければその世界のゲームルール pvp を返す。this.server.isPvpAllowed() は overworld のゲームルール pvp。
+#
+# 読んだ位置(Paper 1.21.9):
+#   paper-server/patches/sources/net/minecraft/world/level/Level.java.patch:26
+#     public net.kyori.adventure.util.TriState pvpMode = net.kyori.adventure.util.TriState.NOT_SET;
+#   paper-server/patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:617
+#     return this.level().getWorld().getPVP(); // CraftBukkit - this.server.isPvpAllowed() -> this.level().getWorld().getPVP()
+
+# PvP の判定。世界の getPVP() を返す。vanilla の行は変えられないので、サーバーの値と違うときだけ先に返す。
+# 同じときは vanilla の行が同じ値を返す。
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    return this.server.isPvpAllowed();
+insert:
+    if (this.level().getWorld().getPVP() != this.server.isPvpAllowed()) {
+        return this.level().getWorld().getPVP();
+    }
