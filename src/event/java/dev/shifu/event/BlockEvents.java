@@ -218,6 +218,38 @@ public final class BlockEvents {
         return at == null ? fallback : at;
     }
 
+    /**
+     * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
+     * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
+     * イベントではなく欄なので、登録が無くても入れる。
+     */
+    public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
+        projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(source.blockEntity());
+    }
+
+    /** {@link #dispensingProjectile} が置いたディスペンサー。{@link #dispensedProjectile} が取り出す。 */
+    private static BlockSource projectileDispenser;
+
+    /**
+     * 投射物が局所変数に無い所で、作って世界に足す文の直前にディスペンサーを置く
+     * ({@code ProjectileDispenseBehavior} は {@code Projectile.spawnProjectileUsingShoot} の中で撃って足す)
+     */
+    public static void dispensingProjectile(final BlockSource source) {
+        projectileDispenser = source;
+    }
+
+    /** {@link #dispensingProjectile} で置いたディスペンサーを取り出して、投射物の撃ち手にする。置かれていなければ何もしない。 */
+    public static void dispensedProjectile(final net.minecraft.world.entity.Entity projectile) {
+        final BlockSource source = projectileDispenser;
+
+        if (source == null) {
+            return;
+        }
+
+        projectileDispenser = null;
+        projectileSource(projectile, source);
+    }
+
     // ------------------------------------------------------------ 中に入った・踏んだ・触れた
 
     /**
