@@ -229,6 +229,15 @@ public final class BlockEvents {
         return shearingTool == null ? fallback : shearingTool;
     }
 
+    /**
+     * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
+     * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
+     * イベントではなく欄なので、登録が無くても入れる。
+     */
+    public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
+        projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource((net.minecraft.world.level.block.entity.DispenserBlockEntity) source.getEntity());
+    }
+
     // ------------------------------------------------------------ 中に入った・踏んだ・触れた
 
 
