@@ -49,6 +49,15 @@ replace:
 with:
         if (handle.getDimension().shifuType() == DimensionType.OVERWORLD) {
 
+# createWorld。Paper 1.14 は世界の名前で作った DimensionType(internalDimension)を鍵に console.levels へ入れる。
+# 上の規則は鍵を Dimension.shifuType で読むので、Dimension の構築子に internalDimension を渡す。1.14.1 の CraftBukkit と同じ形。
+#
+# 読んだ位置: Paper 1.14 と 1.14.1 の Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftServer.java(createWorld)
+replace:
+        DimensionType internalDimension = new DimensionType(dimension, name, name, (w, manager) -> actualDimension.create(w), actualDimension.hasSkyLight()) {
+with:
+        DimensionType internalDimension = new DimensionType(dimension, name, name, (w, manager) -> actualDimension.factory.apply(w, manager), actualDimension.hasSkyLight()) {
+
 # Bukkit.createMap。Paper は MapItem.getMapId の既定を -1 に変えて、札の無い地図で新しい地図を作る。vanilla の既定は 0 で、
 # 毎回 map_0 を返す。札に -1 を入れて渡すと、-1 の地図は無いので vanilla の行が新しい地図を作る。
 #
