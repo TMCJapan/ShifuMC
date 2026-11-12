@@ -190,4 +190,32 @@ public final class ShifuBootstrap {
             level.bukkitName = session.getLevelId();
         }
     }
+
+    /**
+     * 起動時の世界の Bukkit の並び({@code Bukkit.getWorlds()})を LEVEL_STEM の登録の順にする。
+     *
+     * <p>vanilla の {@code MinecraftServer.createLevels} は主世界を作ったあと LEVEL_STEM の {@code entrySet()} を回して
+     * 残りの世界を作る。{@code MappedRegistry} の {@code byKey} は HashMap で {@code ResourceKey} は hashCode を持たないので、
+     * 地獄と果ての作られる順が起動ごとに変わる。{@code CraftServer.worlds} は ServerLevel の構築子の末尾の
+     * {@code addWorld}(patches/wire)で入るので、作られた順に並ぶ。Paper は LEVEL_STEM を登録の順に回して世界を作る。
+     * vanilla が世界を作る順と tick の順は変えず、{@code createLevels} から戻ったところ(patches/wire)で
+     * CraftServer の並びだけを変える。{@code createWorld} の世界はこのあとに作られ、{@code addWorld} で後ろに付く。
+     *
+     * <p>読んだ位置(Paper 1.21.10): paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:111
+     */
+    public static void orderStartupWorlds(final net.minecraft.server.MinecraftServer server,
+                                          final net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> stems) {
+        final java.util.List<org.bukkit.World> order = new java.util.ArrayList<>();
+
+        for (final net.minecraft.world.level.dimension.LevelStem stem : stems) {
+            final net.minecraft.server.level.ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION, stems.getResourceKey(stem).orElseThrow().location()));
+
+            if (level != null) {
+                order.add(level.getWorld());
+            }
+        }
+
+        ((org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer()).shifuOrderWorlds(order);
+    }
 }
