@@ -1,0 +1,32 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# Bukkit.getVersion() の前半(serverVersion)を、CraftServer の入った jar(versions/<版>/paper-<版>.jar)の
+# META-INF/MANIFEST.MF の Implementation-Version から読む。読み方は Paper 1.20.6 の JarManifests と同じ。
+# CraftServer は Knot(fabric-loader)が読み込み、Knot はパッケージを manifest の値なしで定義するので、
+# Paper の getPackage().getImplementationVersion() は null を返す。
+# manifest の値は Paper の Paper-Server/build.gradle.kts の tasks.jar が入れる(git-Paper-"<Paper の木の HEAD の 7 桁>")。
+#
+# 読んだ位置:
+#   Paper 1.18.2: Paper-Server(HEAD) src/main/java/org/bukkit/craftbukkit/CraftServer.java:306
+#   Paper 1.18.2: Paper-Server(HEAD) build.gradle.kts:44-52(manifest)
+#   fabric-loader 0.19.2(sources jar): net/fabricmc/loader/impl/launch/knot/KnotClassDelegate.java:355-366
+#     (Shifu が使う 0.19.3 の jar の tryLoadClass も definePackageFwd に null を渡す)
+#   Paper 1.20.6: Paper-API(HEAD) src/main/java/io/papermc/paper/util/JarManifests.java:21-36
+file: org/bukkit/craftbukkit/CraftServer.java
+
+replace:
+        this.serverVersion = CraftServer.class.getPackage().getImplementationVersion();
+with:
+        // Shifu - CraftServer の入った jar の manifest から読む(Knot はパッケージに manifest の値を入れない)
+        String shifuServerVersion = null;
+        final String shifuClassFile = "/" + CraftServer.class.getName().replace(".", "/") + ".class";
+        final java.net.URL shifuClassUrl = CraftServer.class.getResource(shifuClassFile);
+        if (shifuClassUrl != null) {
+            final String shifuClassPath = shifuClassUrl.toString().replace("\\", "/");
+            final String shifuArchive = shifuClassPath.substring(0, shifuClassPath.length() - shifuClassFile.length());
+            try (java.io.InputStream shifuManifest = new java.net.URL(shifuArchive + "/META-INF/MANIFEST.MF").openStream()) {
+                shifuServerVersion = new java.util.jar.Manifest(shifuManifest).getMainAttributes().getValue("Implementation-Version");
+            } catch (java.io.IOException shifuIgnored) {
+            }
+        }
+        this.serverVersion = shifuServerVersion;
