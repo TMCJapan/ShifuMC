@@ -1,0 +1,90 @@
+# プラグインの API から minecraft:<名前> の名前でも vanilla のコマンドを引けるようにする。
+# Paper は Commands の構築子の末尾で、根の全部の子に minecraft:<名前> の別名を足す。Shifu は vanilla の
+# dispatcher の木には足さない(プラグインが無いときの /help、補完、送る木、打つ /minecraft:list を vanilla のままにする)。
+# 代わりに Paper と同じ形の別名だけを根に持つ dispatcher を dev.shifu.command.MinecraftNamespace に作り、ここから引く。
+# 根に同じ名前がある(プラグインが minecraft:<名前> を自分で登録した)ときは根の子を使う。
+#
+# 読んだ位置(Paper 1.21.7):
+#   paper-server/patches/sources/net/minecraft/commands/Commands.java.patch:36
+#     // Create legacy minecraft namespace commands(modern なら PaperBrigadier.copyLiteral で写す)
+#   paper-server/patches/sources/net/minecraft/server/ReloadableServerResources.java.patch:8
+#     new Commands(.., true); // Paper - Brigadier Command API - use modern alias registration
+#   paper-server/src/main/java/io/papermc/paper/command/brigadier/PaperBrigadier.java(HEAD):76
+#     copyLiteral
+#   paper-server/src/main/java/io/papermc/paper/command/brigadier/PaperCommands.java(HEAD):53
+#   paper-server/src/main/java/io/papermc/paper/command/brigadier/ApiMirrorRootNode.java(HEAD):224
+#   paper-server/src/main/java/io/papermc/paper/command/brigadier/ApiMirrorRootNode.java(HEAD):219
+#   paper-server/src/main/java/io/papermc/paper/command/brigadier/ApiMirrorRootNode.java(HEAD):230
+#   paper-server/src/main/java/io/papermc/paper/command/brigadier/ApiMirrorRootNode.java(HEAD):235
+#   paper-server/src/main/java/org/bukkit/craftbukkit/command/VanillaCommandWrapper.java(HEAD):53
+#   paper-server/src/main/java/org/bukkit/craftbukkit/command/VanillaCommandWrapper.java(HEAD):64
+#   paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java(HEAD):984
+# この版の CraftServer.dispatchCommand は commandMap を通らず、vanilla の dispatcher で parse する。
+
+# Commands を作った直後(patches/wire/net-minecraft-server-ReloadableServerResources.rules が呼ぶ)。
+# プラグインのコマンドはまだ入っていない。データパックを読み直すと Commands と一緒に作り直す
+file: io/papermc/paper/command/brigadier/PaperCommands.java
+replace:
+    this.buildContext = commandBuildContext;
+with:
+    this.buildContext = commandBuildContext;
+    dev.shifu.command.MinecraftNamespace.build(commands.getDispatcher()); // Shifu - minecraft: の別名
+
+# 根の子を名前で引く所。BukkitBrigForwardingMap の get、containsKey、put、remove はここを通る
+file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
+replace:
+    return this.wrapNode(this.getDispatcher().getRoot().getChild(name));
+with:
+    final CommandNode<net.minecraft.commands.CommandSourceStack> shifuAlias = dev.shifu.command.MinecraftNamespace.alias(this.getDispatcher(), name); // Shifu - minecraft: の別名
+    if (shifuAlias != null) {
+        return this.wrapNode(shifuAlias);
+    }
+    return this.wrapNode(this.getDispatcher().getRoot().getChild(name));
+
+# 根の子の並び。BukkitBrigForwardingMap の keySet、values、entrySet、size はここを通る
+replace:
+    return Collections2.transform(this.getDispatcher().getRoot().getChildren(), this::wrapNode);
+with:
+    final Collection<CommandNode<net.minecraft.commands.CommandSourceStack>> shifuChildren = dev.shifu.command.MinecraftNamespace.children(this.getDispatcher()); // Shifu - minecraft: の別名
+    if (shifuChildren != null) {
+        return Collections2.transform(shifuChildren, this::wrapNode);
+    }
+    return Collections2.transform(this.getDispatcher().getRoot().getChildren(), this::wrapNode);
+
+# Paper では根から別名も消える
+replace:
+    this.getDispatcher().getRoot().removeCommand(name);
+with:
+    this.getDispatcher().getRoot().removeCommand(name);
+    dev.shifu.command.MinecraftNamespace.remove(this.getDispatcher(), name); // Shifu - minecraft: の別名
+
+replace:
+    this.getDispatcher().getRoot().clearAll();
+with:
+    this.getDispatcher().getRoot().clearAll();
+    dev.shifu.command.MinecraftNamespace.clear(this.getDispatcher()); // Shifu - minecraft: の別名
+
+# commandMap から引いた別名を実行する。別名の名前(minecraft:<名前>)は vanilla の dispatcher では読めない
+file: org/bukkit/craftbukkit/command/VanillaCommandWrapper.java
+replace:
+    this.commands().performPrefixedCommand(source, this.toDispatcher(args, this.getName()));
+with:
+    if (dev.shifu.command.MinecraftNamespace.perform(this.commands(), source, this.toDispatcher(args, this.getName()))) { // Shifu - minecraft: の別名
+        return true;
+    }
+    this.commands().performPrefixedCommand(source, this.toDispatcher(args, this.getName()));
+
+# commandMap から引いた別名の補完。根で何も引けず、別名で引けるなら、別名で読み直す
+replace:
+    ParseResults<CommandSourceStack> parsed = this.commands().getDispatcher().parse(this.toDispatcher(args, this.getName()), source); // Paper
+with:
+    ParseResults<CommandSourceStack> parsed = this.commands().getDispatcher().parse(this.toDispatcher(args, this.getName()), source); // Paper
+    parsed = dev.shifu.command.MinecraftNamespace.parse(this.commands().getDispatcher(), parsed, this.toDispatcher(args, this.getName()), source); // Shifu - minecraft: の別名
+
+# 根で何も引けず、別名で引けるなら、別名で読み直す
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    com.mojang.brigadier.ParseResults<CommandSourceStack> results = dispatcher.parse(commandLine, sourceStack);
+with:
+    com.mojang.brigadier.ParseResults<CommandSourceStack> results = dispatcher.parse(commandLine, sourceStack);
+    results = dev.shifu.command.MinecraftNamespace.parse(dispatcher, results, commandLine, sourceStack); // Shifu - minecraft: の別名
