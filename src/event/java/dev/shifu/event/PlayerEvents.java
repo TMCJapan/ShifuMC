@@ -1318,8 +1318,14 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
+        // realAddress は Paper と同じく接続そのものの住所(プロキシを通すと address は転送された住所になる)。
+        // 読んだ位置(Paper 1.19.4): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
+        final java.net.InetAddress realAddress =
+                connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
+                        && real.getAddress() != null
+                        ? real.getAddress() : address;
         final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
-                player.getBukkitEntity(), connection.hostname, address, address);
+                player.getBukkitEntity(), connection.hostname, address, realAddress);
         event.callEvent();
 
         if (event.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
@@ -1619,42 +1625,15 @@ public final class PlayerEvents {
 
 
     /**
-     * PlayerHandshakeEvent。最初の挨拶を受けたとき。
+     * handleIntention の頭(patches/events/generated の規則)。何もしない。
      *
-     * <p>既定では取り消し済みで出る(プロキシの処理を Shifu は持たないため)。
-     * プラグインが取り消しを外して受け持ったときだけ、失敗の扱いと
-     * 名前の書き換えを反映する。<b>UUID とプロパティの書き換えは通していない。</b>
+     * <p>PlayerHandshakeEvent と BungeeCord の転送は {@link ProxyForwarding#handshake} が、Paper と同じく
+     * login の listener を置いた直後に出す(patches/events/proxy.rules)。ここは状態の問い合わせ(STATUS)でも通り、
+     * Paper はそこでは出さない。規則は足すだけにしているので、呼び出しは残して中身を空にした。
      *
-     * @return 続けてよいか
+     * @return いつも true(vanilla の行へ進む)
      */
     public static boolean handshake(final net.minecraft.network.Connection connection, final String hostName) {
-        if (!ShifuEvents.listening(
-                com.destroystokyo.paper.event.player.PlayerHandshakeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final java.net.SocketAddress socket = connection.getRemoteAddress();
-        final String remote = socket instanceof java.net.InetSocketAddress inet
-                ? inet.getHostString() : java.net.InetAddress.getLoopbackAddress().getHostAddress();
-        final com.destroystokyo.paper.event.player.PlayerHandshakeEvent event =
-                new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(hostName, remote, true);
-
-        if (!event.callEvent()) {
-            return true;
-        }
-
-        if (event.isFailed()) {
-            connection.send(new net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket(
-                    PaperAdventure.asVanilla(event.failMessage())));
-            connection.disconnect(PaperAdventure.asVanilla(event.failMessage()));
-
-            return false;
-        }
-
-        if (event.getServerHostname() != null) {
-            connection.hostname = event.getServerHostname();
-        }
-
         return true;
     }
 
