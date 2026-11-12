@@ -2030,7 +2030,32 @@ public final class ShifuEvents {
             return;
         }
 
+        // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
+        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
+        // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
+        // 読んだ位置(Paper 1.19.1):
+        //   work/CraftBukkit/nms-patches/net/minecraft/server/MinecraftServer.patch:324(LEVEL_STEM の for の中で levels に入れる)
+        //   work/CraftBukkit/nms-patches/net/minecraft/server/MinecraftServer.patch:332-335(getAllLevels() の順に WorldLoadEvent)
+        final java.util.List<ServerLevel> levels = new java.util.ArrayList<>();
+
         for (final ServerLevel level : server.getAllLevels()) {
+            levels.add(level);
+        }
+
+        final java.util.List<ServerLevel> order = new java.util.ArrayList<>();
+
+        for (final org.bukkit.World world : org.bukkit.Bukkit.getWorlds()) {
+            final ServerLevel level = ((org.bukkit.craftbukkit.CraftWorld) world).getHandle();
+
+            if (levels.remove(level)) {
+                order.add(level);
+            }
+        }
+
+        order.addAll(levels);
+
+        for (final ServerLevel level : order) {
             new org.bukkit.event.world.WorldLoadEvent(level.getWorld()).callEvent();
         }
     }
