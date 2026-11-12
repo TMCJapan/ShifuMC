@@ -221,6 +221,9 @@ vanilla にもある名前(`/help` と `/reload`)は、プラグインを 1 つ�
 `patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules` で `bukkit:` の付いた名前だけにしている。
 Paper は `minecraft:<名前>` を残す別名の登録(modern alias registration)を入れているが、
 `Commands` の構築子の書き換えなので入れていない。
+プラグインの API(`Bukkit.dispatchCommand`、`CommandMap.getCommand`、`CommandMap.tabComplete`、`getKnownCommands()`)から引く分だけ、
+Paper と同じ形の別名を根に持つ dispatcher を別に作って引かせている(`patches/adapter/minecraft-namespace.rules`)。
+プレイヤーやコンソールが打つ `/minecraft:list`、`/help` の一覧、クライアントへ送る木は vanilla のまま。
 
 データパックの読み直し。Paper は読み直しのあとで `CraftServer.syncCommands` を呼び、全員へコマンドの木を
 送り直す。vanilla は読み直しで送り直さない(`sendCommands` の呼び手は参加時と op の変更だけ)ので、
