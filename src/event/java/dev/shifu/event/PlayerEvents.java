@@ -1156,8 +1156,14 @@ public final class PlayerEvents {
         // (Paper-Server src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:62)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
+        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // 読んだ位置(Paper 1.16.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
+        final java.net.InetAddress realAddress =
+                connection.getRawAddress() instanceof java.net.InetSocketAddress real
+                        && real.getAddress() != null
+                        ? real.getAddress() : address;
         final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
-                player.getBukkitEntity(), hostname, address, address);
+                player.getBukkitEntity(), hostname, address, realAddress);
         event.callEvent();
 
         if (event.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
@@ -1434,39 +1440,15 @@ public final class PlayerEvents {
 
 
     /**
-     * PlayerHandshakeEvent。最初の挨拶を受けたとき。
+     * handleIntention の頭(patches/events/generated の規則)。何もしない。
      *
-     * <p>既定では取り消し済みで出る(プロキシの処理を Shifu は持たないため)。
-     * プラグインが取り消しを外して受け持ったときだけ、失敗の扱いを反映する。
-     * <b>UUID とプロパティの書き換えは通していない。</b>
+     * <p>PlayerHandshakeEvent と BungeeCord の転送は {@link ProxyForwarding#handshake} が、Paper と同じく
+     * login の listener を置いた直後に出す(patches/events/proxy.rules)。ここは状態の問い合わせ(STATUS)でも通り、
+     * Paper はそこでは出さない。規則は足すだけにしているので、呼び出しは残して中身を空にした。
      *
-     * <p>効かないもの: {@code setServerHostname}。1.18.2 の hostname は
-     * {@code ServerLoginPacketListenerImpl} が持ち、その listener は
-     * この差し込みより後(handleIntention の LOGIN の枝)で作られる。
-     *
-     * @return 続けてよいか
+     * @return いつも true(vanilla の行へ進む)
      */
     public static boolean handshake(final net.minecraft.network.Connection connection, final String hostName) {
-        if (!ShifuEvents.listening(
-                com.destroystokyo.paper.event.player.PlayerHandshakeEvent.getHandlerList())) {
-            return true;
-        }
-
-        final com.destroystokyo.paper.event.player.PlayerHandshakeEvent event =
-                new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(hostName, true);
-
-        if (!event.callEvent()) {
-            return true;
-        }
-
-        if (event.isFailed()) {
-            final net.minecraft.network.chat.Component message = org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getFailMessage(), true)[0];
-            connection.send(new net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket(message));
-            connection.disconnect(message);
-
-            return false;
-        }
-
         return true;
     }
 
