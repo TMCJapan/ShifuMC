@@ -1,0 +1,15 @@
+# 参加のときの位置合わせ(placeNewPlayer の connection.teleport)は PlayerTeleportEvent を出さない。
+#
+# 新しいプレイヤー(保存データ無し)は、頭の向きが LivingEntity の構築子で決めた乱数のまま残り、体の向き(yRot)と違う。
+# 動かす前の場所(getLocation)の yaw は頭の向きなので、座標が同じでも動かす前と後が別の場所になって出ていた。
+# Paper は snapTo で頭の向きも体の向きに揃え("Paper - Update head rotation")、PrepareSpawnTask が snapTo で
+# 出る場所を置く。この行では動かす前と後が同じになって SPIGOT-5171 の検査で出さない。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/Entity.java.patch:628(snapTo)、
+# paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch:206、
+# paper-server/patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:976(SPIGOT-5171)
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    playerConnection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+insert:
+    dev.shifu.event.ShifuEvents.silentTeleport(playerConnection);
