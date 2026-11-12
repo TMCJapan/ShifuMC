@@ -116,6 +116,10 @@
                        final org.bukkit.World.Environment environment,
                        final org.bukkit.generator.ChunkGenerator generator) {
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
+        // 環境で作る。createWorld の世界の鍵は名前から作るので、NETHER や THE_END を渡しても NORMAL になる。
+        // Paper は渡された environment で CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
+        this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
         this.generator = generator;
     }
