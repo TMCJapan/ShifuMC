@@ -58,10 +58,19 @@ gradle.projectsEvaluated {
         configurations = []
         exclude('META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
 
+        // Bukkit.getVersion() の前半。BUILD_NUMBER の無い手元の Paper 1.17.1 と同じ形の git-Paper-"<Paper の木の HEAD の 7 桁>"
+        // (CraftServer がこの jar の manifest から読む。patches/adapter/org-bukkit-craftbukkit-CraftServer-version.rules)
+        def git = new ProcessBuilder('git', 'rev-parse', '--short=7', 'HEAD').directory(root.projectDir).start()
+        def gitHash = git.inputStream.text.trim()
+
+        if (git.waitFor() != 0 || gitHash.isEmpty()) {
+            throw new GradleException("git rev-parse HEAD failed in ${root.projectDir}")
+        }
+
         manifest {
             attributes('Main-Class': 'org.bukkit.craftbukkit.Main',
                     'Implementation-Title': 'CraftBukkit',
-                    'Implementation-Version': 'git-Paper-shifu',
+                    'Implementation-Version': "git-Paper-\"${gitHash}\"".toString(),
                     'Specification-Title': 'Bukkit',
                     'Specification-Version': server.version,
                     'Specification-Vendor': 'Bukkit Team',
@@ -79,6 +88,27 @@ gradle.projectsEvaluated {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // Bukkit.getBukkitVersion() が読む pom.properties を、1.16.5 以前の Versioning が読む置き場で Paper-API の jar に入れる。
+    // 1.17 からは Paper-API の build.gradle.kts の generateApiVersioningFile が入れるので足さない(書き方はそれと同じ)
+    def api = root.project(':Paper-API')
+
+    if (!api.tasks.names.contains('generateApiVersioningFile')) {
+        def apiVersioningFile = api.tasks.register('shifuApiVersioningFile') {
+            def pomProps = api.layout.buildDirectory.file('pom.properties')
+            inputs.property('version', api.version.toString())
+            outputs.file(pomProps)
+            doLast {
+                pomProps.get().asFile.text = "version=${api.version}"
+            }
+        }
+
+        api.tasks.named('jar') {
+            from(apiVersioningFile.map { it.outputs.files.singleFile }) {
+                into('META-INF/maven/com.destroystokyo.paper/paper-api')
             }
         }
     }
