@@ -1,0 +1,28 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# Bukkit.getWorlds() の並び。起動時の世界を LEVEL_STEM の登録の順(Paper が世界を作る順)に並べ直す。
+# 呼ぶのは createLevels から戻ったところ(patches/wire/net-minecraft-server-MinecraftServer-worldorder.rules から
+# dev.shifu.event.ShifuBootstrap.orderStartupWorlds)。渡された世界を前に、ほかは今の順のまま後ろに置く。
+# 名前の作り方は addWorld と同じ(読んだ位置: Paper-Server(HEAD) src/main/java/org/bukkit/craftbukkit/CraftServer.java:1345)。
+file: org/bukkit/craftbukkit/CraftServer.java
+
+replace:
+    public void addWorld(World world) {
+with:
+    // Shifu - 渡された世界を前に、ほかは今の順のまま後ろに並べ直す(Bukkit.getWorlds() の並び)
+    public void shifuOrderWorlds(final java.util.List<World> first) {
+        final java.util.Map<String, World> rest = new java.util.LinkedHashMap<String, World>(this.worlds);
+        this.worlds.clear();
+
+        for (final World world : first) {
+            final String name = world.getName().toLowerCase(java.util.Locale.ENGLISH);
+
+            if (rest.get(name) == world) {
+                this.worlds.put(name, rest.remove(name));
+            }
+        }
+
+        this.worlds.putAll(rest);
+    }
+
+    public void addWorld(World world) {
