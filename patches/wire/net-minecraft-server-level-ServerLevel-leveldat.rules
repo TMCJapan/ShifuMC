@@ -1,0 +1,18 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の level.dat を、その世界の保存先へ書く(hand の ServerLevel.shifuSaveLevelDat)。
+# Paper は save の末尾、保存を止める if を閉じたあとで書く。save-off の間も、unloadWorld(world, true) が呼ぶ
+# save(null, true, true) でも書く。unloadWorld(world, false) は save を呼ばないので書かない。
+# Paper 1.14.3 はここを flush か自動保存(MinecraftServer.serverAutoSave)のときに限る。vanilla には自動保存かを
+# 見分ける欄が無いので、限らずに書く。Paper より多く書くのは World.save と flush の無い save-all のとき。
+# 主世界と地獄・果てでは何もしない(主世界は vanilla の MinecraftServer.saveAllChunks が書く)。
+#
+# 読んだ位置(Paper 1.14.3):
+#   Paper-Server(Initial 7c1307ba) src/main/java/net/minecraft/server/level/ServerLevel.java:875-883
+#     worldserver1.getLevelStorage().saveLevelData(worlddata, this.server.getPlayerList().getSingleplayerData());
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    chunkSource.save(flush);
+    }
+insert-after:
+    this.shifuSaveLevelDat();
