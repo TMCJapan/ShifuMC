@@ -1,0 +1,29 @@
+# Bukkit 層の配線。vanilla の行は変えない。
+
+# 世界をまたいで作り直された実体に、古い実体の CraftEntity を付け替える(1.18.1〜1.20.6)。
+#
+# vanilla は実体が世界をまたぐと、行き先の世界に新しい実体を作って restoreFrom で中身を写し、
+# 古い実体を消す。Paper は 1.18.1 から restoreFrom の頭で付け替える(それまでは CraftBukkit の
+# teleportTo の中だった)。Shifu の restoreFrom は vanilla のままで、classic-shim が Paper から写した
+# teleportTo の付け替えは Paper の側でコメントアウトされている。CraftEntity.teleport(classic-shim の
+# teleportTo)、門(vanilla の changeDimension)、/tp(1.19.3 までは TeleportCommand、1.19.4 からは
+# vanilla の teleportTo)のどれで移っても、
+# プラグインが持っている Entity が消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
+#
+# Paper と同じ位置・同じ条件(古い実体に CraftEntity があるとき)。load より前に置くので、
+# Entity.rules の readBukkitValues は付け替えた CraftEntity に読む(Paper と同じ)。
+# classic-shim の 2 行を戻す手は取らない。classic-shim は closure の回ごとに Paper のソースから
+# 作り直され、戻しても CraftEntity.teleport の道しか直らない。
+#
+# 読んだ位置(Paper 1.18.2):
+#   Paper-Server 9c28dabcf:src/main/java/net/minecraft/world/entity/Entity.java:3193-3200(restoreFrom の頭)
+#   同 :3210-3213(changeDimension が teleportTo へ渡す)、:3275(teleportTo の restoreFrom)
+# Paper 1.20.6 は Paper-Server 17a604cf7:同じパス:3674-3681。teleportTo の 2 行は :3772-3774 でコメントアウト。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    public void restoreFrom(Entity original) {
+insert-after:
+    if (original.bukkitEntity != null) {
+        original.bukkitEntity.setHandle(this);
+        this.bukkitEntity = original.bukkitEntity;
+    }
