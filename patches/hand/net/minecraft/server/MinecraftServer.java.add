@@ -133,7 +133,9 @@
 // MinecraftServer.executeModerately
     // createWorld の世界を待つ prepareLevels が呼ぶ。Paper は runAllTasks と parkNanos だけで、チャンクの仕事は Paper の canSleepForTick
     // (forceTicks で常に true)に頼る。Shifu は vanilla のままなので進まず、サーバーが止まる。vanilla の prepareLevels と同じ待ち方にする。
+    // 1.14 の prepareLevels は nextTickTime に 100 ms ずつ足す。tick の中の createWorld でそうすると nextTickTime が
+    // 実時刻より先へ進み、createWorld のあと次の tick が来なくなった。1.14.1 の prepareLevels の式を使う。
     private void executeModerately() {
-        this.nextTickTime += 100L;
+        this.nextTickTime = Util.getMillis() + 10L;
         this.waitUntilNextTick();
     }
