@@ -1,0 +1,18 @@
+# WorldSaveEvent。vanilla の自動保存が世界を保存する前に、ServerLevel.save の中で出ない世界に出す
+# (PlayerEvents.worldSaveAuto)。
+# Paper 1.14.3 の自動保存は毎 tick、世界ごとに world.save(null, false, world.noSave()) を呼び、自動保存の tick
+# (serverAutoSave)だけ save の保存を止める if の中で出す。Shifu の自動保存の save は flush が無いので save の中では
+# 出ない。ここで保存を止めていない世界に出す。
+# 世界ごとの auto-save-interval が 0 以下の世界(Paper の条件は level.paperConfig.autoSavePeriod > 0)と、bukkit.yml の
+# autosave が 0 以下のときは、Paper も出さないので出さない。
+#
+# 読んだ位置(Paper 1.14.3 7c1307ba):
+#   Paper-Server src/main/java/net/minecraft/server/MinecraftServer.java:1158 this.serverAutoSave = (this.autosavePeriod > 0 && this.tickCount % this.autosavePeriod == 0); // Paper
+#   Paper-Server src/main/java/net/minecraft/server/MinecraftServer.java:1165 if (world.paperConfig.autoSavePeriod > 0) {
+#   Paper-Server src/main/java/net/minecraft/server/MinecraftServer.java:1167 world.save(null, false, world.noSave());
+#   Paper-Server src/main/java/net/minecraft/server/level/ServerLevel.java:855(save の WorldSaveEvent)
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.saveAllChunks(true, false, false);
+insert:
+    dev.shifu.event.PlayerEvents.worldSaveAuto(this);
