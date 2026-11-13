@@ -2,10 +2,15 @@
 # main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
 
 # WorldSaveEvent。保存の頭
+# 保存を止める if の中の頭に置く(Paper の ServerLevel.save と同じ)。
+# Paper 1.14.1 の自動保存も vanilla と同じく saveAllChunks → save を通るので、自動保存の規則は足さない
+# (Paper-Server src/main/java/net/minecraft/server/MinecraftServer.java:1156 this.saveAllChunks(true, false, false);)。
+# 読んだ位置(Paper 1.14.1 536c21af): Paper-Server src/main/java/net/minecraft/server/level/ServerLevel.java:853
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
-    public void save(@Nullable ProgressListener progressListener, boolean flush, boolean flag) throws LevelConflictException {
-insert-after:
+    if (progressListener != null) {
+    progressListener.progressStartNoAbort(new TranslatableComponent("menu.savingLevel"));
+insert:
     dev.shifu.event.PlayerEvents.worldSave(this);
 
 # SpawnChangeEvent の規則は外した。1.15.2 の Paper は vanilla の setSpawnPos で出さず、CraftWorld.setSpawnLocation が自分で出す
