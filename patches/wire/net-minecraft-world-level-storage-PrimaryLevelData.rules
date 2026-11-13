@@ -1,0 +1,16 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の level.dat に、その世界の次元を書く(hand の PrimaryLevelData.shifuPutCustomDimensions)。
+# vanilla が WorldGenSettings を入れた直後に、customDimensions があれば同じ鍵へ入れ直す。主世界では null で何もしない。
+# Paper はこの文の第 3 引数を customDimensions に替えている。
+#
+# 読んだ位置(Paper 1.21.10):
+#   paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:62
+#     WorldGenSettings.encode(dynamicOps, this.worldOptions, new net.minecraft.world.level.levelgen.WorldDimensions(this.customDimensions != null ? this.customDimensions : registry.lookupOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM))) // CraftBukkit
+file: net/minecraft/world/level/storage/PrimaryLevelData.java
+anchor:
+    WorldGenSettings.encode(dynamicOps, this.worldOptions, registry)
+    .resultOrPartial(Util.prefix("WorldGenSettings: ", LOGGER::error))
+    .ifPresent(worldOptionsTag -> tag.put("WorldGenSettings", worldOptionsTag));
+insert-after:
+    this.shifuPutCustomDimensions(dynamicOps, tag);
