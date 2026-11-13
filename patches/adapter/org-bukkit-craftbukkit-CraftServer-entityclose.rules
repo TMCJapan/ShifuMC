@@ -1,0 +1,23 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# Bukkit.unloadWorld で、閉じる世界の実体の管理(ServerLevel.entityManager)も閉じる。CraftBukkit は
+# getChunkSource().close(save) の次でこれを呼ぶ(SPIGOT-6722)。Paper はチャンクの仕組みを書き直したときに
+# この行を外した(下の HEAD の行)。Shifu はその書き直しを当てず、vanilla のチャンクの仕組みで動く。
+# unloadWorld の中にほかに閉じる所が無く、EntityStorage の IOWorker と region file が開いたまま残っていた。
+# close(boolean) は patches/hand/net/minecraft/world/level/entity/PersistentEntitySectionManager.java.add に足したもの。
+# entityManager は vanilla の木の基点(paper Imports)で public。
+#
+# 読んだ位置(Paper 1.20.6):
+#   Paper-Server(Initial) src/main/java/org/bukkit/craftbukkit/CraftServer.java:1291-1292
+#     handle.getChunkSource().close(save);
+#     handle.entityManager.close(save); // SPIGOT-6722: close entityManager
+#   Paper-Server(HEAD) src/main/java/org/bukkit/craftbukkit/CraftServer.java:1462-1463
+#     handle.getChunkSource().close(save);
+#     // handle.entityManager.close(save); // SPIGOT-6722: close entityManager // Paper - rewrite chunk system
+file: org/bukkit/craftbukkit/CraftServer.java
+
+replace:
+    handle.getChunkSource().close(save);
+with:
+    handle.getChunkSource().close(save);
+    handle.entityManager.close(save); // Shifu - SPIGOT-6722 の行を戻す(Paper はチャンクの仕組みの書き直しで外した)
