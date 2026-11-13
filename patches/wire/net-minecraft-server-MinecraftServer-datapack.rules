@@ -1,0 +1,19 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# MinecraftServer.datapackconfiguration(CraftBukkit が足した欄)を入れる。CraftServer.createWorld が、作った世界の
+# getDataTag と new LevelSettings に渡す。入れていなかったので null が渡り、作った世界の level.dat を書くと
+# PrimaryLevelData.setTagData の DataPacks の行で NullPointerException になっていた。
+# Paper は構築子の引数で受ける。Main は WorldStem.load の中で受けた値を控えて構築子に渡し、同じ値で主世界の WorldData を作る。
+# vanilla の Main も同じ値で WorldData を作る(getDataTag か new LevelSettings に渡す)ので、構築子で worldData から読む。
+# 入れるのは構築子の 1 回だけで、データパックの読み直し(worldData.setDataPackConfig)では変えない。Paper も同じ。
+#
+# 読んだ位置(Paper 1.19):
+#   Paper-Server(HEAD bb5013d4e) src/main/java/net/minecraft/server/MinecraftServer.java:366
+#     this.datapackconfiguration = datapackconfiguration;
+#   Paper-Server(HEAD bb5013d4e) src/main/java/net/minecraft/server/Main.java:210, 261(渡す値)
+#   Paper-Server(HEAD bb5013d4e) src/main/java/org/bukkit/craftbukkit/CraftServer.java:1195, 1203(読む所)
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.worldData = saveLoader.worldData();
+insert-after:
+    this.datapackconfiguration = this.worldData.getDataPackConfig();
