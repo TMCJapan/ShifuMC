@@ -154,4 +154,18 @@ public final class ShifuBootstrap {
             level.bukkitName = session.getLevelId();
         }
     }
+
+    /**
+     * MinecraftServer.registryreadops(CraftBukkit が足した欄)に入れる値。CraftServer.createWorld が getDataTag に渡す。
+     * vanilla の Main が作る RegistryReadOps を Main で控え、MinecraftServer の構築子で欄に移す(どちらも patches/wire)。
+     * Paper は構築子で RegistryReadOps.createAndLoad をもう 1 回呼んで作るが、createAndLoad はデータパックの登録を
+     * 読み込み直すので、呼ばずに Main の 1 つめ(同じ引数)を使う。
+     *
+     * <p>読んだ位置(Paper 1.18.1): Paper-Server(HEAD 6ea5bcff5) src/main/java/net/minecraft/server/MinecraftServer.java:451
+     */
+    public static net.minecraft.resources.RegistryReadOps<net.minecraft.nbt.Tag> registryOps;
+
+    public static void keepRegistryOps(final net.minecraft.resources.RegistryReadOps<net.minecraft.nbt.Tag> ops) {
+        registryOps = ops;
+    }
 }
