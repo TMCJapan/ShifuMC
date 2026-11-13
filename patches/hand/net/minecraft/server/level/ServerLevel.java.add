@@ -278,3 +278,26 @@
         // 1.16.5 / 1.17.1 の getDimensionPath は File を返す
         return this.convertable.getDimensionPath(this.dimension()).toPath().resolve("shifu-spawn.properties");
     }
+
+// ServerLevel.shifuSaveLevelDat
+    // createWorld で作った世界の level.dat を、その世界の保存先(convertable)へ書く。Paper は save の末尾
+    // (保存を止める if を閉じたあと)で世界ごとに書くので、save-off の間も書く。unloadWorld(world, false) は save を
+    // 呼ばないので書かない。vanilla は主世界の分だけを MinecraftServer.saveAllChunks で書く。保存先が主世界と同じ世界では
+    // 何もしない(書くと主世界の level.dat をその世界のデータで上書きする)。vanilla の 3 次元はどれも主世界の保存先を持ち、
+    // 地獄と果ては主世界のものを包んだ DerivedLevelData を持つ。
+    // 書いていなかったので、開き直した世界は CraftServer.createWorld が新しい PrimaryLevelData を作り、
+    // 時刻・天気・GameRules・スポーン・境界が残らなかった。
+    // 境界と boss bar を入れてから書くのは Paper と同じ。boss bar はサーバーに 1 つで、作った世界の level.dat からは読まない。
+    // プレイヤーのデータは専用サーバーでは null。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-leveldat.rules。
+    // 読んだ位置: Paper-Server(Initial b7e2eac5) src/main/java/net/minecraft/server/level/ServerLevel.java:1086-1092
+    public void shifuSaveLevelDat() {
+        if (this.convertable == this.server.overworld().convertable
+                || !(this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData)) {
+            return;
+        }
+
+        final net.minecraft.world.level.storage.PrimaryLevelData data = (net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData;
+        data.setWorldBorder(this.getWorldBorder().createSettings());
+        data.setCustomBossEvents(this.server.getCustomBossEvents().save());
+        this.convertable.saveDataTag(this.server.registryHolder, data, this.server.getPlayerList().getSingleplayerData());
+    }
