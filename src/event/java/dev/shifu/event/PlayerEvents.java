@@ -609,6 +609,34 @@ public final class PlayerEvents {
         new org.bukkit.event.world.WorldSaveEvent(level.getWorld()).callEvent();
     }
 
+    /**
+     * WorldSaveEvent。保存を止める if の中の頭で、flush のときだけ出す(Paper 1.16.1 の ServerLevel.save と同じ条件)。
+     * 呼ぶ所は patches/events/generated/net-minecraft-server-level-ServerLevel-world.rules。
+     */
+    public static void worldSave(final ServerLevel level, final boolean flush) {
+        if (flush) {
+            worldSave(level);
+        }
+    }
+
+    /**
+     * WorldSaveEvent。vanilla の自動保存が世界を保存する前に、全部の世界に出す。
+     * Paper 1.16.1 の自動保存に合わせる。世界ごとの auto-save-interval が 0 以下の世界と、bukkit.yml の autosave が
+     * 0 以下のときは、Paper も出さないので出さない。
+     * 呼ぶ所と読んだ位置は patches/events/generated/net-minecraft-server-MinecraftServer-worldsave.rules。
+     */
+    public static void worldSaveAuto(final MinecraftServer server) {
+        if (!listening(org.bukkit.event.world.WorldSaveEvent.getHandlerList()) || server.autosavePeriod <= 0) {
+            return;
+        }
+
+        for (final ServerLevel level : server.getAllLevels()) {
+            if (level.paperConfig.autoSavePeriod > 0) {
+                new org.bukkit.event.world.WorldSaveEvent(level.getWorld()).callEvent();
+            }
+        }
+    }
+
     /** SpawnChangeEvent の前。登録が無ければ控えない。 */
     public static org.bukkit.Location spawnBefore(final ServerLevel level) {
         return listening(org.bukkit.event.world.SpawnChangeEvent.getHandlerList())
