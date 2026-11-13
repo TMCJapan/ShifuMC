@@ -1,0 +1,22 @@
+// 自前で書いた追加。
+
+// PrimaryLevelData.shifuPutCustomDimensions
+    // createWorld で作った世界の level.dat の WorldGenSettings を、その世界の次元(customDimensions)で書き直す。
+    // vanilla の setTagData はサーバーの登録(主世界の次元)から書くので、作った世界の生成器の設定が主世界のものになる。
+    // 開き直すと CraftServer.createWorld はここに書いた次元から生成器を選ぶ。Paper は customDimensions があれば
+    // そちらを書く。customDimensions を入れるのは CraftServer.createWorld だけで、主世界の PrimaryLevelData では null。
+    // 呼ぶ所は patches/wire/net-minecraft-world-level-storage-PrimaryLevelData.rules(vanilla が書いた直後)。
+    // 読んだ位置: Paper-Server(HEAD d24de6212) src/main/java/net/minecraft/world/level/storage/PrimaryLevelData.java:191
+    void shifuPutCustomDimensions(final DynamicOps<Tag> dynamicOps, final CompoundTag tag) {
+        if (this.customDimensions == null) {
+            return;
+        }
+
+        final java.util.Optional<Tag> encoded = WorldGenSettings.encode(dynamicOps, this.worldOptions,
+                        new net.minecraft.world.level.levelgen.WorldDimensions(this.customDimensions))
+                .resultOrPartial(Util.prefix("WorldGenSettings: ", LOGGER::error));
+
+        if (encoded.isPresent()) {
+            tag.put("WorldGenSettings", encoded.get());
+        }
+    }
