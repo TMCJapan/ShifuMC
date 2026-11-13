@@ -1,0 +1,17 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の level.dat を、その世界の保存先へ書く(hand の ServerLevel.shifuSaveLevelDat)。
+# Paper 1.14.1 は MinecraftServer.saveAllChunks の世界ごとの繰り返しの中、save の try を抜けたあとで書く。
+# save-off の間も書く。ServerLevel.save には無いので、unloadWorld(world, true) と World.save では書かない。
+# 主世界と地獄・果てでは何もしない(主世界はこの繰り返しのあとで vanilla が書く)。
+#
+# 読んだ位置(Paper 1.14.1):
+#   Paper-Server(Initial 536c21af) src/main/java/net/minecraft/server/MinecraftServer.java:754-759
+#     worldserver1.getLevelStorage().saveLevelData(worlddata, this.getPlayerList().getSingleplayerData());
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    } catch (LevelConflictException var8) {
+    LOGGER.warn(var8.getMessage());
+    }
+insert-after:
+    serverLevel.shifuSaveLevelDat();
