@@ -1,13 +1,19 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
 // PersistentEntitySectionManager.close
-    // save=false は保存せずに閉じる Paper の経路。vanilla は必ず保存するので渡さない。
+    // save=false は Paper と同じく保存の行だけを飛ばし、vanilla の close() の残りを同じ順で呼ぶ。
+    // 読んだ位置: Paper-Server 98b7b9b42(Initial)src/main/java/net/minecraft/world/level/entity/PersistentEntitySectionManager.java:357
     // 1.21.4 の Paper の FeatureHooks.closeEntityManager は IOException を受けない(機能パッチで本体ごと
     // 消える前の形で、そのままではコンパイルが通らない)。呼ぶ側の CraftServer.unloadWorld は Exception を
     // 受けるので、包んで投げる。
     public void close(final boolean save) {
         try {
-            this.close();
+            if (save) {
+                this.close();
+                return;
+            }
+
+            this.permanentStorage.close();
         } catch (final java.io.IOException exception) {
             throw new java.io.UncheckedIOException(exception);
         }
