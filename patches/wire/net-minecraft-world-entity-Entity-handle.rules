@@ -1,0 +1,24 @@
+# Bukkit 層の配線。vanilla の行は変えない。
+
+# 世界をまたいで作り直された実体に、古い実体の CraftEntity を付け替える(26.1.1〜26.3)。
+#
+# vanilla は実体が世界をまたぐと、teleportCrossDimension で行き先の世界に新しい実体を作り、
+# restoreFrom で中身を写して古い実体を消す。Paper は restoreFrom の頭で付け替える。
+# Shifu の restoreFrom は vanilla のまま。CraftEntity.teleport も門も vanilla の
+# teleport(TeleportTransition) を通るので、どちらで移っても、プラグインが持っている Entity が
+# 消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
+#
+# Paper と同じ位置・同じ条件(古い実体に CraftEntity があるとき)。load より前に置くので、
+# Entity.rules の readBukkitValues は付け替えた CraftEntity に読む(Paper と同じ)。
+#
+# 読んだ位置:
+#   paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch の
+#     「Paper start - Forward CraftEntity in teleport command」(26.3 は 1475-1482 行)
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    public void restoreFrom(final Entity oldEntity) {
+insert-after:
+    if (oldEntity.bukkitEntity != null) {
+        oldEntity.bukkitEntity.setHandle(this);
+        this.bukkitEntity = oldEntity.bukkitEntity;
+    }
