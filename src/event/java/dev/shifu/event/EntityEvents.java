@@ -2251,8 +2251,13 @@ public final class EntityEvents {
     /**
      * EntityDamageEvent(生き物でない実体が傷つく)で取り消されたか、イベントのあいだに取り除かれたか(額縁。CraftBukkit の
      * if の条件の || this.isRemoved() を、verify_additive が許す形にするためここで見る)。
+     * 登録が無ければ取り除かれていても false を返す(vanilla は取り除かれた額縁でも dropItem まで進む)。
      */
     public static boolean nonLivingDamageOrGone(final Entity entity, final net.minecraft.world.damagesource.DamageSource source, final float damage, final boolean ignoreInvulnerable) {
+        if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
+            return false;
+        }
+
         return nonLivingDamage(entity, source, damage, ignoreInvulnerable) || entity.isRemoved();
     }
 
