@@ -1,0 +1,17 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# MinecraftServer.registryreadops(CraftBukkit が足した欄)に入れる値を控える(dev.shifu.event.ShifuBootstrap.registryOps)。
+# 欄に移すのは構築子(net-minecraft-server-MinecraftServer-registryops.rules)。
+# Paper の Main の同じ式は /* */ の中で、Paper は MinecraftServer の構築子で RegistryReadOps.createAndLoad をもう 1 回呼んで作る。
+# createAndLoad はデータパックの登録を registryHolder に読み込み直す(RegistryReadOps.createAndLoad の RegistryAccess.load)ので、
+# Shifu は呼び直さず、vanilla の Main が同じ引数で作ったこの 1 つめを使う。
+#
+# 読んだ位置(Paper 1.18):
+#   Paper-Server(HEAD 62e1ced1b) src/main/java/net/minecraft/server/Main.java:211(/* */ の中)
+#   Paper-Server(HEAD 62e1ced1b) src/main/java/net/minecraft/server/MinecraftServer.java:451
+#     this.registryreadops = RegistryReadOps.createAndLoad(NbtOps.INSTANCE, datapackresources.getResourceManager(), iregistrycustom_dimension);
+file: net/minecraft/server/Main.java
+anchor:
+    RegistryReadOps<Tag> registryReadOps = RegistryReadOps.createAndLoad(NbtOps.INSTANCE, serverResources.getResourceManager(), registryHolder);
+insert-after:
+    dev.shifu.event.ShifuBootstrap.keepRegistryOps(registryReadOps);
