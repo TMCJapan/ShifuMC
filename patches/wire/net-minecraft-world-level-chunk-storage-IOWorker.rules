@@ -1,0 +1,49 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# 閉じた IOWorker からの読み込みは、待たずに「無い」と返す
+#
+# Bukkit.unloadWorld は ServerChunkCache.close で ChunkMap と PoiManager の IOWorker を閉じる。
+# 閉じた IOWorker の mailbox は積まれた仕事を走らせない(ProcessorMailbox.close のあとは registerForExecution が
+# 何もしない)。走ったとしても submitTask の中で shutdownRequested を見て答えを返さないので、loadAsync の future は終わらない。
+# この版の IOWorker に同期の load は無く、SectionStorage.readColumn が loadAsync の future を join する。
+#
+# 世界の生成の worker thread が POI のブロック(ハチの巣など)を置くと、ServerLevel.onBlockStateChange が
+# PoiManager の更新を getServer().execute で主スレッドの待ち行列に積む。閉じたあとにその更新が走ると、
+# PoiManager.add がまだ読んでいない POI の列を読みにいき、そこで待ち続ける。
+# 直す前の jar の apismoke(createWorld → unloadWorld)で、1.16.5、1.16.4、1.16.3、1.16.2、1.17、1.15.2、1.15 のサーバーが止まった。
+# どれも、待ち行列に残っていた更新が tick のあとの waitUntilNextTick で走り、main thread が PoiManager.add →
+# IOWorker.load から戻らず、Watchdog がサーバーを止めた。
+# この版で止まるのは見ていない。
+#
+# POI の IOWorker を閉じるのは ChunkMap.close だけで、ChunkMap.close を呼ぶのは ServerChunkCache.close だけ。
+# 閉じたあとの読みは、vanilla のままでは終わらない。ここで変わるのは、閉じたあとに読みにきたときだけ。
+# loadAsync は chunk の読み込み(ChunkStorage.read)と実体の読み込み(EntityStorage)も通る。
+# 閉じたあとに積んだ書き込みも submitTask の中で答えを返さずファイルに出ず、この規則は書き込みに触れない。
+# 読みの答えを「無い」にしても、ファイルに書くものは変わらない。閉じた世界の表に入った更新は保存されない。
+#
+# 条件は patches/hand の IOWorker.shifuClosed()(shutdownRequested を読むだけ)を通す。
+# tools/verify_additive.py の wire の決まり(文が Bukkit 層か Shifu が足した名前に触れる)に、
+# vanilla の名前だけの this.shutdownRequested.get() では合わないため。
+#
+# Paper 1.19.1 は POI の列の読みを vanilla の IOWorker から外し、PoiManager の read を PaperFileIOThread に回す。
+# 閉じたあとの Paper の道は、この版では読んでいない。
+#
+# 読んだ位置(1.19.1):
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/world/level/chunk/storage/IOWorker.java:134(アンカー), 33(shutdownRequested の宣言), 224(close が shutdownRequested を立てる。ほかに書く所は無い), 226(mailbox を閉じる), 191(閉じたあとは答えを返さない)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/world/level/chunk/storage/SectionStorage.java:131,125,241(tryRead の読み、readColumn の join、close)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/util/thread/ProcessorMailbox.java:61,57,109(close のあとは仕事を dispatcher に渡さない)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/world/level/chunk/storage/ChunkStorage.java:91(chunk の読みも loadAsync)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/world/level/chunk/storage/EntityStorage.java:49(実体の読みも loadAsync)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/server/level/ChunkMap.java:416(POI の IOWorker を閉じる。木の中でここだけ)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/server/level/ServerChunkCache.java:335(ChunkMap.close を呼ぶ。木の中でここだけ)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/server/level/ServerLevel.java:1237,1247(POI の更新を getServer().execute で積む)
+#   vanilla-src/minecraft/java b7c35bc:net/minecraft/server/level/WorldGenRegion.java:280(生成のブロックの置き換えが POI の更新を呼ぶ)
+#   Paper-Server 9e796c70a:src/main/java/net/minecraft/world/entity/ai/village/poi/PoiManager.java:461(PoiManager.read が PaperFileIOThread に回す)
+#   Paper-Server 9e796c70a:src/main/java/net/minecraft/world/level/chunk/storage/SectionStorage.java:37(IOWorker を持たない)
+file: net/minecraft/world/level/chunk/storage/IOWorker.java
+anchor:
+    public CompletableFuture<Optional<CompoundTag>> loadAsync(ChunkPos pos) {
+insert-after:
+    if (this.shifuClosed()) {
+        return CompletableFuture.completedFuture(Optional.empty());
+    }
