@@ -178,6 +178,19 @@ public final class ShifuBootstrap {
     }
 
     /**
+     * MinecraftServer.registryreadops(CraftBukkit が足した欄)に入れる値。CraftServer.createWorld が getDataTag に渡す。
+     * Paper は Main の WorldStem.load に渡す関数の中で作った RegistryOps を控えて構築子に渡す。vanilla の Main の
+     * 同じ式の値をそこで控え、MinecraftServer の構築子で欄に移す(どちらも patches/wire)。
+     *
+     * <p>読んだ位置(Paper 1.19.2): Paper-Server(HEAD 4d7b9a645) src/main/java/net/minecraft/server/Main.java:237, 240, 290
+     */
+    public static com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> registryOps;
+
+    public static void keepRegistryOps(final com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> ops) {
+        registryOps = ops;
+    }
+
+    /**
      * 起動時の世界の Bukkit の並び({@code Bukkit.getWorlds()})を LEVEL_STEM の登録の順にする。
      *
      * <p>vanilla の {@code MinecraftServer.createLevels} は主世界を作ったあと LEVEL_STEM の {@code entrySet()} を回して
