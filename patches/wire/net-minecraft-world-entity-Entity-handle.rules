@@ -1,0 +1,43 @@
+# Bukkit 層の配線。vanilla の行は変えない。
+
+# 門で世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.16.1〜1.18)。
+#
+# vanilla の changeDimension は行き先の世界に新しい実体を作って restoreFrom で中身を写し、
+# 古い実体を消す。Paper の changeDimension は CraftBukkit の teleportTo へ渡り、新しい実体を
+# 世界に入れ、エンドなら黒曜石の足場を作ったあとで、古い実体の CraftEntity を付け替える。
+# Shifu では CraftEntity.teleport が通る teleportTo(classic-shim が Paper から写したもの)にだけ
+# 付け替えがあり、門が通る vanilla の changeDimension には無い。門をくぐったあと、プラグインが
+# 持っている Entity が消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
+#
+# entity の if を閉じたあと、removeAfterChangingDimensions の前に置く。vanilla は足場の if を閉じてから
+# ここまでに文が無いので、足場の if を閉じた直後と同じ時点になる。足場の PortalCreateEvent が出る間は、
+# Paper と同じく古い実体を指す。Paper も付け替えの if を閉じたあとで removeAfterChangingDimensions を呼ぶ
+# (読んだ位置の Paper 1.18 の Entity.java:3238-3240)。entity の if の外なので、条件に entity != null も書く。
+# 足場の if を閉じた直後に置いた形は 1.16.4 の verify_additive で落ちた。git の差分が events の
+# portalEntity(null); と足場の } までを差し込みに数え、{ と } の対が vanilla と差し込みで食い違った。
+#
+# アンカーの 4 行は wire を当てる時点(events の前)の vanilla の並び。classic-shim の teleportTo は
+# wire より前に入り、始めの 2 行が同じ並びで、3 行目は cast の後ろの空白だけが違う。4 行目の
+# destination.resetEmptyTime(); まで書いて 1 か所に決める。
+#
+# 付け替えるのは CraftEntity が既にあるときだけ。Paper は getBukkitEntity() で作ってでも付け替えるが、
+# 無ければその実体の Entity を持っているプラグインはいないので、結果は同じ。
+# CraftEntity.getEntity は知らない型で AssertionError を投げる(MOD の実体)ので、vanilla の門の道では作らない。
+#
+# 読んだ位置(Paper 1.18):
+#   Paper-Server 62e1ced1b:src/main/java/net/minecraft/world/entity/Entity.java:3166-3169(changeDimension が teleportTo へ渡す)
+#   同 :3230-3236(addDuringTeleport、足場、setHandle と bukkitEntity の代入の順)
+#   同 :3156-3163(restoreFrom には付け替えが無い)
+#   同 HEAD:src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java:409(getEntity の AssertionError)
+# 1.16.1 は Paper-Server ff20d906:src/main/java/net/minecraft/server/Entity.java:2690-2696 で同じ順。
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.removeAfterChangingDimensions();
+    this.level.getProfiler().pop();
+    ((ServerLevel)this.level).resetEmptyTime();
+    destination.resetEmptyTime();
+insert:
+    if (entity != null && this.bukkitEntity != null) {
+        this.bukkitEntity.setHandle(entity);
+        entity.bukkitEntity = this.bukkitEntity;
+    }
