@@ -1,0 +1,28 @@
+# Bukkit 層の配線。vanilla の行は変えない。
+
+# 門で世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.14〜1.15.2)。
+#
+# vanilla の changeDimension は行き先の世界に新しい実体を作って restoreFrom で中身を写し、
+# 古い実体を消す。Paper の changeDimension は CraftBukkit の teleportTo へ渡り、新しい実体を
+# 世界に入れた直後に古い実体の CraftEntity を付け替える。Shifu では CraftEntity.teleport が通る
+# teleportTo(classic-shim が Paper から写したもの)にだけ付け替えがあり、門が通る vanilla の
+# changeDimension には無い。門をくぐったあと、プラグインが持っている Entity が消えた古い実体を
+# 指したまま残る(getWorld() が元の世界、isDead() が true)。
+#
+# 付け替えるのは CraftEntity が既にあるときだけ。Paper は getBukkitEntity() で作ってでも付け替えるが、
+# 無ければその実体の Entity を持っているプラグインはいないので、結果は同じ。
+# 1.14 の CraftEntity.getEntity は知らない型で AssertionError を投げる(MOD の実体)ので、
+# vanilla の門の道では作らない。
+#
+# 読んだ位置(Paper 1.14):
+#   Paper-Server c3c13878:src/main/java/net/minecraft/server/Entity.java:2509-2512(a(DimensionManager) が teleportTo へ渡す)
+#   同 :2601-2604(addEntityTeleport の直後に setHandle と bukkitEntity の代入)
+#   同 c3c13878:src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java:377(getEntity の AssertionError)
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    level1.addFromAnotherDimension(entity);
+insert-after:
+    if (this.bukkitEntity != null) {
+        this.bukkitEntity.setHandle(entity);
+        entity.bukkitEntity = this.bukkitEntity;
+    }
