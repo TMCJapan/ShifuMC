@@ -1,0 +1,14 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# MinecraftServer.registryreadops(CraftBukkit が足した欄)に入れる値を控える(dev.shifu.event.ShifuBootstrap.registryOps)。
+# 欄に移すのは構築子(net-minecraft-server-MinecraftServer-registryops.rules)。
+# Paper は WorldStem.load に渡す関数の中でこの式の値を控え、MinecraftServer の構築子に渡す。vanilla の同じ関数の同じ式なので、
+# 控える値は Paper と同じもの。
+#
+# 読んだ位置(Paper 1.19):
+#   Paper-Server(HEAD bb5013d4e) src/main/java/net/minecraft/server/Main.java:208, 211, 261(作る、控える、渡す)
+file: net/minecraft/server/Main.java
+anchor:
+    DynamicOps<Tag> dynamicOps = RegistryOps.createAndLoad(NbtOps.INSTANCE, writable, resourceManager);
+insert-after:
+    dev.shifu.event.ShifuBootstrap.keepRegistryOps(dynamicOps);

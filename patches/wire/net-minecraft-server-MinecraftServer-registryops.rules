@@ -1,0 +1,16 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# MinecraftServer.registryreadops(CraftBukkit が足した欄)を入れる。CraftServer.createWorld が getDataTag に渡す。
+# 入れていなかったので null が渡っていた。getDataTag は、作った世界のフォルダに level.dat があるとこの ops で読む
+# (LevelStorageSource.getLevelData)。
+# Paper は構築子の引数で受けて入れる。Shifu は Main で控えた同じものを入れる(net-minecraft-server-Main-registryops.rules)。
+#
+# 読んだ位置(Paper 1.19):
+#   Paper-Server(HEAD bb5013d4e) src/main/java/net/minecraft/server/MinecraftServer.java:367
+#     this.registryreadops = registryreadops;
+#   Paper-Server(HEAD bb5013d4e) src/main/java/org/bukkit/craftbukkit/CraftServer.java:1195(読む所)
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.registryHolder = saveLoader.registryAccess();
+insert-after:
+    this.registryreadops = dev.shifu.event.ShifuBootstrap.registryOps;
