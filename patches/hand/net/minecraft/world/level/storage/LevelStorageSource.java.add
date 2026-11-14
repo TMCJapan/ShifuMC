@@ -2,9 +2,22 @@
 
 // LevelStorageSource.readExistingSavedData
     // Paper は次元ごとの data ディレクトリを読むために dimension を足している。
-    // vanilla は world/data の 1 か所しか読まないので、dimension は渡さず vanilla の版を呼ぶ。
+    // 呼ぶのは CraftServer.createWorld(作った世界の WorldGenSettings を読む)と、Shifu では使わない
+    // PaperWorldLoader.loadWorldGenSettings。Paper と同じく次元のフォルダの data から読む。本体は vanilla の 3 引数の版の写しで、
+    // 読む場所の式だけを Paper の式にした。vanilla の版(world/data を読む)を呼んでいたときは、作った世界でも
+    // 主世界の WorldGenSettings が返り、createWorld が WorldCreator の種・構造物・型を使わなかった。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:27
     // 宣言は 1 行に畳んである。改行すると先頭行が vanilla の 3 引数版と同じ文字列になり、
     // apply_shim_adds の二重挿入判定に掛かって入らない。
     public static <T extends SavedData> DataResult<T> readExistingSavedData(final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType) {
-        return readExistingSavedData(access, registryAccess, savedDataType);
+        Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id()));
+
+        CompoundTag fileContents;
+        try {
+            fileContents = NbtIo.readCompressed(dataLocation, NbtAccounter.defaultQuota());
+        } catch (IOException e) {
+            return DataResult.error(e::getMessage);
+        }
+
+        return savedDataType.codec().parse(RegistryOps.create(NbtOps.INSTANCE, registryAccess), fileContents.getCompoundOrEmpty("data"));
     }
