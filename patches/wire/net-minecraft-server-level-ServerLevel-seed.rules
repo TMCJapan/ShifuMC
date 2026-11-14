@@ -1,0 +1,22 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の種(hand の ServerLevel.shifuOwnWorldData / shifuOwnSeed)。
+# Paper は getSeed を serverLevelData(作った世界では自分の PrimaryLevelData)から読む。vanilla の行は変えられないので、
+# 作った世界のときだけ先に返す。主世界と地獄・果ては shifuOwnWorldData() が null で、vanilla の行がサーバーの
+# WorldData の種を返す(今と同じ値)。
+# 地形の雑音、生物群系、要塞の場所は生成器(作った世界の WorldGenSettings から作ったもの)が自分の種で決めるので、
+# 今も作った世界の種。ほかの構造物の場所、洞窟、木などの飾り(ChunkStatus と WorldGenRegion が getSeed を読む)、
+# スライムチャンク、CraftWorld.getSeed が主世界の種になっていたのが、その世界の種になる。
+# 構築子の局所変数(seed1。StructureCheck に渡す主世界の種)は Paper も変えていないので触らない。
+# 竜の戦いは触らない。THE_END で作った世界の竜の戦いは主世界の種と状態のまま(Paper は自分の世界データのものを渡す)。
+#
+# 読んだ位置(Paper 1.18):
+#   Paper-Server(HEAD 62e1ced1b) src/main/java/net/minecraft/server/level/ServerLevel.java:2225
+#     return this.serverLevelData.worldGenSettings().seed(); // CraftBukkit
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return this.server.getWorldData().worldGenSettings().seed();
+insert:
+    if (this.shifuOwnWorldData() != null) {
+        return this.shifuOwnSeed();
+    }
