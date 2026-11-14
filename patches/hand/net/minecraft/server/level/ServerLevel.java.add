@@ -130,7 +130,8 @@
                        final org.bukkit.generator.@Nullable BiomeProvider biomeProvider,
                        final SavedDataStorage savedDataStorage,
                        final io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData) {
-        this(server, executor, levelStorage, loadedWorldData.levelOverrides(), dimension, levelStem, isDebug, biomeZoomSeed, customSpawners, tickTime);
+        // 4 番目の世界データに作った世界の WorldGenSettings を持たせる(vanilla の構築子の中の ChunkMap が getSeed で読む)
+        this(server, executor, levelStorage, ServerLevel.shifuCarryWorldGenSettings(loadedWorldData.levelOverrides(), worldGenSettings), dimension, levelStem, isDebug, biomeZoomSeed, customSpawners, tickTime);
         // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
         // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
@@ -142,6 +143,11 @@
         // createWorld の世界。Paper は構築子の最後で呼ぶ(vanilla の構築子の配線は PaperLevelOverrides を飛ばす)
         this.getCraftServer().addWorld(this.getWorld());
         this.worldGenSettings = worldGenSettings;
+        // 作った世界の WorldGenSettings を、その世界の SavedDataStorage(次元のフォルダの data)に入れる。
+        // Paper は createWorld で、ServerLevel に渡す SavedDataStorage に入れる(vanilla の ServerChunkCache が同じフォルダに
+        // 作るものを使うのは上の注記のとおり)。保存は vanilla の ServerLevel.save と close。
+        // 読んだ位置: HEAD 77c0866f5f paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1277
+        this.getDataStorage().set(WorldGenSettings.TYPE, new WorldGenSettings(worldGenSettings.options(), worldGenSettings.dimensions()));
         this.generator = generator;
 
         if (loadedWorldData.pdc() != null) {
@@ -320,4 +326,84 @@
     // nether / end は起動時の世界で、サーバーの LevelStorageAccess の下にある。
     private java.nio.file.Path shifuSpawnFile() {
         return this.server.storageSource.getDimensionPath(this.dimension()).resolve("shifu-spawn.properties");
+    }
+
+// ServerLevel.shifuCarryWorldGenSettings
+    // createWorld 用の構築子が this(...) の 4 番目に渡す世界データに、作った世界の WorldGenSettings を持たせて返す。
+    // vanilla の構築子は serverLevelData を入れたあとで ChunkMap を作り、ChunkMap は構築子で getSeed を読む。
+    // this(...) より前に欄を入れられないので、世界データ(PaperLevelOverrides の Shifu の欄)を通して見せる。
+    private static io.papermc.paper.world.saveddata.PaperLevelOverrides shifuCarryWorldGenSettings(
+            final io.papermc.paper.world.saveddata.PaperLevelOverrides levelData, final WorldGenSettings worldGenSettings) {
+        levelData.shifuWorldGenSettings = worldGenSettings;
+        return levelData;
+    }
+
+// ServerLevel.shifuOwnWorldGenSettings
+    // createWorld で作った世界の WorldGenSettings。主世界と地獄・果てとデータパックの次元では null を返す。
+    // 作った世界の serverLevelData は createWorld 用の構築子が渡す PaperLevelOverrides、vanilla の createLevels は
+    // 主世界に PrimaryLevelData、ほかの次元に DerivedLevelData を渡す。
+    public WorldGenSettings shifuOwnWorldGenSettings() {
+        if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
+            return ((io.papermc.paper.world.saveddata.PaperLevelOverrides) this.serverLevelData).shifuWorldGenSettings;
+        }
+
+        return null;
+    }
+
+// ServerLevel.shifuWorldGenSettings
+    // vanilla の構築子の局所変数 worldGenSettings(サーバーの WorldGenSettings)を、作った世界ではその世界のものに替えて返す。
+    // Paper は構築子の引数を読む(局所変数を消している)。StructureCheck と竜の戦いの種、StructureManager の設定がこれを読む。
+    // Bukkit 層の欄 worldGenSettings もここで入れる(Paper はどの世界でも入れる。主世界ではサーバーの WorldGenSettings)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-worldgen.rules(vanilla の局所変数の行のすぐあと)。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:232
+    private WorldGenSettings shifuWorldGenSettings(final WorldGenSettings vanillaSettings) {
+        final WorldGenSettings own = this.shifuOwnWorldGenSettings();
+        this.worldGenSettings = own != null ? own : vanillaSettings;
+        return this.worldGenSettings;
+    }
+
+// ServerLevel.shifuOwnSeed
+    // createWorld で作った世界の種。shifuOwnWorldGenSettings() が null でないときだけ呼ぶ。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1036
+    private long shifuOwnSeed() {
+        return this.shifuOwnWorldGenSettings().options().seed();
+    }
+
+// ServerLevel.shifuOwnFlat
+    // createWorld で作った世界が平らか。Paper と同じく、その世界の WorldGenSettings の、この世界の LevelStem の生成器で見る。
+    // shifuOwnWorldGenSettings() が null でないときだけ呼ぶ。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1030
+    private boolean shifuOwnFlat() {
+        final java.util.Optional<LevelStem> stem = this.shifuOwnWorldGenSettings().dimensions().get(this.getTypeKey());
+        return stem.isPresent() && stem.get().generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource;
+    }
+
+// ServerLevel.shifuOwnStructures
+    // createWorld で作った世界が構造物を作るか。shifuOwnWorldGenSettings() が null でないときだけ呼ぶ。
+    // 呼ぶ所は hand の ChunkStatusTasks.shifuStructureStarts と ServerLevel.shifuFindNearestMapStructure。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/world/level/chunk/status/ChunkStatusTasks.java.patch:8
+    public boolean shifuOwnStructures() {
+        return this.shifuOwnWorldGenSettings().options().generateStructures();
+    }
+
+// ServerLevel.shifuFindNearestMapStructure
+    // vanilla の findNearestMapStructure の写し。設定を読む式だけを shifuOwnStructures() にした(Paper は欄 worldGenSettings から読む)。
+    // 作った世界のときだけ呼ぶ。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-worldgen.rules(vanilla の findNearestMapStructure の頭)。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:948
+    private @Nullable BlockPos shifuFindNearestMapStructure(
+        final TagKey<Structure> structureTag, final BlockPos origin, final int maxSearchRadius, final boolean createReference
+    ) {
+        if (!this.shifuOwnStructures()) {
+            return null;
+        } else {
+            Optional<HolderSet.Named<Structure>> tag = this.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(structureTag);
+            if (tag.isEmpty()) {
+                return null;
+            } else {
+                Pair<BlockPos, Holder<Structure>> result = this.getChunkSource()
+                    .getGenerator()
+                    .findNearestMapStructure(this, tag.get(), origin, maxSearchRadius, createReference);
+                return result != null ? result.getFirst() : null;
+            }
+        }
     }

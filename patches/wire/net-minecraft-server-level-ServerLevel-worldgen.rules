@@ -1,0 +1,53 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の WorldGenSettings(種、構造物を作るか、平らか)。hand の ServerLevel.shifuOwnWorldGenSettings ほか。
+# Paper は ServerLevel の構築子の 4 番目の引数で WorldGenSettings を受けて欄 worldGenSettings に入れ、構築子の局所変数 worldGenSettings を
+# 消してその引数を読み、getSeed、isFlat、構造物を探す所もその欄から読む。vanilla の行は変えられないので、
+# 構築子の局所変数は vanilla の行のすぐあとで入れ直し、ほかは作った世界のときだけ先に返す。
+# 主世界と地獄・果てとデータパックの次元は shifuOwnWorldGenSettings() が null で、局所変数はサーバーの WorldGenSettings のまま、
+# getSeed と isFlat は vanilla の行が今と同じ値を返す。局所変数の入れ直しは Bukkit 層の欄 worldGenSettings も入れる
+# (CraftWorld.canGenerateStructures / isBonusChestEnabled が読む。主世界では今まで null だった)。
+#
+# 読んだ位置(Paper 26.1.1):
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:232
+#     WorldGenSettings worldGenSettings = server.getWorldGenSettings();
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:178
+#     this.worldGenSettings = worldGenSettings;
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1036
+#     return this.worldGenSettings.options().seed(); // CraftBukkit
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1030
+#     return this.worldGenSettings.dimensions().get(this.getTypeKey()).map(levelStem -> levelStem.generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource).orElse(false); // Paper
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:948
+#     if (!this.worldGenSettings.options().generateStructures()) { // CraftBukkit
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    WorldGenSettings worldGenSettings = server.getWorldGenSettings();
+insert-after:
+    worldGenSettings = this.shifuWorldGenSettings(worldGenSettings);
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return this.server.getWorldGenSettings().options().seed();
+insert:
+    if (this.shifuOwnWorldGenSettings() != null) {
+        return this.shifuOwnSeed();
+    }
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return this.server.getWorldData().isFlatWorld();
+insert:
+    if (this.shifuOwnWorldGenSettings() != null) {
+        return this.shifuOwnFlat();
+    }
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    if (!this.server.getWorldGenSettings().options().generateStructures()) {
+        return null;
+    } else {
+insert:
+    if (this.shifuOwnWorldGenSettings() != null) {
+        return this.shifuFindNearestMapStructure(structureTag, origin, maxSearchRadius, createReference);
+    }
