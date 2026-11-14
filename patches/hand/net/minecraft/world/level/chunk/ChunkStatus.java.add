@@ -1,0 +1,12 @@
+// createWorld で作った世界の構造物の設定(話題 genstruct)。
+
+// ChunkStatus.shifuStructureStarts
+    // createWorld で作った世界の構造物の開始。WorldCreator.generateStructures が true のときだけ作る。
+    // 中身は vanilla の構造物の開始の if の中身の写し(vanilla の if はサーバーの WorldData の設定を読む)。
+    // 呼ぶ所は patches/wire/net-minecraft-world-level-chunk-ChunkStatus-genstruct.rules(vanilla の if の前。主世界と地獄・果ては vanilla の if を通る)。
+    // 読んだ位置: Paper-Server(HEAD 9c28dabcf) src/main/java/net/minecraft/world/level/chunk/ChunkStatus.java:50
+    private static void shifuStructureStarts(ServerLevel world, ChunkGenerator generator, StructureManager structureManager, ChunkAccess chunk) {
+        if (world.shifuOwnStructures()) {
+            generator.createStructures(world.registryAccess(), world.structureFeatureManager(), chunk, structureManager, world.getSeed());
+        }
+    }
