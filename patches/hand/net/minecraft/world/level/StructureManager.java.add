@@ -1,0 +1,18 @@
+// createWorld で作った世界の構造物の設定(話題 genstruct)。
+
+// StructureManager.shifuOwnLevel
+    // createWorld で作った世界(自分の世界データを持つ ServerLevel)の物のときだけ、その ServerLevel を返す。主世界と地獄・果ての物は null。
+    // level は ServerLevel の構築子で作った物ではその ServerLevel、forWorldGenRegion で写した物では WorldGenRegion。
+    // 呼ぶ所は patches/wire/net-minecraft-world-level-StructureManager-genstruct.rules(vanilla の shouldGenerateStructures の return の前)。
+    // 読んだ位置: Paper-Server(HEAD bb5013d4e) src/main/java/net/minecraft/server/level/ServerLevel.java:558
+    private net.minecraft.server.level.ServerLevel shifuOwnLevel() {
+        net.minecraft.server.level.ServerLevel owner = null;
+
+        if (this.level instanceof net.minecraft.server.level.ServerLevel) {
+            owner = (net.minecraft.server.level.ServerLevel) this.level;
+        } else if (this.level instanceof net.minecraft.server.level.WorldGenRegion) {
+            owner = ((net.minecraft.server.level.WorldGenRegion) this.level).getLevel();
+        }
+
+        return owner != null && owner.shifuOwnWorldData() != null ? owner : null;
+    }
