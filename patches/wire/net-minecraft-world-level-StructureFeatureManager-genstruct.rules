@@ -1,0 +1,19 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の StructureFeatureManager.shouldGenerateFeatures(hand の StructureFeatureManager.shifuOwnLevel と ServerLevel.shifuOwnStructures)。
+# Paper は ServerLevel の構築子で、作った世界の世界データの設定を渡して StructureFeatureManager を作る。vanilla の構築子は
+# サーバーの WorldData の設定を渡すので、作った世界の物(と forWorldGenRegion で写した物)のときだけ先に返す。
+# 主世界と地獄・果ての物は shifuOwnLevel() が null で、vanilla の行が渡された設定を返す(今と同じ値)。
+# 読むのは Biome の、構造物の部品を置く所(飾りの段の StructureStart.placeInChunk の前)。
+#
+# 読んだ位置(Paper 1.17):
+#   Paper-Server(HEAD ffe6e3ce7) src/main/java/net/minecraft/server/level/ServerLevel.java:376
+#     this.structureFeatureManager = new StructureFeatureManager(this, this.serverLevelData.worldGenSettings()); // CraftBukkit
+
+file: net/minecraft/world/level/StructureFeatureManager.java
+anchor:
+    return this.worldGenSettings.generateFeatures();
+insert:
+    if (this.shifuOwnLevel() != null) {
+        return this.shifuOwnLevel().shifuOwnStructures();
+    }
