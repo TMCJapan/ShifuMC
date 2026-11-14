@@ -1,0 +1,22 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の、構造物を探す所(hand の ServerLevel.shifuOwnWorldGenSettings / shifuOwnStructures)。
+# Paper はこの if の設定を ServerLevel の欄 worldGenSettings から読む。vanilla の if はサーバーの WorldGenSettings を読むので
+# 変えずに else の側に置き、作った世界のときは、その世界が構造物を作らないときだけ null を返す(作るときは vanilla の探す道へ進む)。
+# 主世界と地獄・果ては shifuOwnWorldGenSettings() が null で、vanilla の if を通る(今と同じ)。
+#
+# 読んだ位置(Paper 26.2):
+#   paper-server/patches/sources/net/minecraft/world/level/chunk/ChunkGenerator.java.patch:26
+#     if (!level.worldGenSettings.options().generateStructures()) { // CraftBukkit
+
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+anchor:
+    if (!level.getServer().getWorldGenSettings().options().generateStructures()) {
+        return null;
+    }
+insert:
+    if (level.shifuOwnWorldGenSettings() != null) {
+        if (!level.shifuOwnStructures()) {
+            return null;
+        }
+    } else
