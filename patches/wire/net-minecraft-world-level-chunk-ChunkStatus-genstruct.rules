@@ -1,0 +1,19 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の構造物の開始(STRUCTURE_STARTS)(hand の ChunkStatus.shifuStructureStarts)。
+# Paper はこの段の条件を serverLevelData から読む。vanilla の if はサーバーの WorldData を
+# 読むので変えずに else の側に置き、作った世界のときだけ hand を通す(hand の中身は vanilla の if の中身の写し)。
+# 主世界と地獄・果ては shifuOwnWorldData() が null で、vanilla の if を通る(今と同じ)。
+# 同じ形の前例: patches/wire/net-minecraft-server-level-ServerChunkCache.rules の PlayerNaturallySpawnCreaturesEvent。
+#
+# 読んだ位置(Paper 1.19.1):
+#   Paper-Server(HEAD 9e796c70a) src/main/java/net/minecraft/world/level/chunk/ChunkStatus.java:50
+#     if (worldserver.serverLevelData.worldGenSettings().generateStructures()) { // CraftBukkit
+
+file: net/minecraft/world/level/chunk/ChunkStatus.java
+anchor:
+    if (world.getServer().getWorldData().worldGenSettings().generateStructures()) {
+insert:
+    if (world.shifuOwnWorldData() != null) {
+        ChunkStatus.shifuStructureStarts(world, generator, structureTemplateManager, chunk);
+    } else
