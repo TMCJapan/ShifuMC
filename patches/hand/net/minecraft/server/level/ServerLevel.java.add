@@ -338,3 +338,26 @@
         data.setCustomBossEvents(this.server.getCustomBossEvents().save());
         this.convertable.saveDataTag(this.server.registryAccess(), data, this.server.getPlayerList().getSingleplayerData());
     }
+
+// ServerLevel.shifuOwnWorldData
+    // createWorld で作った世界が持つ、自分の世界データ。主世界と地獄・果てでは null を返す。
+    // vanilla の serverLevelData は、主世界がサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
+    // 地獄・果てとデータパックの次元が主世界のものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
+    // CraftServer.createWorld は作った世界に自分の PrimaryLevelData を渡す。
+    private net.minecraft.world.level.storage.PrimaryLevelData shifuOwnWorldData() {
+        if (this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData
+                && this.serverLevelData != this.server.getWorldData()) {
+            return (net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData;
+        }
+
+        return null;
+    }
+
+// ServerLevel.shifuOwnSeed
+    // createWorld で作った世界の種。Paper の getSeed と同じく、その世界の世界データから読む。
+    // shifuOwnWorldData() が null でないときだけ呼ぶ。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-seed.rules(vanilla の getSeed の return の前)。
+    // vanilla の getSeed はサーバーの WorldData の種を返すので、作った世界でも主世界の種になっていた。
+    // 読んだ位置: Paper-Server(HEAD 5fcded562) src/main/java/net/minecraft/server/level/ServerLevel.java:2530
+    private long shifuOwnSeed() {
+        return this.shifuOwnWorldData().worldGenOptions().seed();
+    }
