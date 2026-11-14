@@ -332,7 +332,8 @@
     // vanilla の serverLevelData は、主世界がサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
     // 地獄・果てとデータパックの次元が主世界のものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
     // CraftServer.createWorld は作った世界に自分の PrimaryLevelData を渡す。
-    private net.minecraft.world.level.storage.PrimaryLevelData shifuOwnWorldData() {
+    // ChunkStatus(Tasks) と StructureManager の hand、patches/wire の genstruct の規則からも呼ぶので public。
+    public net.minecraft.world.level.storage.PrimaryLevelData shifuOwnWorldData() {
         if (this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData
                 && this.serverLevelData != this.server.getWorldData()) {
             return (net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData;
@@ -348,4 +349,32 @@
     // 読んだ位置: Paper-Server(HEAD 6ea5bcff5) src/main/java/net/minecraft/server/level/ServerLevel.java:2254
     private long shifuOwnSeed() {
         return this.shifuOwnWorldData().worldGenSettings().seed();
+    }
+
+// ServerLevel.shifuOwnStructures
+    // createWorld で作った世界が構造物を作るか(WorldCreator.generateStructures)。shifuOwnWorldData() が null でないときだけ呼ぶ。
+    // Paper は serverLevelData から読む。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-genstruct.rules、
+    // hand の ChunkStatus.shifuStructureStarts と、StructureFeatureManager.shifuOwnLevel を通した StructureFeatureManager.shouldGenerateFeatures。
+    // 読んだ位置: Paper-Server(HEAD 6ea5bcff5) src/main/java/net/minecraft/server/level/ServerLevel.java:1784
+    public boolean shifuOwnStructures() {
+        return this.shifuOwnWorldData().worldGenSettings().generateFeatures();
+    }
+
+// ServerLevel.shifuOwnFlat
+    // createWorld で作った世界が平らか(WorldCreator.type)。shifuOwnWorldData() が null でないときだけ呼ぶ。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-genstruct.rules(vanilla の isFlat の return の前)。
+    // 読んだ位置: Paper-Server(HEAD 6ea5bcff5) src/main/java/net/minecraft/server/level/ServerLevel.java:2249
+    private boolean shifuOwnFlat() {
+        return this.shifuOwnWorldData().worldGenSettings().isFlatWorld();
+    }
+
+// ServerLevel.shifuFindNearestMapFeature
+    // vanilla の findNearestMapFeature の写し。設定を読む式だけを shifuOwnStructures() にした(Paper は serverLevelData から読む)。
+    // 作った世界のときだけ呼ぶ。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-genstruct.rules(vanilla の findNearestMapFeature の頭)。
+    // 読んだ位置: Paper-Server(HEAD 6ea5bcff5) src/main/java/net/minecraft/server/level/ServerLevel.java:1784
+    @Nullable
+    private BlockPos shifuFindNearestMapFeature(StructureFeature<?> feature, BlockPos pos, int radius, boolean skipExistingChunks) {
+        return !this.shifuOwnStructures()
+            ? null
+            : this.getChunkSource().getGenerator().findNearestMapFeature(this, feature, pos, radius, skipExistingChunks);
     }

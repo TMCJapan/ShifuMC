@@ -1,0 +1,33 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の、平らか(WorldCreator.type)と構造物を作るか(WorldCreator.generateStructures)。
+# hand の ServerLevel.shifuOwnWorldData / shifuOwnFlat / shifuOwnStructures / shifuFindNearestMapFeature。
+# Paper はどちらも serverLevelData から読む。vanilla の行は変えられないので、
+# 作った世界のときだけ先に返す。主世界と地獄・果ては shifuOwnWorldData() が null で、vanilla の行がサーバーの
+# WorldData を読む(今と同じ値)。
+# isFlat は ServerPlayer、PlayerList(クライアントへ送る世界の情報の平らかの印)と CraftWorld.getWorldType が読む。
+# findNearestMapFeature は LocateCommand、Dolphin、VillagerTrades、ExplorationMapFunction が呼ぶ。作った世界が generateStructures(false) なら null、
+# サーバーの generate-structures が false でも作った世界が true なら探す。
+#
+# 読んだ位置(Paper 1.18.1):
+#   Paper-Server(HEAD 6ea5bcff5) src/main/java/net/minecraft/server/level/ServerLevel.java:2249
+#     return this.serverLevelData.worldGenSettings().isFlatWorld(); // CraftBukkit
+#   Paper-Server(HEAD 6ea5bcff5) src/main/java/net/minecraft/server/level/ServerLevel.java:1784
+#     return !this.serverLevelData.worldGenSettings().generateFeatures() ? null : this.getChunkSource().getGenerator().findNearestMapFeature(this, feature, pos, radius, skipExistingChunks); // CraftBukkit
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return this.server.getWorldData().worldGenSettings().isFlatWorld();
+insert:
+    if (this.shifuOwnWorldData() != null) {
+        return this.shifuOwnFlat();
+    }
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return !this.server.getWorldData().worldGenSettings().generateFeatures()
+        ? null
+insert:
+    if (this.shifuOwnWorldData() != null) {
+        return this.shifuFindNearestMapFeature(feature, pos, radius, skipExistingChunks);
+    }
