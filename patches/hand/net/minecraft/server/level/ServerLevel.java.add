@@ -148,6 +148,14 @@
         // 作るものを使うのは上の注記のとおり)。保存は vanilla の ServerLevel.save と close。
         // 読んだ位置: HEAD 77c0866f5f paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1277
         this.getDataStorage().set(WorldGenSettings.TYPE, new WorldGenSettings(worldGenSettings.options(), worldGenSettings.dimensions()));
+        // 作った世界の世界データ(スポーン、ゲーム時間、難易度などの上書き)、UUID、PDC も、同じ SavedDataStorage に入れる。
+        // Paper は構築子で、渡された SavedDataStorage(ServerChunkCache が使うもの)にこの 3 つを入れ、vanilla の save と
+        // close で次元のフォルダの data/paper に書く。開くときは PaperWorldLoader.loadWorldData が同じ所から読む。
+        // PDC の中身は保存のたびに写す(ServerLevel.shifuSaveWorldPdc)。
+        // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:166-168
+        this.getDataStorage().set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, loadedWorldData.levelOverrides());
+        this.getDataStorage().set(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE, new io.papermc.paper.world.saveddata.PaperWorldMetadata(loadedWorldData.uuid()));
+        this.getDataStorage().set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
         this.generator = generator;
 
         if (loadedWorldData.pdc() != null) {
@@ -405,5 +413,16 @@
                     .findNearestMapStructure(this, tag.get(), origin, maxSearchRadius, createReference);
                 return result != null ? result.getFirst() : null;
             }
+        }
+    }
+
+// ServerLevel.shifuSaveWorldPdc
+    // createWorld で作った世界の PDC を、保存の前にその世界の PaperWorldPDC へ写す。Paper はどの世界でも
+    // saveLevelData の頭で写す。主世界と地獄・果てとデータパックの次元は世界の PDC を読み戻す所が無いので、写さない(今のまま)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-persist.rules(vanilla の saveLevelData の局所変数の行のすぐあと)。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:561
+    private void shifuSaveWorldPdc(final SavedDataStorage savedDataStorage) {
+        if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
+            savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom((org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer) this.getWorld().getPersistentDataContainer());
         }
     }
