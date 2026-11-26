@@ -22,20 +22,150 @@
     }
 
 // PrimaryLevelData.shifuWorld
-    // createWorld で作った世界。hand の ServerLevel.shifuLoadWorldPdc が入れる。主世界の PrimaryLevelData では null のまま。
+    // この世界データを使う世界。createWorld で作った世界は hand の ServerLevel.shifuLoadWorldPdc が入れる。
+    // per-world のときは主世界と地獄・果てにも ServerLevel.shifuAttachWorldData(PrimaryLevelData.shifuSetWorld)が入れる。
+    // vanilla(既定)のとき、主世界の PrimaryLevelData では null のまま。
     // Paper の欄 world(ServerLevel の構築子の setWorld で入る)にあたる。
     // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:21
     public net.minecraft.server.level.ServerLevel shifuWorld;
 
 // PrimaryLevelData.shifuStoreBukkitValues
-    // createWorld で作った世界の World の PDC を、level.dat の Data に BukkitValues として入れる。Paper は setTagData の終わりで
+    // この世界データを使う世界の World の PDC を、level.dat の Data に BukkitValues として入れる。Paper は setTagData の終わりで
     // this.world.getWorld().storeBukkitValues(…) を呼ぶ。CraftWorld.storeBukkitValues は PDC が空なら何も入れない。
-    // 主世界では shifuWorld が null で何もせず、level.dat は vanilla と同じ中身のまま。
+    // 世界に渡す前の PDC(shifuPdc。per-world のときだけ入る)があれば、それをそのまま書き戻す。vanilla の Main は世界を作る前に
+    // 主世界の level.dat を書き直すので、書き戻さないと主世界の BukkitValues がそこで消える。
+    // vanilla(既定)のとき、主世界では shifuWorld も shifuPdc も null で何もせず、level.dat は vanilla と同じ中身のまま。
     // 呼ぶ所は patches/wire/net-minecraft-world-level-storage-PrimaryLevelData-pdc.rules(vanilla の setTagData の頭)。
     // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:76
     //           Paper HEAD 8043efd4d0 paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1987
     void shifuStoreBukkitValues(final CompoundTag tag) {
         if (this.shifuWorld != null) {
             this.shifuWorld.getWorld().storeBukkitValues(tag);
+        } else if (this.shifuPdc != null) {
+            tag.put("BukkitValues", this.shifuPdc.copy());
+        }
+    }
+
+// PrimaryLevelData.shifuPdc
+    // level.dat から読んだ World の PDC(Data.BukkitValues)のうち、まだ世界に渡していないもの。per-world のときだけ入る。
+    // 主世界は vanilla の Main が読んだ level.dat から(dev.shifu.event.ShifuBootstrap.keepWorldPdc)、地獄と果ては次元のフォルダの
+    // level.dat から(PrimaryLevelData.shifuLoadDimensionData)入れ、ServerLevel の構築子で世界に渡して null に戻す
+    // (PrimaryLevelData.shifuSetWorld)。Paper の欄 pdc にあたる。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:19
+    //           Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:7
+    public Tag shifuPdc;
+
+// PrimaryLevelData.shifuSetWorld
+    // per-world のとき、この世界データを使う世界を入れ、読んであった PDC を World へ渡す。2 回目からは何もしない。
+    // 呼ぶ所は hand の ServerLevel.shifuAttachWorldData(ServerLevel の構築子)。Paper の setWorld と同じ。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:21-28
+    public void shifuSetWorld(final net.minecraft.server.level.ServerLevel world) {
+        if (this.shifuWorld != null) {
+            return;
+        }
+
+        this.shifuWorld = world;
+        world.getWorld().readBukkitValues(this.shifuPdc);
+        this.shifuPdc = null;
+    }
+
+// PrimaryLevelData.shifuLoadDimensionData
+    // per-world の地獄・果ての世界データ。次元のフォルダ(world/DIM-1、world/DIM1)の level.dat を読み、無ければサーバーの設定から
+    // 新しく作る。名前を Paper の世界の名前(world_nether など)にし、MOD の情報を入れる。Paper の PaperWorldLoader.loadInitialWorlds が
+    // 世界ごとに行うことと同じで、Paper は世界ごとのフォルダ(world_nether)の level.dat を読む。level.dat の BukkitValues は
+    // shifuPdc に控える(Paper は LevelStorageSource.getLevelDataAndDimensions で控える)。
+    // forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel。
+    // 読んだ位置: Paper HEAD 8043efd4d0 paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:127-151
+    //           Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:7
+    public static PrimaryLevelData shifuLoadDimensionData(final LevelStorageSource.LevelStorageAccess access,
+                                                          final java.nio.file.Path folder,
+                                                          final String name,
+                                                          final MinecraftServer server) {
+        final net.minecraft.server.WorldLoader.DataLoadContext context = dev.shifu.event.ShifuBootstrap.worldLoader;
+        final net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> stems =
+                context.datapackDimensions().lookupOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM);
+        final Dynamic<?> levelData = shifuReadLevelData(access, new LevelStorageSource.LevelDirectory(folder), server.getFixerUpper());
+        final PrimaryLevelData data;
+
+        if (levelData == null) {
+            data = (PrimaryLevelData) net.minecraft.server.Main.createNewWorldData(
+                    ((net.minecraft.server.dedicated.DedicatedServer) server).settings, context, stems,
+                    server.isDemo(), server.options.has("bonusChest")).cookie();
+        } else {
+            data = (PrimaryLevelData) LevelStorageSource.getLevelDataAndDimensions(
+                    levelData, context.dataConfiguration(), stems, context.datapackWorldgen()).worldData();
+            data.shifuPdc = (Tag) levelData.getElement("BukkitValues", null);
+        }
+
+        data.checkName(name);
+        data.setModdedInfo(server.getServerModName(), server.getModdedStatus().shouldReportAsModified());
+        return data;
+    }
+
+// PrimaryLevelData.shifuReadLevelData
+    // 次元のフォルダの level.dat を読む。level.dat も level.dat_old も無ければ null。level.dat が読めなければ level.dat_old を読み、
+    // 読めたら level.dat_old を level.dat に戻す。Paper の PaperWorldLoader.getLevelData と同じ手順。
+    // どちらも読めないとき、または手で変換が要る版・読めない版のとき、Paper は世界の読み込みをやめる。Shifu は vanilla の
+    // createLevels の途中で、次元を欠いたまま進められないので、例外で起動を止める。
+    // 読んだ位置: Paper HEAD 8043efd4d0 paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:178-222
+    //           Paper paper-server/src/minecraft/java e1fb6e8 net/minecraft/world/level/storage/LevelStorageSource.java:224-231、280-294、624-637
+    private static Dynamic<?> shifuReadLevelData(final LevelStorageSource.LevelStorageAccess access,
+                                                 final LevelStorageSource.LevelDirectory directory,
+                                                 final com.mojang.datafixers.DataFixer fixer) {
+        if (!java.nio.file.Files.exists(directory.dataFile()) && !java.nio.file.Files.exists(directory.oldDataFile())) {
+            return null;
+        }
+
+        Dynamic<?> levelData;
+        LevelSummary summary;
+
+        try {
+            levelData = LevelStorageSource.readLevelDataTagFixed(directory.dataFile(), fixer);
+            summary = access.parent().makeLevelSummary(levelData, directory, false);
+        } catch (net.minecraft.nbt.NbtException | net.minecraft.nbt.ReportedNbtException | java.io.IOException exception) {
+            LOGGER.warn("Failed to load world data from {}", directory.dataFile(), exception);
+            LOGGER.info("Attempting to use fallback");
+
+            try {
+                levelData = LevelStorageSource.readLevelDataTagFixed(directory.oldDataFile(), fixer);
+                summary = access.parent().makeLevelSummary(levelData, directory, false);
+            } catch (net.minecraft.nbt.NbtException | net.minecraft.nbt.ReportedNbtException | java.io.IOException fallback) {
+                throw new IllegalStateException("Failed to load world data from " + directory.dataFile() + " and "
+                        + directory.oldDataFile() + ". World files may be corrupted.", fallback);
+            }
+
+            Util.safeReplaceOrMoveFile(directory.dataFile(), directory.oldDataFile(),
+                    directory.corruptedDataFile(java.time.LocalDateTime.now()), true);
+        }
+
+        if (summary.requiresManualConversion()) {
+            throw new IllegalStateException(directory.dataFile() + " must be opened in an older version (like 1.6.4) to be safely converted");
+        }
+
+        if (!summary.isCompatible()) {
+            throw new IllegalStateException(directory.dataFile() + " was created by an incompatible version");
+        }
+
+        return levelData;
+    }
+
+// PrimaryLevelData.shifuSaveTo
+    // この世界データを folder の level.dat に書く。vanilla の LevelStorageAccess.saveDataTag と同じ書き方で、書く先だけが違う
+    // (一時ファイルに書いてから level.dat を置き換え、前の中身を level.dat_old に残す)。フォルダが無ければ作る。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    // 読んだ位置: Paper paper-server/src/minecraft/java e1fb6e8 net/minecraft/world/level/storage/LevelStorageSource.java:495-514
+    public void shifuSaveTo(final java.nio.file.Path folder, final RegistryAccess registries, final @Nullable CompoundTag singlePlayerTag) {
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(registries, singlePlayerTag));
+        final LevelStorageSource.LevelDirectory directory = new LevelStorageSource.LevelDirectory(folder);
+
+        try {
+            java.nio.file.Files.createDirectories(folder);
+            final java.nio.file.Path temp = java.nio.file.Files.createTempFile(folder, "level", ".dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, temp);
+            Util.safeReplaceFile(directory.dataFile(), temp, directory.oldDataFile());
+        } catch (Exception exception) {
+            LOGGER.error("Failed to save level {}", folder, exception);
         }
     }
