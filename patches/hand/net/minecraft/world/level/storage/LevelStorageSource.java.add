@@ -7,3 +7,20 @@
             this(directoryName, path);
             this.dimensionType = dimensionType;
         }
+
+// LevelStorageSource.getStorageFolder
+    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
+    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
+    // make_classic_shim はアダプタ層が要るメンバーだけを Paper のクラスから足し、1.21.1 のアダプタ層はこれを呼ばないので、ここで足す。
+    // 読んだ位置: Paper-Server HEAD fb9c6c209 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:442-454
+    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
+        if (dimensionType == LevelStem.OVERWORLD) {
+            return path;
+        } else if (dimensionType == LevelStem.NETHER) {
+            return path.resolve("DIM-1");
+        } else if (dimensionType == LevelStem.END) {
+            return path.resolve("DIM1");
+        } else {
+            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
+        }
+    }
