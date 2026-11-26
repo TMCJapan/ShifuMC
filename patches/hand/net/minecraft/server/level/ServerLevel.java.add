@@ -165,6 +165,8 @@
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
         this.generator = generator;
+        // World の PDC を、この世界の level.dat の BukkitValues から読む(ServerLevel.shifuLoadWorldPdc)
+        this.shifuLoadWorldPdc(session, properties);
     }
 
 // ServerLevel.shifuSpawn
@@ -413,5 +415,34 @@
                     .findNearestMapStructure(this, tag.get(), pos, radius, skipReferencedStructures);
                 return pair != null ? pair.getFirst() : null;
             }
+        }
+    }
+
+// ServerLevel.shifuLoadWorldPdc
+    // createWorld で作った世界の World の PDC を、その世界の level.dat の Data.BukkitValues から読む。あわせて世界データ
+    // (PrimaryLevelData.shifuWorld)にこの世界を入れ、保存のときに BukkitValues を書けるようにする(PrimaryLevelData.shifuStoreBukkitValues)。
+    // Paper は LevelStorageSource の level.dat の読み手で、Data の compound の BukkitValues を世界データの欄 pdc に持たせ、
+    // ServerLevel の構築子の setWorld で CraftWorld.readBukkitValues へ渡す。
+    // Shifu は vanilla の読みの行を変えないので、createWorld 用の構築子の終わりで同じ level.dat を読み直す。
+    // 主世界と地獄・果てはここを通らない(今のまま)。level.dat が無い(作ったばかりの)世界では読まない。
+    // 読んだ位置: Paper-Server HEAD d24de6212 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:254
+    //           Paper-Server HEAD d24de6212 src/main/java/net/minecraft/server/level/ServerLevel.java:442
+    //           Paper-Server HEAD d24de6212 src/main/java/net/minecraft/world/level/storage/PrimaryLevelData.java:107
+    private void shifuLoadWorldPdc(final LevelStorageSource.LevelStorageAccess access, final net.minecraft.world.level.storage.ServerLevelData data) {
+        if (!(data instanceof net.minecraft.world.level.storage.PrimaryLevelData)) {
+            return;
+        }
+
+        ((net.minecraft.world.level.storage.PrimaryLevelData) data).shifuWorld = this;
+        final java.nio.file.Path file = access.getLevelPath(net.minecraft.world.level.storage.LevelResource.LEVEL_DATA_FILE);
+        if (!java.nio.file.Files.isRegularFile(file)) {
+            return;
+        }
+
+        try {
+            final net.minecraft.nbt.CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(file.toFile());
+            this.getWorld().readBukkitValues(root.getCompound("Data").get("BukkitValues"));
+        } catch (final java.io.IOException exception) {
+            LOGGER.error("Could not read BukkitValues from {}", file, exception);
         }
     }

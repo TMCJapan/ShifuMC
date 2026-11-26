@@ -1,0 +1,15 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の World の PDC を、その世界の level.dat の BukkitValues に入れる(hand の PrimaryLevelData.shifuStoreBukkitValues)。
+# Paper は setTagData の終わりで入れる。鍵 BukkitValues は vanilla が使わないので、Shifu は setTagData の頭で入れる。
+# 主世界の PrimaryLevelData では何もしない(shifuWorld が null のまま)。PDC が空なら何も入れない(CraftWorld.storeBukkitValues)。
+#
+# 読んだ位置(Paper 1.19.4):
+#   Paper-Server HEAD d24de6212 src/main/java/net/minecraft/world/level/storage/PrimaryLevelData.java:244
+#     this.world.getWorld().storeBukkitValues(levelNbt); // CraftBukkit - add pdc
+
+file: net/minecraft/world/level/storage/PrimaryLevelData.java
+anchor:
+    private void setTagData(RegistryAccess registryManager, CompoundTag levelNbt, @Nullable CompoundTag playerNbt) {
+insert-after:
+    this.shifuStoreBukkitValues(levelNbt);
