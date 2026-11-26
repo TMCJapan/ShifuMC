@@ -17,8 +17,32 @@
 // MinecraftServer.setDifficulty
     // Paper は世界ごとに難易度を持つが、vanilla は 1 つしか持たない。
     // level と source は使わず、vanilla と同じくサーバー全体を変える。
+    // per-world のときは、自分の世界データを持つ世界(per-world の地獄・果てと createWorld の世界)だけ、Paper と同じく
+    // その世界の難易度を変え、その世界のプレイヤーに知らせ、その世界の湧きの設定を直す。主世界は vanilla の版を通る
+    // (変えるのは主世界の世界データで、各プレイヤーには自分のいる世界の難易度を送るので、Paper の結果と同じ)。
+    // CraftWorld.setDifficulty が呼ぶ。per-world で vanilla の版へ渡すと、地獄の World.setDifficulty が主世界を変えていた。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1200-1210
+    //           Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:135-143
     public void setDifficulty(final ServerLevel level, final Difficulty difficulty, final CommandSourceStack source,
                               final boolean ignoreLock) {
+        if (dev.shifu.event.ShifuBootstrap.perWorldData && level.shifuOwnWorldData() != null) {
+            final net.minecraft.world.level.storage.PrimaryLevelData own = level.shifuOwnWorldData();
+
+            if (ignoreLock || !own.isDifficultyLocked()) {
+                new io.papermc.paper.event.world.WorldDifficultyChangeEvent(level.getWorld(),
+                        source == null ? null : dev.shifu.command.ApiSource.wrap(source),
+                        org.bukkit.craftbukkit.util.CraftDifficulty.toBukkit(difficulty)).callEvent();
+                own.setDifficulty(own.isHardcore() ? Difficulty.HARD : difficulty);
+                level.setSpawnSettings(level.isSpawningMonsters());
+
+                for (final ServerPlayer player : level.players()) {
+                    this.sendDifficultyUpdate(player);
+                }
+            }
+
+            return;
+        }
+
         this.setDifficulty(difficulty, ignoreLock);
     }
 
@@ -111,4 +135,90 @@
         this.updateEffectiveRespawnData();
         level.entityManager.tick();
         new org.bukkit.event.world.WorldLoadEvent(level.getWorld()).callEvent();
+    }
+
+// MinecraftServer.shifuCreateOwnDataLevel
+    // per-world(-Dshifu.worldData=per-world)の地獄と果て。Paper と同じく、自分の世界データ(PrimaryLevelData)を持たせて作る。
+    // 世界データは次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)から読み、無ければサーバーの設定から作る
+    // (PrimaryLevelData.shifuLoadDimensionData)。名前は Paper の世界の名前(world_nether、world_the_end)にする。
+    // vanilla の版との違いは 3 つで、どれも Paper と同じ。主世界のものを包んだ DerivedLevelData ではなく自分の世界データを渡す、
+    // 時刻を自分で進める(tickTime が true)、生物群系の種を自分の世界データの種から作る。
+    // 生成器(レベルの登録の LevelStem)、isDebug、乱数の列(主世界のもの)、湧きの処理(無し)は vanilla の行と同じものを渡す。
+    // 果ては vanilla の構築子が主世界の世界データから竜の戦いを作るので、自分の世界データから作り直す
+    // (Paper は構築子で自分の世界データから作る。EndDragonFight の構築子は欄を入れるだけ)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(vanilla の createLevels の new ServerLevel を囲む)。
+    // 読んだ位置: Paper HEAD c5eb0790f1 paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:59-65、118-151
+    //           Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:289-300、351-366
+    //           Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:214-215
+    private ServerLevel shifuCreateOwnDataLevel(final ResourceKey<Level> dimension, final LevelStem levelStem,
+                                                final boolean isDebug, final RandomSequences randomSequences) {
+        final String name = this.storageSource.getLevelId() + (dimension == Level.NETHER ? "_nether" : "_the_end");
+        final net.minecraft.world.level.storage.PrimaryLevelData data = net.minecraft.world.level.storage.PrimaryLevelData.shifuLoadDimensionData(
+                this.storageSource, this.storageSource.getDimensionPath(dimension), name, this);
+        final long seed = data.worldGenOptions().seed();
+        final ServerLevel level = new ServerLevel(this, this.executor, this.storageSource, data, dimension, levelStem, isDebug,
+                BiomeManager.obfuscateSeed(seed), ImmutableList.of(), true, randomSequences);
+
+        if (level.getDragonFight() != null) {
+            level.setDragonFight(new net.minecraft.world.level.dimension.end.EndDragonFight(level, seed, data.endDragonFightData()));
+        }
+
+        return level;
+    }
+
+// MinecraftServer.shifuInitOwnDataLevel
+    // per-world の地獄と果てを levels に入れた直後の初期化。Paper の initWorld のうち、vanilla の createLevels が地獄と果てに
+    // しないものを、自分の世界データで行う。
+    // 境界: 世界データに古い形の境界(1.21.9 より前の level.dat)があり、次元に境界の保存が無ければ移す。続く vanilla の行は
+    // 主世界の世界データの古い形を見るが、ここで移したあとは次元に境界の保存があるので何もしない。
+    // スポーン: 初めて開いた世界データ(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。デバッグの世界の
+    // setupDebugLevel は掛けない(Paper は主世界の世界データに掛け直すだけ)。
+    // ボスバー: 世界データにあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。
+    // absoluteMaxSize と境界の listener は、続く vanilla の行が全ての次元に掛ける。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(vanilla の createLevels の levels.put の直後)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:371-396、427-453
+    private void shifuInitOwnDataLevel(final ServerLevel level) {
+        final net.minecraft.world.level.storage.PrimaryLevelData data = level.shifuDimensionData();
+
+        if (data == null) {
+            return;
+        }
+
+        final Optional<WorldBorder.Settings> oldBorder = data.getLegacyWorldBorderSettings();
+
+        if (oldBorder.isPresent()) {
+            if (level.getDataStorage().get(WorldBorder.TYPE) == null) {
+                final WorldBorder.Settings old = oldBorder.get();
+                final double scale = level.dimensionType().coordinateScale();
+                final WorldBorder border = new WorldBorder(new WorldBorder.Settings(
+                        old.centerX() / scale, old.centerZ() / scale, old.damagePerBlock(), old.safeZone(),
+                        old.warningBlocks(), old.warningTime(), old.size(), old.lerpTime(), old.lerpTarget()));
+                border.applyInitialSettings(level.getGameTime());
+                level.getDataStorage().set(WorldBorder.TYPE, border);
+            }
+
+            data.setLegacyWorldBorderSettings(Optional.empty());
+        }
+
+        if (!data.isInitialized()) {
+            try {
+                setInitialSpawn(level, data, data.worldGenOptions().generateBonusChest(), this.worldData.isDebugWorld(), level.levelLoadListener);
+                data.setInitialized(true);
+            } catch (Throwable throwable) {
+                final CrashReport report = CrashReport.forThrowable(throwable, "Exception initializing level");
+
+                try {
+                    level.fillReportDetails(report);
+                } catch (Throwable ignored) {
+                }
+
+                throw new ReportedException(report);
+            }
+
+            data.setInitialized(true);
+        }
+
+        if (data.getCustomBossEvents() != null) {
+            this.getCustomBossEvents().load(data.getCustomBossEvents(), this.registryAccess());
+        }
     }

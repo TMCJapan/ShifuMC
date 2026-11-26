@@ -1,0 +1,55 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world(-Dshifu.worldData=per-world)のとき、地獄と果てに自分の世界データを持たせて作る
+# (hand の MinecraftServer.shifuCreateOwnDataLevel)。vanilla の new ServerLevel を囲み、per-world の地獄と果てだけ
+# 別の道を通る。vanilla(既定)のとき、データパックの次元のときは vanilla の行がそのまま走る。
+# DerivedLevelData を作る vanilla の行と、続く levels.put と境界の行は、どちらの道でも走る。
+# createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため。
+# Fabric API(fabric-lifecycle-events-v1)は ServerWorldEvents.LOAD を levels.put に掛けている。
+# Paper は世界ごとに createLevel を呼び、地獄と果てにも自分の PrimaryLevelData と tickTime true を渡す。
+#
+# 読んだ位置(Paper 1.21.11):
+#   Paper HEAD c5eb0790f1 paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:118-165
+#   Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:351-366
+#     serverLevel = new ServerLevel(this, this.executor, levelStorageAccess, serverLevelData, dimensionKey, levelStem,
+#         this.worldData.isDebugWorld(), l, spawners, true, this.overworld().getRandomSequences(), ...);
+# 読んだ位置(Fabric API 0.141.6+1.21.11):
+#   tools/build/addons/1.21.11/mods/fabric-api-0.141.6+1.21.11.jar の META-INF/jars/fabric-lifecycle-events-v1-2.6.15+4ebb5c083e.jar
+#   net/fabricmc/fabric/mixin/event/lifecycle/MinecraftServerMixin.class(javap)
+#     @WrapOperation(method = "method_3786()V", at = @At(value = "INVOKE", target = "Ljava/util/Map;put(...)"))  onLoadWorld
+#   method_3786 は createLevels(Paper run-mix/.shifu/namespace/mappings.tiny:19073)
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    serverLevel1 = new ServerLevel(
+        this,
+        this.executor,
+        this.storageSource,
+        derivedLevelData,
+        resourceKey1,
+        entry.getValue(),
+        isDebugWorld,
+        l,
+        ImmutableList.of(),
+        false,
+        randomSequences
+    );
+insert:
+    if (dev.shifu.event.ShifuBootstrap.ownWorldData(resourceKey1)) {
+        serverLevel1 = this.shifuCreateOwnDataLevel(resourceKey1, entry.getValue(), isDebugWorld, randomSequences);
+    } else {
+insert-after:
+    }
+
+# per-world の地獄と果てを levels に入れた直後に、Paper の initWorld のうち vanilla の行がしないものを行う
+# (hand の MinecraftServer.shifuInitOwnDataLevel。世界データの古い形の境界、初めて開いたときのスポーン、ボスバーの読み込み)。
+# Paper も世界を addLevel してから initWorld を呼ぶ。
+#
+# 読んだ位置(Paper 1.21.11):
+#   Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:368-369
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.levels.put(resourceKey1, serverLevel1);
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.ownWorldData(resourceKey1)) {
+        this.shifuInitOwnDataLevel(serverLevel1);
+    }

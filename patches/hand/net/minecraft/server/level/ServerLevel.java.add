@@ -324,8 +324,20 @@
     // boss bar はサーバーに 1 つで、作った世界の level.dat からは読まない。
     // 生成器の設定(WorldGenSettings の次元)は PrimaryLevelData.shifuPutCustomDimensions が作った世界のものに書き直す。
     // プレイヤーのデータは専用サーバーでは null。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-leveldat.rules。
+    // per-world の地獄と果ては、自分の世界データを次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)へ
+    // 書く(ServerLevel.shifuDimensionData、PrimaryLevelData.shifuSaveTo)。Paper は世界ごとのフォルダ(world_nether)の level.dat へ、
+    // ここと同じ所で書く。
     // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:537-542
     public void shifuSaveLevelDat() {
+        final net.minecraft.world.level.storage.PrimaryLevelData own = this.shifuDimensionData();
+
+        if (own != null) {
+            own.setCustomBossEvents(this.server.getCustomBossEvents().save(this.registryAccess()));
+            own.shifuSaveTo(this.levelStorageAccess.getDimensionPath(this.dimension()), this.server.registryAccess(),
+                    this.server.getPlayerList().getSingleplayerData());
+            return;
+        }
+
         if (this.levelStorageAccess == this.server.overworld().levelStorageAccess
                 || !(this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData)) {
             return;
@@ -423,5 +435,47 @@
             this.getWorld().readBukkitValues(root.getCompoundOrEmpty("Data").get("BukkitValues"));
         } catch (final java.io.IOException exception) {
             LOGGER.error("Could not read BukkitValues from {}", file, exception);
+        }
+    }
+
+// ServerLevel.shifuAttachWorldData
+    // per-world のとき、世界データにこの世界を入れ、level.dat から読んであった World の PDC を渡す(PrimaryLevelData.shifuSetWorld)。
+    // 主世界と per-world の地獄・果てが通る(createWorld の世界も通るが、PDC はあとの shifuLoadWorldPdc が読む)。
+    // データパックの次元は DerivedLevelData のままなので通らない。vanilla(既定)のときは何もせず、主世界の level.dat は
+    // vanilla と同じ中身のまま。
+    // Paper は構築子の同じ所で serverLevelData.setWorld(this) を呼ぶ。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:165-168
+    private void shifuAttachWorldData() {
+        if (dev.shifu.event.ShifuBootstrap.perWorldData
+                && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
+            ((net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData).shifuSetWorld(this);
+        }
+    }
+
+// ServerLevel.shifuDimensionData
+    // per-world の地獄・果てが持つ、自分の世界データ(hand の MinecraftServer.shifuCreateOwnDataLevel が渡したもの)。
+    // それ以外(vanilla のとき、主世界、データパックの次元、createWorld の世界)は null。
+    public net.minecraft.world.level.storage.PrimaryLevelData shifuDimensionData() {
+        if (dev.shifu.event.ShifuBootstrap.ownWorldData(this.dimension())
+                && this.levelStorageAccess == this.server.storageSource
+                && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
+            return (net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData;
+        }
+
+        return null;
+    }
+
+// ServerLevel.shifuStoreDragonFight
+    // per-world の果ての竜の戦いを、果ての世界データにも入れる。vanilla の行はサーバーの WorldData(主世界の level.dat)へ入れ、
+    // そちらもそのまま残る。Paper は自分の世界データにだけ入れる。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(vanilla の saveLevelData の
+    // if (this.dragonFight != null) の中)。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:547-548
+    private void shifuStoreDragonFight() {
+        final net.minecraft.world.level.storage.PrimaryLevelData own = this.shifuDimensionData();
+
+        if (own != null) {
+            own.setEndDragonFightData(this.dragonFight.saveData());
         }
     }
