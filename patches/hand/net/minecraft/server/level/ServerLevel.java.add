@@ -267,7 +267,22 @@
 // ServerLevel.shifuGetSpawn
     // vanilla の DerivedLevelData は次元ごとのスポーンを保存できないため、次元フォルダの
     // Shifu 専用ファイルから遅延読み込みする。主世界ではこの経路を使わない。
+    // per-world の地獄と果て(shifuDimensionData() が null でない)では null を返し、shifu-spawn.properties を読まない。
+    // その世界のスポーンは自分の世界データにあり、CraftWorld.setSpawnLocation もそこへ書く
+    // (patches/adapter/org-bukkit-craftbukkit-CraftWorld.rules の instanceof PrimaryLevelData の道)。getSpawnLocation はここが
+    // null でないときにこちらを先に読む(向きの shifuGetSpawnAngle も同じ条件で読む)ので、vanilla のときに置いた
+    // world/DIM-1/shifu-spawn.properties が残っていると、読むスポーンと書くスポーンが別になる。
+    // Paper の getSpawnLocation と setSpawnLocation は、ServerLevel の getSharedSpawnPos、getSharedSpawnAngle、setDefaultSpawnPos を
+    // 通して、どちらもその世界の世界データを読み書きする。
+    // vanilla のとき、主世界、データパックの次元、createWorld の世界は今のまま。
+    // 読んだ位置: Paper HEAD 39203a65e0 paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:316-320、330-345
+    //           Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:979
+    //           Paper paper-server/src/minecraft/java 30c5551 net/minecraft/world/level/Level.java:662-675
     public BlockPos shifuGetSpawn() {
+        if (this.shifuDimensionData() != null) {
+            return null;
+        }
+
         synchronized (this.shifuSpawnLock) {
             this.shifuLoadSpawn();
             return this.shifuSpawn;
