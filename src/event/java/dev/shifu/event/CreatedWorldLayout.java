@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -34,6 +35,11 @@ import org.slf4j.Logger;
  * <p>前の置き場があれば、中身を全部 Paper の置き場へ同じ名前で移し、空になったフォルダを消す。
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
+ *
+ * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
  * 今は Paper と同じく uid.dat の値を使う(ShifuBootstrap.worldUuid)ので、移すときに導いていた UUID を uid.dat に書き、
@@ -68,6 +74,17 @@ public final class CreatedWorldLayout {
         final Path to = access.getDimensionPath(dimension);
 
         if (from.equals(to) || !Files.isDirectory(from)) {
+            try {
+                refuseOtherKey(name, root, from, to);
+            } catch (final IOException exception) {
+                LOGGER.error("Could not look for Shifu's old layout of world {} in {}", name, root.resolve("dimensions"), exception);
+                access.safeClose();
+                throw new UncheckedIOException("Could not look for Shifu's old layout of world " + name + " in " + root.resolve("dimensions"), exception);
+            } catch (final RuntimeException exception) {
+                access.safeClose();
+                throw exception;
+            }
+
             return;
         }
 
@@ -142,6 +159,65 @@ public final class CreatedWorldLayout {
         for (Path folder = from; !folder.equals(root) && isEmptyDirectory(folder); folder = folder.getParent()) {
             Files.delete(folder);
         }
+    }
+
+    /**
+     * 今の鍵の前の置き場が無いときに呼ぶ(この型の注記)。{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+     * Paper の置き場に世界のデータが無ければ、何も移さずに ERROR でログに出し、IllegalStateException を投げる。
+     * Paper の置き場に世界のデータがあれば(Paper の世界、前に移した世界)、{@code dimensions} が残っていても何もしない。
+     */
+    private static void refuseOtherKey(final String name, final Path root, final Path from, final Path to) throws IOException {
+        final Path dimensions = root.resolve("dimensions");
+
+        if (!Files.isDirectory(dimensions) || hasWorldData(to)) {
+            return;
+        }
+
+        final List<String> found = new ArrayList<>();
+        findOldLayouts(dimensions, dimensions, found);
+
+        if (found.isEmpty()) {
+            return;
+        }
+
+        found.sort(null);
+        final String message = "World " + name + ": " + String.join(", ", found) + " has world data, but "
+                + from + " (Shifu's old layout for this key) does not and " + to + " (Paper's layout) is empty; "
+                + "create the world with the key it had before, or move away " + dimensions + " to create a new world";
+        LOGGER.error(message);
+        throw new IllegalStateException(message);
+    }
+
+    /**
+     * {@code folder} の下で、世界のデータを持つフォルダを探す。見つけたフォルダの下は見ない。名前空間のフォルダ
+     * ({@code dimensions/<名前空間>})そのものは見ない。鍵は {@code dimensions} からの相対パスで、最初の / を : にしたもの。
+     */
+    private static void findOldLayouts(final Path dimensions, final Path folder, final List<String> found) throws IOException {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder)) {
+            for (final Path child : stream) {
+                if (!Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
+                    continue;
+                }
+
+                if (!folder.equals(dimensions) && hasWorldData(child)) {
+                    found.add(child + " (Shifu's old layout for key "
+                            + dimensions.relativize(child).toString().replace('\\', '/').replaceFirst("/", ":") + ")");
+                } else {
+                    findOldLayouts(dimensions, child, found);
+                }
+            }
+        }
+    }
+
+    /** region、entities、poi、data のどれかがあるか。 */
+    private static boolean hasWorldData(final Path folder) {
+        for (final String world : WORLD_FOLDERS) {
+            if (Files.exists(folder.resolve(world))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
