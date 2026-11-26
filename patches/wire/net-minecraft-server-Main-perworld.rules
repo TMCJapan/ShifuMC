@@ -1,0 +1,20 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、主世界の level.dat の BukkitValues(World の PDC)を、vanilla の Main が level.dat を書き直す前に
+# 世界データへ控える(dev.shifu.event.ShifuBootstrap.keepWorldPdc)。vanilla(既定)のときは何もしない。
+# 控えたものは主世界の ServerLevel の構築子で World に渡す。渡すまでに level.dat を書くときは、控えたものを書き戻す
+# (hand の PrimaryLevelData.shifuStoreBukkitValues)。
+# Paper はこの saveDataTag を消している(コメントにしている)ので、Paper では起きない。
+# 1.20.6 の vanilla は読んだ level.dat を dynamic と dynamic5 の 2 つに持つ(同じもの)。saveDataTag の所ではどちらも見える。
+#
+# 読んだ位置(Paper 1.20.6):
+#   Paper work/CraftBukkit/nms-patches/net/minecraft/server/Main.patch:163-171
+#   Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/server/Main.java:309-322
+#   Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:169
+#     worlddataserver.pdc = ((Dynamic<Tag>) dynamic1).getElement("BukkitValues", null); // CraftBukkit - Add PDC to world
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 194efd5 net/minecraft/server/Main.java:127、167、245
+file: net/minecraft/server/Main.java
+anchor:
+    levelStorageAccess.saveDataTag(frozen, worldData);
+insert:
+    dev.shifu.event.ShifuBootstrap.keepWorldPdc(worldData, dynamic5);
