@@ -1,0 +1,27 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、世界を移ったプレイヤーに、移った先の世界の reducedDebugInfo と immediateRespawn を送り直す
+# (hand の PlayerList.shifuSendLevelGameRules)。vanilla(既定)のときは何もしない。
+# Paper は sendAllPlayerInfo の終わりで送る。vanilla で sendAllPlayerInfo を呼ぶのは、次元を移る ServerPlayer.teleport だけ。
+#
+# 読んだ位置(Paper 1.21.11):
+#   Paper paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:761-779
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java f546a19 net/minecraft/server/level/ServerPlayer.java:1122
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
+insert-after:
+    this.shifuSendLevelGameRules(player);
+
+# 同じものをリスポーンでも送る。Paper はリスポーンでプレイヤーを作り直さずに使い回し、respawn の中で sendAllPlayerInfo を呼ぶ。
+# vanilla の respawn は sendAllPlayerInfo を呼ばない。
+# Paper は setHealth の直後に呼ぶ。この行の直後には PlayerPostRespawnEvent の発火
+# (patches/events/generated/net-minecraft-server-players-PlayerList-postrespawn.rules)があるので、その前に送るよう setHealth の前に置く。
+#
+# 読んだ位置(Paper 1.21.11):
+#   Paper paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:486-487、531-537
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer.setHealth(serverPlayer.getHealth());
+insert:
+    this.shifuSendLevelGameRules(serverPlayer);

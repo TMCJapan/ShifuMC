@@ -53,3 +53,25 @@ insert-after:
     if (dev.shifu.event.ShifuBootstrap.ownWorldData(resourceKey1)) {
         this.shifuInitOwnDataLevel(serverLevel1);
     }
+
+# per-world のとき、vanilla の onGameRuleChanged の中身(全てのプレイヤーと全ての世界へ知らせる)を飛ばす。
+# 知らせるのは、GameRules.set の配線が先に呼ぶ hand の MinecraftServer.shifuOnGameRuleChanged(そのゲームルールを持つ世界だけ)。
+# vanilla(既定)のときは vanilla の行がそのまま走る。
+# onGameRuleChanged の呼び出しそのものは残す。Fabric API(fabric-game-rule-api-v1)が RETURN に GameRuleEvents の通知を掛けていて、
+# ここで return してもその通知は走る。
+# アンカーはメソッドの宣言の行。中身の 1 行目(notificationManager().onGameRuleChanged)は hand の shifuOnGameRuleChanged にも同じ行がある。
+#
+# 読んだ位置(Paper 1.21.11):
+#   Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1448-1483
+# 読んだ位置(Fabric API 0.141.6+1.21.11):
+#   tools/build/addons/1.21.11/mods/fabric-api-0.141.6+1.21.11.jar の META-INF/jars/fabric-game-rule-api-v1-2.0.3+4fc5413f3e.jar
+#   net/fabricmc/fabric/mixin/gamerule/MinecraftServerMixin.class(javap)
+#     @Inject(method = "method_74058(Lnet/minecraft/class_12279;Ljava/lang/Object;)V", at = @At("RETURN"))  handleGameRuleUpdate
+#   method_74058 は onGameRuleChanged(Paper run-mix/.shifu/namespace/mappings.tiny:19254)
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    public <T> void onGameRuleChanged(GameRule<T> rule, T value) {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return;
+    }

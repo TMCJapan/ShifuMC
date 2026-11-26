@@ -1,0 +1,20 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、ゲームルールを変えたことを、そのゲームルールを持つ世界のプレイヤーにだけ知らせる
+# (hand の MinecraftServer.shifuOnGameRuleChanged。どの世界のゲームルールかを見分けるため this を渡す)。
+# 続く vanilla の onGameRuleChanged も呼ぶ。中身は per-world のとき頭で抜ける(patches/wire/net-minecraft-server-MinecraftServer-perworld.rules)。
+# vanilla(既定)のときは何もしない。
+# per-world で vanilla の行だけだと、地獄で reducedDebugInfo を変えたときに主世界のプレイヤーにも送り、locatorBar を切ったときに
+# 全ての世界の位置の表示を切る。
+# Paper は GameRules.set に ServerLevel を渡し、onGameRuleChanged(level, …) でその世界のプレイヤーにだけ送る。
+#
+# 読んだ位置(Paper 1.21.11):
+#   Paper paper-server/patches/sources/net/minecraft/world/level/gamerules/GameRules.java.patch:22-36
+#   Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1448-1483
+file: net/minecraft/world/level/gamerules/GameRules.java
+anchor:
+    server.onGameRuleChanged(rule, value);
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        server.shifuOnGameRuleChanged(this, rule, value);
+    }

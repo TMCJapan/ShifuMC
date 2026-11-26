@@ -65,7 +65,7 @@
     // (ClientboundDisguisedChatPacket)で本文だけを送る。unsignedFunction があれば、コンソールへの記録と
     // 各 viewer への本文をその結果にする。vanilla の本体は触らない。ここへ来るのは上の旗が立っているとき
     // (patches/wire の差し込み)か、unsignedFunction があるとき(下の 4 引数版)だけ。
-    // 読んだ位置: D:/.pw11/paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:831
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:831
     public void shifuBroadcastChat(final PlayerChatMessage message, final Predicate<ServerPlayer> shouldSendFiltered,
                                    final @Nullable ServerPlayer sender, final ChatType.Bound chatType,
                                    final @Nullable Function<net.kyori.adventure.audience.Audience, Component> unsignedFunction) {
@@ -105,5 +105,21 @@
         }
 
         this.shifuBroadcastChat(message, sender::shouldFilterMessageTo, sender, chatType, unsignedFunction);
+    }
+
+// PlayerList.shifuSendLevelGameRules
+    // per-world のとき、プレイヤーがいる世界の reducedDebugInfo と immediateRespawn を送る。Paper の sendAllPlayerInfo の終わりと同じ 2 つ。
+    // 世界ごとにゲームルールが違うので、世界を移ったら送り直す。vanilla(既定)のときは何もしない。
+    // 呼ぶ所は patches/wire/net-minecraft-server-players-PlayerList-perworld.rules(vanilla の sendAllPlayerInfo の終わりと respawn)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:773-778
+    private void shifuSendLevelGameRules(final ServerPlayer player) {
+        if (!dev.shifu.event.ShifuBootstrap.perWorldData) {
+            return;
+        }
+
+        final GameRules rules = player.level().getGameRules();
+        player.connection.send(new ClientboundEntityEventPacket(player, (byte) (rules.get(GameRules.REDUCED_DEBUG_INFO) ? 22 : 23)));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.IMMEDIATE_RESPAWN,
+                rules.get(GameRules.IMMEDIATE_RESPAWN) ? 1.0F : 0.0F));
     }
 
