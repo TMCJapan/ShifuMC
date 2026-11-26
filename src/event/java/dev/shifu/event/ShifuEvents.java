@@ -2512,18 +2512,26 @@ public final class ShifuEvents {
     /**
      * WeatherChangeEvent。雨の状態が変わる直前。vanilla は天気を全部の世界で共有するので、
      * イベントの世界は主世界(Paper 26.3 は世界ごとに分けている)。
+     * per-world({@link ShifuBootstrap#perWorldData})のときは、地獄と果ても自分の世界データ(天気)を持つので、
+     * 天気を変える世界データを使う世界({@code world})にする。Paper 1.21.5 も世界データの名前の世界で出す。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch
+     * <p>読んだ位置(Paper 1.21.5): Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:72-93
      *
+     * @param world 天気を変える世界データを使う世界(hand の {@code PrimaryLevelData.shifuWorld})。vanilla のときは読まない
      * @return 変えてよいか
      */
-    public static boolean weatherChange(final boolean current, final boolean raining) {
+    public static boolean weatherChange(final ServerLevel world, final boolean current, final boolean raining) {
         final org.bukkit.event.weather.WeatherChangeEvent.Cause cause = weatherCause == null
                 ? org.bukkit.event.weather.WeatherChangeEvent.Cause.UNKNOWN : weatherCause;
         weatherCause = null;
 
         if (current == raining || !listening(org.bukkit.event.weather.WeatherChangeEvent.getHandlerList())) {
             return true;
+        }
+
+        if (ShifuBootstrap.perWorldData && world != null) {
+            return new org.bukkit.event.weather.WeatherChangeEvent(world.getWorld(), raining, cause).callEvent();
         }
 
         final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
@@ -2537,17 +2545,23 @@ public final class ShifuEvents {
     }
 
     /**
-     * ThunderChangeEvent。雷の状態が変わる直前。世界は {@link #weatherChange} と同じく主世界。
+     * ThunderChangeEvent。雷の状態が変わる直前。世界は {@link #weatherChange} と同じく主世界で、per-world のときは {@code world}。
+     *
+     * <p>読んだ位置(Paper 1.21.5): Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:46-66
      *
      * @return 変えてよいか
      */
-    public static boolean thunderChange(final boolean current, final boolean thundering) {
+    public static boolean thunderChange(final ServerLevel world, final boolean current, final boolean thundering) {
         final org.bukkit.event.weather.ThunderChangeEvent.Cause cause = thunderCause == null
                 ? org.bukkit.event.weather.ThunderChangeEvent.Cause.UNKNOWN : thunderCause;
         thunderCause = null;
 
         if (current == thundering || !listening(org.bukkit.event.weather.ThunderChangeEvent.getHandlerList())) {
             return true;
+        }
+
+        if (ShifuBootstrap.perWorldData && world != null) {
+            return new org.bukkit.event.weather.ThunderChangeEvent(world.getWorld(), thundering, cause).callEvent();
         }
 
         final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
