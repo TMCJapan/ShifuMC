@@ -1,0 +1,36 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、/gamerule を Paper と同じく実行した世界のゲームルールに効かせる(hand の GameRuleCommand.shifuSetRule)。
+# vanilla(既定)のときは vanilla の行がそのまま走る。
+# 1.21.3 の vanilla の /gamerule はサーバー全体のゲームルール(主世界のもの)を読み書きする(1.21.11 の vanilla は実行した世界)。
+# per-world で vanilla の行のままだと、地獄で /gamerule を打っても変わるのは主世界のゲームルールで、地獄のゲームルールは変えられない。
+# GameRuleCommand.java は patches/events/player-server.rules がすでに書き換えている。register の無名クラスが捕まえる局所変数の名前は
+# patches/decompile/locals.rules が公式と同じ base に戻している(fabric-game-rule-api の @Shadow が val$base を見る)。
+# Fabric API: 1.21.3 向けの jar は手元に無く読んでいない。1.21.1 向け(0.106.0+1.21.1、fabric-game-rule-api-v1 1.0.53+6ced4dd919)の
+# GameRuleCommandAccessor は setRule(method_13394)と queryRule(method_13397)を @Invoker で呼ぶだけで、GameRuleCommandVisitorMixin は
+# 無名クラス GameRuleCommand$1 の field_19419(val$base)を @Shadow で読む(refmap と javap)。
+#
+# 読んだ位置(Paper 1.21.3):
+#   Paper-Server HEAD 5e54507af src/main/java/net/minecraft/server/commands/GameRuleCommand.java:35-44
+#     T t0 = commandlistenerwrapper.getLevel().getGameRules().getRule(key); // CraftBukkit
+# 読んだ位置(vanilla): vanilla-src/minecraft/java b9772da net/minecraft/server/commands/GameRuleCommand.java:31-37
+file: net/minecraft/server/commands/GameRuleCommand.java
+anchor:
+    static <T extends GameRules.Value<T>> int setRule(CommandContext<CommandSourceStack> context, GameRules.Key<T> key) {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return shifuSetRule(context, key);
+    }
+
+# 値を見るだけの /gamerule も、per-world のときは実行した世界のゲームルールを読む(hand の GameRuleCommand.shifuQueryRule)。
+#
+# 読んだ位置(Paper 1.21.3):
+#   Paper-Server HEAD 5e54507af src/main/java/net/minecraft/server/commands/GameRuleCommand.java:46-53
+# 読んだ位置(vanilla): vanilla-src/minecraft/java b9772da net/minecraft/server/commands/GameRuleCommand.java:39-43
+file: net/minecraft/server/commands/GameRuleCommand.java
+anchor:
+    static <T extends GameRules.Value<T>> int queryRule(CommandSourceStack source, GameRules.Key<T> key) {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return shifuQueryRule(source, key);
+    }

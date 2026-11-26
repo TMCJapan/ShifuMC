@@ -91,13 +91,14 @@
     // 触れないので、ServerLevel の構築子の末尾(配線)から呼ぶ。
     // SpigotConfig.init と initializeWorldDefaultsConfiguration が先に済んでいること
     // (DedicatedServer.initServer の配線)。
+    // paper-world.yml を読むフォルダは ServerLevel.shifuWorldConfigFolder。this.levelStorageAccess は配線が先に入れている。
     // 読んだ位置: patches/sources/net/minecraft/world/level/Level.java.patch:89,
     //            patches/sources/net/minecraft/server/level/ServerLevel.java.patch:157
-    public void shifuCreateConfigs(final LevelStorageSource.LevelStorageAccess levelStorageAccess) {
+    public void shifuCreateConfigs() {
         this.spigotConfig = new org.spigotmc.SpigotWorldConfig(this.bukkitName);
         this.paperConfig = this.server.paperConfigurations.createWorldConfig(
                 io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
-                        levelStorageAccess.levelDirectory.path(),
+                        this.shifuWorldConfigFolder(),
                         this.bukkitName,
                         this.dimension().location(),
                         this.spigotConfig,
@@ -106,6 +107,24 @@
         // Paper は overworld の分を MinecraftServer.createLevels で、他の世界の分を initWorld で入れる。
         // CraftWorldBorder が読む。世界ごとの境界はどれも自分の世界を指す
         this.getWorldBorder().world = this;
+    }
+
+// ServerLevel.shifuWorldConfigFolder
+    // paper-world.yml を置くフォルダ。per-world の地獄と果ては次元のフォルダ(world/DIM-1、world/DIM1)で、Paper の世界ごとの
+    // フォルダ(world_nether)にあたる。launcher は Paper の世界を持ち込むとき、world_nether/paper-world.yml をここへ移す。
+    // それ以外(vanilla のとき、主世界、データパックの次元、createWorld の世界)は今のまま世界の保存先のフォルダで、vanilla のときは
+    // 3 つの次元とも world/paper-world.yml を読む。
+    // 起動時に読む ServerLevel.shifuCreateConfigs と、/paper reload で読み直す PaperConfigurations.createWorldContextMap、
+    // 古い形の設定を作る Configurations.getWorldConfigFile(patches/adapter/io-papermc-paper-configuration-perworld.rules)が呼ぶ。
+    // 読んだ位置: Paper-Server HEAD 5e54507af src/main/java/net/minecraft/server/level/ServerLevel.java:600
+    //           Paper-Server HEAD 5e54507af src/main/java/net/minecraft/server/MinecraftServer.java:577、614
+    //           Paper-Server HEAD 5e54507af src/main/java/io/papermc/paper/configuration/Configurations.java:212-220、277-279
+    public java.nio.file.Path shifuWorldConfigFolder() {
+        if (this.shifuDimensionData() != null) {
+            return this.levelStorageAccess.getDimensionPath(this.dimension());
+        }
+
+        return this.levelStorageAccess.levelDirectory.path();
     }
 
 // ServerLevel.shifuSpawn
@@ -196,7 +215,18 @@
 // ServerLevel.shifuGetSpawn
     // vanilla の DerivedLevelData は次元ごとのスポーンを保存できないため、次元フォルダの
     // Shifu 専用ファイルから遅延読み込みする。主世界ではこの経路を使わない。
+    // per-world の地獄と果て(shifuDimensionData() が null でない)では null を返し、shifu-spawn.properties を読まない。
+    // その世界のスポーンは自分の世界データにあり、CraftWorld.setSpawnLocation もそこへ書く
+    // (patches/adapter/org-bukkit-craftbukkit-CraftWorld.rules の instanceof PrimaryLevelData の道)。getSpawnLocation はここが
+    // null でないときにこちらを先に読むので、vanilla のときに置いた world/DIM-1/shifu-spawn.properties が残っていると、
+    // 読むスポーンと書くスポーンが別になる。Paper の getSpawnLocation と setSpawnLocation は、どちらもその世界の世界データを読み書きする。
+    // vanilla のとき、主世界、データパックの次元、createWorld の世界は今のまま。
+    // 読んだ位置: Paper-Server HEAD 5e54507af src/main/java/org/bukkit/craftbukkit/CraftWorld.java:320-324、334-349
     public BlockPos shifuGetSpawn() {
+        if (this.shifuDimensionData() != null) {
+            return null;
+        }
+
         synchronized (this.shifuSpawnLock) {
             this.shifuLoadSpawn();
             return this.shifuSpawn;
@@ -337,8 +367,21 @@
     // 境界と boss bar を入れてから書くのは Paper と同じ。boss bar はサーバーに 1 つで、作った世界の level.dat からは読まない。
     // 生成器の設定(WorldGenSettings の次元)は PrimaryLevelData.shifuPutCustomDimensions が作った世界のものに書き直す。
     // プレイヤーのデータは専用サーバーでは null。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-leveldat.rules。
+    // per-world の地獄と果ては、自分の世界データを次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)へ
+    // 書く(ServerLevel.shifuDimensionData、PrimaryLevelData.shifuSaveTo)。境界とボスバーを入れてから書くのは Paper と同じ。
+    // Paper は世界ごとのフォルダ(world_nether)の level.dat へ、ここと同じ所で書く。
     // 読んだ位置: Paper-Server(HEAD 5e54507af) src/main/java/net/minecraft/server/level/ServerLevel.java:1425-1431
     public void shifuSaveLevelDat() {
+        final net.minecraft.world.level.storage.PrimaryLevelData own = this.shifuDimensionData();
+
+        if (own != null) {
+            own.setWorldBorder(this.getWorldBorder().createSettings());
+            own.setCustomBossEvents(this.server.getCustomBossEvents().save(this.registryAccess()));
+            own.shifuSaveTo(this.convertable.getDimensionPath(this.dimension()), this.server.registryAccess(),
+                    this.server.getPlayerList().getSingleplayerData());
+            return;
+        }
+
         if (this.convertable == this.server.overworld().convertable
                 || !(this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData)) {
             return;
@@ -439,4 +482,62 @@
         } catch (final java.io.IOException exception) {
             LOGGER.error("Could not read BukkitValues from {}", file, exception);
         }
+    }
+
+// ServerLevel.shifuAttachWorldData
+    // per-world のとき、世界データにこの世界を入れ、level.dat から読んであった World の PDC を渡す(PrimaryLevelData.shifuSetWorld)。
+    // 主世界と per-world の地獄・果てが通る(createWorld の世界も通るが、PDC はあとの shifuLoadWorldPdc が読む)。
+    // データパックの次元は DerivedLevelData のままなので通らない。vanilla(既定)のときは何もせず、主世界の level.dat は
+    // vanilla と同じ中身のまま。
+    // Paper は構築子の同じ所で serverLevelData.setWorld(this) を呼ぶ。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules。
+    // 読んだ位置: Paper-Server HEAD 5e54507af src/main/java/net/minecraft/server/level/ServerLevel.java:609-611
+    private void shifuAttachWorldData() {
+        if (dev.shifu.event.ShifuBootstrap.perWorldData
+                && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
+            ((net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData).shifuSetWorld(this);
+        }
+    }
+
+// ServerLevel.shifuDimensionData
+    // per-world の地獄・果てが持つ、自分の世界データ(hand の MinecraftServer.shifuCreateOwnDataLevel が渡したもの)。
+    // それ以外(vanilla のとき、主世界、データパックの次元、createWorld の世界)は null。
+    // levelStorageAccess は構築子の終わり(patches/wire/net-minecraft-server-level-ServerLevel.rules)で入るので、それより後で呼ぶ。
+    public net.minecraft.world.level.storage.PrimaryLevelData shifuDimensionData() {
+        if (dev.shifu.event.ShifuBootstrap.ownWorldData(this.dimension())
+                && this.levelStorageAccess == this.server.storageSource
+                && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
+            return (net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData;
+        }
+
+        return null;
+    }
+
+// ServerLevel.shifuStoreDragonFight
+    // per-world の果ての竜の戦いを、果ての世界データにも入れる。vanilla の行はサーバーの WorldData(主世界の level.dat)へ入れ、
+    // そちらもそのまま残る。Paper は自分の世界データにだけ入れる。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(vanilla の saveLevelData の
+    // if (this.dragonFight != null) の中)。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
+    // 読んだ位置: Paper-Server HEAD 5e54507af src/main/java/net/minecraft/server/level/ServerLevel.java:1436
+    private void shifuStoreDragonFight() {
+        final net.minecraft.world.level.storage.PrimaryLevelData own = this.shifuDimensionData();
+
+        if (own != null) {
+            own.setEndDragonFightData(this.dragonFight.saveData());
+        }
+    }
+
+// ServerLevel.shifuSpawningMonsters
+    // この世界の難易度で、敵対する MOB を湧かせるか。vanilla の DedicatedServer.isSpawningMonsters と同じ式
+    // (server.properties の spawn-monsters と、難易度が平和でないこと)を、主世界の難易度ではなくこの世界の難易度で見る。
+    // Paper 1.21.3 の setDifficulty(level, …)、prepareLevels、updateMobSpawningFlags と同じ式。
+    // per-world のときに、hand の MinecraftServer.setDifficulty(level, …)と shifuUpdateMobSpawningFlags が湧きの設定
+    // (setSpawnSettings)に使う。1.21.3 には spawnMonsters のゲームルールが無い(1.21.9 で入った)。
+    // 読んだ位置: Paper-Server HEAD 5e54507af src/main/java/net/minecraft/server/MinecraftServer.java:945、2108、2124
+    //           vanilla-src/minecraft/java b9772da net/minecraft/server/MinecraftServer.java:1282-1284、
+    //           net/minecraft/server/dedicated/DedicatedServer.java:224-226
+    public boolean shifuSpawningMonsters() {
+        return this.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
+                && (!(this.server instanceof net.minecraft.server.dedicated.DedicatedServer)
+                        || ((net.minecraft.server.dedicated.DedicatedServer) this.server).getProperties().spawnMonsters);
     }

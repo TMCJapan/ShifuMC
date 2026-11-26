@@ -1,0 +1,24 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、ゲームルールを変えたことを、そのゲームルールを持つ世界のプレイヤーにだけ知らせる
+# (hand の MinecraftServer.shifuOnGameRuleChanged。どの世界のゲームルールかを見分けるため、値そのもの this を渡す)。
+# 知らせたら vanilla の callback は飛ばす。知らせる 3 つのゲームルール(reducedDebugInfo、doLimitedCrafting、doImmediateRespawn)
+# でなければ vanilla の callback がそのまま走る。vanilla(既定)のときは何もしない。
+# 1.21.3 の vanilla は知らせる処理を登録の callback に持つ(1.21.11 は MinecraftServer.onGameRuleChanged)。
+# per-world で vanilla の callback のままだと、地獄で reducedDebugInfo を変えたときに主世界のプレイヤーにも送る。
+# Paper は callback に世界を渡し、その世界のプレイヤーにだけ送る。/gamerule と World.setGameRule はどちらもここを通る
+# (World.setGameRule は hand の GameRules.Value.onChanged(ServerLevel) を通り、その世界のサーバーを渡してここへ来る)。
+# Fabric API: 1.21.3 向けの jar は手元に無く読んでいない。1.21.1 向け(0.106.0+1.21.1、fabric-game-rule-api-v1 1.0.53+6ced4dd919)で
+# onChanged(method_20778)に mixin を掛けているものは無かった(DoubleRule と EnumRule が呼ぶだけ。refmap と class を名前で探した)。
+#
+# 読んだ位置(Paper 1.21.3):
+#   Paper-Server HEAD 5e54507af src/main/java/net/minecraft/world/level/GameRules.java:356-360
+#     this.type.callback.accept(minecraftserver, this.getSelf());
+# 読んだ位置(vanilla): vanilla-src/minecraft/java b9772da net/minecraft/world/level/GameRules.java:599-603
+file: net/minecraft/world/level/GameRules.java
+anchor:
+    this.type.callback.accept(server, this.getSelf());
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData && server.shifuOnGameRuleChanged(this)) {
+        return;
+    }

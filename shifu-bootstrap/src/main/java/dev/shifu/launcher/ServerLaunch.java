@@ -42,6 +42,7 @@ final class ServerLaunch {
 		command.add("-Dshifu.librariesList=" + paper.librariesList().toAbsolutePath());
 		command.add("-Dshifu.vanillaJar=" + paper.vanillaJar().toAbsolutePath());
 		command.add("-Dshifu.vanillaParity=" + config.vanillaParity());
+		command.add("-Dshifu.worldData=" + config.worldData());
 
 		if (namespace != null) {
 			command.addAll(namespace.jvmArgs());
