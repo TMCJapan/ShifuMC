@@ -1,0 +1,19 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、位置の表示(locatorBar)を、プレイヤーがいる世界のゲームルールで見る。Paper と同じ。
+# vanilla(既定)のときは vanilla の行がそのまま走る。
+# 1.21.7 の vanilla はサーバー全体のゲームルール(主世界のもの)を見る(1.21.11 の vanilla はプレイヤーがいる世界)。
+# per-world で vanilla の行のままだと、地獄の locatorBar を変えても地獄の位置の表示は主世界の値に従い、hand の
+# MinecraftServer.shifuOnGameRuleChanged が地獄のプレイヤーを繋ぎ直しても、主世界の値が false なら繋がらない。
+#
+# 読んだ位置(Paper 1.21.7):
+#   Paper paper-server/patches/sources/net/minecraft/server/waypoints/ServerWaypointManager.java.patch:6-9
+#     return player.level().getGameRules().getBoolean(GameRules.RULE_LOCATOR_BAR); // Paper - per world gamerules
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java bf87d7d net/minecraft/server/waypoints/ServerWaypointManager.java:104-106
+file: net/minecraft/server/waypoints/ServerWaypointManager.java
+anchor:
+    return player.level().getServer().getGameRules().getBoolean(GameRules.RULE_LOCATOR_BAR);
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return player.level().getGameRules().getBoolean(GameRules.RULE_LOCATOR_BAR);
+    }

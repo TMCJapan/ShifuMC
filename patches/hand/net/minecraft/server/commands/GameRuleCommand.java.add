@@ -1,0 +1,34 @@
+// 自前で書いた追加。
+
+// GameRuleCommand.shifuSetRule
+    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを書き換える。地獄・果てと
+    // createWorld の世界はその世界のゲームルールを、主世界とデータパックの次元は主世界のゲームルールを変える。
+    // 中身は vanilla の setRule と同じで、読み書きする先だけが違う。WorldGameRuleChangeEvent は vanilla の行と同じく
+    // dev.shifu.event.PlayerEvents.gameRuleSet が出す(patches/events/player-server.rules。vanilla の行を通らないのでここでも呼ぶ)。
+    // 変えたことのプレイヤーへの通知は、setFromArgument の中の onChanged から hand の MinecraftServer.shifuOnGameRuleChanged が送る。
+    // 1.21.7 には管理用のプロトコルが無い(1.21.9 で入った)ので、1.21.9 の案の onGameRuleChanged の呼び出しは無い。
+    // 値の局所変数の名前は vanilla の rule と変えてある(player-server.rules のアンカー rule.setFromArgument(…) を 2 箇所にしないため)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-commands-GameRuleCommand-perworld.rules(vanilla の setRule の頭)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/commands/GameRuleCommand.java.patch:5-13
+    private static <T extends GameRules.Value<T>> int shifuSetRule(final CommandContext<CommandSourceStack> context,
+                                                                  final GameRules.Key<T> gameRule) {
+        final CommandSourceStack source = context.getSource();
+        final T value = source.getLevel().getGameRules().getRule(gameRule);
+
+        if (dev.shifu.event.PlayerEvents.gameRuleSet(gameRule, value, context)) {
+            value.setFromArgument(context, "value");
+        }
+
+        source.sendSuccess(() -> Component.translatable("commands.gamerule.set", gameRule.getId(), value.toString()), true);
+        return value.getCommandResult();
+    }
+
+// GameRuleCommand.shifuQueryRule
+    // per-world の /gamerule の問い合わせ。Paper と同じく、実行した世界のゲームルールを読む。中身は vanilla の queryRule と同じ。
+    // 呼ぶ所は patches/wire/net-minecraft-server-commands-GameRuleCommand-perworld.rules(vanilla の queryRule の頭)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/commands/GameRuleCommand.java.patch:15-20
+    private static <T extends GameRules.Value<T>> int shifuQueryRule(final CommandSourceStack source, final GameRules.Key<T> gameRule) {
+        final T value = source.getLevel().getGameRules().getRule(gameRule);
+        source.sendSuccess(() -> Component.translatable("commands.gamerule.query", gameRule.getId(), value.toString()), false);
+        return value.getCommandResult();
+    }
