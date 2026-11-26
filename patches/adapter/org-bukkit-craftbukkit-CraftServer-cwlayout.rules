@@ -1,0 +1,17 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# createWorld の世界の保存先を Paper と同じにした(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)ので、
+# 前の Shifu の置き場(<名前>/dimensions/<名前空間>/<鍵>)にある世界を、開く前に Paper の置き場へ移す(dev.shifu.event.CreatedWorldLayout)。
+# 世界の名前は createWorld が呼ばれるまで分からず、移す先は WorldCreator.environment() で決まるので、launcher では移せない。
+# 置くのは validateAndCreateAccess で世界のフォルダの session.lock を取ったすぐあと。level.dat を読む前、forceUpgrade の前、
+# CraftWorldInfo が uid.dat を読む前にあたる。移す先にも世界のデータがあれば、移さずに理由をログに出し、例外で createWorld を止める。
+# Paper 1.21.8 の createWorld は try/catch と boolean hardcore の間で level.dat を読む(1279-1316)ので、
+# try/catch のすぐあとの Dynamic<?> dataTag; の前に置く。
+# 読んだ位置: Paper HEAD 29c8822d90 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1271-1316、1358、1368
+file: org/bukkit/craftbukkit/CraftServer.java
+
+replace:
+        Dynamic<?> dataTag;
+with:
+        dev.shifu.event.CreatedWorldLayout.moveOldLayout(levelStorageAccess, name, creator.key(), this.getServer().getProperties().levelName); // Shifu - 前の置き場の世界を Paper の置き場へ移す
+        Dynamic<?> dataTag;

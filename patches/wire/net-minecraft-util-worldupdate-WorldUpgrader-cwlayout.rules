@@ -1,0 +1,24 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# --forceUpgrade で createWorld の世界を上げるとき、Paper と同じく LevelStorageAccess の種別(dimensionType)の次元だけを上げる。
+# createWorld は --forceUpgrade で起動したとき、その世界の LevelStorageAccess で Main.forceUpgrade を呼ぶ(CraftServer.java:1358)。
+# vanilla の行は世界の LEVEL_STEM の鍵を全部回し、鍵ごとに SimpleRegionStorage を開いて、ファイルを鍵の間で交互に上げる
+# (8041d97 net/minecraft/util/worldupdate/WorldUpgrader.java:192-242、253-258)。
+# createWorld の世界の getDimensionPath はどの鍵でも同じフォルダを返す(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)
+# ので、vanilla の行のままだと同じ region ファイルを別々の RegionStorage が読み書きする。
+# サーバーの storageSource(dimensionType が null)は vanilla の行が走る。
+#
+# 読んだ位置(Paper 1.21.8):
+#   Paper paper-server/patches/sources/net/minecraft/util/worldupdate/WorldUpgrader.java.patch:8
+#     this.levels = java.util.stream.Stream.of(levelStorage.dimensionType).map(Registries::levelStemToLevel).collect(Collectors.toUnmodifiableSet()); // CraftBukkit
+#   Paper HEAD 29c8822d90 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1358
+# 差し込みにラムダを使わないので、Stream.of(…).map(…) ではなく Set.of(Registries.levelStemToLevel(…)) にした。要素が 1 つの変えられない集合で、中身は同じ。
+file: net/minecraft/util/worldupdate/WorldUpgrader.java
+anchor:
+    this.levels = this.dimensions.registryKeySet().stream().map(Registries::levelStemToLevel).collect(Collectors.toUnmodifiableSet());
+insert:
+    if (levelStorage.dimensionType != null) {
+        this.levels = java.util.Set.of(Registries.levelStemToLevel(levelStorage.dimensionType));
+    } else {
+insert-after:
+    }
