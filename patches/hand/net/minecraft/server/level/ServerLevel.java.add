@@ -264,7 +264,18 @@
     }
 
 // ServerLevel.shifuGetSpawn
+    // per-world の地獄と果て(shifuDimensionData() が null でない)では null を返し、shifu-spawn.properties を読まない。
+    // その世界のスポーンは自分の世界データにあり、CraftWorld.setSpawnLocation もそこへ書く
+    // (patches/adapter/org-bukkit-craftbukkit-CraftWorld.rules の instanceof PrimaryLevelData の道)。getSpawnLocation はここが
+    // null でないときにこちらを先に読むので、vanilla のときに置いた world/DIM-1/shifu-spawn.properties が残っていると、
+    // 読むスポーンと書くスポーンが別になる。Paper の getSpawnLocation と setSpawnLocation は、どちらもその世界の世界データを読み書きする。
+    // vanilla のとき、主世界、データパックの次元、createWorld の世界は今のまま。
+    // 読んだ位置: Paper HEAD 0ff899dae3 paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:328-331、340-361
     public net.minecraft.world.level.storage.LevelData.RespawnData shifuGetSpawn() {
+        if (this.shifuDimensionData() != null) {
+            return null;
+        }
+
         synchronized (this.shifuSpawnLock) {
             this.shifuLoadSpawn();
             return this.shifuSpawn;
