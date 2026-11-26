@@ -1,0 +1,22 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、server.properties の difficulty で世界の難易度を上書きしない。Paper と同じく、どの世界も level.dat の難易度のまま。
+# vanilla(既定)のときは vanilla の行がそのまま走る。
+# 1.19.3 で forceDifficulty を呼ぶのは起動時の loadLevel(createLevels の直後)だけ。Paper はこの行をコメントにしている。
+# per-world で vanilla の行のままだと、起動のたびに主世界だけが server.properties の難易度になり、地獄と果ては level.dat のまま
+# (vanilla の setDifficulty(難易度, 強制) が変えるのはサーバーの WorldData だけ)。
+# level.dat が無い世界の難易度は、Paper と同じく server.properties から作る(hand の PrimaryLevelData.shifuCreateLevelData)。
+#
+# 読んだ位置(Paper 1.19.3):
+#   Paper-Server HEAD 42f369ca8 src/main/java/net/minecraft/server/dedicated/DedicatedServer.java:366-369
+#     // this.setDifficulty(this.getProperties().difficulty, true); // Paper - Don't overwrite level.dat's difficulty, keep current
+#   Paper patches/server/0428-Fix-Per-World-Difficulty-Remembering-Difficulty.patch:65-76
+# 読んだ位置(vanilla): vanilla-src/minecraft/java ab30d06 net/minecraft/server/MinecraftServer.java:314-315、
+#   net/minecraft/server/dedicated/DedicatedServer.java:221-224
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor:
+    this.setDifficulty(this.getProperties().difficulty, true);
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return;
+    }

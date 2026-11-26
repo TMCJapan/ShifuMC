@@ -43,6 +43,73 @@ public final class ShifuBootstrap {
     private ShifuBootstrap() {
     }
 
+    /**
+     * 世界データを世界ごとに持つか。launcher が子プロセスへ {@code -Dshifu.worldData=vanilla|per-world} を渡す
+     * (shifu-bootstrap の ServerLaunch)。Paper の世界を持ち込むと per-world になる。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は、vanilla と同じく主世界の世界データを 3 つの次元で使う。
+     * per-world は Paper と同じく、地獄と果ても自分の世界データを持ち、{@code world/DIM-1/level.dat}、
+     * {@code world/DIM1/level.dat} を読み書きする(hand の {@code MinecraftServer.shifuCreateOwnDataLevel})。
+     */
+    public static final boolean perWorldData = "per-world".equals(System.getProperty("shifu.worldData"));
+
+    /**
+     * per-world のとき、この次元が自分の世界データを持つか。地獄と果てだけで、データパックの次元は vanilla のまま
+     * (launcher が Paper の並びから移すのも地獄と果てだけ)。
+     */
+    public static boolean ownWorldData(final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return perWorldData
+                && (dimension == net.minecraft.world.level.Level.NETHER || dimension == net.minecraft.world.level.Level.END);
+    }
+
+    /**
+     * per-world のとき、主世界の level.dat の {@code Data.BukkitValues}(World の PDC)を世界データに控える。
+     * vanilla の Main は世界を作る前に level.dat を書き直すので、ここで控えないと主世界の PDC が読む前に消える。
+     * 控えたものは主世界の ServerLevel の構築子で World に渡す(hand の {@code PrimaryLevelData.shifuSetWorld})。
+     * Paper はこの書き直しをせず、level.dat を読む所で世界データに持たせる。
+     * 1.19.3 の vanilla の Main は読んだ level.dat を Dynamic で持たないので、vanilla が読んだのと同じファイル
+     * (hand の {@code PrimaryLevelData.shifuLevelDataFile})を読み直す。level.dat が無ければ(新しい世界)何もしない。
+     * 呼ぶ所は patches/wire/net-minecraft-server-Main-perworld.rules(vanilla の Main の saveDataTag の前)。
+     *
+     * <p>読んだ位置(Paper 1.19.3): Paper work/CraftBukkit/nms-patches/net/minecraft/server/Main.patch:153-161、
+     * Paper-Server HEAD 42f369ca8 src/main/java/net/minecraft/server/Main.java:273-285、
+     * Paper-Server HEAD 42f369ca8 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:255
+     */
+    public static void keepWorldPdc(final net.minecraft.world.level.storage.WorldData worldData,
+                                    final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access) {
+        if (!perWorldData || !(worldData instanceof net.minecraft.world.level.storage.PrimaryLevelData primaryLevelData)) {
+            return;
+        }
+
+        final Path file = net.minecraft.world.level.storage.PrimaryLevelData.shifuLevelDataFile(access.levelDirectory);
+
+        if (file != null) {
+            primaryLevelData.shifuPdc = net.minecraft.world.level.storage.PrimaryLevelData.shifuReadBukkitValues(file);
+        }
+    }
+
+    /**
+     * 世界の paper-world.yml を置くフォルダ。Level の構築子(patches/wire/net-minecraft-world-level-Level.rules)が読む。
+     * per-world の地獄と果ては次元のフォルダ(world/DIM-1、world/DIM1)で、Paper の世界ごとのフォルダ(world_nether)にあたる。
+     * launcher は Paper の世界を持ち込むとき、world_nether/paper-world.yml をここへ移す。フォルダは世界データが持つ
+     * (hand の {@code PrimaryLevelData.shifuDimensionFolder}。per-world の地獄と果ての世界データにだけ入る)。
+     * それ以外(vanilla のとき、主世界、データパックの次元、createWorld の世界)は今のまま主世界のフォルダで、
+     * vanilla のときは 3 つの次元とも world/paper-world.yml を読む。
+     * Level の構築子は ServerLevel の欄が入る前に走るので、ServerLevel ではなく世界データから引く。
+     *
+     * <p>読んだ位置(Paper 1.19.3): Paper-Server HEAD 42f369ca8 src/main/java/net/minecraft/server/level/ServerLevel.java:530、
+     * src/main/java/net/minecraft/server/MinecraftServer.java:478、515
+     */
+    public static Path worldConfigFolder(final net.minecraft.server.MinecraftServer server,
+                                         final net.minecraft.world.level.storage.WritableLevelData data) {
+        if (data instanceof net.minecraft.world.level.storage.PrimaryLevelData primaryLevelData
+                && primaryLevelData.shifuDimensionFolder != null) {
+            return primaryLevelData.shifuDimensionFolder;
+        }
+
+        return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+    }
+
 
     /** {@code paper.yml} / {@code config/} / {@code spigot.yml} の場所は Bukkit の Main が解析した引数から取る。 */
     public static PaperConfigurations paperConfigurations(final OptionSet options) {
@@ -163,6 +230,30 @@ public final class ShifuBootstrap {
 
         org.spigotmc.WatchdogThread.doStart(org.spigotmc.SpigotConfig.timeoutTime, org.spigotmc.SpigotConfig.restartOnCrash);
         watchdog = true;
+    }
+
+    /**
+     * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
+     *
+     * <p>サーバーの storageSource の世界(主世界、ネザー、ジ・エンド、データパックの次元)は、次元のフォルダ
+     * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1} など)の {@code uid.dat} を使う。CraftServer.addWorld は
+     * UUID の同じ世界を重複として弾くので、次元ごとに違う必要がある。
+     *
+     * <p>createWorld の世界(サーバーの storageSource でない LevelStorageAccess)は、Paper と同じく世界のフォルダの
+     * {@code uid.dat} を使う。前は次元のフォルダ({@code <名前>/dimensions/<名前空間>/<鍵>})の {@code uid.dat} を使っていたので、
+     * Paper で作った世界を置くと Paper と違う UUID になっていた。前の置き場から移した世界は、移すときに前の置き場の
+     * {@code uid.dat} を世界のフォルダへ移すので、UUID は前と変わらない(CreatedWorldLayout)。
+     * 読んだ位置: Paper-Server HEAD 42f369ca8 src/main/java/net/minecraft/server/level/ServerLevel.java:533、
+     * Paper-Server HEAD 42f369ca8 src/main/java/org/bukkit/craftbukkit/generator/CraftWorldInfo.java:29
+     */
+    public static java.util.UUID worldUuid(final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access,
+                                           final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        if (access != net.minecraft.server.MinecraftServer.getServer().storageSource) {
+            return org.bukkit.craftbukkit.util.WorldUUID.getUUID(access.levelDirectory.path().toFile());
+        }
+
+        return org.bukkit.craftbukkit.util.WorldUUID.getUUID(access.getDimensionPath(dimension).toFile());
     }
 
     /**
