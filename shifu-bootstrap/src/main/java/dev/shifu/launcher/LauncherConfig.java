@@ -12,7 +12,7 @@ import java.util.Map;
 
 /** {@code shifu.properties}。無ければ既定値で作る。 */
 record LauncherConfig(String minecraftVersion, String paperBuild, String loaderVersion,
-		String serverPaperclip, boolean vanillaParity, List<String> jvmArgs) {
+		String serverPaperclip, boolean vanillaParity, String worldData, List<String> jvmArgs) {
 
 	private static final String TEMPLATE = """
 			# Shifu launcher configuration.
@@ -35,6 +35,10 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 			# Paper が vanilla から変えている挙動を、設定で戻せる範囲で戻す。
 			# 何を戻しているかは docs/VANILLA-PARITY.md を参照。
 			vanilla-parity = true
+
+			# 世界データの持ち方。vanilla は主世界の世界データを全ての世界で使う。
+			# per-world は Paper と同じく世界ごとに持つ。Paper の世界を持ち込むと per-world に書き換える。
+			world-data = vanilla
 
 			# サーバー JVM に渡す引数。空白を含む引数は引用符で囲める
 			# (jvm-args = -Xmx2G "-javaagent:C:\\Program Files\\agent.jar")。
@@ -60,7 +64,38 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 				properties.getOrDefault("fabric-loader-version", defaultLoaderVersion),
 				properties.getOrDefault("server-paperclip", ""),
 				Boolean.parseBoolean(properties.getOrDefault("vanilla-parity", "true")),
+				properties.getOrDefault("world-data", "vanilla"),
 				parseJvmArgs(properties.getOrDefault("jvm-args", "-Xmx2G")));
+	}
+
+	/**
+	 * Paper の世界を持ち込んだあとで {@code world-data = per-world} にする。
+	 * 鍵があればその行を書き換え、無ければ末尾に足す(この鍵が入る前のランチャが書いた shifu.properties)。
+	 * 鍵の見分け方は {@link #read} と同じ。
+	 */
+	static void usePerWorldData(Path serverDir) throws IOException {
+		Path file = serverDir.resolve("shifu.properties");
+		String original = Files.readString(file, StandardCharsets.UTF_8);
+		List<String> lines = new ArrayList<>(original.lines().toList());
+		boolean replaced = false;
+
+		for (int i = 0; i < lines.size(); i++) {
+			String trimmed = lines.get(i).trim();
+			String rest = trimmed.startsWith("world-data") ? trimmed.substring("world-data".length()).trim() : null;
+
+			if (rest != null && (rest.isEmpty() || rest.charAt(0) == '=' || rest.charAt(0) == ':')) {
+				lines.set(i, "world-data = per-world");
+				replaced = true;
+			}
+		}
+
+		if (!replaced) {
+			lines.add("");
+			lines.add("world-data = per-world");
+		}
+
+		String newline = original.contains("\r\n") ? "\r\n" : "\n";
+		Files.writeString(file, String.join(newline, lines) + newline, StandardCharsets.UTF_8);
 	}
 
 	/**

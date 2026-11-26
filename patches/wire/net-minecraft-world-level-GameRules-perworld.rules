@@ -1,0 +1,28 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、ゲームルールを変えたことを、そのゲームルールを持つ世界のプレイヤーにだけ知らせる
+# (hand の MinecraftServer.shifuOnGameRuleChanged。どの世界のゲームルールかを見分けるため、値そのもの this を渡す)。
+# 知らせたら vanilla の callback は飛ばす。知らせる 2 つのゲームルール(reducedDebugInfo、doImmediateRespawn)で
+# なければ vanilla の callback がそのまま走る。vanilla(既定)のときは何もしない。1.18.2 の doLimitedCrafting は callback を持たない。
+# per-world で vanilla の callback のままだと、地獄で reducedDebugInfo を変えたときに主世界のプレイヤーにも送る。
+# Paper は callback に世界を渡し、その世界のプレイヤーにだけ送る。World.setGameRule と /gamerule はどちらもここを通る
+# (World.setGameRule は hand の GameRules.Value.onChanged(ServerLevel) を通り、その世界のサーバーを渡してここへ来る)。
+# 1.18.2 の /gamerule は、per-world でも主世界のゲームルールを変える。GameRuleCommand.java に規則を当てると、無名クラスの
+# 捕まえた局所変数の欄の名前が変わり fabric-game-rule-api の mixin が外れる(patches/events/generated/net-minecraft-world-level-GameRules.rules
+# の注記)。1.18.2 の patches/decompile/locals.rules に、その名前を公式に戻す規則は無い。
+# Fabric API: 1.18.2 向けの jar は手元に無く、読んでいない。1.19.4 向け 0.87.2+1.19.4(fabric-game-rule-api-v1 1.0.36+3f657af2f4)で
+# onChanged(method_20778)に mixin を掛けているものは無い(fabric-game-rule-api-v1 の DoubleRule と EnumRule が呼ぶだけ。
+# refmap と class を名前で探した)。method_20778 が 1.18.2 の onChanged なのは
+#   run-dist-check/.shifu/versions/1.18.2/namespace/mappings.tiny
+#
+# 読んだ位置(Paper 1.18.2):
+#   Paper-Server HEAD 9c28dabcf src/main/java/net/minecraft/world/level/GameRules.java:271-275
+#     this.type.callback.accept(server, this.getSelf());
+# 読んだ位置(vanilla): vanilla-src/minecraft/java bed1f08 net/minecraft/world/level/GameRules.java:470-474
+file: net/minecraft/world/level/GameRules.java
+anchor:
+    this.type.callback.accept(server, this.getSelf());
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData && server.shifuOnGameRuleChanged(this)) {
+        return;
+    }
