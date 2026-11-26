@@ -1,0 +1,35 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、/gamerule を Paper と同じく実行した世界のゲームルールに効かせる(hand の GameRuleCommand.shifuSetRule)。
+# vanilla(既定)のときは vanilla の行がそのまま走る。
+# 1.21.4 の vanilla の /gamerule はサーバー全体のゲームルール(主世界のもの)を読み書きする(1.21.11 の vanilla は実行した世界)。
+# per-world で vanilla の行のままだと、地獄で /gamerule を打っても変わるのは主世界のゲームルールで、地獄のゲームルールは変えられない。
+# GameRuleCommand.java は patches/events/player-server.rules がすでに書き換えている。register の無名クラスが捕まえる局所変数の名前は
+# patches/decompile/locals.rules が公式と同じ base に戻している(fabric-game-rule-api の @Shadow が val$base を見る)。
+# Fabric API: 1.21.4 向けの jar は手元に無く読んでいない。1.21.9 向け(0.134.1)の GameRuleCommandAccessor は setRule(method_13394)と
+# queryRule(method_13397)を @Invoker で呼ぶだけだった(c2-rollout-1219 の 1.21.9 の同じ規則の注記)。
+#
+# 読んだ位置(Paper 1.21.4):
+#   Paper paper-server/patches/sources/net/minecraft/server/commands/GameRuleCommand.java.patch:5-13
+#     T rule = commandSourceStack.getLevel().getGameRules().getRule(gameRule); // CraftBukkit
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java 564c867 net/minecraft/server/commands/GameRuleCommand.java:31-37
+file: net/minecraft/server/commands/GameRuleCommand.java
+anchor:
+    static <T extends GameRules.Value<T>> int setRule(CommandContext<CommandSourceStack> source, GameRules.Key<T> gameRule) {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return shifuSetRule(source, gameRule);
+    }
+
+# 値を見るだけの /gamerule も、per-world のときは実行した世界のゲームルールを読む(hand の GameRuleCommand.shifuQueryRule)。
+#
+# 読んだ位置(Paper 1.21.4):
+#   Paper paper-server/patches/sources/net/minecraft/server/commands/GameRuleCommand.java.patch:15-20
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java 564c867 net/minecraft/server/commands/GameRuleCommand.java:39-43
+file: net/minecraft/server/commands/GameRuleCommand.java
+anchor:
+    static <T extends GameRules.Value<T>> int queryRule(CommandSourceStack source, GameRules.Key<T> gameRule) {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return shifuQueryRule(source, gameRule);
+    }
