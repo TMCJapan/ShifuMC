@@ -5,9 +5,9 @@
     // (LevelStorageSource.java.patch:339)。vanilla の 1 引数の版は種別を持たないので、
     // 開いたあとに欄へ入れるだけにする。欄は make_shim が Paper のパッチから足している。
     //
-    // vanilla の getDimensionPath は DimensionType.getStorageFolder を通るままなので、
-    // 主世界以外の CraftBukkit の世界では data フォルダの位置が Paper と食い違う。
-    // 宣言の書き換えは追加では届かないので、ここでは合わせない。
+    // 種別を入れた LevelStorageAccess(createWorld の世界)の getDimensionPath は、Paper と同じく種別で決める
+    // (patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
+    // サーバーの storageSource は vanilla の Main が 1 引数の版で開くので種別は null のままで、vanilla の行が走る。
     public LevelStorageSource.LevelStorageAccess validateAndCreateAccess(final String saveName, final ResourceKey<LevelStem> dimensionType)
             throws IOException, ContentValidationException {
         final LevelStorageSource.LevelStorageAccess access = this.validateAndCreateAccess(saveName);

@@ -24,6 +24,14 @@ import java.util.Properties;
  * {@code world_nether} 直下の level.dat、uid.dat、paper-world.yml は、世界ごとの世界データ
  * ({@code world-data = per-world})のために {@code world/DIM-1} の下へ同じ名前で移す。
  *
+ * <p>{@code world_nether/DIM-1} の中にも同じ名前のファイルがあると、移す先で重なる。Paper はどれも世界のフォルダの直下
+ * ({@code world_nether/uid.dat} など)を読み、{@code DIM-1} の中のものは読まないので、直下のものを残し、{@code DIM-1} の中の
+ * ものは {@code .shifu/world-import/<日時>/world_nether/DIM-1/} へ退避する。
+ * Paper は vanilla の並びの {@code world/DIM-1} を {@code world_nether/DIM-1} へ丸ごと移すことがあり
+ * (PaperWorldLoader.migrateWorldFolder の「Migration of old nether folder」)、そのとき {@code world/DIM-1/uid.dat} もついてくる。
+ * 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:157、159、
+ * Paper HEAD 8043efd4d0 paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:68-107、118-127、182-185
+ *
  * <p>26.2 の Paper は並びが同じだが、world_gen_settings.dat を
  * {@code world/dimensions/minecraft/overworld/data/minecraft/} にしか置かない。
  * Shifu は {@code world/data/minecraft/} に無いと「Overworld settings missing」で起動できなかった。
@@ -109,6 +117,12 @@ final class WorldImport {
 
 			for (String name : PAPER_WORLD_FILES) {
 				if (Files.exists(paperWorld.resolve(name))) {
+					// Paper の次元のフォルダの中にも同じ名前があれば、Paper が読まないそちらを退避する(この型の注記)。
+					if (Files.exists(shifu.resolve(name))) {
+						move(serverDir, shifu.resolve(name), backupDir.resolve(levelName + dimension.suffix())
+								.resolve(dimension.folder()).resolve(name), record);
+					}
+
 					move(serverDir, paperWorld.resolve(name), shifu.resolve(name), record);
 				}
 			}

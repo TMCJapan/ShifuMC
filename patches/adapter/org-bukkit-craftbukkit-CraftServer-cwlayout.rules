@@ -1,0 +1,15 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# createWorld の世界の保存先を Paper と同じにした(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)ので、
+# 前の Shifu の置き場(<名前>/dimensions/<名前空間>/<鍵>)にある世界を、開く前に Paper の置き場へ移す(dev.shifu.event.CreatedWorldLayout)。
+# 世界の名前は createWorld が呼ばれるまで分からず、移す先は WorldCreator.environment() で決まるので、launcher では移せない。
+# 置くのは validateAndCreateAccess で世界のフォルダの session.lock を取ったすぐあと。level.dat を読む前、forceUpgrade の前、
+# CraftWorldInfo が uid.dat を読む前にあたる。移す先にも世界のデータがあれば、移さずに理由をログに出し、例外で createWorld を止める。
+# 読んだ位置: Paper HEAD 8043efd4d0 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1215-1222、1263、1273
+file: org/bukkit/craftbukkit/CraftServer.java
+
+replace:
+        boolean hardcore = creator.hardcore();
+with:
+        dev.shifu.event.CreatedWorldLayout.moveOldLayout(levelStorageAccess, name, creator.key(), this.getServer().getProperties().levelName); // Shifu - 前の置き場の世界を Paper の置き場へ移す
+        boolean hardcore = creator.hardcore();
