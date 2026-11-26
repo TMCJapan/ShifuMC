@@ -45,3 +45,92 @@
 
         return stats;
     }
+
+// PlayerList.shifuSendLevelGameRules
+    // per-world のとき、プレイヤーがいる世界の reducedDebugInfo と immediateRespawn を送る。Paper の sendAllPlayerInfo の終わりと同じ 2 つ。
+    // 世界ごとにゲームルールが違うので、世界を移ったら送り直す。vanilla(既定)のときは何もしない。
+    // 呼ぶ所は patches/wire/net-minecraft-server-players-PlayerList-perworld.rules(vanilla の sendAllPlayerInfo の終わりと respawn)。
+    // 読んだ位置: Paper-Server HEAD 6ea5bcff5 src/main/java/net/minecraft/server/players/PlayerList.java:1288-1293
+    private void shifuSendLevelGameRules(final ServerPlayer player) {
+        if (!dev.shifu.event.ShifuBootstrap.perWorldData) {
+            return;
+        }
+
+        final GameRules rules = player.getLevel().getGameRules();
+        player.connection.send(new ClientboundEntityEventPacket(player, (byte) (rules.getBoolean(GameRules.RULE_REDUCEDDEBUGINFO) ? 22 : 23)));
+        player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.IMMEDIATE_RESPAWN,
+                rules.getBoolean(GameRules.RULE_DO_IMMEDIATE_RESPAWN) ? 1.0F : 0.0F));
+    }
+
+// PlayerList.shifuAddLevelBorderListener
+    // per-world のときの、世界の境界の listener。境界が変わったことを、その境界に従う世界にいるプレイヤーにだけ送る
+    // (PlayerList.shifuBroadcastBorder)。送るものは vanilla の addWorldborderListener と同じ 5 つで、送り先だけが違う。
+    // 1.18.1 の vanilla は地獄と果ての境界を主世界の境界に従わせ(DelegateBorderChangeListener)、listener は主世界にだけ付けて、
+    // 全てのプレイヤーへ送る。per-world の地獄と果ては自分の境界を持つので、そのままだと主世界の境界が変わったときに
+    // 地獄と果てのプレイヤーにも送り、画面の境界がその世界のものとずれる。
+    // Paper は Level の構築子で、境界の世界(border.world)のプレイヤーにだけ送る listener を全ての世界に付ける
+    // (PlayerList.addWorldborderListener は頭の `if (this.playerIo != null) return;` で何もしない)。
+    // per-world のときは vanilla の addWorldborderListener の頭から呼ぶ(patches/wire/net-minecraft-server-players-PlayerList-perworld.rules)。
+    // vanilla が呼ぶのは主世界だけで、ほかに hand の MinecraftServer.shifuInitOwnDataLevel(per-world の地獄と果て)が呼ぶ。
+    // createWorld の世界には呼ぶ所が無い(CraftServer.createWorld も、そこから呼ぶ MinecraftServer.initWorld も呼ばない)。
+    // vanilla(既定)のときは呼ばれない。
+    // 読んだ位置: Paper-Server HEAD 6ea5bcff5 src/main/java/net/minecraft/world/level/Level.java:347-380
+    //           Paper-Server HEAD 6ea5bcff5 src/main/java/net/minecraft/server/players/PlayerList.java:522-523
+    //           Paper-Server HEAD 6ea5bcff5 src/main/java/net/minecraft/server/MinecraftServer.java:708
+    //           Paper-Server HEAD 6ea5bcff5 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1260-1268
+    //           vanilla-src/minecraft/java 84fbdfb net/minecraft/server/players/PlayerList.java:290-319、544-550
+    public void shifuAddLevelBorderListener(final ServerLevel level) {
+        level.getWorldBorder().addListener(new BorderChangeListener() {
+            @Override
+            public void onBorderSizeSet(final WorldBorder border, final double size) {
+                PlayerList.this.shifuBroadcastBorder(new ClientboundSetBorderSizePacket(border), level);
+            }
+
+            @Override
+            public void onBorderSizeLerping(final WorldBorder border, final double oldSize, final double newSize, final long time) {
+                PlayerList.this.shifuBroadcastBorder(new ClientboundSetBorderLerpSizePacket(border), level);
+            }
+
+            @Override
+            public void onBorderCenterSet(final WorldBorder border, final double x, final double z) {
+                PlayerList.this.shifuBroadcastBorder(new ClientboundSetBorderCenterPacket(border), level);
+            }
+
+            @Override
+            public void onBorderSetWarningTime(final WorldBorder border, final int warningTime) {
+                PlayerList.this.shifuBroadcastBorder(new ClientboundSetBorderWarningDelayPacket(border), level);
+            }
+
+            @Override
+            public void onBorderSetWarningBlocks(final WorldBorder border, final int warningBlocks) {
+                PlayerList.this.shifuBroadcastBorder(new ClientboundSetBorderWarningDistancePacket(border), level);
+            }
+
+            @Override
+            public void onBorderSetDamagePerBlock(final WorldBorder border, final double damagePerBlock) {
+            }
+
+            @Override
+            public void onBorderSetDamageSafeZOne(final WorldBorder border, final double damageSafeZone) {
+            }
+        });
+    }
+
+// PlayerList.shifuBroadcastBorder
+    // level の境界のパケットを、その境界に従う世界にいるプレイヤーへ送る。level が自分の世界データを持つ世界(per-world の地獄・果てと
+    // createWorld の世界。ServerLevel.shifuOwnWorldData)なら、その世界にいるプレイヤーだけ。主世界なら、自分の世界データを持たない
+    // 世界(主世界とデータパックの次元。データパックの次元の境界は vanilla のまま主世界の境界に従う)にいるプレイヤー。
+    // Paper は境界の世界のプレイヤーだけに送る(データパックの次元も自分の境界を持つ)。
+    // 呼ぶ所は PlayerList.shifuAddLevelBorderListener の listener。
+    private void shifuBroadcastBorder(final Packet<?> packet, final ServerLevel level) {
+        final boolean own = level.shifuOwnWorldData() != null;
+
+        for (final ServerPlayer player : this.players) {
+            final ServerLevel at = player.getLevel();
+
+            if (own ? at == level : at.shifuOwnWorldData() == null) {
+                player.connection.send(packet);
+            }
+        }
+    }
+
