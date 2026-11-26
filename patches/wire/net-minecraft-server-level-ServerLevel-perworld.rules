@@ -1,0 +1,29 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、世界データにこの世界を入れ、level.dat から読んであった World の PDC を渡す
+# (hand の ServerLevel.shifuAttachWorldData)。主世界と per-world の地獄・果てが通る。vanilla(既定)のときは何もしない。
+# Paper は構築子の同じ所(serverLevelData を入れて生成器を取った直後)で serverLevelData.setWorld(this) を呼ぶ。
+#
+# 読んだ位置(Paper 1.20.2):
+#   Paper-Server HEAD 5fcded562 src/main/java/net/minecraft/server/level/ServerLevel.java:591-593
+#     this.serverLevelData.setWorld(this);
+# 読んだ位置(vanilla): vanilla-src/minecraft/java f0efda1 net/minecraft/server/level/ServerLevel.java:226
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    ChunkGenerator chunkGenerator = dimensionOptions.generator();
+insert-after:
+    this.shifuAttachWorldData();
+
+# per-world の果ての竜の戦いを、果ての世界データにも入れる(hand の ServerLevel.shifuStoreDragonFight)。
+# vanilla の行はサーバーの WorldData(主世界の level.dat)へ入れ、そちらはそのまま残る。
+# 書くのは save の終わり(hand の ServerLevel.shifuSaveLevelDat)。
+#
+# 読んだ位置(Paper 1.20.2):
+#   Paper-Server HEAD 5fcded562 src/main/java/net/minecraft/server/level/ServerLevel.java:1525-1528
+#     this.serverLevelData.setEndDragonFightData(this.dragonFight.saveData()); // CraftBukkit
+# 読んだ位置(vanilla): vanilla-src/minecraft/java f0efda1 net/minecraft/server/level/ServerLevel.java:775-778
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.server.getWorldData().setEndDragonFightData(this.dragonFight.saveData());
+insert-after:
+    this.shifuStoreDragonFight();

@@ -8,6 +8,7 @@ anchor:
 insert-after:
     // Paper は構築子の頭で spigotConfig と paperConfig を作る。1.20.6 の CraftWorld の
     // 構築子は paperConfig() を読むので、CraftWorld より先に作る。
+    // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。
     // 世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
     final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
     final String shifuLevelName = shifuServer.getWorldData().getLevelName();
@@ -18,7 +19,7 @@ insert-after:
     this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
     this.paperConfig = shifuServer.paperConfigurations.createWorldConfig(
             io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
-                    shifuServer.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT),
+                    dev.shifu.event.ShifuBootstrap.worldConfigFolder(shifuServer, properties),
                     shifuBukkitName, registryRef.location(), this.spigotConfig,
                     registryManager));
     // CraftWorld.getName() が読む。Paper は世界ごとにフォルダを分けるので
