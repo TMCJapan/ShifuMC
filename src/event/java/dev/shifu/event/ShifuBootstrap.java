@@ -95,6 +95,11 @@ public final class ShifuBootstrap {
      * {@code world/DIM1/uid.dat})を使う。launcher が Paper の {@code world_nether/uid.dat} をそこへ移してある。
      * 無ければ作る。Paper は世界のフォルダ(LevelStorageAccess を作ったときにできる)に作るので、
      * フォルダがまだ無ければ先に作る。
+     *
+     * <p>createWorld の世界(サーバーの storageSource でない LevelStorageAccess)は、Paper と同じく世界のフォルダの
+     * {@code uid.dat} をそのまま使う。前は主世界以外と同じく {@code uid.dat} と次元の id から導いていたので、
+     * Paper で作った世界を置くと Paper と違う UUID になっていた。前の置き場から移した世界は、移すときに
+     * 導いていた UUID を {@code uid.dat} に書くので、UUID は前と変わらない(CreatedWorldLayout)。
      * 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:159、
      * Paper HEAD c5eb0790f1 paper-server/src/main/java/org/bukkit/craftbukkit/util/WorldUUID.java:20-38
      */
@@ -106,12 +111,25 @@ public final class ShifuBootstrap {
             return root;
         }
 
+        if (access != net.minecraft.server.MinecraftServer.getServer().storageSource) {
+            return root;
+        }
+
         if (ownWorldData(dimension) && access == net.minecraft.server.MinecraftServer.getServer().storageSource) {
             final java.io.File folder = access.getDimensionPath(dimension).toFile();
             folder.mkdirs();
             return org.bukkit.craftbukkit.util.WorldUUID.getOrCreate(folder);
         }
 
+        return dimensionUuid(root, dimension);
+    }
+
+    /**
+     * 世界のフォルダの UUID と次元の id から導く UUID。vanilla(既定)の地獄・果てとデータパックの次元が使う。
+     * 前の createWorld の世界もこれを使っていたので、CreatedWorldLayout が前の置き場から移すときにも使う。
+     */
+    static java.util.UUID dimensionUuid(final java.util.UUID root,
+                                        final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
         return java.util.UUID.nameUUIDFromBytes(
                 (root + "/" + dimension.identifier()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
