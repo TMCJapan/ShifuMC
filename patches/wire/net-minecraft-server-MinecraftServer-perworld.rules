@@ -1,0 +1,81 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world(-Dshifu.worldData=per-world)のとき、地獄と果てに自分の世界データを持たせて作る
+# (hand の MinecraftServer.shifuCreateOwnDataLevel)。地獄と果て以外(vanilla のとき、データパックの次元)は、囲んだ vanilla の行が
+# 今のまま走る。
+# 1.20.5 の vanilla は `ServerLevel serverLevel2 = new ServerLevel(…)` と宣言しながら作るので、1.21.9 の案のように new ServerLevel の
+# 行だけを囲むと、続く行から serverLevel2 が見えなくなる。そこで地獄と果ての 1 周の中身(DerivedLevelData、new ServerLevel、
+# 境界の DelegateBorderChangeListener、levels.put)を `if (地獄と果てでない) { … } else { … }` で囲み、else の側で
+# 自分の世界データの世界を levels に入れ、続けて初期化する(hand の MinecraftServer.shifuInitOwnDataLevel)。
+# per-world の地獄と果ては DerivedLevelData を作らず、主世界の境界に DelegateBorderChangeListener を付けない。境界は自分の
+# 世界データのものを当てる(shifuInitOwnDataLevel)。Paper も地獄と果てに listener を付けず、自分の level.dat の境界を当てる。
+# else の levels.put は vanilla の 2 つの put(主世界と、囲んだ中のもの)より後ろに置いたので、createLevels の中の
+# Map.put の順番(ordinal 0 と 1)は変わらない。NEW ServerLevel、NEW DerivedLevelData、NEW DelegateBorderChangeListener の数と
+# 順番も変わらない(作るのは hand の中)。局所変数は足さない(else の側は宣言を持たない)。
+# 囲みの終わりの `} else {` は、patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules が同じ levels.put の
+# 直後に入れる worldInit(serverLevel2) より後ろに入る(closure は wire を当ててから events を当て、あとから当てた insert-after は
+# アンカーの直後に入る)。worldInit は vanilla の道の中に残り、per-world の道では shifuInitOwnDataLevel が出す。
+# createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため。
+# Fabric API: 1.20.5 向けの jar は手元に無く、読んでいない。1.20.6 向け(0.100.8+1.20.6)と 1.20.4 向け(0.97.2+1.20.4)の
+# fabric-lifecycle-events-v1 は、createLevels(method_3786)の Map.put に ordinal を指さずに @Redirect を掛けて
+# ServerWorldEvents.LOAD を出す。同じ掛け方なら else の put にも掛かり、per-world の地獄と果てでも LOAD が出る。
+#
+# 読んだ位置(Paper 1.20.5):
+#   Paper-Server HEAD 0d7eef2d7 src/main/java/net/minecraft/server/MinecraftServer.java:460、488、525、605、637-648、650-659
+#     this.addLevel(world); // Paper - Put world into worldlist before initing the world; move up
+#     this.initWorld(world, worlddata, this.worldData, worldoptions);
+#   Paper work/CraftBukkit/nms-patches/net/minecraft/server/MinecraftServer.patch:160、229、344
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 0aff186 net/minecraft/server/MinecraftServer.java:396-420
+# 読んだ位置(Fabric API): <Paper の作業場>/run-mix/mods/fabric-api-0.100.8+1.20.6.jar の
+#   META-INF/jars/fabric-lifecycle-events-v1-0.100.8.jar(2.3.4+c5fc38b3b0)と、
+#   ~/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/0.97.2+1.20.4 の jar の
+#   META-INF/jars/fabric-lifecycle-events-v1-0.97.2.jar(2.3.1+a67ffb5d4f)
+#   net/fabricmc/fabric/mixin/event/lifecycle/MinecraftServerMixin.class(javap)
+#     @Redirect(method = "createWorlds", at = @At(value = "INVOKE", target = "Ljava/util/Map;put(...)"))  onLoadWorld
+#   refmap の createWorlds は method_3786(Lnet/minecraft/class_3949;)V。method_3786 が 1.20.5 の createLevels なのは
+#   run-dist-check/.shifu/versions/1.20.5/namespace/mappings.tiny
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
+    ServerLevel serverLevel2 = new ServerLevel(
+        this,
+        this.executor,
+        this.storageSource,
+        derivedLevelData,
+        resourceKey2,
+        entry.getValue(),
+        worldGenerationProgressListener,
+        bl,
+        m,
+        ImmutableList.of(),
+        false,
+        randomSequences
+    );
+    worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener(serverLevel2.getWorldBorder()));
+    this.levels.put(resourceKey2, serverLevel2);
+insert:
+    if (!dev.shifu.event.ShifuBootstrap.ownWorldData(resourceKey2)) {
+insert-after:
+    } else {
+        this.levels.put(resourceKey2, this.shifuCreateOwnDataLevel(resourceKey2, entry.getValue(), worldGenerationProgressListener, randomSequences));
+        this.shifuInitOwnDataLevel(resourceKey2);
+    }
+
+# per-world のとき、vanilla の updateMobSpawningFlags の代わりに、世界ごとにその世界の難易度で湧きの設定を直す
+# (hand の MinecraftServer.shifuUpdateMobSpawningFlags)。vanilla(既定)のときは vanilla の行がそのまま走る。
+# 1.20.5 の vanilla はサーバー全体の値(主世界の難易度と server.properties の spawn-monsters)を全ての世界に入れる。vanilla が呼ぶのは
+# 起動時の prepareLevels と setDifficulty(難易度, 強制)。per-world で vanilla の行のままだと、起動時と主世界の難易度を変えたときに、
+# 地獄と果ての湧きの設定が主世界のものになる。Paper はこのメソッドを世界ごとの値にしている。
+#
+# 読んだ位置(Paper 1.20.5):
+#   Paper-Server HEAD 0d7eef2d7 src/main/java/net/minecraft/server/MinecraftServer.java:852-853、2027-2035
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 0aff186 net/minecraft/server/MinecraftServer.java:515、1174、1183-1187、
+#   net/minecraft/server/dedicated/DedicatedServer.java:220-228
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    private void updateMobSpawningFlags() {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.shifuUpdateMobSpawningFlags();
+        return;
+    }
