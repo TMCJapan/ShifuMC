@@ -219,6 +219,30 @@ public final class ShifuBootstrap {
     }
 
     /**
+     * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
+     *
+     * <p>サーバーの storageSource の世界(主世界、ネザー、ジ・エンド、データパックの次元)は、次元のフォルダ
+     * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1} など)の {@code uid.dat} を使う。CraftServer.addWorld は
+     * UUID の同じ世界を重複として弾くので、次元ごとに違う必要がある。
+     *
+     * <p>createWorld の世界(サーバーの storageSource でない LevelStorageAccess)は、Paper と同じく世界のフォルダの
+     * {@code uid.dat} を使う。前は次元のフォルダ({@code <名前>/dimensions/<名前空間>/<鍵>})の {@code uid.dat} を使っていたので、
+     * Paper で作った世界を置くと Paper と違う UUID になっていた。前の置き場から移した世界は、移すときに前の置き場の
+     * {@code uid.dat} を世界のフォルダへ移すので、UUID は前と変わらない(CreatedWorldLayout)。
+     * 読んだ位置: Paper-Server HEAD 0d7eef2d7 src/main/java/net/minecraft/server/level/ServerLevel.java:703、
+     * Paper-Server HEAD 0d7eef2d7 src/main/java/org/bukkit/craftbukkit/generator/CraftWorldInfo.java:29
+     */
+    public static java.util.UUID worldUuid(final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access,
+                                           final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        if (access != net.minecraft.server.MinecraftServer.getServer().storageSource) {
+            return org.bukkit.craftbukkit.util.WorldUUID.getUUID(access.levelDirectory.path().toFile());
+        }
+
+        return org.bukkit.craftbukkit.util.WorldUUID.getUUID(access.getDimensionPath(dimension).toFile());
+    }
+
+    /**
      * createWorld の世界の名前。{@code ServerLevel.bukkitName} は vanilla の次元の名前から作るので、CraftServer.createWorld の
      * worlds.containsKey(名前) に当たらない。Paper の世界の名前はフォルダの名前。主世界の LevelStorageAccess でなければ
      * createWorld が作ったものなので、フォルダの名前にする。
