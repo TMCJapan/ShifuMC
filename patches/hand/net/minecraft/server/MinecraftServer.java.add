@@ -17,8 +17,34 @@
 // MinecraftServer.setDifficulty
     // Paper は世界ごとに難易度を持つが、vanilla は 1 つしか持たない。
     // level と source は使わず、vanilla と同じくサーバー全体を変える。
+    // per-world のときは、自分の世界データを持つ世界(per-world の地獄・果てと createWorld の世界)だけ、Paper と同じく
+    // その世界の難易度を変え、その世界のプレイヤーに知らせ、その世界の湧きの設定を直す。主世界は vanilla の版を通る
+    // (変えるのは主世界の世界データで、各プレイヤーには自分のいる世界の難易度を送るので、Paper の結果と同じ)。
+    // CraftWorld.setDifficulty が呼ぶ。per-world で vanilla の版へ渡すと、地獄の World.setDifficulty が主世界を変える。
+    // 湧きの設定は ServerLevel.shifuSpawningMonsters(その世界の難易度と server.properties の spawn-monsters)で直す。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1126-1136
+    //           Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:98-105
+    //           Paper HEAD 29c8822d90 paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1315
     public void setDifficulty(final ServerLevel level, final Difficulty difficulty, final CommandSourceStack source,
                               final boolean ignoreLock) {
+        if (dev.shifu.event.ShifuBootstrap.perWorldData && level.shifuOwnWorldData() != null) {
+            final net.minecraft.world.level.storage.PrimaryLevelData own = level.shifuOwnWorldData();
+
+            if (ignoreLock || !own.isDifficultyLocked()) {
+                new io.papermc.paper.event.world.WorldDifficultyChangeEvent(level.getWorld(),
+                        source == null ? null : dev.shifu.command.ApiSource.wrap(source),
+                        org.bukkit.craftbukkit.util.CraftDifficulty.toBukkit(difficulty)).callEvent();
+                own.setDifficulty(own.isHardcore() ? Difficulty.HARD : difficulty);
+                level.setSpawnSettings(level.shifuSpawningMonsters());
+
+                for (final ServerPlayer player : level.players()) {
+                    this.sendDifficultyUpdate(player);
+                }
+            }
+
+            return;
+        }
+
         this.setDifficulty(difficulty, ignoreLock);
     }
 
@@ -119,4 +145,160 @@
         this.waitUntilNextTick();
         listener.stop();
         level.setSpawnSettings(this.isSpawningMonsters());
+    }
+
+// MinecraftServer.shifuCreateOwnDataLevel
+    // per-world(-Dshifu.worldData=per-world)の地獄と果て。Paper と同じく、自分の世界データ(PrimaryLevelData)を持たせて作る。
+    // 世界データは次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)から読み、無ければサーバーの設定から作る
+    // (PrimaryLevelData.shifuLoadDimensionData)。名前は Paper の世界の名前(world_nether、world_the_end)にする。
+    // vanilla の版との違いはどれも Paper 1.21.8 と同じで、主世界のものを包んだ DerivedLevelData ではなく自分の世界データを渡す、
+    // 時刻を自分で進める(tickTime が true)、isDebug と生物群系の種を自分の世界データから作る。
+    // 生成器(レベルの登録の LevelStem)、チャンクの進み具合の listener、乱数の列(主世界のもの)、湧きの処理(無し)は vanilla の行と
+    // 同じものを渡す。
+    // 果ては vanilla の構築子が主世界の世界データから竜の戦いを作るので、自分の世界データから作り直す
+    // (Paper は構築子で自分の世界データから作る。EndDragonFight の構築子は欄を入れるだけで世界に触らない)。
+    // levels に入れるのは呼ぶ側(createLevels の中の levels.put)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(vanilla の createLevels の地獄と果ての 1 周を囲んだ else)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:227、357-361、387-399
+    //           Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:213-215
+    //           Paper paper-server/src/minecraft/java 8041d97 net/minecraft/world/level/dimension/end/EndDragonFight.java:99-129
+    private ServerLevel shifuCreateOwnDataLevel(final ResourceKey<Level> dimension, final LevelStem levelStem,
+                                                final ChunkProgressListener listener, final RandomSequences randomSequences) {
+        final String name = this.storageSource.getLevelId() + (dimension == Level.NETHER ? "_nether" : "_the_end");
+        final net.minecraft.world.level.storage.PrimaryLevelData data = net.minecraft.world.level.storage.PrimaryLevelData.shifuLoadDimensionData(
+                this.storageSource, this.storageSource.getDimensionPath(dimension), name, this);
+        final long seed = data.worldGenOptions().seed();
+        final ServerLevel level = new ServerLevel(this, this.executor, this.storageSource, data, dimension, levelStem, listener,
+                data.isDebugWorld(), BiomeManager.obfuscateSeed(seed), ImmutableList.of(), true, randomSequences);
+
+        if (level.getDragonFight() != null) {
+            level.setDragonFight(new net.minecraft.world.level.dimension.end.EndDragonFight(level, seed, data.endDragonFightData()));
+        }
+
+        return level;
+    }
+
+// MinecraftServer.shifuInitOwnDataLevel
+    // per-world の地獄と果てを levels に入れた直後の初期化。Paper の initWorld と、loadWorld0 がそのあとに行うことのうち、
+    // vanilla の createLevels が地獄と果てにしないものを、自分の世界データで行う。順番は Paper と同じ。
+    // 境界: 自分の世界データの境界を当てる。vanilla は地獄と果ての境界を主世界の境界に従わせる(DelegateBorderChangeListener)が、
+    // per-world では囲んだ vanilla の行を通らないので付いていない。境界の最大は vanilla の構築子が入れてある。
+    // スポーン: 初めて開いた世界データ(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。デバッグの世界の
+    // setupDebugLevel は掛けない(Paper は主世界の世界データに掛け直すだけ)。
+    // 境界の変化をその世界のプレイヤーに送る listener を付ける。Paper の loadWorld0 と同じく addWorldborderListener を呼び、
+    // per-world のときはその頭の配線が hand の PlayerList.shifuAddLevelBorderListener へ回す(その世界にいるプレイヤーにだけ送る。
+    // Paper が Level の構築子で付ける listener と同じ)。vanilla の listener は全てのプレイヤーへ送る。
+    // ボスバー: 世界データにあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。
+    // WorldInitEvent は出さない。Shifu は vanilla のとき起動時の 3 つの世界に WorldInitEvent を出していない(1.21.8 では
+    // createWorld の世界だけ。hand の MinecraftServer.initWorld)ので、それに合わせる。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(levels.put の直後)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:404-413、448-470
+    //           Paper paper-server/src/minecraft/java 8041d97 net/minecraft/server/MinecraftServer.java:386-410、433-438
+    //           Paper paper-server/src/minecraft/java 8041d97 net/minecraft/server/level/ServerLevel.java:263
+    private void shifuInitOwnDataLevel(final ResourceKey<Level> dimension) {
+        final ServerLevel level = this.levels.get(dimension);
+        final net.minecraft.world.level.storage.PrimaryLevelData data = level == null ? null : level.shifuDimensionData();
+
+        if (data == null) {
+            return;
+        }
+
+        level.getWorldBorder().applySettings(data.getWorldBorder());
+
+        if (!data.isInitialized()) {
+            try {
+                setInitialSpawn(level, data, data.worldGenOptions().generateBonusChest(), this.worldData.isDebugWorld());
+                data.setInitialized(true);
+            } catch (Throwable throwable) {
+                final CrashReport report = CrashReport.forThrowable(throwable, "Exception initializing level");
+
+                try {
+                    level.fillReportDetails(report);
+                } catch (Throwable ignored) {
+                }
+
+                throw new ReportedException(report);
+            }
+
+            data.setInitialized(true);
+        }
+
+        this.getPlayerList().addWorldborderListener(level);
+
+        if (data.getCustomBossEvents() != null) {
+            this.getCustomBossEvents().load(data.getCustomBossEvents(), this.registryAccess());
+        }
+    }
+
+// MinecraftServer.shifuOnGameRuleChanged
+    // per-world のとき、ゲームルールを変えたことを、そのゲームルールを持つ世界のプレイヤーにだけ知らせる。
+    // 1.21.8 の vanilla は知らせる処理を GameRules の登録の callback に持ち、server を受けて全てのプレイヤーと全ての世界へ送る。
+    // Paper は callback を世界を受ける形に変え、渡された世界にだけ同じことをする。ここでは value を持つ世界ごとに、Paper の
+    // callback と同じことをする(reducedDebugInfo、doLimitedCrafting、doImmediateRespawn、locatorBar)。
+    // per-world の地獄・果てと createWorld の世界は自分のゲームルールを持ち、データパックの次元は主世界のものを使う(DerivedLevelData)ので、
+    // 主世界のゲームルールを変えたときは主世界とデータパックの次元が当たる。
+    // この 4 つのどれかなら true を返し、呼ぶ側は vanilla の callback を飛ばす。それ以外は false を返し、vanilla の callback が
+    // そのまま走る。spawnChunkRadius もこちらで扱わない。vanilla の callback は主世界のスポーンを置き直して主世界の
+    // スポーンのチャンクを読み直すだけで、Shifu は地獄と果てにスポーンのチャンクを持たせていない(起動時の prepareLevels も主世界だけ)。
+    // Paper は渡された世界のスポーンを置き直す。
+    // 呼ぶ所は patches/wire/net-minecraft-world-level-GameRules-perworld.rules(vanilla の Value.onChanged の callback の前)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/world/level/GameRules.java.patch:21-30、34-41、45-52、60-67、71-76
+    //           Paper paper-server/src/minecraft/java 8041d97 net/minecraft/world/level/GameRules.java:89-97、116-122、141-147、216-221、
+    //           225-234、654-658
+    public boolean shifuOnGameRuleChanged(final GameRules.Value<?> value) {
+        boolean handled = false;
+
+        for (final ServerLevel level : this.getAllLevels()) {
+            final GameRules rules = level.getGameRules();
+
+            if (value == rules.getRule(GameRules.RULE_REDUCEDDEBUGINFO)) {
+                final byte status = (byte) (rules.getBoolean(GameRules.RULE_REDUCEDDEBUGINFO) ? 22 : 23);
+
+                for (final ServerPlayer player : level.players()) {
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(player, status));
+                }
+            } else if (value == rules.getRule(GameRules.RULE_LIMITED_CRAFTING)
+                    || value == rules.getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN)) {
+                final boolean crafting = value == rules.getRule(GameRules.RULE_LIMITED_CRAFTING);
+                final net.minecraft.network.protocol.game.ClientboundGameEventPacket packet =
+                        new net.minecraft.network.protocol.game.ClientboundGameEventPacket(crafting
+                                ? net.minecraft.network.protocol.game.ClientboundGameEventPacket.LIMITED_CRAFTING
+                                : net.minecraft.network.protocol.game.ClientboundGameEventPacket.IMMEDIATE_RESPAWN,
+                                rules.getBoolean(crafting ? GameRules.RULE_LIMITED_CRAFTING : GameRules.RULE_DO_IMMEDIATE_RESPAWN) ? 1.0F : 0.0F);
+
+                for (final ServerPlayer player : level.players()) {
+                    player.connection.send(packet);
+                }
+            } else if (value == rules.getRule(GameRules.RULE_LOCATOR_BAR)) {
+                final net.minecraft.server.waypoints.ServerWaypointManager waypoints = level.getWaypointManager();
+
+                if (rules.getBoolean(GameRules.RULE_LOCATOR_BAR)) {
+                    for (final ServerPlayer player : level.players()) {
+                        waypoints.updatePlayer(player);
+                    }
+                } else {
+                    waypoints.breakAllConnections();
+                }
+            } else {
+                continue;
+            }
+
+            handled = true;
+        }
+
+        return handled;
+    }
+
+// MinecraftServer.shifuUpdateMobSpawningFlags
+    // per-world のとき、vanilla の updateMobSpawningFlags の代わりに、世界ごとにその世界の難易度で湧きの設定を直す
+    // (ServerLevel.shifuSpawningMonsters)。Paper 1.21.8 の updateMobSpawningFlags と同じ式。
+    // 1.21.8 の vanilla はサーバー全体の値(主世界の難易度と server.properties の spawn-monsters)を全ての世界に入れる。
+    // vanilla が呼ぶ所は起動時の prepareLevels と setDifficulty(難易度, 強制)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(vanilla の updateMobSpawningFlags の頭)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1141-1144
+    //           Paper paper-server/src/minecraft/java 8041d97 net/minecraft/server/MinecraftServer.java:527、1250、1259-1263
+    public void shifuUpdateMobSpawningFlags() {
+        for (final ServerLevel level : this.getAllLevels()) {
+            level.setSpawnSettings(level.shifuSpawningMonsters());
+        }
     }

@@ -1,0 +1,26 @@
+// 自前で書いた追加。
+
+// DifficultyCommand.shifuSetDifficulty
+    // per-world(-Dshifu.worldData=per-world)の /difficulty。Paper と同じく、実行した世界の難易度と比べ、実行した世界だけを変える
+    // (hand の MinecraftServer.setDifficulty(level, …))。地獄・果てと createWorld の世界はその世界の世界データを、主世界と
+    // データパックの次元は主世界の世界データを変える。
+    // 主世界の世界データを変える道は vanilla の setDifficulty(難易度, 強制) を通り、WorldDifficultyChangeEvent はそこの発火
+    // (patches/events/player-server.rules)が出す。vanilla の行と同じく、送り主を先に置く。自分の世界データを持つ世界は、
+    // MinecraftServer.setDifficulty が送り主ごとイベントを出す。
+    // 呼ぶ所は patches/wire/net-minecraft-server-commands-DifficultyCommand-perworld.rules(vanilla の setDifficulty の頭)。
+    // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/commands/DifficultyCommand.java.patch:5-15
+    private static int shifuSetDifficulty(final CommandSourceStack source, final Difficulty difficulty) throws CommandSyntaxException {
+        final net.minecraft.server.level.ServerLevel level = source.getLevel();
+
+        if (level.getDifficulty() == difficulty) {
+            throw ERROR_ALREADY_DIFFICULT.create(difficulty.getKey());
+        }
+
+        if (level.shifuOwnWorldData() == null) {
+            dev.shifu.event.PlayerEvents.difficultySource(source);
+        }
+
+        source.getServer().setDifficulty(level, difficulty, source, true);
+        source.sendSuccess(() -> Component.translatable("commands.difficulty.success", difficulty.getDisplayName()), true);
+        return 0;
+    }
