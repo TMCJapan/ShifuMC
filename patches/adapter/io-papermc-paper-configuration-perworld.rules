@@ -1,0 +1,26 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# per-world(-Dshifu.worldData=per-world)の地獄と果ての paper-world.yml を、/paper reload でも次元のフォルダ(world/DIM-1、world/DIM1)から
+# 読み直す(hand の ServerLevel.shifuWorldConfigFolder)。起動時に読む所(hand の ServerLevel.shifuCreateConfigs)と同じフォルダにする。
+# vanilla(既定)のときは今と同じく、3 つの次元とも world/paper-world.yml。
+# ここを変えないと、per-world の地獄で /paper reload を打ったときに world/paper-world.yml を読み直す。
+#
+# 読んだ位置: Paper HEAD 4d854e66b8 paper-server/src/main/java/io/papermc/paper/configuration/PaperConfigurations.java:325-336、337-339
+#           Paper HEAD 4d854e66b8 paper-server/src/main/java/io/papermc/paper/command/subcommands/ReloadCommand.java:28
+#           Paper HEAD 4d854e66b8 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1047
+file: io/papermc/paper/configuration/PaperConfigurations.java
+replace:
+    level.levelStorageAccess.levelDirectory.path()
+with:
+    level.shifuWorldConfigFolder()
+
+# 古い形の設定(Server.Spigot.getPaperConfig が返す PaperConfigurations.createLegacyObject)が読む paper-world.yml も同じフォルダにする。
+#
+# 読んだ位置: Paper HEAD 4d854e66b8 paper-server/src/main/java/io/papermc/paper/configuration/Configurations.java:278-280
+#           Paper HEAD 4d854e66b8 paper-server/src/main/java/io/papermc/paper/configuration/PaperConfigurations.java:440-449
+#           Paper HEAD 4d854e66b8 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:2943-2944
+file: io/papermc/paper/configuration/Configurations.java
+replace:
+    level.levelStorageAccess.levelDirectory.path()
+with:
+    level.shifuWorldConfigFolder()
