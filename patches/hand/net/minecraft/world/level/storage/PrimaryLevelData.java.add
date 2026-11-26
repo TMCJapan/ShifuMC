@@ -20,3 +20,22 @@
             tag.put("WorldGenSettings", encoded.get());
         }
     }
+
+// PrimaryLevelData.shifuWorld
+    // createWorld で作った世界。hand の ServerLevel.shifuLoadWorldPdc が入れる。主世界の PrimaryLevelData では null のまま。
+    // Paper の欄 world(ServerLevel の構築子の setWorld で入る)にあたる。
+    // 読んだ位置: Paper-Server HEAD 72ea7217f src/main/java/net/minecraft/world/level/storage/PrimaryLevelData.java:105
+    public net.minecraft.server.level.ServerLevel shifuWorld;
+
+// PrimaryLevelData.shifuStoreBukkitValues
+    // createWorld で作った世界の World の PDC を、level.dat の Data に BukkitValues として入れる。Paper は setTagData の終わりで
+    // this.world.getWorld().storeBukkitValues(…) を呼ぶ。CraftWorld.storeBukkitValues は PDC が空なら何も入れない。
+    // 主世界では shifuWorld が null で何もせず、level.dat は vanilla と同じ中身のまま。
+    // 呼ぶ所は patches/wire/net-minecraft-world-level-storage-PrimaryLevelData-pdc.rules(vanilla の setTagData の頭)。
+    // 読んだ位置: Paper-Server HEAD 72ea7217f src/main/java/net/minecraft/world/level/storage/PrimaryLevelData.java:270
+    //           Paper-Server HEAD 72ea7217f src/main/java/org/bukkit/craftbukkit/CraftWorld.java:2303
+    void shifuStoreBukkitValues(final CompoundTag tag) {
+        if (this.shifuWorld != null) {
+            this.shifuWorld.getWorld().storeBukkitValues(tag);
+        }
+    }
