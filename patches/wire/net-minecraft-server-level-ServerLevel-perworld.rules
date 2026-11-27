@@ -1,0 +1,15 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world の果ての竜の戦いを、果ての世界データにも入れる(hand の ServerLevel.shifuStoreDragonFight)。
+# vanilla の行はサーバーの WorldData(主世界の level.dat)へ入れ、そちらはそのまま残る。
+# 書くのは save の終わり(hand の ServerLevel.shifuSaveLevelDat)。
+#
+# 読んだ位置(Paper 1.16.4):
+#   Paper-Server HEAD 2b4f9f7b6 src/main/java/net/minecraft/server/level/ServerLevel.java:1126-1129
+#     this.worldDataServer.setEndDragonFightData(this.dragonFight.saveData()); // CraftBukkit
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 757e1e7 net/minecraft/server/level/ServerLevel.java:691-694
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.server.getWorldData().setEndDragonFightData(this.dragonFight.saveData());
+insert-after:
+    this.shifuStoreDragonFight();

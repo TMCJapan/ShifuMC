@@ -24,7 +24,39 @@
 
 // MinecraftServer.setDifficulty
     // Paper は世界ごとに難易度を持つ。vanilla は 1 つなので、どの世界かは落とす
+    // per-world のときは、自分の世界データを持つ世界(per-world の地獄・果てと createWorld の世界)だけ、Paper と同じく
+    // その世界の難易度を変え、その世界の湧きの設定を直す。その世界のプレイヤーには vanilla の版と同じ sendDifficultyUpdate で
+    // 難易度を送る(送り先はその世界のプレイヤーだけ)。1.16.4 の Paper は MinecraftServer の送る行をコメントにし、PrimaryLevelData.setDifficulty からその世界のプレイヤーへ送る。
+    // 主世界は vanilla の版を通る(変えるのは主世界の世界データで、Paper と同じ。各プレイヤーには自分のいる世界の難易度を送る)。
+    // vanilla の版は湧きの設定を全ての世界でサーバー全体の値(主世界の難易度)に直す(updateMobSpawningFlags)ので、per-world の
+    // 地獄・果ての湧きの設定も主世界の難易度で直る。Paper 1.16.4 は変えた世界の湧きの設定だけを直す。Paper 1.16.4 の起動時の湧きの設定と
+    // updateMobSpawningFlags はサーバー全体の値なので、Shifu は vanilla の updateMobSpawningFlags を世界ごとにしない。
+    // hand の DifficultyCommand.shifuSetDifficulty が呼ぶ。per-world で vanilla の版へ渡すと、地獄の /difficulty が主世界を変える。
+    // 1.16.4 の Paper の CraftWorld.setDifficulty はここを通らず、その世界の世界データの難易度を直に変える(Shifu の
+    // patches/adapter/org-bukkit-craftbukkit-CraftWorld.rules も世界データを直に変える)。
+    // 湧きの設定は ServerLevel.shifuSpawningMonsters(その世界の難易度と server.properties の spawn-monsters)で直す。
+    // 1.16.4 の Paper に WorldDifficultyChangeEvent は無い。
+    // 読んだ位置: Paper-Server HEAD 2b4f9f7b6 src/main/java/net/minecraft/server/MinecraftServer.java:1634-1643
+    //           Paper-Server HEAD 2b4f9f7b6 src/main/java/net/minecraft/world/level/storage/PrimaryLevelData.java:441-449
+    //           Paper-Server HEAD 2b4f9f7b6 src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1422-1423
+    //           Paper Spigot-Server-Patches/0510-Fix-Per-World-Difficulty-Remembering-Difficulty.patch:49-63
+    // 1.16.4 の Paper の版の名前は a(ServerLevel, Difficulty, boolean)で、世界データは worldDataServer。
     public void setDifficulty(ServerLevel level, Difficulty difficulty, boolean forceUpdate) {
+        if (dev.shifu.event.ShifuBootstrap.perWorldData && level.shifuOwnWorldData() != null) {
+            final net.minecraft.world.level.storage.PrimaryLevelData own = level.shifuOwnWorldData();
+
+            if (forceUpdate || !own.isDifficultyLocked()) {
+                own.setDifficulty(own.isHardcore() ? Difficulty.HARD : difficulty);
+                level.setSpawnSettings(level.shifuSpawningMonsters(), this.isSpawningAnimals());
+
+                for (final ServerPlayer player : level.players()) {
+                    this.sendDifficultyUpdate(player);
+                }
+            }
+
+            return;
+        }
+
         this.setDifficulty(difficulty, forceUpdate);
     }
 
@@ -135,4 +167,114 @@
     // EssentialsX の /home(PaperLib の getChunkAtAsync)で NoSuchMethodError になり、tick loop ごと落ちていた。
     public void scheduleOnMain(final Runnable task) {
         this.tell(this.wrapRunnable(task));
+    }
+
+// MinecraftServer.shifuCreateOwnDataLevel
+    // per-world(-Dshifu.worldData=per-world)の地獄と果て。Paper と同じく、自分の世界データ(PrimaryLevelData)を持たせて作る。
+    // 世界データは次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)から読み、無ければサーバーの設定から作る
+    // (PrimaryLevelData.shifuLoadDimensionData)。名前は Paper の世界の名前(world_nether、world_the_end)にする。
+    // vanilla の版との違いはどれも Paper 1.16.4 と同じで、主世界のものを包んだ DerivedLevelData ではなく自分の世界データを渡す、
+    // 時刻を自分で進める(tickTime が true)、isDebug と生物群系の種を自分の世界データの WorldGenSettings から作る。
+    // 生成器と次元の型(LevelStem)も、Paper 1.16.4 と同じく自分の世界データの WorldGenSettings の次元から取る。vanilla の行は
+    // 主世界の level.dat の WorldGenSettings の次元を渡す。その次元が無ければ、Paper 1.16.4 と同じく主世界の次元の型と既定の生成器で作る
+    // (vanilla の createLevels の主世界と同じ式。Paper 1.16.4 は主世界の level.dat の次元を見ない)。
+    // チャンクの進み具合の listener と湧きの処理(無し)は vanilla の行と同じものを渡す。
+    // 1.16.4 の ServerLevel の構築子は次元の型(DimensionType)と生成器を別に取り、RandomSequences を取らない。
+    // 1.16.4 の LevelStorageAccess.getDimensionPath は File を返す。
+    // 果ての竜の戦いは、vanilla の構築子がサーバーの世界データ(主世界の level.dat)の DragonFight から作る。1.16.4 の
+    // ServerLevel.dragonFight は final で、作ったあとに差し替えられない(setDragonFight は 1.20 で入った)。そこで構築子を呼ぶ前に、
+    // 主世界の世界データの DragonFight を果ての世界データのものにしておく(Paper は構築子で自分の世界データの DragonFight から作る)。
+    // 主世界の level.dat の DragonFight は、vanilla の saveLevelData が保存のたびに果ての中身で書くので、per-world でも果ての中身になる。
+    // 果ての門の並びを決める種(DragonFight に Gateways が無いとき)は、vanilla の構築子のまま主世界の世界データの種で、Paper は
+    // 果ての世界データの種。2 つの種が違うときだけ並びが違う。
+    // levels に入れるのは呼ぶ側(createLevels の中の levels.put)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(vanilla の createLevels の地獄と果ての 1 周を囲んだ else)。
+    // 読んだ位置: Paper-Server HEAD 2b4f9f7b6 src/main/java/net/minecraft/server/MinecraftServer.java:420、500-517、532-535
+    //           Paper-Server HEAD 2b4f9f7b6 src/main/java/net/minecraft/server/level/ServerLevel.java:365-369
+    //           vanilla-src/minecraft/java 757e1e7 net/minecraft/server/MinecraftServer.java:382-384
+    //           vanilla-src/minecraft/java 757e1e7 net/minecraft/server/level/ServerLevel.java:215-219
+    //           vanilla-src/minecraft/java 757e1e7 net/minecraft/world/level/dimension/end/EndDragonFight.java:82-122
+    private ServerLevel shifuCreateOwnDataLevel(final ResourceKey<Level> dimension, final ChunkProgressListener listener) {
+        final String name = this.storageSource.getLevelId() + (dimension == Level.NETHER ? "_nether" : "_the_end");
+        final net.minecraft.world.level.storage.PrimaryLevelData data = net.minecraft.world.level.storage.PrimaryLevelData.shifuLoadDimensionData(
+                this.storageSource.getDimensionPath(dimension).toPath(), name, this);
+        final WorldGenSettings settings = data.worldGenSettings();
+        final LevelStem stem = settings.dimensions().get(dimension == Level.NETHER ? LevelStem.NETHER : LevelStem.END);
+        final DimensionType type;
+        final ChunkGenerator generator;
+
+        if (stem == null) {
+            type = this.registryHolder.dimensionTypes().getOrThrow(DimensionType.OVERWORLD_LOCATION);
+            generator = WorldGenSettings.makeDefaultOverworld(this.registryHolder.registryOrThrow(Registry.BIOME_REGISTRY),
+                    this.registryHolder.registryOrThrow(Registry.NOISE_GENERATOR_SETTINGS_REGISTRY), new Random().nextLong());
+        } else {
+            type = stem.type();
+            generator = stem.generator();
+        }
+
+        if (dimension == Level.END) {
+            this.worldData.setEndDragonFightData(data.endDragonFightData());
+        }
+
+        return new ServerLevel(this, this.executor, this.storageSource, data, dimension, type, listener, generator,
+                settings.isDebug(), BiomeManager.obfuscateSeed(settings.seed()), ImmutableList.of(), true);
+    }
+
+// MinecraftServer.shifuInitOwnDataLevel
+    // per-world の地獄と果てを levels に入れた直後の初期化。Paper の initWorld と、loadWorld がそのあとに行うことのうち、
+    // vanilla の createLevels が地獄と果てにしないものを、自分の世界データで行う。境界、スポーン、WorldInitEvent、境界の listener、
+    // ボスバーの順番は Paper 1.16.4 と同じ。Paper 1.16.4 は initWorld のあとで levels に入れるが、Shifu は入れてから初期化する
+    // (ここは levels から世界を引く。vanilla の createLevels も主世界を levels に入れてからスポーンを探す)。
+    // 境界: 自分の世界データの境界を当てる。vanilla は地獄と果ての境界を主世界の境界に従わせる(DelegateBorderChangeListener)が、
+    // per-world では囲んだ vanilla の行を通らないので付いていない。境界の最大は vanilla の構築子が入れてある。
+    // WorldInitEvent: スポーンを探したあとに出す(Paper 1.16.4 は initWorld のあと、levels に入れる前に出す)。vanilla の地獄と果ては
+    // patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules が levels.put の直後で出すが、per-world では
+    // 囲んだ vanilla の行を通らないので、ここで出す。
+    // スポーン: 初めて開いた世界データ(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。ボーナスチェストを置くかと
+    // デバッグの世界かは、Paper 1.16.4 の initWorld と同じく自分の世界データの WorldGenSettings で見る。デバッグの世界の
+    // setupDebugLevel は掛けない(Paper は主世界の世界データに掛け直すだけ)。1.16.4 の setInitialSpawn の 5 つめ(スポーンを探すか)は
+    // Paper の initWorld と同じく true を渡す。
+    // 境界の変化をその世界のプレイヤーに送る listener を付ける。Paper の loadWorld と同じく setLevel を呼び、
+    // per-world のときはその頭の配線が hand の PlayerList.shifuAddLevelBorderListener へ回す(その世界にいるプレイヤーにだけ送る。
+    // Paper が Level の構築子で付ける listener と同じ)。vanilla の listener は全てのプレイヤーへ送る。
+    // ボスバー: 世界データにあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。1.16.4 の CustomBossEvents の
+    // load と save はレジストリを受けない(Paper 1.16.4 もレジストリを渡さずに呼ぶ)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(levels.put の直後)。
+    // 読んだ位置: Paper-Server HEAD 2b4f9f7b6 src/main/java/net/minecraft/server/MinecraftServer.java:537-547、578-606
+    //           vanilla-src/minecraft/java 757e1e7 net/minecraft/server/MinecraftServer.java:351-377、400-401
+    //           vanilla-src/minecraft/java 757e1e7 net/minecraft/server/level/ServerLevel.java:208
+    private void shifuInitOwnDataLevel(final ResourceKey<Level> dimension) {
+        final ServerLevel level = this.levels.get(dimension);
+        final net.minecraft.world.level.storage.PrimaryLevelData data = level == null ? null : level.shifuDimensionData();
+
+        if (data == null) {
+            return;
+        }
+
+        level.getWorldBorder().applySettings(data.getWorldBorder());
+
+        if (!data.isInitialized()) {
+            try {
+                setInitialSpawn(level, data, data.worldGenSettings().generateBonusChest(), data.worldGenSettings().isDebug(), true);
+                data.setInitialized(true);
+            } catch (Throwable throwable) {
+                final CrashReport report = CrashReport.forThrowable(throwable, "Exception initializing level");
+
+                try {
+                    level.fillReportDetails(report);
+                } catch (Throwable ignored) {
+                }
+
+                throw new ReportedException(report);
+            }
+
+            data.setInitialized(true);
+        }
+
+        dev.shifu.event.ShifuEvents.worldInit(level);
+        this.getPlayerList().setLevel(level);
+
+        if (data.getCustomBossEvents() != null) {
+            this.getCustomBossEvents().load(data.getCustomBossEvents());
+        }
     }
