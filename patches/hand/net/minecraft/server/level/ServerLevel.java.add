@@ -176,7 +176,18 @@
 // ServerLevel.shifuGetSpawn
     // vanilla の DerivedLevelData は次元ごとのスポーンを保存できないため、次元フォルダの
     // Shifu 専用ファイルから遅延読み込みする。主世界ではこの経路を使わない。
+    // per-world の地獄と果て(shifuDimensionData() が null でない)では null を返し、shifu-spawn.properties を読まない。
+    // その世界のスポーンは自分の LevelData にあり、CraftWorld.setSpawnLocation もそこへ書く
+    // (patches/adapter/org-bukkit-craftbukkit-CraftWorld.rules の DerivedLevelData でない道)。getSpawnLocation はここが
+    // null でないときにこちらを先に読むので、vanilla のときに置いた world/DIM-1/shifu-spawn.properties が残っていると、
+    // 読むスポーンと書くスポーンが別になる。Paper の getSpawnLocation と setSpawnLocation は、どちらもその世界の LevelData を読み書きする。
+    // vanilla のとき、主世界、createWorld の世界は今のまま。
+    // 読んだ位置: Paper-Server HEAD 603035ab5 src/main/java/org/bukkit/craftbukkit/CraftWorld.java:324-327、337-350
     public BlockPos shifuGetSpawn() {
+        if (this.shifuDimensionData() != null) {
+            return null;
+        }
+
         synchronized (this.shifuSpawnLock) {
             this.shifuLoadSpawn();
             return this.shifuSpawn;
@@ -262,8 +273,22 @@
     // 種・時刻・天気・GameRules・スポーン・境界が残らなかった。
     // 境界と boss bar を入れてから書くのは Paper と同じ。boss bar はサーバーに 1 つで、作った世界の level.dat からは
     // 読まない。プレイヤーのデータは専用サーバーでは null。呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-leveldat.rules。
+    // per-world の地獄と果ては、自分の LevelData を次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)へ
+    // 書く(ServerLevel.shifuDimensionData、LevelData.shifuSaveTo)。境界とボスバーを入れてから書くのは Paper と同じ。
+    // Paper は世界ごとのフォルダ(world_nether)の level.dat へ、ここと同じ所(MinecraftServer.saveAllChunks の世界ごとの
+    // 繰り返しの中、save のあと)で書く。
     // 読んだ位置: Paper-Server(Initial 536c21af) src/main/java/net/minecraft/server/MinecraftServer.java:754-759
     public void shifuSaveLevelDat() {
+        final net.minecraft.world.level.storage.LevelData own = this.shifuDimensionData();
+
+        if (own != null) {
+            this.getWorldBorder().saveWorldBorderData(own);
+            own.setCustomBossEvents(this.server.getCustomBossEvents().save());
+            own.shifuSaveTo(this.dimension.shifuType().getStorageFolder(this.getLevelStorage().getFolder()),
+                    this.server.getPlayerList().getSingleplayerData());
+            return;
+        }
+
         if (this.getLevelStorage() == this.server.getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD).getLevelStorage()) {
             return;
         }
@@ -271,4 +296,33 @@
         this.getWorldBorder().saveWorldBorderData(this.levelData);
         this.levelData.setCustomBossEvents(this.server.getCustomBossEvents().save());
         this.getLevelStorage().saveLevelData(this.levelData, this.server.getPlayerList().getSingleplayerData());
+    }
+
+// ServerLevel.shifuDimensionData
+    // per-world の地獄・果てが持つ、自分の LevelData(hand の MinecraftServer.shifuCreateOwnDataLevel が渡したもの)。
+    // それ以外(vanilla のとき、主世界、ほかの次元の型、createWorld の世界)は null。
+    // per-world の地獄と果ては、createLevels の 1 周を囲んだ else(patches/wire/net-minecraft-server-MinecraftServer-perworld.rules)が
+    // 自分の LevelData で作る。次元の型は Dimension.shifuType(作ったときの型)で見る。vanilla の NetherDimension と
+    // TheEndDimension の getType は、createWorld の世界(名前で登録した別の型)でも NETHER と THE_END を返す。
+    // 読んだ位置: vanilla-src/minecraft/java 4820f8d net/minecraft/world/level/dimension/NetherDimension.java:76-78、
+    //           net/minecraft/world/level/dimension/end/TheEndDimension.java:67-69
+    public net.minecraft.world.level.storage.LevelData shifuDimensionData() {
+        return dev.shifu.event.ShifuBootstrap.ownWorldData(this.dimension.shifuType()) ? this.levelData : null;
+    }
+
+// ServerLevel.shifuOwnWorldData
+    // 自分の LevelData を持つ世界(per-world の地獄・果てと createWorld の世界)なら、その LevelData。主世界と、主世界の LevelData を
+    // 包んだ DerivedLevelData を持つ世界(vanilla のときの地獄と果て。DerivedServerLevel)は null。DerivedServerLevel は構築子で
+    // 主世界の境界に DelegateBorderChangeListener を付けるので、境界も主世界に従う。
+    // 主世界は Dimension.shifuType で見る(createWorld の NORMAL の世界の NormalDimension.getType も OVERWORLD を返す)。
+    // PlayerList.shifuBroadcastBorder が使う。
+    // 読んだ位置: vanilla-src/minecraft/java 4820f8d net/minecraft/world/level/dimension/NormalDimension.java:51-53、
+    //           net/minecraft/server/level/DerivedServerLevel.java:13-27
+    public net.minecraft.world.level.storage.LevelData shifuOwnWorldData() {
+        if (this.dimension.shifuType() == DimensionType.OVERWORLD
+                || this.levelData instanceof net.minecraft.world.level.storage.DerivedLevelData) {
+            return null;
+        }
+
+        return this.levelData;
     }
