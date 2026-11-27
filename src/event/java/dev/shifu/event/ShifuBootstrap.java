@@ -40,6 +40,26 @@ public final class ShifuBootstrap {
     private ShifuBootstrap() {
     }
 
+    /**
+     * 世界データを世界ごとに持つか。launcher が子プロセスへ {@code -Dshifu.worldData=vanilla|per-world} を渡す
+     * (shifu-bootstrap の ServerLaunch)。Paper の世界を持ち込むと per-world になる。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は、vanilla と同じく地獄と果てが主世界の LevelData を包んだ DerivedLevelData を使う。
+     * per-world は Paper と同じく、地獄と果ても自分の LevelData を持ち、{@code world/DIM-1/level.dat}、
+     * {@code world/DIM1/level.dat} を読み書きする(hand の {@code MinecraftServer.shifuCreateOwnDataLevel})。
+     */
+    public static final boolean perWorldData = "per-world".equals(System.getProperty("shifu.worldData"));
+
+    /**
+     * per-world のとき、この次元が自分の世界データを持つか。地獄と果てだけで、ほかの次元の型(vanilla の createLevels が
+     * DimensionType.getAllTypes() で回すもの)は vanilla のまま(launcher が Paper の並びから移すのも地獄と果てだけ)。
+     */
+    public static boolean ownWorldData(final net.minecraft.world.level.dimension.DimensionType dimension) {
+        return perWorldData
+                && (dimension == net.minecraft.world.level.dimension.DimensionType.NETHER
+                        || dimension == net.minecraft.world.level.dimension.DimensionType.THE_END);
+    }
+
 
     /**
      * プラグインのログ(java.util.logging)を log4j に流し、System.out と System.err も向ける。
@@ -232,6 +252,63 @@ public final class ShifuBootstrap {
         net.minecraft.util.datafix.fixes.ItemIdFix.ITEM_NAMES.put(452, "minecraft:iron_nugget");
         net.minecraft.util.datafix.fixes.ItemIdFix.ITEM_NAMES.put(453, "minecraft:knowledge_book");
         net.minecraft.util.datafix.fixes.ItemSpawnEggFix.ID_TO_ENTITY[23] = "Arrow";
+    }
+
+    /**
+     * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
+     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     *
+     * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
+     * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
+     * UUID の同じ世界を重複として弾くので、次元ごとに違う必要がある。
+     *
+     * <p>createWorld の世界(主世界と違う LevelStorage)は、Paper と同じく世界のフォルダ({@code LevelStorage.getFolder()})の
+     * {@code uid.dat} を使う。前は構築子に渡された次元の型のフォルダの {@code uid.dat} を使っていた。1.14 の CraftServer.createWorld は
+     * 次元の型を {@code new DimensionType(dimension, name, name, …)} で作り、vanilla の DimensionType は 3 つ目の引数をフォルダにするので、
+     * environment に関わらず {@code <名前>/<名前>/uid.dat} を読み書きし、Paper で作った世界を置くと Paper と違う UUID になっていた
+     * (run-dist-check の smoke_extra/smoke_extra/uid.dat と smoke_nether/smoke_nether/uid.dat)。
+     * 前のフォルダに {@code uid.dat} があれば、読む前に世界のフォルダへ移し(あれば置き換える)、World.getUID() を前と同じにする。
+     * 移したあとで前のフォルダが空なら消す。このフォルダは前の配線が worldUuid(File) で uid.dat を書くときに作ったもので、
+     * Paper の世界には無い(Paper 1.14 の試しのサーバーの smoke_extra と smoke_nether)。中身があれば File.delete は消さない。
+     * 移せなければ WARN を出し、前の {@code uid.dat} を読む。
+     * 前のフォルダは、構築子に渡された次元の型で決める。
+     * 主世界は構築子の中ではまだ levels に無いので、主世界が見つからなければ主世界の LevelStorage の世界として扱う
+     * (nameCreatedWorld と同じ見分け方)。
+     *
+     * <p>読んだ位置(Paper 1.14): Paper-Server HEAD 0a81a414b src/main/java/net/minecraft/world/level/storage/LevelStorage.java:96、314-316、
+     * src/main/java/org/bukkit/craftbukkit/CraftWorld.java:708-710、
+     * src/main/java/org/bukkit/craftbukkit/CraftServer.java:982、1000
+     * <p>読んだ位置(vanilla): vanilla-src/minecraft/java 97e25eb net/minecraft/world/level/dimension/DimensionType.java:28-34、52-54
+     */
+    public static java.util.UUID worldUuid(final net.minecraft.world.level.storage.LevelStorage storage,
+                                           final net.minecraft.world.level.dimension.DimensionType dimension) {
+        final net.minecraft.server.level.ServerLevel main =
+                MinecraftServer.getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD);
+        final File root = storage.getFolder();
+        final File folder = dimension.getStorageFolder(root);
+
+        if (main == null || storage == main.getLevelStorage()) {
+            return worldUuid(folder);
+        }
+
+        final File old = new File(folder, "uid.dat");
+
+        if (!folder.equals(root) && old.isFile()) {
+            final File file = new File(root, "uid.dat");
+
+            try {
+                java.nio.file.Files.move(old.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                org.apache.logging.log4j.LogManager.getLogger().info("Moved {} to {} so that world {} keeps the UUID Shifu used before",
+                        old, file, root.getName());
+            } catch (final java.io.IOException exception) {
+                org.apache.logging.log4j.LogManager.getLogger().warn("Could not move {} to {}; reading the old one", old, file, exception);
+                return worldUuid(folder);
+            }
+
+            folder.delete();
+        }
+
+        return worldUuid(root);
     }
 
     /**
