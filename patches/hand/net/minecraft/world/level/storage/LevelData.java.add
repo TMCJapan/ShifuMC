@@ -1,0 +1,62 @@
+// 自前で書いた追加。
+
+// LevelData.shifuReadLevelData
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.15.2 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    // 読んだ位置: vanilla-src/minecraft/java 4d52b34 net/minecraft/world/level/storage/LevelStorage.java:115-126
+    //           vanilla-src/minecraft/java 4d52b34 net/minecraft/world/level/storage/LevelStorageSource.java:101-113
+    //           Paper-Server HEAD 4409c673f src/main/java/net/minecraft/world/level/storage/LevelStorage.java:130-143
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuSaveTo
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.15.2 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    // 読んだ位置: vanilla-src/minecraft/java 4d52b34 net/minecraft/world/level/storage/LevelStorage.java:48-75
+    //           vanilla-src/minecraft/java 4d52b34 net/minecraft/nbt/NbtIo.java:28-32
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
