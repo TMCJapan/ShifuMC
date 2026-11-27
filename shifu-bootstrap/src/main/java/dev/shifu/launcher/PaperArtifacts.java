@@ -17,8 +17,11 @@ import java.util.Map;
  * {@code -Dpaperclip.patchonly=true} で走らせると、Mojang 公式 jar をダウンロードして
  * bsdiff を当て、{@code versions/<ver>/paper-<ver>.jar} と {@code libraries/} を生成する。
  * Paper のコードも Minecraft のコードも Shifu の配布物には入らない。
+ *
+ * <p>{@code ownServer} は Shifu 自身のサーバーを組み立てたとき true、Paper 公式ビルドのとき false。
  */
-record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path librariesList) {
+record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path librariesList,
+		boolean ownServer) {
 	private static final String FILL_API = "https://fill.papermc.io/v3/projects/paper";
 
 	static PaperArtifacts obtain(Downloader downloader, Path serverDir, String minecraftVersion, String build)
@@ -57,7 +60,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 			if (hash.equals(readStamp(stamp))
 					&& isAssembled(paperclip, serverJar, librariesDir, vanillaJar, list)) {
 				Log.info("Shifu %s is already assembled", minecraftVersion);
-				return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list);
+				return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list, true);
 			}
 
 			Log.info("assembling Shifu from %s", paperclip.getFileName());
@@ -72,7 +75,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 
 			Files.writeString(stamp, hash);
 
-			return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list);
+			return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list, true);
 		}
 
 		// 1.17.1 以前の Paper 公式ビルドは paperclip 2(ライブラリを抱えた 1 つの jar を cache/ に出す形)で、
@@ -101,7 +104,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 		if (sha256.equalsIgnoreCase(readStamp(stamp))
 				&& isAssembled(paperclip, serverJar, librariesDir, vanillaJar, list)) {
 			Log.info("Paper %s is already assembled", minecraftVersion);
-			return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list);
+			return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list, false);
 		}
 
 		Log.info("applying Paper patches (this downloads the official Mojang server jar)");
@@ -111,7 +114,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 
 		Files.writeString(stamp, sha256);
 
-		return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list);
+		return new PaperArtifacts(serverJar, librariesDir, vanillaJar, list, false);
 	}
 
 	/** vanilla の server.jar が bundler になったのは 1.18。それより前か。 */

@@ -40,6 +40,43 @@ public final class ShifuBootstrap {
     private ShifuBootstrap() {
     }
 
+    /**
+     * 世界データを世界ごとに持つか。launcher が子プロセスへ {@code -Dshifu.worldData=vanilla|per-world} を渡す
+     * (shifu-bootstrap の ServerLaunch)。Paper の世界を持ち込むと per-world になる。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は、vanilla と同じく主世界の世界データを 3 つの次元で使う。
+     * per-world は Paper と同じく、地獄と果ても自分の世界データを持ち、{@code world/DIM-1/level.dat}、
+     * {@code world/DIM1/level.dat} を読み書きする(hand の {@code MinecraftServer.shifuCreateOwnDataLevel})。
+     */
+    public static final boolean perWorldData = "per-world".equals(System.getProperty("shifu.worldData"));
+
+    /**
+     * per-world のとき、この次元が自分の世界データを持つか。地獄と果てだけで、データパックの次元は vanilla のまま
+     * (launcher が Paper の並びから移すのも地獄と果てだけ)。
+     */
+    public static boolean ownWorldData(final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return perWorldData
+                && (dimension == net.minecraft.world.level.Level.NETHER || dimension == net.minecraft.world.level.Level.END);
+    }
+
+    /**
+     * vanilla の Main が作る RegistryReadOps(主世界の level.dat を読んだもの)。per-world の地獄と果ての level.dat を読む ops に使う
+     * (hand の {@code PrimaryLevelData.shifuLoadDimensionData})。Main で控える(patches/wire/net-minecraft-server-Main-registryops.rules)。
+     * Paper 1.16.1 は Main の同じ式をコメントにし、MinecraftServer.loadWorld で世界ごとに RegistryAccess.builtin() で新しい登録を
+     * 作って RegistryReadOps.create を呼び(主世界、world_nether、world_the_end の 3 回)、その ops でその世界の level.dat を読む。
+     * 1.16.1 の create は登録を先に読み込まず、level.dat を読むときに、まだ無い要素をデータパックから読んで
+     * ops の登録に足す。Shifu は vanilla の Main が主世界の level.dat を読んだこの ops(足す先はサーバーの registryHolder)で読み、
+     * Paper 1.16.1 のように世界ごとの新しい登録は作らない。
+     *
+     * <p>読んだ位置(Paper 1.16.1): Paper-Server HEAD ebb4d167c src/main/java/net/minecraft/server/Main.java:182(コメントの中)、
+     * Paper-Server HEAD ebb4d167c src/main/java/net/minecraft/server/MinecraftServer.java:474-477
+     */
+    public static net.minecraft.resources.RegistryReadOps<net.minecraft.nbt.Tag> registryOps;
+
+    public static void keepRegistryOps(final net.minecraft.resources.RegistryReadOps<net.minecraft.nbt.Tag> ops) {
+        registryOps = ops;
+    }
+
 
     /**
      * プラグインのログ(java.util.logging)を log4j に流し、System.out と System.err も向ける。
@@ -141,6 +178,31 @@ public final class ShifuBootstrap {
 
         org.spigotmc.WatchdogThread.doStart(org.spigotmc.SpigotConfig.timeoutTime, org.spigotmc.SpigotConfig.restartOnCrash);
         watchdog = true;
+    }
+
+    /**
+     * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
+     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     *
+     * <p>サーバーの storageSource の世界(主世界、ネザー、ジ・エンド、データパックの次元)は、次元のフォルダ
+     * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1} など)の {@code uid.dat} を使う。CraftServer.addWorld は
+     * UUID の同じ世界を重複として弾くので、次元ごとに違う必要がある。
+     *
+     * <p>createWorld の世界(サーバーの storageSource でない LevelStorageAccess)は、Paper と同じく世界のフォルダの
+     * {@code uid.dat} を使う。前は次元のフォルダ({@code <名前>/dimensions/<名前空間>/<鍵>})の {@code uid.dat} を使っていたので、
+     * Paper で作った世界を置くと Paper と違う UUID になっていた。前の置き場から移した世界は、移すときに前の置き場の
+     * {@code uid.dat} を世界のフォルダへ移すので、UUID は前と変わらない(CreatedWorldLayout)。
+     * 1.16.1 の Paper に CraftWorldInfo は無く、uid.dat は ServerLevel の構築子だけが読む。
+     * 読んだ位置: Paper-Server HEAD ebb4d167c src/main/java/net/minecraft/server/level/ServerLevel.java:312
+     */
+    public static java.util.UUID worldUuid(final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access,
+                                           final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        if (access != net.minecraft.server.MinecraftServer.getServer().storageSource) {
+            return org.bukkit.craftbukkit.util.WorldUUID.getUUID(access.levelPath.toFile());
+        }
+
+        // 1.16.1 の getDimensionPath は File を返す
+        return org.bukkit.craftbukkit.util.WorldUUID.getUUID(access.getDimensionPath(dimension));
     }
 
     /**
