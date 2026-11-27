@@ -1,0 +1,39 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の保存先(region、entities、poi、data)を Paper と同じにする。
+# Paper は getDimensionPath の行を書き換え、次元の鍵を見ずに、LevelStorageAccess を開いたときの種別(dimensionType)で決める。
+# 1.17 の getDimensionPath は File を返し、Paper の行は LevelStorageSource.getFolder(File, 種別)を呼ぶ。
+# createWorld は environment が NORMAL なら OVERWORLD、NETHER なら NETHER、THE_END なら END を渡すので、
+# 保存先は <名前>/、<名前>/DIM-1、<名前>/DIM1 になる。
+# vanilla の行は次元の鍵で決める。createWorld の世界の鍵は WorldCreator.key()(既定は minecraft: と、名前を小文字にして空白を _ にしたもの)
+# なので、どの environment でも <名前>/dimensions/<名前空間>/<鍵>(例: smoke_extra/dimensions/minecraft/smoke_extra)になっていた。
+# 名前が <level-name>_nether と <level-name>_the_end のときだけ、鍵が vanilla の地獄・果てになる(CraftServer.java:1166-1174)。
+# dimensionType を入れるのは shim が Paper から写した LevelStorageAccess(s, dimensionType) だけで、それを呼ぶのは
+# LevelStorageSource.c(s, dimensionType)(同じく shim が写したもの。1.17.1 からの createAccess)、それを呼ぶのは
+# CraftServer.createWorld だけ。Paper 1.17 は Main と MinecraftServer.loadWorld でも 2 引数の版で開くが、Shifu はその
+# 2 つの行を持たない。
+# サーバーの storageSource(主世界、ネザー、ジ・エンド、データパックの次元)は vanilla の Main が 1 引数の版で開くので、
+# dimensionType は null のままで、vanilla の行が走る。
+# 前の置き場にある世界は、CraftServer.createWorld が開く前に移す(dev.shifu.event.CreatedWorldLayout)。
+# LevelStorageSource.getFolder は shim が Paper から写している(アダプタ層の io.papermc.paper.world.ThreadedWorldUpgrader が呼ぶ)。
+# --forceUpgrade で createWorld の世界を上げるのは、その ThreadedWorldUpgrader で、getFolder(<名前>, actualDimension) の
+# フォルダを見る(CraftServer.java:1159、ThreadedWorldUpgrader.java:65)。前の Shifu では、上げるフォルダと世界の置き場が
+# 食い違っていた。vanilla の WorldUpgrader は通らない。
+#
+# 読んだ位置(Paper 1.17):
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:343-344
+#     return LevelStorageSource.getFolder(this.levelPath.toFile(), this.dimensionType); // CraftBukkit
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:303-313(getFolder)
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:299-301、325-326(c、LevelStorageAccess)
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1098-1118(actualDimension)
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/server/Main.java:151
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/server/MinecraftServer.java:539(loadWorld)
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/io/papermc/paper/world/ThreadedWorldUpgrader.java:65
+# vanilla: vanilla-src/minecraft/java 3a5901a net/minecraft/world/level/dimension/DimensionType.java:410-420
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+anchor:
+    public File getDimensionPath(ResourceKey<Level> key) {
+insert-after:
+    if (this.dimensionType != null) {
+        return LevelStorageSource.getFolder(this.levelPath.toFile(), this.dimensionType);
+    }

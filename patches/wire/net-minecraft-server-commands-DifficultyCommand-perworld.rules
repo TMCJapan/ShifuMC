@@ -1,0 +1,22 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world(-Dshifu.worldData=per-world)のとき、/difficulty を Paper と同じく実行した世界だけに効かせる
+# (hand の DifficultyCommand.shifuSetDifficulty)。vanilla(既定)のときは vanilla の行がそのまま走る。
+# per-world で vanilla の行のままだと、地獄で /difficulty を打っても変わるのは主世界の世界データで、地獄の難易度は変わらない。
+# すでに同じ難易度かどうかも、vanilla の行は主世界の世界データで見る。
+# 1.17 の Shifu はこれまで DifficultyCommand.java に規則を当てていない。この規則で DifficultyCommand は Shifu が
+# 組んだバイトコードになる(tools/keep_vanilla_classes.py が公式のものに戻さなくなる)。
+#
+# 読んだ位置(Paper 1.17):
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/server/commands/DifficultyCommand.java:36-46
+#     if (level.serverLevelData.getDifficulty() == difficulty) { // Paper
+#     minecraftServer.setDifficulty(level, difficulty, true); // Paper - use world
+#   Paper patches/server/0469-Fix-Per-World-Difficulty-Remembering-Difficulty.patch:34-50
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 3a5901a net/minecraft/server/commands/DifficultyCommand.java:35-44
+file: net/minecraft/server/commands/DifficultyCommand.java
+anchor:
+    MinecraftServer server = source.getServer();
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return shifuSetDifficulty(source, difficulty);
+    }

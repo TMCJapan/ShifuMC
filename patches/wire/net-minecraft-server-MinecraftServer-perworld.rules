@@ -1,0 +1,63 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world(-Dshifu.worldData=per-world)のとき、地獄と果てに自分の世界データを持たせて作る
+# (hand の MinecraftServer.shifuCreateOwnDataLevel)。地獄と果て以外(vanilla のとき、データパックの次元)は、囲んだ vanilla の行が
+# 今のまま走る。
+# 1.17 の vanilla は `ServerLevel serverLevel1 = new ServerLevel(…)` と宣言しながら作るので、1.21.9 の案のように new ServerLevel の
+# 行だけを囲むと、続く行から serverLevel1 が見えなくなる。そこで地獄と果ての 1 周の中身(DerivedLevelData、new ServerLevel、
+# 境界の DelegateBorderChangeListener、levels.put)を `if (地獄と果てでない) { … } else { … }` で囲み、else の側で
+# 自分の世界データの世界を levels に入れ、続けて初期化する(hand の MinecraftServer.shifuInitOwnDataLevel)。
+# 1.17 の 1 周は、次元の型(dimensionType1)と生成器(chunkGenerator1)を DerivedLevelData の前で局所変数に取るので、囲むのは
+# その後ろから。per-world の地獄と果てもこの 2 つを使う(hand の shifuCreateOwnDataLevel へ渡す)。Paper 1.17 も地獄と果ての
+# 次元の型と生成器を主世界の level.dat の次元から取る(自分の level.dat の次元から取るのは 1.17.1 の Paper から)。
+# per-world の地獄と果ては DerivedLevelData を作らず、主世界の境界に DelegateBorderChangeListener を付けない。境界は自分の
+# 世界データのものを当てる(shifuInitOwnDataLevel)。Paper も地獄と果てに listener を付けず、自分の level.dat の境界を当てる。
+# else の levels.put は vanilla の 2 つの put(主世界と、囲んだ中のもの)より後ろに置いたので、createLevels の中の
+# Map.put の順番(ordinal 0 と 1)は変わらない。NEW ServerLevel、NEW DerivedLevelData、NEW DelegateBorderChangeListener の数と
+# 順番も変わらない(作るのは hand の中)。局所変数は足さない(else の側は宣言を持たない)。
+# 囲みの終わりの `} else {` は、patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules が同じ levels.put の
+# 直後に入れる worldInit(serverLevel1) より後ろに入る(closure は wire を当ててから events を当て、あとから当てた insert-after は
+# アンカーの直後に入る)。worldInit は vanilla の道の中に残り、per-world の道では shifuInitOwnDataLevel が出す。
+# createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため。
+# Fabric API: 1.17 向けの jar は手元に無く、読んでいない。1.19.4 向け(0.87.2+1.19.4)の
+# fabric-lifecycle-events-v1 2.2.19+10ce000ff4 は、createLevels(method_3786)の Map.put に ordinal を指さずに @Redirect を掛けて
+# ServerWorldEvents.LOAD を出す。同じ掛け方なら else の put にも掛かり、per-world の地獄と果てでも LOAD が出る。
+#
+# 読んだ位置(Paper 1.17):
+#   Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/server/MinecraftServer.java:454、502、539、570、574、607-610、612-620
+#     this.initWorld(world, worlddata, worldData, worlddata.worldGenSettings());
+#     this.levels.put(world.dimension(), world);
+#   Paper work/CraftBukkit/nms-patches/net/minecraft/server/MinecraftServer.patch:135、221、293
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 3a5901a net/minecraft/server/MinecraftServer.java:422-446
+# 読んだ位置(Fabric API): ~/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api/0.87.2+1.19.4 の jar の
+#   META-INF/jars/fabric-lifecycle-events-v1-0.87.2.jar(2.2.19+10ce000ff4)
+#   net/fabricmc/fabric/mixin/event/lifecycle/MinecraftServerMixin.class(javap)
+#     @Redirect(method = "createWorlds", at = @At(value = "INVOKE", target = "Ljava/util/Map;put(...)"))  onLoadWorld
+#   refmap の createWorlds は method_3786(Lnet/minecraft/class_3949;)V。method_3786 が 1.17 の createLevels なのは
+#   run-dist-check/.shifu/versions/1.17/namespace/mappings.tiny
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
+    ServerLevel serverLevel1 = new ServerLevel(
+        this,
+        this.executor,
+        this.storageSource,
+        derivedLevelData,
+        resourceKey1,
+        dimensionType1,
+        worldGenerationProgressListener,
+        chunkGenerator1,
+        isDebug,
+        l,
+        ImmutableList.of(),
+        false
+    );
+    worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener(serverLevel1.getWorldBorder()));
+    this.levels.put(resourceKey1, serverLevel1);
+insert:
+    if (!dev.shifu.event.ShifuBootstrap.ownWorldData(resourceKey1)) {
+insert-after:
+    } else {
+        this.levels.put(resourceKey1, this.shifuCreateOwnDataLevel(resourceKey1, dimensionType1, worldGenerationProgressListener, chunkGenerator1));
+        this.shifuInitOwnDataLevel(resourceKey1);
+    }
