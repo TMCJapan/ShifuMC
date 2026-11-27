@@ -1,0 +1,20 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# vanilla の Main が作る RegistryReadOps を控える(dev.shifu.event.ShifuBootstrap.registryOps)。per-world の地獄と果ての level.dat を
+# 読むときに使う(hand の PrimaryLevelData.shifuLoadDimensionData)。vanilla(既定)のときは控えるだけで、読む所は通らない。
+# Paper 1.17.1 の Main の同じ式はコメントの中で、Paper は MinecraftServer.loadWorld で RegistryReadOps.createAndLoad を 1 回呼び、
+# その ops で主世界と world_nether、world_the_end の level.dat を読む。1.17.1 の MinecraftServer に registryreadops の欄は無い。
+# createAndLoad はデータパックの登録を registryHolder に読み込み直す(RegistryReadOps.createAndLoad の RegistryAccess.load)ので、
+# Shifu は呼び直さず、vanilla の Main が同じ引数で作ったこの 1 つめを使う。
+#
+# 読んだ位置(Paper 1.17.1):
+#   Paper-Server HEAD 267054901 src/main/java/net/minecraft/server/Main.java:201(コメントの中)
+#   Paper-Server HEAD 267054901 src/main/java/net/minecraft/server/MinecraftServer.java:527-528、618
+#     RegistryReadOps<Tag> registryreadops = RegistryReadOps.createAndLoad((DynamicOps) NbtOps.INSTANCE, this.resources.getResourceManager(), (RegistryAccess) iregistrycustom_dimension);
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 6e6019f net/minecraft/server/Main.java:161-163、
+#   net/minecraft/resources/RegistryReadOps.java:53-57
+file: net/minecraft/server/Main.java
+anchor:
+    RegistryReadOps<Tag> registryReadOps = RegistryReadOps.createAndLoad(NbtOps.INSTANCE, serverResources.getResourceManager(), registryHolder);
+insert-after:
+    dev.shifu.event.ShifuBootstrap.keepRegistryOps(registryReadOps);
