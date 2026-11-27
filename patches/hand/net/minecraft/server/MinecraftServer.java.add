@@ -129,3 +129,141 @@
     public void scheduleOnMain(final Runnable task) {
         this.tell(this.wrapRunnable(task));
     }
+
+// MinecraftServer.shifuLevelSeed
+    // per-world の地獄と果ての LevelData を新しく作るときの種。loadLevel の引数を控える(MinecraftServer.shifuKeepLevelSettings)。
+    private long shifuLevelSeed;
+
+// MinecraftServer.shifuLevelType
+    // 同じく生成器の型。
+    private LevelType shifuLevelType;
+
+// MinecraftServer.shifuLevelTypeOptions
+    // 同じく生成器の設定。
+    private JsonElement shifuLevelTypeOptions;
+
+// MinecraftServer.shifuKeepLevelSettings
+    // loadLevel の引数(専用サーバーでは server.properties の level-seed から決めた種、level-type、generator-settings)を控える。
+    // Paper 1.14.4 は loadLevel の中で、この 3 つから世界ごとの LevelSettings を作る(MinecraftServer.shifuNewLevelData)。
+    // vanilla(既定)のときは控えるだけで、読む所は通らない。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(vanilla の loadLevel の頭)。
+    // 読んだ位置: Paper-Server HEAD 6953e0031 src/main/java/net/minecraft/server/MinecraftServer.java:396、453-454
+    //           vanilla-src/minecraft/java 04bed62 net/minecraft/server/dedicated/DedicatedServer.java:201-228
+    private void shifuKeepLevelSettings(final long seed, final LevelType generatorType, final JsonElement generatorSettings) {
+        this.shifuLevelSeed = seed;
+        this.shifuLevelType = generatorType;
+        this.shifuLevelTypeOptions = generatorSettings;
+    }
+
+// MinecraftServer.shifuCreateOwnDataLevel
+    // per-world(-Dshifu.worldData=per-world)の地獄と果て。Paper と同じく、自分の LevelData を持たせて作る。
+    // LevelData は次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)から読み(LevelData.shifuReadLevelData)、
+    // 無ければ Paper 1.14.4 の loadLevel と同じ式で作る(MinecraftServer.shifuNewLevelData)。Paper は世界ごとのフォルダ(world_nether)の
+    // level.dat を読む。
+    // 名前は Paper の世界の名前(world_nether、world_the_end。Paper の checkName と同じ)にする。ただし Level の構築子は、渡された
+    // LevelData の名前に _nether などを足して Bukkit の世界の名前と、spigot.yml と paper.yml の世界の設定の名前を作る
+    // (patches/wire/net-minecraft-world-level-Level.rules)ので、構築子を呼ぶ間は主世界の名前にしておき、作ったあとで Paper の名前にする。
+    // Paper の名前は level.dat に書かれ、天気の変化のイベント(patches/events/generated/net-minecraft-world-level-storage-PrimaryLevelData.rules
+    // が LevelData.setRaining と setThundering に差し込む発火)はこの名前で世界を引く。
+    // vanilla の版(DerivedServerLevel)との違いはどれも Paper 1.14.4 と同じで、主世界の LevelData を包んだ DerivedLevelData ではなく
+    // 自分の LevelData を渡す、時刻を自分で進める(vanilla の ServerLevel の構築子で作るので tickTime の上書きが無い)、主世界の境界に
+    // DelegateBorderChangeListener を付けない。生成器と生物群系の種は vanilla の構築子が自分の LevelData の種から作る。
+    // Paper は世界ごとに LevelStorage を作る(session.lock と playerdata も world_nether に置く)。Shifu は主世界の LevelStorage を渡し、
+    // チャンクと data はこれまでと同じ次元のフォルダに置く。
+    // Paper 1.14.4 の loadLevel は地獄と果ての LevelData に setModdedInfo を呼ばないので、ここも呼ばない。
+    // levels に入れるのは呼ぶ側(createLevels の 1 周を囲んだ else の levels.put)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules。
+    // 読んだ位置: Paper-Server HEAD 6953e0031 src/main/java/net/minecraft/server/MinecraftServer.java:448-449、510-518
+    //           Paper-Server HEAD 6953e0031 src/main/java/net/minecraft/server/level/DerivedServerLevel.java:14-21
+    //           Paper-Server HEAD 6953e0031 src/main/java/net/minecraft/world/level/storage/LevelData.java:844-848
+    //           vanilla-src/minecraft/java 04bed62 net/minecraft/server/MinecraftServer.java:381-386
+    //           vanilla-src/minecraft/java 04bed62 net/minecraft/server/level/DerivedServerLevel.java:13-27
+    //           vanilla-src/minecraft/java 04bed62 net/minecraft/server/level/ServerLevel.java:163-201
+    private ServerLevel shifuCreateOwnDataLevel(final LevelStorage levelStorage, final DimensionType dimension,
+                                                final ChunkProgressListener listener) {
+        final String levelName = this.getLevel(DimensionType.OVERWORLD).getLevelData().getLevelName();
+        final String name = levelName + (dimension == DimensionType.NETHER ? "_nether" : "_the_end");
+        final LevelData read = LevelData.shifuReadLevelData(dimension.getStorageFolder(levelStorage.getFolder()), levelStorage.getFixerUpper());
+        final LevelData data = read != null ? read : this.shifuNewLevelData(name);
+
+        data.setLevelName(levelName);
+        final ServerLevel level = new ServerLevel(this, this.executor, levelStorage, data, dimension, this.profiler, listener);
+        data.setLevelName(name);
+        return level;
+    }
+
+// MinecraftServer.shifuNewLevelData
+    // level.dat が無いか読めない per-world の地獄と果ての LevelData を、Paper 1.14.4 の loadLevel と同じ式で作る。
+    // 種は loadLevel の種(paper.yml の seed-overrides にこの世界の名前があればその種)、ゲームモード、構造物、ハードコアはサーバーの設定、
+    // 生成器の型と設定は loadLevel の引数。ボーナスチェストは付けない(Paper も地獄と果てには付けない)。
+    // level-seed が空なら、種は専用サーバーが起動のたびに決める値(主世界を新しく作るときと同じ値)になる。
+    // 読んだ位置: Paper-Server HEAD 6953e0031 src/main/java/net/minecraft/server/MinecraftServer.java:453-454、510-518
+    private LevelData shifuNewLevelData(final String name) {
+        final LevelSettings settings = new LevelSettings(com.destroystokyo.paper.PaperConfig.seedOverride.getOrDefault(name, this.shifuLevelSeed),
+                this.getDefaultGameType(), this.canGenerateStructures(), this.isHardcore(), this.shifuLevelType);
+        settings.setLevelTypeOptions(this.shifuLevelTypeOptions);
+        return new LevelData(settings, name);
+    }
+
+// MinecraftServer.shifuInitOwnDataLevel
+    // per-world の地獄と果てを levels に入れた直後の初期化。Paper の initWorld と、loadLevel がそのあとに行うことのうち、
+    // vanilla の createLevels が地獄と果てにしないものを、自分の LevelData で行う。境界、スポーン、WorldInitEvent、境界の listener、
+    // ボスバーの順番は Paper 1.14.4 と同じ。Paper 1.14.4 は initWorld のあとで levels に入れるが、Shifu は入れてから初期化する
+    // (ここは levels から世界を引く。vanilla の createLevels も主世界を levels に入れてからスポーンを探す)。
+    // 境界: 自分の LevelData の境界を当てる。vanilla は地獄と果ての境界を主世界の境界に従わせる(DerivedServerLevel の
+    // DelegateBorderChangeListener)が、per-world では囲んだ vanilla の行を通らないので付いていない。境界の最大は vanilla の構築子が入れてある。
+    // スポーン: 初めて開いた LevelData(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。デバッグの世界なら
+    // Paper の initWorld と同じく、その LevelData に setupDebugLevel を掛ける。setInitialSpawn に渡す LevelSettings は自分の
+    // LevelData から作る(Paper は loadLevel で作った LevelSettings を渡す)。地獄と果ては mayRespawn が false で、setInitialSpawn は
+    // 生成器のスポーンの高さだけを使い、LevelSettings(ボーナスチェスト)を読まない。
+    // Paper の initWorld はプラグインの生成器の populator も足す。Shifu の起動時の世界は bukkit.yml の生成器を読まないので、足すものが無い。
+    // WorldInitEvent: スポーンを探したあとに出す(Paper 1.14.4 は initWorld のあと、levels に入れる前に出す)。vanilla の地獄と果てには
+    // patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules が出さない(主世界だけに出す)。
+    // 境界の変化をその世界のプレイヤーに送る listener を付ける。Paper の loadLevel と同じく setLevel を呼び、
+    // per-world のときはその中の配線が hand の PlayerList.shifuAddLevelBorderListener へ回す(その世界にいるプレイヤーにだけ送る。
+    // Paper が Level の構築子で付ける listener と同じ)。vanilla の listener は全てのプレイヤーへ送る。
+    // ボスバー: LevelData にあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(levels.put の直後)。
+    // 読んだ位置: Paper-Server HEAD 6953e0031 src/main/java/net/minecraft/server/MinecraftServer.java:521-528、559-590
+    //           vanilla-src/minecraft/java 04bed62 net/minecraft/server/MinecraftServer.java:352-378
+    //           vanilla-src/minecraft/java 04bed62 net/minecraft/server/level/ServerLevel.java:616-618、666
+    private void shifuInitOwnDataLevel(final DimensionType dimension) {
+        final ServerLevel level = this.levels.get(dimension);
+        final LevelData data = level == null ? null : level.shifuDimensionData();
+
+        if (data == null) {
+            return;
+        }
+
+        level.getWorldBorder().readBorderData(data);
+
+        if (!data.isInitialized()) {
+            try {
+                level.setInitialSpawn(new LevelSettings(data));
+
+                if (data.getGeneratorType() == LevelType.DEBUG_ALL_BLOCK_STATES) {
+                    this.setupDebugLevel(data);
+                }
+
+                data.setInitialized(true);
+            } catch (Throwable throwable) {
+                final CrashReport report = CrashReport.forThrowable(throwable, "Exception initializing level");
+
+                try {
+                    level.fillReportDetails(report);
+                } catch (Throwable ignored) {
+                }
+
+                throw new ReportedException(report);
+            }
+
+            data.setInitialized(true);
+        }
+
+        dev.shifu.event.ShifuEvents.worldInit(level);
+        this.getPlayerList().setLevel(level);
+
+        if (data.getCustomBossEvents() != null) {
+            this.getCustomBossEvents().load(data.getCustomBossEvents());
+        }
+    }
