@@ -1,0 +1,76 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、世界を移ったプレイヤーに、移った先の世界の reducedDebugInfo を送り直す
+# (hand の PlayerList.shifuSendLevelGameRules)。vanilla(既定)のときは何もしない。
+# Paper は sendAllPlayerInfo の終わりで送る。vanilla で sendAllPlayerInfo を呼ぶのは、次元を移る ServerPlayer.changeDimension と
+# 別の世界への teleportTo。
+#
+# 読んだ位置(Paper 1.14.3):
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/server/players/PlayerList.java:1084-1093
+# 読んだ位置(vanilla): vanilla-src/minecraft/java abd88a1 net/minecraft/server/players/PlayerList.java:617-621、
+#   net/minecraft/server/level/ServerPlayer.java:665、1254
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    player.connection.send(new ClientboundSetCarriedItemPacket(player.inventory.selected));
+insert-after:
+    this.shifuSendLevelGameRules(player);
+
+# 同じものをリスポーンでも送る。Paper はリスポーンでプレイヤーを作り直さずに使い回し、respawn から呼ぶ moveToWorld の中で
+# sendAllPlayerInfo を呼ぶ。vanilla の respawn はプレイヤーを作り直し、sendAllPlayerInfo を呼ばない。
+# Paper 1.14.3 は moveToWorld の setHealth のあと、PlayerPostRespawnEvent の前で呼ぶ。
+# Shifu は PlayerPostRespawnEvent を setHealth の直後で出す(patches/events/player.rules)ので、その前に送るよう setHealth の前に置く。
+#
+# 読んだ位置(Paper 1.14.3):
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/server/players/PlayerList.java:778-780、803
+# 読んだ位置(vanilla): vanilla-src/minecraft/java abd88a1 net/minecraft/server/players/PlayerList.java:393、435
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer.setHealth(serverPlayer.getHealth());
+insert:
+    this.shifuSendLevelGameRules(serverPlayer);
+
+# per-world のとき、世界に入ったプレイヤーに、その世界の境界を送る。Paper と同じ。vanilla(既定)のときは vanilla の行のまま
+# 主世界の境界を送る。
+# 1.14.3 の vanilla は地獄と果ての境界を主世界の境界に従わせる(DerivedServerLevel の構築子の DelegateBorderChangeListener)ので、
+# 主世界の境界を送れば足りる。per-world の地獄と果ては自分の LevelData の境界を持つ(hand の MinecraftServer.shifuInitOwnDataLevel)ので、
+# 主世界の境界を送るとプレイヤーの画面の境界がその世界のものとずれる。
+# per-world のときは createWorld の世界にもその世界の境界を送る(Paper と同じ。vanilla のときは今のまま主世界の境界)。
+# 局所変数は足さない(vanilla の worldBorder に入れ直す)。
+#
+# 読んだ位置(Paper 1.14.3):
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/server/players/PlayerList.java:1064-1065
+#     WorldBorder worldborder = player.level.getWorldBorder(); // CraftBukkit
+# 読んだ位置(vanilla): vanilla-src/minecraft/java abd88a1 net/minecraft/server/players/PlayerList.java:604-606
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    WorldBorder worldBorder = this.server.getLevel(DimensionType.OVERWORLD).getWorldBorder();
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        worldBorder = player.level.getWorldBorder();
+    }
+
+# per-world のとき、世界の境界の listener を、その境界に従う世界のプレイヤーにだけ送るものにする
+# (hand の PlayerList.shifuAddLevelBorderListener)。vanilla(既定)のときは vanilla の行がそのまま走る。
+# 1.14.3 の vanilla の listener は全てのプレイヤーへ送る。地獄と果ては主世界の境界に従う(DelegateBorderChangeListener)ので、
+# vanilla ではそれで足りる。per-world の地獄と果ては自分の境界を持つので、主世界の境界が変わったときに地獄のプレイヤーへ送ると、
+# 画面の境界がずれる。
+# 1.14.3 の vanilla の setLevel は頭でプレイヤーのデータの読み書き先(playerIo)を入れるので、その行のあとで分ける。
+# vanilla が呼ぶのは createLevels の主世界だけ。per-world の地獄と果ては hand の MinecraftServer.shifuInitOwnDataLevel が呼ぶ
+# (playerIo には同じ主世界の LevelStorage が入り直す)。
+# Paper は Level の構築子で、境界の世界(WorldBorder.world)のプレイヤーにだけ送る listener を全ての世界に付ける
+# (PlayerList.setLevel は playerIo が入ったあとは頭で戻る)。
+#
+# 読んだ位置(Paper 1.14.3):
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/world/level/Level.java:214-240
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/server/players/PlayerList.java:388-389
+#     if (this.playerIo != null) return; // CraftBukkit
+# 読んだ位置(vanilla): vanilla-src/minecraft/java abd88a1 net/minecraft/server/players/PlayerList.java:228-258、
+#   net/minecraft/server/MinecraftServer.java:366
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    this.playerIo = world.getLevelStorage();
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.shifuAddLevelBorderListener(world);
+        return;
+    }

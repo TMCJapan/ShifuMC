@@ -1,0 +1,61 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world の地獄と果ての LevelData を新しく作るときの値(種、生成器の型、生成器の設定)を控える
+# (hand の MinecraftServer.shifuKeepLevelSettings)。vanilla(既定)のときは控えるだけで、読む所は通らない。
+# Paper 1.14.3 の loadLevel は、地獄と果ての level.dat が無いとき、loadLevel の引数の種(paper.yml の seed-overrides に
+# その世界の名前があればその種)と、引数の生成器の型と設定から LevelData を作る。
+# vanilla の createLevels が受ける LevelSettings は、主世界の level.dat があればそこから作ったもので、引数の種と生成器の設定を持たない。
+#
+# 読んだ位置(Paper 1.14.3):
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/server/MinecraftServer.java:386、443-444
+#     LevelSettings worldsettings = new LevelSettings(com.destroystokyo.paper.PaperConfig.seedOverride.getOrDefault(name1, seed), this.getDefaultGameType(), this.canGenerateStructures(), this.isHardcore(), generatorType); // Paper
+# 読んだ位置(vanilla): vanilla-src/minecraft/java abd88a1 net/minecraft/server/MinecraftServer.java:303、314-315、324
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    protected void loadLevel(String name, String serverName, long seed, LevelType generatorType, JsonElement generatorSettings) {
+insert-after:
+    this.shifuKeepLevelSettings(seed, generatorType, generatorSettings);
+
+# per-world(-Dshifu.worldData=per-world)のとき、地獄と果てに自分の LevelData を持たせて作る
+# (hand の MinecraftServer.shifuCreateOwnDataLevel)。地獄と果て以外(vanilla のとき、ほかの次元の型)は、囲んだ vanilla の行が
+# 今のまま走る。
+# 1.14.3 の vanilla は地獄と果てを DerivedServerLevel で作る。DerivedServerLevel は主世界の LevelData を包んだ DerivedLevelData を持ち、
+# 時刻を進めず(tickTime が空)、構築子で主世界の境界に DelegateBorderChangeListener を付ける。
+# Paper 1.14.3 は地獄と果てを、世界ごとの LevelStorage(world_nether、world_the_end)と、その level.dat の LevelData で作る。
+# Paper の DerivedServerLevel は渡された LevelData をそのまま使い、境界の listener を付ける行と、vanilla の tickTime の上書きに
+# あたる空のメソッドはコメントにしてある。
+# 1 周の中身は `this.levels.put(dimensionType, new DerivedServerLevel(…));` の 1 文なので、それを
+# `if (地獄と果てでない) { … } else { … }` で囲み、else の側で自分の LevelData の世界を levels に入れ、続けて初期化する
+# (hand の MinecraftServer.shifuInitOwnDataLevel)。
+# 局所変数は足さない(else の側は宣言を持たない)。NEW DerivedServerLevel の数は変わらない(per-world の世界は hand の中で
+# vanilla の ServerLevel の構築子で作る)。else の levels.put は vanilla の 2 つの put(主世界と、囲んだ中のもの)より後ろに置いたので、
+# createLevels の中の Map.put の順番(ordinal 0 と 1)は変わらない。
+# 難易度は変えない。Paper 1.14.3 の setDifficulty は vanilla と同じく全ての世界の LevelData を変え、loadLevel は世界を作ったあとで
+# 既定の難易度(専用サーバーでは server.properties の difficulty)を全ての世界に当てる。Shifu の per-world の地獄と果ての
+# LevelData も、vanilla の setDifficulty の 1 周で変わる。/difficulty は Paper 1.14.3 でも vanilla の DifficultyCommand のまま
+# (Paper-Server に DifficultyCommand.java が無い)で、主世界の難易度と比べて全ての世界を変える。
+# 果ての竜の戦いも変えない。1.14.3 の TheEndDimension は自分の世界の LevelData の DimensionData に竜の戦いを読み書きし、
+# vanilla の DerivedLevelData はそれを主世界の LevelData へ渡す。per-world の果ては自分の level.dat に持つ(Paper と同じ)。
+# createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため。
+# Fabric API: 1.14.3 向けの jar は手元に無く、読んでいない。
+#
+# 読んだ位置(Paper 1.14.3):
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/server/MinecraftServer.java:500-508、511-518、521、1582-1604
+#     world = new DerivedServerLevel(this.getLevel(DimensionType.OVERWORLD), this, this.executor, worldnbtstorage, DimensionType.getById(dimension), this.profiler, worldloadlistener, worlddata, org.bukkit.World.Environment.getEnvironment(dimension), gen);
+#   Paper-Server HEAD aebb49a09 src/main/java/net/minecraft/server/level/DerivedServerLevel.java:14-21
+# 読んだ位置(vanilla): vanilla-src/minecraft/java abd88a1 net/minecraft/server/MinecraftServer.java:371-376、329-330、1037-1055
+#   net/minecraft/server/level/DerivedServerLevel.java:13-27
+#   net/minecraft/server/commands/DifficultyCommand.java:33-42
+#   net/minecraft/world/level/dimension/end/TheEndDimension.java:22-25、71-78
+#   net/minecraft/world/level/storage/DerivedLevelData.java:160-162、164-166
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.levels
+        .put(dimensionType, new DerivedServerLevel(level, this, this.executor, levelStorage, dimensionType, this.profiler, chunkProgressListener));
+insert:
+    if (!dev.shifu.event.ShifuBootstrap.ownWorldData(dimensionType)) {
+insert-after:
+    } else {
+        this.levels.put(dimensionType, this.shifuCreateOwnDataLevel(levelStorage, dimensionType, chunkProgressListener));
+        this.shifuInitOwnDataLevel(dimensionType);
+    }
