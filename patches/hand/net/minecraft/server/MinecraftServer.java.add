@@ -16,11 +16,27 @@
     }
 
 // MinecraftServer.setDifficulty
-    // Paper は世界ごとに難易度を持つが、vanilla は 1 つしか持たない。
-    // level と source は使わず、vanilla と同じくサーバー全体を変える。
+    // Paper は世界ごとに難易度を持つ(PaperLevelOverrides の difficulty_settings)。createWorld で作った世界は
+    // serverLevelData が PaperLevelOverrides なので、Paper と同じくその世界の難易度だけを変え、その世界のプレイヤーに送る
+    // (CraftWorld.setDifficulty と hand の DifficultyCommand.shifuSetLevelDifficulty から)。
+    // 主世界と地獄・果ては vanilla の難易度が 1 つしか無いので、level と source は使わず、vanilla と同じくサーバー全体を変える(今と同じ)。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1226-1238
     public void setDifficulty(final ServerLevel level, final Difficulty difficulty, final CommandSourceStack source,
                               final boolean ignoreLock) {
-        this.setDifficulty(difficulty, ignoreLock);
+        if (!(level.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides worldData)) {
+            this.setDifficulty(difficulty, ignoreLock);
+            return;
+        }
+
+        if (ignoreLock || !worldData.isDifficultyLocked()) {
+            dev.shifu.event.PlayerEvents.levelDifficultyChange(level, source, difficulty);
+            worldData.setDifficulty(worldData.isHardcore() ? Difficulty.HARD : difficulty);
+            level.setSpawnSettings(level.isSpawningMonsters());
+
+            for (final ServerPlayer player : level.players()) {
+                this.sendDifficultyUpdate(player);
+            }
+        }
     }
 
 // MinecraftServer.motd
@@ -123,3 +139,125 @@
     // CraftServer.getConfigFile() が this.console.options を読むので、これが無いと
     // CraftServer の構築中に NPE になる。
     public static joptsimple.OptionSet shifuOptions;
+
+// MinecraftServer.setWeatherParameters
+    // Paper の /weather の世界の版。その世界の天気(createWorld で作った世界は hand の ServerLevel.shifuOwnWeatherData)を変える。
+    // 中身は vanilla の setWeatherParameters と同じで、読む天気だけが違う。理由(COMMAND)は hand の WeatherData.setRaining(雨, 理由) が置く
+    // (vanilla の版では patches/events の配線が置く)。呼ぶ所は patches/wire/net-minecraft-server-commands-WeatherCommand-perworld.rules。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1433-1443
+    public void setWeatherParameters(final ServerLevel level, final int clearTime, final int rainTime, final boolean raining, final boolean thundering) {
+        final WeatherData weatherData = level.getWeatherData();
+        weatherData.setClearWeatherTime(clearTime);
+        weatherData.setRainTime(rainTime);
+        weatherData.setThunderTime(rainTime);
+        weatherData.setRaining(raining, org.bukkit.event.weather.WeatherChangeEvent.Cause.COMMAND);
+        weatherData.setThundering(thundering, org.bukkit.event.weather.ThunderChangeEvent.Cause.COMMAND);
+    }
+
+// MinecraftServer.shifuHasOwnDataLevel
+    // 自分のゲームルール、天気、時計などを持つ世界(createWorld で作った世界。serverLevelData が PaperLevelOverrides)があるか。
+    // 無ければ、どの世界もサーバーのものを使うので、時刻とゲームルールの知らせは vanilla の行のままでよい。
+    public boolean shifuHasOwnDataLevel() {
+        for (final ServerLevel level : this.getAllLevels()) {
+            if (level.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+// MinecraftServer.shifuForceGameTimeSynchronization
+    // forceGameTimeSynchronization の世界ごとの版。世界ごとに、その世界のゲーム時間をその世界のプレイヤーへ送る(Paper と同じ)。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1126-1130
+    private void shifuForceGameTimeSynchronization() {
+        for (final ServerLevel level : this.getAllLevels()) {
+            this.playerList.broadcastAll(new ClientboundSetTimePacket(level.getGameTime(), Map.of()), level.dimension());
+        }
+    }
+
+// MinecraftServer.shifuChangedGameRules
+    // いま変えている GameRules。vanilla の GameRules.set が onGameRuleChanged の直前に置き(hand の shifuGameRulesChanging)、
+    // onGameRuleChanged の頭(hand の shifuOwnGameRuleChanged)が読んで消す。どちらもサーバーのスレッドの上。
+    private GameRules shifuChangedGameRules;
+
+// MinecraftServer.shifuGameRulesChanging
+    // 呼ぶ所は patches/wire/net-minecraft-world-level-gamerules-GameRules-perworld.rules。
+    public void shifuGameRulesChanging(final GameRules gameRules) {
+        this.shifuChangedGameRules = gameRules;
+    }
+
+// MinecraftServer.shifuOwnGameRuleChanged
+    // createWorld で作った世界が 1 つでもあれば、変えたゲームルールを使う世界ごとに、その世界のプレイヤーにだけ知らせて true を返す
+    // (Paper と同じ送り先)。作った世界のゲームルールならその世界だけ、サーバーのゲームルールなら主世界、地獄、果て
+    // (getGameRules() がそれを返す世界)。onGameRuleChanged の vanilla の中身はそのとき飛ばす
+    // (patches/wire/net-minecraft-server-MinecraftServer-perworld.rules)。vanilla の中身は全てのプレイヤーへ送るので、
+    // 主世界で reducedDebugInfo を変えると、作った世界のプレイヤーにもその世界のものではない値が届く。
+    // 作った世界が無いとき、置かれていないとき、どの世界のものでもない GameRules のときは false で、vanilla の中身がそのまま走る(今と同じ)。
+    private <T> boolean shifuOwnGameRuleChanged(final GameRule<T> rule, final T value) {
+        final GameRules changed = this.shifuChangedGameRules;
+        this.shifuChangedGameRules = null;
+
+        if (changed == null || !this.shifuHasOwnDataLevel()) {
+            return false;
+        }
+
+        boolean found = false;
+
+        for (final ServerLevel level : this.getAllLevels()) {
+            if (level.getGameRules() == changed) {
+                this.shifuOnLevelGameRuleChanged(level, rule, value);
+                found = true;
+            }
+        }
+
+        // advance_time は世界ごとではなく 1 回だけ、サーバーの時計を全てのプレイヤーへ送る(26.1.1 の Paper と同じ。時計がサーバーに 1 つなので)
+        if (found && rule == GameRules.ADVANCE_TIME) {
+            this.getPlayerList().broadcastAll(this.clockManager().createFullSyncPacket());
+        }
+
+        return found;
+    }
+
+// MinecraftServer.shifuOnLevelGameRuleChanged
+    // Paper の onGameRuleChanged(level, …)。vanilla の onGameRuleChanged と同じ分け方で、送り先と効かせる先をその世界に絞る。
+    // JSON-RPC への知らせ(notificationManager)は、Paper と同じく主世界のゲームルールのときだけ送る。
+    // Paper の locatorBarEnabled(ServerWaypointManager の欄)は Paper の追加なので入れない。
+    // advance_time は 26.1.1 の Paper では世界ごとにせずサーバーの時計を全員へ送るので、ここではなく shifuOwnGameRuleChanged で送る。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1522-1560
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1558-1559
+    //   // TODO - snapshot - time handling / this.getPlayerList().broadcastAll(this.clockManager().createFullSyncPacket());
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/jsonrpc/JsonRpcNotificationService.java.patch:9
+    private <T> void shifuOnLevelGameRuleChanged(final ServerLevel level, final GameRule<T> rule, final T value) {
+        if (level == this.overworld()) {
+            this.notificationManager().onGameRuleChanged(rule, value);
+        }
+
+        if (rule == GameRules.REDUCED_DEBUG_INFO) {
+            final byte event = (byte) ((Boolean) value ? 22 : 23);
+
+            for (final ServerPlayer player : level.players()) {
+                player.connection.send(new ClientboundEntityEventPacket(player, event));
+            }
+        } else if (rule == GameRules.LIMITED_CRAFTING || rule == GameRules.IMMEDIATE_RESPAWN) {
+            final ClientboundGameEventPacket packet = new ClientboundGameEventPacket(
+                    rule == GameRules.LIMITED_CRAFTING ? ClientboundGameEventPacket.LIMITED_CRAFTING : ClientboundGameEventPacket.IMMEDIATE_RESPAWN,
+                    (Boolean) value ? 1.0F : 0.0F);
+
+            for (final ServerPlayer player : level.players()) {
+                player.connection.send(packet);
+            }
+        } else if (rule == GameRules.LOCATOR_BAR) {
+            final ServerWaypointManager waypointManager = level.getWaypointManager();
+
+            if ((Boolean) value) {
+                for (final ServerPlayer player : level.players()) {
+                    waypointManager.updatePlayer(player);
+                }
+            } else {
+                waypointManager.breakAllConnections();
+            }
+        } else if (rule == GameRules.SPAWN_MONSTERS) {
+            level.setSpawnSettings(level.isSpawningMonsters());
+        }
+    }

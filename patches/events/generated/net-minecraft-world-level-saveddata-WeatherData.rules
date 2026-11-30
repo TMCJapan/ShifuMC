@@ -1,7 +1,9 @@
 # WeatherChangeEvent と ThunderChangeEvent。雨・雷の状態が変わる直前。取り消されたら変えない。
 #
 # Paper 26.3 は WeatherData を世界ごとに分けているが(per-level WeatherData)、vanilla は 1 つを全部の世界で
-# 共有する。Shifu は vanilla のまま共有し、イベントの世界は主世界にする。
+# 共有する。Shifu はサーバーの天気を vanilla のまま共有し、そのイベントの世界は主世界にする。
+# createWorld で作った世界は Paper と同じく自分の天気を持ち、欄 level(hand の WeatherData.setLevel)にその世界が入る。
+# イベントの世界はその世界(ShifuEvents.weatherLevel)。サーバーの天気の level は null のまま。
 # 理由(NATURAL / SLEEP / COMMAND / PLUGIN)は呼ぶ側で置く(置かなければ UNKNOWN)。
 #
 # 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch、
@@ -11,7 +13,7 @@ file: net/minecraft/world/level/saveddata/WeatherData.java
 anchor:
     public void setRaining(final boolean raining) {
 insert-after:
-    if (!dev.shifu.event.ShifuEvents.weatherChange(this.raining, raining)) {
+    if (!dev.shifu.event.ShifuEvents.weatherChange(this.level, this.raining, raining)) {
         return;
     }
 
@@ -19,7 +21,7 @@ file: net/minecraft/world/level/saveddata/WeatherData.java
 anchor:
     public void setThundering(final boolean thundering) {
 insert-after:
-    if (!dev.shifu.event.ShifuEvents.thunderChange(this.thundering, thundering)) {
+    if (!dev.shifu.event.ShifuEvents.thunderChange(this.level, this.thundering, thundering)) {
         return;
     }
 

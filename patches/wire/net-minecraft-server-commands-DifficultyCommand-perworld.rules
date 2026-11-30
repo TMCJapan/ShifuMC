@@ -1,0 +1,19 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# /difficulty <難易度> を createWorld で作った世界で実行したときは、その世界の難易度だけを変える(hand の DifficultyCommand.shifuSetLevelDifficulty)。
+# 作った世界の難易度は vanilla の行が読むサーバーの WorldData ではなく、その世界の PaperLevelOverrides にある。
+# vanilla の残りの行は囲めない(難易度を変える行の直前に WorldDifficultyChangeEvent の送り主を置く発火がある)ので、
+# 作った世界のときだけ hand へ回して返す。hand の中身は、読む所と書く所のほかは vanilla の setDifficulty の写し。
+# 主世界と地獄・果ては vanilla の行を通る(今と同じ)。引数無しの /difficulty は vanilla でも実行した世界の難易度を読む。
+#
+# 読んだ位置(Paper 26.1.1):
+#   paper-server/patches/sources/net/minecraft/server/commands/DifficultyCommand.java.patch:8,12
+#     if (source.getLevel().getDifficulty() == difficulty) { // CraftBukkit
+#     server.setDifficulty(source.getLevel(), difficulty, source, true); // Paper - per level difficulty; ...
+file: net/minecraft/server/commands/DifficultyCommand.java
+anchor:
+    MinecraftServer server = source.getServer();
+insert-after:
+    if (source.getLevel().serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
+        return DifficultyCommand.shifuSetLevelDifficulty(source, difficulty);
+    }

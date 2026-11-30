@@ -351,6 +351,23 @@ public final class PlayerEvents {
     }
 
     /**
+     * WorldDifficultyChangeEvent(createWorld で作った世界)。ロックの判定を通ったあと、書く前。世界はその世界。
+     * 作った世界は難易度を自分の PaperLevelOverrides に持ち、hand の {@code MinecraftServer.setDifficulty(level, …)} から呼ばれる。
+     * 送り主は {@code /difficulty} のときその送り主、CraftWorld.setDifficulty のときは null。
+     *
+     * <p>読んだ位置(Paper 26.1.1): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1230-1232
+     */
+    public static void levelDifficultyChange(final ServerLevel level, final CommandSourceStack source, final Difficulty difficulty) {
+        if (!listening(io.papermc.paper.event.world.WorldDifficultyChangeEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.world.WorldDifficultyChangeEvent(
+                level.getWorld(), source == null ? null : dev.shifu.command.ApiSource.wrap(source),
+                org.bukkit.craftbukkit.util.CraftDifficulty.toBukkit(difficulty)).callEvent();
+    }
+
+    /**
      * WorldGameRuleChangeEvent。書く直前。取り消されたら書かない。値が差し替えられていたら
      * ここで書いて false を返す(vanilla の行は飛ばす。メッセージと返り値は元の値のまま)。
      *

@@ -1,0 +1,17 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# ゲームルールを変えたとき、どの GameRules を変えたかをサーバーに置いてから、vanilla の onGameRuleChanged を呼ぶ
+# (hand の MinecraftServer.shifuGameRulesChanging)。onGameRuleChanged の頭の配線(patches/wire/net-minecraft-server-MinecraftServer-perworld.rules)が
+# それを読み、createWorld で作った世界が 1 つでもあれば、そのゲームルールを使う世界のプレイヤーにだけ知らせる。
+# vanilla の onGameRuleChanged は GameRules を受けないので、ここで置かないと見分けられない。
+# Paper は GameRules.set に ServerLevel を渡し、onGameRuleChanged(level, …) を呼ぶ。
+# 作った世界が無ければ、置いたものは読まれずに消され、vanilla の中身がそのまま走る(今と同じ)。
+#
+# 読んだ位置(Paper 26.1.1):
+#   paper-server/patches/sources/net/minecraft/world/level/gamerules/GameRules.java.patch:22-33
+#     level.getServer().onGameRuleChanged(level, gameRule, value);
+file: net/minecraft/world/level/gamerules/GameRules.java
+anchor:
+    server.onGameRuleChanged(gameRule, value);
+insert:
+    server.shifuGameRulesChanging(this);
