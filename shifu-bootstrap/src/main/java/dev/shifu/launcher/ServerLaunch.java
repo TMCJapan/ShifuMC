@@ -40,6 +40,7 @@ final class ServerLaunch {
 		command.add("-Dshifu.librariesList=" + paper.librariesList().toAbsolutePath());
 		command.add("-Dshifu.vanillaJar=" + paper.vanillaJar().toAbsolutePath());
 		command.add("-Dshifu.vanillaParity=" + config.vanillaParity());
+		command.add("-Dshifu.worldData=" + config.worldData());
 		command.add("-cp");
 		command.add(String.join(File.pathSeparator, classPath));
 		command.add(fabric.mainClass());

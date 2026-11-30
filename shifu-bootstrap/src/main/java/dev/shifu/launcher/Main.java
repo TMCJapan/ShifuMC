@@ -16,6 +16,7 @@ import java.util.List;
  * <ol>
  *   <li>Paper 公式ビルドを取得し、ユーザーのマシン上でサーバー jar を組み立てる</li>
  *   <li>fabric-loader とその依存を取得する</li>
+ *   <li>Shifu 自身のサーバーなら、Paper で作った世界を vanilla の並びへ移す</li>
  *   <li>vanilla 挙動に合わせる設定を書く</li>
  *   <li>クラスパスを組んで子 JVM でサーバーを起動する</li>
  * </ol>
@@ -44,6 +45,11 @@ public final class Main {
 		// fabric-loader 自身を Knot 側にも載せてしまい、二重ロードで起動できない。
 		FabricArtifacts fabric = FabricArtifacts.obtain(downloader, serverDir.resolve(".shifu").resolve("libraries"),
 				config.minecraftVersion(), config.loaderVersion());
+
+		// Paper 公式ビルドは Paper の並びのまま読むので、移すのは Shifu 自身のサーバーのときだけ。
+		if (paper.ownServer() && WorldImport.apply(serverDir, config.minecraftVersion())) {
+			config = LauncherConfig.load(serverDir, DEFAULT_MINECRAFT_VERSION, DEFAULT_LOADER_VERSION);
+		}
 
 		if (config.vanillaParity()) {
 			VanillaParity.apply(serverDir, config.minecraftVersion());
