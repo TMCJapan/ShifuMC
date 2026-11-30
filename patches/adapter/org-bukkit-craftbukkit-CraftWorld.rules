@@ -60,6 +60,13 @@ with:
             // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
             // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
             // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
+            // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
+            // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
+            // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1482
+            if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
+                overrides.setHardcore(hardcore);
+                return;
+            }
             final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
             final net.minecraft.world.level.LevelSettings settings = data.settings;
             final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();

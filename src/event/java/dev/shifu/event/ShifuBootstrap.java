@@ -27,6 +27,92 @@ public final class ShifuBootstrap {
     private ShifuBootstrap() {
     }
 
+    /**
+     * 世界データを世界ごとに持つか。launcher が子プロセスへ {@code -Dshifu.worldData=vanilla|per-world} を渡す
+     * (shifu-bootstrap の ServerLaunch)。Paper の世界を持ち込むと per-world になる(WorldImport)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は、vanilla と同じく world/data の 1 組を主世界・地獄・果てで使う。
+     * per-world は Paper 26.1.2 と同じく、主世界・地獄・果ても次元のフォルダに自分のゲームルール、天気、予約、時計を持ち、
+     * 地獄と果ては難易度、スポーン、ゲーム時間(data/paper/level_overrides.dat)も持つ。主世界のそれらは level.dat のまま。
+     */
+    public static final boolean perWorldData = "per-world".equals(System.getProperty("shifu.worldData"));
+
+    /** per-world のとき、この次元が自分の世界データを持つか。主世界・地獄・果てだけで、データパックの次元は vanilla のまま。 */
+    public static boolean ownWorldData(final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return perWorldData && (dimension == net.minecraft.world.level.Level.OVERWORLD
+                || dimension == net.minecraft.world.level.Level.NETHER || dimension == net.minecraft.world.level.Level.END);
+    }
+
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
+    /**
+     * per-world のとき、世界を作る前に、world/data の 1 組を次元のフォルダへ写す。vanilla の置き方の世界を per-world に替えた
+     * 最初の起動で、Paper の VanillaWorldMigration と同じものが次元に揃う。写し先に既にあるもの(Paper が書いたもの、前の
+     * per-world の起動で書いたもの)は上書きしない。元は主世界の次元のフォルダ、world/data の順に探す(Paper と同じ)。
+     * Paper と違い、world/data の元は消さない(vanilla の Main と MinecraftServer が world/data/minecraft/world_gen_settings.dat を読む)。
+     * 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules(vanilla の createLevels の頭)。
+     *
+     * <p>読んだ位置(Paper 26.1.2): paper-server/src/main/java/io/papermc/paper/world/migration/VanillaWorldMigration.java:59-80、
+     * paper-server/src/main/java/io/papermc/paper/world/migration/WorldMigrationSupport.java:161-202
+     */
+    public static void migratePerWorldData(final MinecraftServer server) {
+        if (!perWorldData) {
+            return;
+        }
+
+        final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access = server.storageSource;
+        final String data = net.minecraft.world.level.storage.LevelResource.DATA.id();
+        final java.util.List<Path> sources = java.util.List.of(
+                access.getDimensionPath(net.minecraft.world.level.Level.OVERWORLD).resolve(data),
+                access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATA));
+        final java.util.List<net.minecraft.world.level.saveddata.SavedDataType<?>> everyWorld = java.util.List.of(
+                net.minecraft.world.level.levelgen.WorldGenSettings.TYPE, net.minecraft.world.level.gamerules.GameRuleMap.TYPE,
+                net.minecraft.world.level.saveddata.WeatherData.TYPE, net.minecraft.world.clock.ServerClockManager.TYPE);
+        final java.util.List<net.minecraft.world.level.saveddata.SavedDataType<?>> overworldOnly = java.util.List.of(
+                net.minecraft.world.level.timers.TimerQueue.TYPE, net.minecraft.world.level.saveddata.WanderingTraderData.TYPE);
+
+        for (final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension : java.util.List.of(
+                net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END)) {
+            final Path target = access.getDimensionPath(dimension).resolve(data);
+
+            for (final net.minecraft.world.level.saveddata.SavedDataType<?> type : everyWorld) {
+                copySavedData(sources, target, type);
+            }
+
+            if (dimension == net.minecraft.world.level.Level.OVERWORLD) {
+                for (final net.minecraft.world.level.saveddata.SavedDataType<?> type : overworldOnly) {
+                    copySavedData(sources, target, type);
+                }
+            }
+        }
+    }
+
+    /** 写し先に無ければ、元の並びで最初に見つかったものを写す。 */
+    private static void copySavedData(final java.util.List<Path> sources, final Path target,
+                                      final net.minecraft.world.level.saveddata.SavedDataType<?> type) {
+        final Path to = type.id().withSuffix(".dat").resolveAgainst(target);
+
+        if (java.nio.file.Files.isRegularFile(to)) {
+            return;
+        }
+
+        for (final Path root : sources) {
+            final Path from = type.id().withSuffix(".dat").resolveAgainst(root);
+
+            if (!from.equals(to) && java.nio.file.Files.isRegularFile(from)) {
+                try {
+                    java.nio.file.Files.createDirectories(to.getParent());
+                    java.nio.file.Files.copy(from, to, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES);
+                } catch (final java.io.IOException e) {
+                    throw new IllegalStateException("世界ごとのデータを次元のフォルダへ写せない: " + from + " -> " + to, e);
+                }
+
+                LOGGER.info("world-data = per-world: copied {} to {}", from, to);
+                return;
+            }
+        }
+    }
+
     /** {@code paper.yml} / {@code config/} / {@code spigot.yml} の場所は Bukkit の Main が解析した引数から取る。 */
     public static PaperConfigurations paperConfigurations(final OptionSet options) {
         try {

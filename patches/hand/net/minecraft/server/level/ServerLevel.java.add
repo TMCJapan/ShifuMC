@@ -102,7 +102,8 @@
     public WorldGenSettings worldGenSettings;
 
 // ServerLevel.ServerLevel
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld から呼ばれる。
+    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
     // vanilla の 10 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
@@ -271,7 +272,15 @@
     }
 
 // ServerLevel.shifuGetSpawn
+    // 世界データが主世界のものを包んだ DerivedLevelData の世界(world-data = vanilla の地獄・果てとデータパックの次元)だけが使う。
+    // world-data = per-world の地獄・果ては自分の PaperLevelOverrides にスポーンを持つので、前に world-data = vanilla で書いた
+    // shifu-spawn.properties があっても読まない(null を返し、CraftWorld は serverLevelData を読む)。
+    // 主世界と createWorld で作った世界はこの file を書かない(CraftWorld.setSpawnLocation は DerivedLevelData のときだけ shifuSetSpawn を呼ぶ)。
     public net.minecraft.world.level.storage.LevelData.RespawnData shifuGetSpawn() {
+        if (!(this.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) {
+            return null;
+        }
+
         synchronized (this.shifuSpawnLock) {
             this.shifuLoadSpawn();
             return this.shifuSpawn;
@@ -398,13 +407,19 @@
     }
 
 // ServerLevel.shifuSaveWorldPdc
-    // createWorld で作った世界の PDC を、保存の前にその世界の PaperWorldPDC へ写す。Paper はどの世界でも
-    // saveLevelData の頭で写す。主世界と地獄・果てとデータパックの次元は世界の PDC を読み戻す所が無いので、写さない(今のまま)。
+    // 自分の世界データを持つ世界(createWorld で作った世界と、world-data = per-world の主世界・地獄・果て)の PDC を、保存の前に
+    // その世界の PaperWorldPDC へ写す。Paper はどの世界でも saveLevelData の頭で写す。per-world の主世界は、続けて
+    // data/paper/level_overrides.dat を level.dat の値で書く(shifuSaveOverworldOverrides)。
+    // world-data = vanilla の主世界と地獄・果てとデータパックの次元は世界の PDC を読み戻す所が無いので、写さない(今のまま)。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-persist.rules(vanilla の saveLevelData の局所変数の行のすぐあと)。
     // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:592
     private void shifuSaveWorldPdc(final SavedDataStorage savedDataStorage) {
-        if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
+        if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides || this.shifuOwnGameRules != null) {
             savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom((org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer) this.getWorld().getPersistentDataContainer());
+        }
+
+        if (this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData root && this.shifuOwnGameRules != null) {
+            this.shifuSaveOverworldOverrides(savedDataStorage, root);
         }
     }
 
@@ -506,4 +521,54 @@
                 }
             }
         }
+    }
+
+// ServerLevel.shifuLoadStartupOwnData
+    // world-data = per-world の主世界に、Paper と同じく次元のフォルダ(world/dimensions/minecraft/overworld/data)の
+    // ゲームルール、天気、予約、時計を持たせ(shifuLoadOwnData)、生成の設定と World の PDC もそこに置く。
+    // 主世界の世界データは今と同じく PrimaryLevelData(level.dat)のまま。Paper も主世界の時刻、ゲームモード、難易度、initialized を
+    // level.dat へ写しているので、Paper が書いた level.dat をそのまま読める。level_overrides.dat は保存のときに書く(shifuSaveOverworldOverrides)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel.rules(vanilla の構築子の末尾、shifuCreateConfigs の前)。
+    // 地獄と果ては per-world のとき createWorld と同じ構築子で作る(MinecraftServer.shifuCreateOwnDataLevel)ので、ここでは何もしない。
+    // world-data = vanilla(既定)のときも何もしない。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:349-350
+    // 読んだ位置: paper-server/src/main/java/io/papermc/paper/world/saveddata/PaperLevelOverrides.java:217-221
+    public void shifuLoadStartupOwnData() {
+        if (this.dimension() != Level.OVERWORLD || !dev.shifu.event.ShifuBootstrap.perWorldData) {
+            return;
+        }
+
+        this.shifuLoadOwnData();
+        final SavedDataStorage storage = this.getDataStorage();
+        final WorldGenSettings serverSettings = this.server.getWorldGenSettings();
+        storage.set(WorldGenSettings.TYPE, new WorldGenSettings(serverSettings.options(), serverSettings.dimensions()));
+        final io.papermc.paper.world.saveddata.PaperWorldPDC pdc = storage.get(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE);
+
+        if (pdc != null) {
+            // 26.1.2 の Paper は世界の PDC を CraftWorld に持つ(26.2 で ServerLevel へ移った)
+            this.getWorld().readBukkitValues(pdc.persistentData().toTagCompound());
+        }
+    }
+
+// ServerLevel.shifuSaveOverworldOverrides
+    // world-data = per-world の主世界の data/paper/level_overrides.dat を、level.dat の値で書く(保存のたび。shifuSaveWorldPdc から)。
+    // Shifu は主世界の値を level.dat に持ち、この file は読まない。Paper へ戻したとき、Paper は主世界のこの file を読むので、
+    // 古いままだとスポーンや時刻が戻る。値が変わったときだけ汚れの印が付く(PaperLevelOverrides の setter)。
+    // スポーンは level.dat のスポーンが主世界のものの時だけ写す(/setworldspawn を地獄で実行すると level.dat のスポーンは地獄を指す)。
+    // 読んだ位置: paper-server/src/main/java/io/papermc/paper/world/saveddata/PaperLevelOverrides.java:89-93,104-120,143-187
+    private void shifuSaveOverworldOverrides(final SavedDataStorage savedDataStorage, final net.minecraft.world.level.storage.PrimaryLevelData root) {
+        final io.papermc.paper.world.saveddata.PaperLevelOverrides overrides =
+                savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE).attach(root, this.dimension());
+        final net.minecraft.world.level.storage.LevelData.RespawnData spawn = root.getRespawnData();
+
+        if (spawn.dimension() == this.dimension()) {
+            overrides.setSpawn(spawn);
+        }
+
+        overrides.setGameTime(root.getGameTime());
+        overrides.setGameType(root.getGameType());
+        overrides.setInitialized(root.isInitialized());
+        overrides.setDifficulty(root.getDifficulty());
+        overrides.setHardcore(root.isHardcore());
+        overrides.setDifficultyLocked(root.isDifficultyLocked());
     }

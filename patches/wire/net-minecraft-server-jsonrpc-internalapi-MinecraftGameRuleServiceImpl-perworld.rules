@@ -1,0 +1,40 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# world-data = per-world のとき、JSON-RPC(管理サーバー)のゲームルールの読み書きを、Paper と同じく主世界のゲームルールへ向ける。
+# 26.1.2 の vanilla はこの class の構築子で server.getGameRules() を欄に取って持つ。構築子は世界を作る前
+# (DedicatedServer.initServer の MinecraftApi.of)に走るので、per-world でも欄は world/data のゲームルール(どの世界も読まない)を
+# 指したままになる。per-world のときだけ、使う直前に欄を server.getGameRules()(主世界ができたあとは主世界のものを返す。
+# patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules)で取り直す。
+# 26.2 の vanilla は使うたびに server.getGameRules() を読むので、26.2 にこの規則は無い。
+# vanilla(既定)のときは vanilla の行がそのまま走る(今と同じ)。
+#
+# 読んだ位置(Paper 26.1.2):
+#   paper-server/patches/sources/net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java.patch:13-14,18-25
+#     構築子では取らずに null にし、getGameRules が初めて呼ばれたときに this.server.overworld().getGameRules() を取る
+# 読んだ位置(vanilla 26.1.2):
+#   <PW>/paper-server/src/minecraft/java HEAD net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java:18
+#   <PW>/paper-server/src/minecraft/java HEAD net/minecraft/server/dedicated/DedicatedServer.java:196,284
+#     (MinecraftApi.of が loadLevel より前)
+file: net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java
+anchor:
+    T oldValue = this.gameRules.get(gameRule);
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.gameRules = this.server.getGameRules();
+    }
+
+file: net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java
+anchor:
+    return this.gameRules.availableRules();
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.gameRules = this.server.getGameRules();
+    }
+
+file: net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java
+anchor:
+    return this.gameRules.get(gameRule);
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.gameRules = this.server.getGameRules();
+    }
