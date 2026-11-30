@@ -1,0 +1,15 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+#
+# HAProxy の PROXY protocol(paper-global.yml の proxies.proxy-protocol)。中身は dev.shifu.event.ProxyProtocol。
+# TCP の接続の pipeline を組む途中で呼び、設定が true なら頭を読む handler を足す。
+# 設定が既定(false)なら何も足さずに戻る。
+# Paper と同じく、接続を待ちの列に足す直前(ChannelInitializeListenerHolder.callListeners より前)で呼ぶ。
+# 26.3 の vanilla は待ち受けの接続をいったん pendingConnections に入れ、tick で connections へ移す。
+# アンカーは 26.2 と同じく次の行まで含めた 2 行にした。
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:33-62
+file: net/minecraft/server/network/ServerConnectionListener.java
+anchor:
+    ServerConnectionListener.this.pendingConnections.add(connection);
+    connection.configurePacketHandler(pipeline);
+insert:
+    dev.shifu.event.ProxyProtocol.install(channel);
