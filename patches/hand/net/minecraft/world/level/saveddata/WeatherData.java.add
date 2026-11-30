@@ -13,3 +13,13 @@
         dev.shifu.event.ShifuEvents.thunderCause(cause);
         this.setThundering(thundering);
     }
+
+// WeatherData.setLevel
+    // この天気を持つ世界を覚える。WeatherChangeEvent と ThunderChangeEvent の世界になる
+    // (patches/events/generated/net-minecraft-world-level-saveddata-WeatherData.rules が欄 level を渡す)。
+    // 入れるのは createWorld で作った世界の天気だけ(hand の ServerLevel.shifuLoadOwnData)。サーバーの天気は null のままで、
+    // イベントの世界は今と同じく主世界。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch:63-65
+    public void setLevel(final net.minecraft.server.level.ServerLevel level) {
+        this.level = level;
+    }
