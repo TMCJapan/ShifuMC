@@ -137,6 +137,7 @@ public final class ShifuBootstrap {
     /**
      * Paper の設定(paper-global.yml と paper-world-defaults.yml)を読む。
      * {@code GlobalConfiguration.get()} はこれが済むまで null を返す。
+     * 読んだあと、PROXY protocol を使う設定なら Paper と同じ行を出す({@link ProxyProtocol#logIfEnabled})。
      */
     public static void initializeConfigurations(final net.minecraft.server.MinecraftServer server) {
         try {
@@ -145,6 +146,8 @@ public final class ShifuBootstrap {
         } catch (final org.spongepowered.configurate.ConfigurateException e) {
             throw new IllegalStateException("Paper の設定を読めない", e);
         }
+
+        ProxyProtocol.logIfEnabled();
     }
 
     /**
