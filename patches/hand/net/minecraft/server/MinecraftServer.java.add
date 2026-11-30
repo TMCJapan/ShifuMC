@@ -237,7 +237,7 @@
     // JSON-RPC への知らせ(notificationManager)は、Paper と同じく主世界のゲームルールのときだけ送る。
     // Paper の locatorBarEnabled(ServerWaypointManager の欄)は Paper の追加なので入れない。
     // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1525-1563
-    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/jsonrpc/JsonRpcNotificationService.java.patch:6
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/jsonrpc/JsonRpcNotificationService.java.patch:9
     private <T> void shifuOnLevelGameRuleChanged(final ServerLevel level, final GameRule<T> rule, final T value) {
         if (level == this.overworld()) {
             this.notificationManager().onGameRuleChanged(rule, value);
@@ -276,4 +276,96 @@
                 player.connection.send(packet);
             }
         }
+    }
+
+// MinecraftServer.shifuCreateOwnDataLevel
+    // world-data = per-world のとき、地獄と果てを Paper と同じく自分の世界データで作る。呼ぶ所は
+    // patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules(vanilla の createLevels の new ServerLevel を else の側に置く)。
+    // 世界データは Paper の PaperWorldLoader.loadWorldData で読む。次元のフォルダの data/paper にある level_overrides.dat
+    // (スポーン、ゲーム時間、initialized、ゲームモード、難易度)、metadata.dat(UUID)、persistent_data_container.dat を読み、
+    // level_overrides.dat が無ければ level.dat の値から作る(initialized は false で、shifuInitOwnDataLevel がスポーンを決める)。
+    // Bukkit の名前は Paper と同じく <level-name>_nether / <level-name>_the_end。
+    // 生成の設定は、次元のフォルダに world_gen_settings.dat があればそれ(Paper と同じ)、無ければサーバーのもの。
+    // 構築子は createWorld と同じ 16 引数の版(自分のゲームルール、天気、予約、時計を持ち、Bukkit の世界として登録する)で、
+    // tickTime は Paper と同じく true。生成器(bukkit.yml の generator)は起動時の世界では今の Shifu と同じく読まない。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:317-407
+    // 読んだ位置: paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:97-120,141-167,182-200
+    public ServerLevel shifuCreateOwnDataLevel(final ResourceKey<LevelStem> stem, final ResourceKey<Level> dimension, final LevelStem levelStem,
+                                               final boolean isDebug, final long biomeZoomSeed) {
+        final io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loaded = io.papermc.paper.world.PaperWorldLoader.loadWorldData(
+                this, dimension, this.storageSource.getLevelId() + (stem == LevelStem.NETHER ? "_nether" : "_the_end"));
+        final WorldGenSettings own = LevelStorageSource.readExistingSavedData(this.storageSource, dimension, this.registryAccess(), WorldGenSettings.TYPE)
+                .result().orElse(this.worldGenSettings);
+        final org.bukkit.World.Environment environment = stem == LevelStem.NETHER ? org.bukkit.World.Environment.NETHER : org.bukkit.World.Environment.THE_END;
+        return new ServerLevel(this, this.executor, this.storageSource, own, dimension, levelStem, isDebug, biomeZoomSeed,
+                ImmutableList.of(), true, stem, environment, null, null, this.savedDataStorage, loaded);
+    }
+
+// MinecraftServer.shifuInitOwnDataLevel
+    // world-data = per-world の地獄と果てを初めて開いたとき(level_overrides.dat の initialized が false)、Paper の initWorld と同じく
+    // その世界のスポーンを決める。vanilla の createLevels は主世界でしかしない。中身は hand の initWorld の同じ所と同じで、
+    // 生成の設定がおまけの箱を作るなら、Paper と同じくその世界のスポーンにも置く。スポーンを決めると読み込みの聞き手の注目が
+    // その世界へ移るので、Paper の initWorld と同じく最後にサーバーのスポーンへ戻す(vanilla はこの繰り返しの前に一度だけ向ける)。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules(vanilla の levels.put のすぐあと)。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:409-466
+    public void shifuInitOwnDataLevel(final ServerLevel level) {
+        final ServerLevelData levelData = level.serverLevelData;
+
+        if (levelData.isInitialized()) {
+            return;
+        }
+
+        try {
+            setInitialSpawn(level, levelData, level.worldGenSettings.options().generateBonusChest(), this.worldData.isDebugWorld(), this.levelLoadListener);
+            levelData.setInitialized(true);
+            final GlobalPos focus = this.selectLevelLoadFocusPos();
+            this.levelLoadListener.updateFocus(focus.dimension(), ChunkPos.containing(focus.pos()));
+        } catch (Throwable t) {
+            CrashReport report = CrashReport.forThrowable(t, "Exception initializing level");
+
+            try {
+                level.fillReportDetails(report);
+            } catch (Throwable ignored) {
+            }
+
+            throw new ReportedException(report);
+        }
+    }
+
+// MinecraftServer.shifuOwnOverworld
+    // world-data = per-world で、主世界が自分のゲームルールなどを持っているとき(hand の ServerLevel.shifuLoadStartupOwnData のあと)の主世界。
+    // ほかのときは null。
+    private ServerLevel shifuOwnOverworld() {
+        if (!dev.shifu.event.ShifuBootstrap.perWorldData) {
+            return null;
+        }
+
+        final ServerLevel overworld = this.levels.get(Level.OVERWORLD);
+        return overworld != null && overworld.shifuOwnGameRules != null ? overworld : null;
+    }
+
+// MinecraftServer.shifuOverworldGameRules
+    // サーバー全体のゲームルールの読み口(getGameRules)が per-world のときに返すもの。呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules。
+    public GameRules shifuOverworldGameRules() {
+        final ServerLevel overworld = this.shifuOwnOverworld();
+        return overworld == null ? null : overworld.shifuOwnGameRules;
+    }
+
+// MinecraftServer.shifuOverworldWeatherData
+    public WeatherData shifuOverworldWeatherData() {
+        final ServerLevel overworld = this.shifuOwnOverworld();
+        return overworld == null ? null : overworld.shifuOwnWeatherData;
+    }
+
+// MinecraftServer.shifuOverworldScheduledEvents
+    public TimerQueue<MinecraftServer> shifuOverworldScheduledEvents() {
+        final ServerLevel overworld = this.shifuOwnOverworld();
+        return overworld == null ? null : overworld.shifuOwnScheduledEvents;
+    }
+
+// MinecraftServer.shifuOverworldClockManager
+    // 主世界が自分の時計を持たないとき(Paper の time.affects-all-worlds が true)は null で、サーバーの時計のまま。
+    public ServerClockManager shifuOverworldClockManager() {
+        final ServerLevel overworld = this.shifuOwnOverworld();
+        return overworld == null ? null : overworld.shifuOwnClockManager;
     }
