@@ -5,3 +5,79 @@
     public ClientboundSetTimePacket createFullSyncPacket(final net.minecraft.server.level.ServerPlayer player) {
         return this.createFullSyncPacket();
     }
+
+// ServerClockManager.init
+    // Paper の per-world time。createWorld で作った世界の時計(hand の ServerLevel.shifuOwnClockManager)は、その世界を欄 level に
+    // 覚えてから vanilla の init を通す。サーバーの時計は vanilla の init(server) だけを通り、level は null のまま。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/world/clock/ServerClockManager.java.patch:15-20
+    public void init(final MinecraftServer server, final @org.jspecify.annotations.Nullable ServerLevel level) {
+        this.level = level;
+        this.init(server);
+    }
+
+// ServerClockManager.shifuLevel
+    // この時計を持つ世界。サーバーの時計では null。patches/wire/net-minecraft-world-clock-ServerClockManager-perworld.rules が見る。
+    public @org.jspecify.annotations.Nullable ServerLevel shifuLevel() {
+        return this.level;
+    }
+
+// ServerClockManager.shifuTickLevel
+    // tick の世界の時計の版。進めるかはその世界の advance_time で決める(Paper と同じ)。中身はほかは vanilla の tick と同じ。
+    private void shifuTickLevel() {
+        if (this.level.getGameRules().get(GameRules.ADVANCE_TIME)) {
+            for (final ServerClockManager.ClockInstance instance : this.clocks.values()) {
+                instance.tick();
+            }
+
+            this.setDirty();
+        }
+    }
+
+// ServerClockManager.shifuModifyLevelClock
+    // modifyClock の世界の時計の版。変えた時計をその世界のプレイヤーにだけ送り、その世界の環境の値だけを捨て直す(Paper と同じ)。
+    // Paper はプレイヤーごとの時刻(Player.setPlayerTime)も見るが、Shifu はそれを持たないので全員に同じものを送る
+    // (hand の createFullSyncPacket(player) と同じ扱い)。
+    private void shifuModifyLevelClock(final Holder<WorldClock> clock, final Consumer<? super ServerClockManager.ClockInstance> action) {
+        final ServerClockManager.ClockInstance instance = this.getInstance(clock);
+        action.accept(instance);
+        final ClientboundSetTimePacket packet = new ClientboundSetTimePacket(this.level.getGameTime(), Map.of(clock, this.shifuPackLevelState(instance)));
+
+        for (final net.minecraft.server.level.ServerPlayer player : this.level.players()) {
+            player.connection.send(packet);
+        }
+
+        this.setDirty();
+        this.level.environmentAttributes().invalidateTickCache();
+    }
+
+// ServerClockManager.shifuPackLevelState
+    // ClockInstance.packNetworkState の世界の時計の版。止まっているかをその世界の advance_time で見る(Paper と同じ)。
+    private ClockNetworkState shifuPackLevelState(final ServerClockManager.ClockInstance instance) {
+        final boolean paused = instance.paused || !this.level.getGameRules().get(GameRules.ADVANCE_TIME);
+        return new ClockNetworkState(instance.totalTicks, instance.partialTick, paused ? 0.0F : instance.rate);
+    }
+
+// ServerClockManager.shifuLevelFullSyncPacket
+    // createFullSyncPacket の世界の時計の版。ゲーム時間はその世界のもの(Paper と同じ)。
+    private ClientboundSetTimePacket shifuLevelFullSyncPacket() {
+        final Map<Holder<WorldClock>, ClockNetworkState> updates = new HashMap<>(this.clocks.size());
+
+        for (final Entry<Holder<WorldClock>, ServerClockManager.ClockInstance> entry : this.clocks.entrySet()) {
+            updates.put(entry.getKey(), this.shifuPackLevelState(entry.getValue()));
+        }
+
+        return new ClientboundSetTimePacket(this.level.getGameTime(), updates);
+    }
+
+// ServerClockManager.shifuSendToServerClockPlayers
+    // サーバーの時計の知らせを、サーバーの時計を使う世界のプレイヤーにだけ送る(自分の時計を持つ createWorld の世界のプレイヤーには送らない)。
+    // createWorld で作った世界が 1 つでもあるときだけ通る(patches/wire/net-minecraft-world-clock-ServerClockManager-perworld.rules)。
+    private void shifuSendToServerClockPlayers(final ClientboundSetTimePacket packet) {
+        for (final ServerLevel level : this.server.getAllLevels()) {
+            if (level.shifuOwnClockManager == null) {
+                for (final net.minecraft.server.level.ServerPlayer player : level.players()) {
+                    player.connection.send(packet);
+                }
+            }
+        }
+    }

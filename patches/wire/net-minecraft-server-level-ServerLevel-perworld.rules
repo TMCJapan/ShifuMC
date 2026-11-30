@@ -1,0 +1,90 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界のゲームルール、天気、予約した関数、時計(hand の ServerLevel.shifuOwnGameRules ほか)。
+# Paper は世界ごとにこの 4 つを次元のフォルダの data/minecraft に持ち(game_rules.dat、weather.dat、scheduled_events.dat、
+# world_clocks.dat)、getGameRules、getWeatherData、clockManager がその世界のものを返す。
+# vanilla の行はサーバーのものを返すので変えずに残し、作った世界のときだけ先に返す。
+# 主世界と地獄・果てとデータパックの次元は欄が null で、vanilla の行が今と同じ値を返す。
+#
+# 読んだ位置(Paper 26.1.2):
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1093
+#     return this.gameRules; // Paper - per-level GameRules
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1075
+#     return this.weatherData; // Paper - per-level WeatherData
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:277
+#     return io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds ? this.server.clockManager() : this.clockManager; // Paper - per-world time
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return this.server.getGameRules();
+insert:
+    if (this.shifuOwnGameRules != null) {
+        return this.shifuOwnGameRules;
+    }
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return this.server.getWeatherData();
+insert:
+    if (this.shifuOwnWeatherData != null) {
+        return this.shifuOwnWeatherData;
+    }
+
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    return this.server.clockManager();
+insert:
+    if (this.shifuOwnClockManager != null) {
+        return this.shifuOwnClockManager;
+    }
+
+# createWorld で作った世界は、自分の予約した関数(/schedule)を自分のゲーム時間で進める。
+# 作った世界は tickTime が true(Paper の CraftServer.createWorld が渡す)で、ゲーム時間はその世界の PaperLevelOverrides にある。
+# vanilla の行はサーバーの予約をこの世界のゲーム時間で進めるので、作った世界では通さない(else の側に置く)。
+# 主世界は今と同じく vanilla の行を通る。地獄と果ては tickTime が false でここに来ない。
+#
+# 読んだ位置(Paper 26.1.2):
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:347
+#     this.scheduledEvents.tick(this.server, time); // Paper - per-level scheduledEvents
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.server.getScheduledEvents().tick(this.server, time);
+insert:
+    if (this.shifuOwnScheduledEvents != null) {
+        this.shifuOwnScheduledEvents.tick(this.server, time);
+    } else
+
+# 眠って朝にするとき、createWorld で作った世界は自分の時計を動かす。vanilla の行はサーバーの時計を動かすので
+# 作った世界では通さない(else の側に置く)。続く TimeSkipEvent の発火(patches/events/player-server.rules の insert-after)は
+# どちらの道のあとにも走り、PlayerEvents.nightSkipped は level.clockManager() を読む。
+# 主世界は欄が null で、vanilla の行を通る。
+#
+# 読んだ位置(Paper 26.1.2):
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:298
+#     this.clockManager().setTotalTicks(defaultClock.get(), currentTime + event.getSkipAmount());
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.server.clockManager().moveToTimeMarker(defaultClock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP);
+insert:
+    if (this.shifuOwnClockManager != null) {
+        this.shifuOwnClockManager.moveToTimeMarker(defaultClock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP);
+    } else
+
+# 雨が降り出した・止んだときの知らせ。vanilla の if は全てのプレイヤーへ送る(天気がサーバーで 1 つなので)。
+# createWorld で作った世界が 1 つでもあれば、天気が世界ごとに違うので、その天気を使う世界のプレイヤーにだけ送る
+# (hand の ServerLevel.shifuBroadcastLevelWeather)。作った世界の知らせはその世界のプレイヤーへ(Paper と同じ)、主世界の知らせは
+# 主世界、地獄、果てのプレイヤーへ(vanilla の送り先から作った世界のプレイヤーを除いたもの)。主世界の雨の知らせが作った世界の
+# プレイヤーに届くと、その世界が晴れていても雨が降って見えたままになる。
+# vanilla の if は変えずに else の側に置く。作った世界が無ければ vanilla の if を通る(今と同じ)。
+# 雨と雷の強さの知らせ(この if の前の 2 つ)は、vanilla でもこの次元のプレイヤーにだけ送っているので触らない。
+#
+# 読んだ位置(Paper 26.1.2):
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:463-491
+#     (vanilla の知らせを /* */ で消し、この世界にいるプレイヤーの setPlayerWeather / updateWeather で送る)
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    if (wasRaining != this.isRaining()) {
+insert:
+    if (this.server.shifuHasOwnDataLevel()) {
+        this.shifuBroadcastLevelWeather(wasRaining);
+    } else

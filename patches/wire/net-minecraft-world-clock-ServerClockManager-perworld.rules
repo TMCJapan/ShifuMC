@@ -1,0 +1,62 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の時計(hand の ServerLevel.shifuOwnClockManager)。hand の ServerClockManager.init(server, level) が
+# 世界を覚えたものだけ、進める・変える・まとめて送るの 3 つを、その世界の版(hand の ServerClockManager.shifuTickLevel ほか)へ回す。
+# vanilla の行は、進めるかをサーバーの advance_time(主世界のゲームルール)で決め、全てのプレイヤーへ送り、
+# 全ての世界の環境の値を捨て直し、ゲーム時間を主世界から読む。Paper は世界の時計ではそれをその世界のものにする。
+# サーバーの時計(world/data/minecraft/world_clocks.dat)は世界を覚えていないので、どれも vanilla の行を通る(今と同じ)。
+#
+# 読んだ位置(Paper 26.1.2):
+#   paper-server/patches/sources/net/minecraft/world/clock/ServerClockManager.java.patch:19
+#     this.level = level;
+#   paper-server/patches/sources/net/minecraft/world/clock/ServerClockManager.java.patch:29
+#     boolean advanceTime = this.advanceTime(); // Paper - per-world time
+#   paper-server/patches/sources/net/minecraft/world/clock/ServerClockManager.java.patch:58-62
+#     this.broadcastUpdates(clock, instance); ... this.level.environmentAttributes().invalidateTickCache();
+#   paper-server/patches/sources/net/minecraft/world/clock/ServerClockManager.java.patch:91
+#     return this.level != null ? this.level.getGameTime() : this.server.overworld().getGameTime(); // Paper - per-world time
+#   paper-server/patches/sources/net/minecraft/world/clock/ServerClockManager.java.patch:117-119
+#     private boolean advanceTime() { return this.level != null ? this.level.getGameRules().get(GameRules.ADVANCE_TIME) : ... }
+
+file: net/minecraft/world/clock/ServerClockManager.java
+anchor:
+    boolean advanceTime = this.server.getGlobalGameRules().get(GameRules.ADVANCE_TIME);
+insert:
+    if (this.shifuLevel() != null) {
+        this.shifuTickLevel();
+        return;
+    }
+
+file: net/minecraft/world/clock/ServerClockManager.java
+anchor:
+    private void modifyClock(final Holder<WorldClock> clock, final Consumer<? super ServerClockManager.ClockInstance> action) {
+insert-after:
+    if (this.shifuLevel() != null) {
+        this.shifuModifyLevelClock(clock, action);
+        return;
+    }
+
+file: net/minecraft/world/clock/ServerClockManager.java
+anchor:
+    return new ClientboundSetTimePacket(this.getGameTime(), Util.mapValues(this.clocks, clock -> clock.packNetworkState(this.server)));
+insert:
+    if (this.shifuLevel() != null) {
+        return this.shifuLevelFullSyncPacket();
+    }
+
+# サーバーの時計を変えたときの知らせ。vanilla の行は全てのプレイヤーへ送る。createWorld で作った世界が 1 つでもあれば、
+# サーバーの時計を使う世界(主世界、地獄、果て)のプレイヤーにだけ送る(hand の ServerClockManager.shifuSendToServerClockPlayers)。
+# 作った世界のプレイヤーに届くと、同じ時計(minecraft:overworld)の値がサーバーのものに替わり、その世界の時刻がずれたままになる。
+# Paper は世界ごとの時計しか変えないので、知らせはどれもその世界のプレイヤーにだけ届く。
+# vanilla の行は変えずに else の側に置く。作った世界が無ければ vanilla の行を通る(今と同じ)。世界の時計はこの行の前で抜けている。
+#
+# 読んだ位置(Paper 26.1.2):
+#   paper-server/patches/sources/net/minecraft/world/clock/ServerClockManager.java.patch:95-103
+#     broadcastUpdates は this.level != null ? this.level.players() : … のプレイヤーへ送る
+file: net/minecraft/world/clock/ServerClockManager.java
+anchor:
+    this.server.getPlayerList().broadcastAll(new ClientboundSetTimePacket(this.getGameTime(), updates));
+insert:
+    if (this.server.shifuHasOwnDataLevel()) {
+        this.shifuSendToServerClockPlayers(new ClientboundSetTimePacket(this.getGameTime(), updates));
+    } else

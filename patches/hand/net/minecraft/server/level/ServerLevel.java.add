@@ -139,6 +139,9 @@
         this.typeKey = typeKey;
         this.bukkitName = loadedWorldData.bukkitName();
         this.uuid = loadedWorldData.uuid();
+        // 作った世界のゲームルール、天気、予約した関数、時計(Paper と同じく世界ごと。ServerLevel.shifuLoadOwnData)。
+        // 世界ごとの設定(shifuCreateConfigs)がゲームルールを読むので、その前に入れる
+        this.shifuLoadOwnData();
         this.shifuCreateConfigs(levelStorage);
         // createWorld の世界。Paper は構築子の最後で呼ぶ(vanilla の構築子の配線は PaperLevelOverrides を飛ばす)
         this.getCraftServer().addWorld(this.getWorld());
@@ -402,5 +405,105 @@
     private void shifuSaveWorldPdc(final SavedDataStorage savedDataStorage) {
         if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
             savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom((org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer) this.getWorld().getPersistentDataContainer());
+        }
+    }
+
+// ServerLevel.shifuOwnGameRules
+    // createWorld で作った世界のゲームルール。次元のフォルダの data/minecraft/game_rules.dat に読み書きする(Paper と同じ)。
+    // 主世界と地獄・果てとデータパックの次元は null で、getGameRules はサーバーのもの(vanilla の行)を返す。
+    // 入れるのは shifuLoadOwnData だけ。読むのは patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules ほか。
+    public GameRules shifuOwnGameRules;
+
+// ServerLevel.shifuOwnWeatherData
+    // createWorld で作った世界の天気(data/minecraft/weather.dat)。null のときはサーバーのもの。
+    public WeatherData shifuOwnWeatherData;
+
+// ServerLevel.shifuOwnScheduledEvents
+    // createWorld で作った世界の予約した関数(data/minecraft/scheduled_events.dat)。null のときはサーバーのもの。
+    // Paper の欄 scheduledEvents にあたる。
+    public net.minecraft.world.level.timers.TimerQueue<MinecraftServer> shifuOwnScheduledEvents;
+
+// ServerLevel.shifuOwnClockManager
+    // createWorld で作った世界の時計(data/minecraft/world_clocks.dat)。null のときはサーバーのもの。
+    // Paper の time.affects-all-worlds(既定 false)が true のときは、Paper と同じく作った世界もサーバーの時計を使う(null のまま)。
+    public ServerClockManager shifuOwnClockManager;
+
+// ServerLevel.shifuLoadOwnData
+    // createWorld で作った世界に、Paper と同じく自分のゲームルール、天気、予約した関数、時計を持たせる。createWorld 用の構築子が、
+    // this(...) のすぐあと、Paper の世界ごとの設定(shifuCreateConfigs。ゲームルールを読む)を作る前に呼ぶ。
+    // 読み書きする先は vanilla の ServerChunkCache が次元のフォルダの data に作る SavedDataStorage(WorldGenSettings と同じ。
+    // 構築子の savedDataStorage を使わないわけは構築子の注記のとおり)。保存は vanilla の ServerLevel.save と close。
+    // ファイルが無ければ computeIfAbsent が既定の値で作る。Paper も同じで、前の Shifu で作った世界(この 4 つのファイルが無い)は、
+    // 開いたときにゲームルールが既定の値、天気が晴れ、予約が空、時計が 0 から始まる。
+    //
+    // vanilla の構築子はこの世界のものが無いうちに、サーバーの天気から雨と雷の強さを入れ、サーバーの時計で環境の値(空の明るさ、
+    // 月の満ち欠けなど)の仕組みを作っている。Paper は構築子の初めに世界のものを作るので、ここでこの世界のもので作り直す。
+    // 雨と雷の強さは Paper と同じく 0 から始めて prepareWeather を通す。
+    //
+    // 読んだ位置(Paper 26.1.2):
+    //   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:170-191
+    //     GameRuleMap、WeatherData(setLevel)、TimerQueue、ServerClockManager(init(server, this))を savedDataStorage から取る
+    //   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:231
+    //     this.prepareWeather(this.weatherData); // Paper - per-level WeatherData
+    // 読んだ位置(vanilla 26.1.2): <PW>/paper-server/src/minecraft/java HEAD net/minecraft/world/attribute/EnvironmentAttributeSystem.java:62-72
+    //   (addDefaultLayers が level.clockManager() を作るときに取って持つ)
+    //
+    // 環境の値を作り直す 2 行は、vanilla の構築子の末尾の 2 行と同じ字面にしない。patches/wire/net-minecraft-server-level-ServerLevel.rules が
+    // その 2 行をアンカーにしていて、同じ 2 行がここにもあると、配線を当てる段でアンカーが 2 か所になって止まる(写しで確かめた)。
+    private void shifuLoadOwnData() {
+        final SavedDataStorage storage = this.getDataStorage();
+        this.shifuOwnGameRules = new GameRules(this.server.getWorldData().enabledFeatures(),
+                storage.computeIfAbsent(net.minecraft.world.level.gamerules.GameRuleMap.TYPE));
+        this.shifuOwnWeatherData = storage.computeIfAbsent(WeatherData.TYPE);
+        this.shifuOwnWeatherData.setLevel(this);
+        this.shifuOwnScheduledEvents = storage.computeIfAbsent(net.minecraft.world.level.timers.TimerQueue.TYPE);
+
+        if (!io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds) {
+            this.shifuOwnClockManager = storage.computeIfAbsent(ServerClockManager.TYPE);
+            this.shifuOwnClockManager.init(this.server, this);
+        }
+
+        this.rainLevel = 0.0F;
+        this.thunderLevel = 0.0F;
+
+        if (this.canHaveWeather()) {
+            this.prepareWeather(this.shifuOwnWeatherData);
+        }
+
+        final EnvironmentAttributeSystem.Builder attributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this);
+        this.environmentAttributes = attributes.build();
+        this.updateSkyBrightness();
+    }
+
+// ServerLevel.shifuBroadcastLevelWeather
+    // 雨が降り出した・止んだときの知らせを、その天気を使う世界のプレイヤーにだけ送る。createWorld で作った世界が 1 つでもあるときに、
+    // どの世界でも通る。自分の天気を持つ世界(作った世界)はその世界のプレイヤーへ(Paper と同じ送り先)。サーバーの天気の世界
+    // (主世界)は、サーバーの天気を使う世界(主世界、地獄、果て)のプレイヤーへ送る。vanilla の送り先(全てのプレイヤー)から、
+    // 自分の天気を持つ世界のプレイヤーを除いたものになる。送るものと順は vanilla の advanceWeatherCycle の最後の if と同じ。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(その if を else の側に置く)。
+    // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:463-491
+    private void shifuBroadcastLevelWeather(final boolean wasRaining) {
+        if (wasRaining == this.isRaining()) {
+            return;
+        }
+
+        final ClientboundGameEventPacket change = new ClientboundGameEventPacket(
+                wasRaining ? ClientboundGameEventPacket.STOP_RAINING : ClientboundGameEventPacket.START_RAINING, 0.0F);
+        final ClientboundGameEventPacket rain = new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, this.rainLevel);
+        final ClientboundGameEventPacket thunder = new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, this.thunderLevel);
+        this.shifuSendToWeatherPlayers(change);
+        this.shifuSendToWeatherPlayers(rain);
+        this.shifuSendToWeatherPlayers(thunder);
+    }
+
+// ServerLevel.shifuSendToWeatherPlayers
+    // この世界と同じ天気を使う世界のプレイヤーへ送る(shifuBroadcastLevelWeather から)。
+    private void shifuSendToWeatherPlayers(final ClientboundGameEventPacket packet) {
+        for (final ServerLevel level : this.server.getAllLevels()) {
+            if (this.shifuOwnWeatherData != null ? level == this : level.shifuOwnWeatherData == null) {
+                for (final ServerPlayer player : level.players()) {
+                    player.connection.send(packet);
+                }
+            }
         }
     }
