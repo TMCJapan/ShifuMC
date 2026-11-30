@@ -49,6 +49,7 @@ import org.spigotmc.SpigotConfig;
  * <p>Paper との違い: PlayerHandshakeEvent に登録が無く bungeecord が無効なのに転送の形のホスト名が来たときに切る処理(登録があるときは Paper と同じく切る)、オフラインの login の名前の字の検査、
  * 同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理は、
  * 設定に関係なく vanilla の動作を変えるので入れていない。Unix domain socket も無い。
+ * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
  * ここは packet を書き換えないので virtualHost には効かない(BungeeCord の転送では virtualHost の作り方が NUL で切るので同じ値)。
  *
