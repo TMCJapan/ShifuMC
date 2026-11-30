@@ -1447,7 +1447,12 @@ public final class PlayerEvents {
 
             try {
                 if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
-                    connection.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(sync.getKickMessage(), true)[0]);
+                    if (connection.getPacketListener()
+                            instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+                        login.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(sync.getKickMessage(), true)[0]);
+                    } else {
+                        connection.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(sync.getKickMessage(), true)[0]);
+                    }
 
                     return false;
                 }
@@ -1464,7 +1469,12 @@ public final class PlayerEvents {
             return preLoginAccepted(connection, accepted, changed);
         }
 
-        connection.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getKickMessage(), true)[0]);
+        if (connection.getPacketListener()
+                instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+            login.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getKickMessage(), true)[0]);
+        } else {
+            connection.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getKickMessage(), true)[0]);
+        }
 
         return false;
     }
