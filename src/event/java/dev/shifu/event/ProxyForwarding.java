@@ -54,7 +54,8 @@ import org.spigotmc.SpigotConfig;
  * <p>Paper との違い: bungeecord が無効なのに転送の形のホスト名が来たときに切る処理
  * ("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、
  * 同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理は、
- * 設定に関係なく vanilla の動作を変えるので入れていない。HAProxy の PROXY protocol と Unix domain socket も無い。
+ * 設定に関係なく vanilla の動作を変えるので入れていない。Unix domain socket も無い。
+ * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * ただし "Unknown data in login hostname" は、PlayerHandshakeEvent に登録があるときは Paper と同じに切る。
  *
  * <p>読んだ位置(Paper 26.1.2):
