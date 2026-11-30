@@ -1583,7 +1583,12 @@ public final class PlayerEvents {
 
             try {
                 if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
-                    connection.disconnect(PaperAdventure.asVanilla(sync.kickMessage()));
+                    if (connection.getPacketListener()
+                            instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+                        login.disconnect(PaperAdventure.asVanilla(sync.kickMessage()));
+                    } else {
+                        connection.disconnect(PaperAdventure.asVanilla(sync.kickMessage()));
+                    }
 
                     return false;
                 }
@@ -1600,7 +1605,12 @@ public final class PlayerEvents {
             return preLoginAccepted(connection, accepted, changed);
         }
 
-        connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        if (connection.getPacketListener()
+                instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+            login.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        } else {
+            connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        }
 
         return false;
     }
