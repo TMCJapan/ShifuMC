@@ -1,0 +1,31 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# /schedule function を createWorld で作った世界で実行したときは、その世界の予約に入れる(hand の ScheduleCommand.shifuQueue)。
+# 予約の時刻は vanilla でも実行した世界のゲーム時間から決めている。vanilla の局所変数 queue(サーバーの予約)を、
+# vanilla の行のすぐあとで入れ直す。主世界と地獄・果てはサーバーの予約のまま(今と同じ)。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/commands/ScheduleCommand.java.patch:17
+#     TimerQueue<MinecraftServer> queue = source.getLevel().scheduledEvents; // CraftBukkit - SPIGOT-6667: Use world specific function timer
+file: net/minecraft/server/commands/ScheduleCommand.java
+anchor:
+    TimerQueue<MinecraftServer> queue = source.getServer().getScheduledEvents();
+insert-after:
+    queue = ScheduleCommand.shifuQueue(source, queue);
+
+# /schedule clear を createWorld で作った世界で実行したときは、その世界の予約から消す(hand の ScheduleCommand.shifuRemove)。
+# vanilla の行は宣言と一緒にサーバーの予約から消すので、囲めない。作った世界のときだけ、その前で hand へ回して返す。
+# hand の中身は、消す先のほかは vanilla の remove の写し(26.3 の vanilla は Identifier を文字列にした stringId で消して知らせる)。
+# 主世界と地獄・果ては vanilla の行を通る(今と同じ)。
+# 予約の名前の候補(SUGGEST_SCHEDULE)はサーバーの予約から引いたままにする(Paper はその世界の予約から引く)。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/commands/ScheduleCommand.java.patch:26
+#     int count = source.getLevel().scheduledEvents.remove(id); // Paper - Make schedule command per-world
+file: net/minecraft/server/commands/ScheduleCommand.java
+anchor:
+    int count = source.getServer().getScheduledEvents().remove(stringId);
+insert:
+    if (source.getLevel().shifuOwnScheduledEvents != null) {
+        return ScheduleCommand.shifuRemove(source, stringId);
+    }

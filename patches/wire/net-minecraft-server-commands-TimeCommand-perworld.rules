@@ -1,0 +1,18 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# /time を createWorld で作った世界で実行したときは、その世界の時計を読み書きする(hand の TimeCommand.shifuClockManager)。
+# vanilla の局所変数 clockManager(サーバーの時計)を、vanilla の行のすぐあとで入れ直す。主世界と地獄・果ては
+# その世界が自分の時計を持たないので、入れ直しても同じサーバーの時計のまま(今と同じ)。
+# 同じ行が query time、query timeline の 2 つ、set、add、set の時刻マーカー、pause / resume、rate の 8 つのメソッドにある
+# (26.3 の vanilla は pause と rate も局所変数 clockManager を通す)。
+# 時刻マーカーの候補(suggestTimeMarkers)はサーバーの時計から引いたままにする。どの時計も同じ登録から作るので候補は同じ。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/commands/TimeCommand.java.patch:17
+#     ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
+file: net/minecraft/server/commands/TimeCommand.java
+anchor:
+    ServerClockManager clockManager = source.getServer().clockManager();
+count: 8
+insert-after:
+    clockManager = TimeCommand.shifuClockManager(source, clockManager);

@@ -311,6 +311,23 @@ public final class PlayerEvents {
     }
 
     /**
+     * WorldDifficultyChangeEvent(createWorld で作った世界)。ロックの判定を通ったあと、書く前。世界はその世界。
+     * 作った世界は難易度を自分の PaperLevelOverrides に持ち、hand の {@code MinecraftServer.setDifficulty(level, …)} から呼ばれる。
+     * 送り主は {@code /difficulty} のときその送り主、CraftWorld.setDifficulty のときは null。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1241-1243
+     */
+    public static void levelDifficultyChange(final ServerLevel level, final CommandSourceStack source, final Difficulty difficulty) {
+        if (!listening(io.papermc.paper.event.world.WorldDifficultyChangeEvent.getHandlerList())) {
+            return;
+        }
+
+        new io.papermc.paper.event.world.WorldDifficultyChangeEvent(
+                level.getWorld(), source == null ? null : dev.shifu.command.ApiSource.wrap(source),
+                org.bukkit.craftbukkit.util.CraftDifficulty.toBukkit(difficulty)).callEvent();
+    }
+
+    /**
      * WorldGameRuleChangeEvent。書く直前。取り消されたら書かない。値が差し替えられていたら
      * ここで書いて false を返す(vanilla の行は飛ばす。メッセージと返り値は元の値のまま)。
      *
@@ -462,17 +479,23 @@ public final class PlayerEvents {
         return ServerClockManager.MoveResult.MOVED;
     }
 
-    /** 夜を飛ばす前の時刻。登録が無ければ読まずに 0。 */
+    /**
+     * 夜を飛ばす前の時刻。登録が無ければ読まずに 0。時計はその世界のもの({@code ServerLevel.clockManager()})。
+     * createWorld で作った世界は自分の時計を持ち、ほかの世界ではサーバーの時計になる。
+     */
     public static long nightBefore(final ServerLevel level, final Optional<Holder<WorldClock>> clock) {
         if (!timeListening() || clock.isEmpty()) {
             return 0L;
         }
 
-        return level.getServer().clockManager().getInstance(clock.get()).totalTicks();
+        return level.clockManager().getInstance(clock.get()).totalTicks();
     }
 
     /**
      * TimeSkipEvent(NIGHT_SKIP)。vanilla が朝へ動かしたあと。取り消されたら戻して、起こさない。
+     * 時計は {@link #nightBefore} と同じくその世界のもの。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:287-296
      *
      * @return 起こしてよいか
      */
@@ -481,7 +504,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        final ServerClockManager clockManager = level.getServer().clockManager();
+        final ServerClockManager clockManager = level.clockManager();
         final long after = clockManager.getInstance(clock).totalTicks();
         final TimeSkipEvent event = timeSkip(level.getWorld(), ClockTimeSkipEvent.SkipReason.NIGHT_SKIP, after - before);
 

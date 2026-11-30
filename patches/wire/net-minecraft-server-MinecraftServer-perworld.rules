@@ -1,0 +1,49 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# createWorld で作った世界の時計を進める(hand の MinecraftServer.shifuTickOwnClocks)。サーバーの時計を進める vanilla の行のすぐあと。
+# Paper(time.affects-all-worlds が false の既定)は同じ所で、サーバーの時計の代わりに世界ごとの時計を getAllLevels() の順に進める。
+# 主世界と地獄・果ては今のままサーバーの時計を使うので、vanilla の行も残す。作った世界が無ければ何もしない。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1111-1119
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.clockManager.tick();
+insert-after:
+    this.shifuTickOwnClocks();
+
+# 20 tick ごとのゲーム時間の知らせ。vanilla の行は主世界のゲーム時間を全てのプレイヤーへ送る。
+# createWorld で作った世界はゲーム時間を自分の PaperLevelOverrides に持つ(tickTime が true)ので、世界が 1 つでもあれば
+# Paper と同じく世界ごとに、その世界のゲーム時間をその世界のプレイヤーへ送る(hand の MinecraftServer.shifuForceGameTimeSynchronization)。
+# vanilla の行は変えずに else の側に置く。作った世界が無ければ vanilla の行を通る(今と同じ)。
+# 世界ごとに送るとき、地獄と果てのゲーム時間は DerivedLevelData が主世界のものを返すので、送る値は vanilla と同じ。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1173-1177
+#     this.playerList.broadcastAll(new ClientboundSetTimePacket(level.getGameTime(), Map.of()), level);
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.playerList.broadcastAll(new ClientboundSetTimePacket(this.overworld().getGameTime(), Map.of()));
+insert:
+    if (this.shifuHasOwnDataLevel()) {
+        this.shifuForceGameTimeSynchronization();
+    } else
+
+# ゲームルールを変えたことの知らせ。createWorld で作った世界が 1 つでもあれば、Paper と同じく、変えたゲームルールを使う世界の
+# プレイヤーにだけ知らせて、vanilla の中身(全てのプレイヤーと全ての世界へ知らせる)を飛ばす(hand の MinecraftServer.shifuOwnGameRuleChanged)。
+# どの GameRules かは、vanilla の GameRules.set がこの呼び出しの直前に置く(patches/wire/net-minecraft-world-level-gamerules-GameRules-perworld.rules)。
+# 作った世界が無いとき、置かれていないときは false で、vanilla の中身がそのまま走る(今と同じ)。
+# onGameRuleChanged の呼び出しそのものは残すので、MOD がこのメソッドの RETURN に掛けた mixin は作った世界の変更でも走る。
+# Paper は作った世界の変更を JSON-RPC へ知らせない(主世界だけ)ので、notificationManager の行も飛ばしてよい。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1530-1568
+#   paper-server/patches/sources/net/minecraft/server/jsonrpc/JsonRpcNotificationService.java.patch:9
+#     if (level != level.getServer().overworld()) return; // Paper - per-world game rules - use overworld for vanilla protocol
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    public <T> void onGameRuleChanged(final GameRule<T> rule, final T value) {
+insert-after:
+    if (this.shifuOwnGameRuleChanged(rule, value)) {
+        return;
+    }

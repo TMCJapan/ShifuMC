@@ -2471,14 +2471,15 @@ public final class ShifuEvents {
     }
 
     /**
-     * WeatherChangeEvent。雨の状態が変わる直前。vanilla は天気を全部の世界で共有するので、
-     * イベントの世界は主世界(Paper 26.3 は世界ごとに分けている)。
+     * WeatherChangeEvent。雨の状態が変わる直前。イベントの世界は、その天気を持つ世界(WeatherData の欄 level)。
+     * createWorld で作った世界は自分の天気を持ち、hand の WeatherData.setLevel でその世界が入る(Paper と同じ)。
+     * サーバーの天気は level が null で、vanilla と同じく全部の世界で共有するので、イベントの世界は主世界。
      *
-     * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch
+     * <p>読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch:17
      *
      * @return 変えてよいか
      */
-    public static boolean weatherChange(final boolean current, final boolean raining) {
+    public static boolean weatherChange(final ServerLevel level, final boolean current, final boolean raining) {
         final org.bukkit.event.weather.WeatherChangeEvent.Cause cause = weatherCause == null
                 ? org.bukkit.event.weather.WeatherChangeEvent.Cause.UNKNOWN : weatherCause;
         weatherCause = null;
@@ -2487,22 +2488,21 @@ public final class ShifuEvents {
             return true;
         }
 
-        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
-        final ServerLevel overworld = server == null ? null : server.overworld();
+        final ServerLevel world = weatherLevel(level);
 
-        if (overworld == null) {
+        if (world == null) {
             return true;
         }
 
-        return new org.bukkit.event.weather.WeatherChangeEvent(overworld.getWorld(), raining, cause).callEvent();
+        return new org.bukkit.event.weather.WeatherChangeEvent(world.getWorld(), raining, cause).callEvent();
     }
 
     /**
-     * ThunderChangeEvent。雷の状態が変わる直前。世界は {@link #weatherChange} と同じく主世界。
+     * ThunderChangeEvent。雷の状態が変わる直前。世界は {@link #weatherChange} と同じ決め方。
      *
      * @return 変えてよいか
      */
-    public static boolean thunderChange(final boolean current, final boolean thundering) {
+    public static boolean thunderChange(final ServerLevel level, final boolean current, final boolean thundering) {
         final org.bukkit.event.weather.ThunderChangeEvent.Cause cause = thunderCause == null
                 ? org.bukkit.event.weather.ThunderChangeEvent.Cause.UNKNOWN : thunderCause;
         thunderCause = null;
@@ -2511,14 +2511,23 @@ public final class ShifuEvents {
             return true;
         }
 
-        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
-        final ServerLevel overworld = server == null ? null : server.overworld();
+        final ServerLevel world = weatherLevel(level);
 
-        if (overworld == null) {
+        if (world == null) {
             return true;
         }
 
-        return new org.bukkit.event.weather.ThunderChangeEvent(overworld.getWorld(), thundering, cause).callEvent();
+        return new org.bukkit.event.weather.ThunderChangeEvent(world.getWorld(), thundering, cause).callEvent();
+    }
+
+    /** 天気のイベントの世界。天気を持つ世界が無ければ(サーバーの天気)主世界。起動の途中で主世界がまだ無ければ null。 */
+    private static ServerLevel weatherLevel(final ServerLevel level) {
+        if (level != null) {
+            return level;
+        }
+
+        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+        return server == null ? null : server.overworld();
     }
 
     /**

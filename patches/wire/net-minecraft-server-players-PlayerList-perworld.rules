@@ -1,0 +1,41 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# 参加、世界の移動、リスポーンで送る時計。vanilla の行はサーバーの時計を送る。
+# createWorld で作った世界へ入ったプレイヤーには、Paper と同じくその世界の時計を送る(hand の ServerLevel.shifuOwnClockManager)。
+# vanilla の行は変えずに else の側に置く。主世界と地獄・果ては欄が null で、vanilla の行を通る(今と同じ)。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:747
+#     player.connection.send(level.clockManager().createFullSyncPacket(player)); // Paper - per-world time; per-player time
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    player.connection.send(this.server.clockManager().createFullSyncPacket());
+insert:
+    if (level.shifuOwnClockManager != null) {
+        player.connection.send(level.shifuOwnClockManager.createFullSyncPacket());
+    } else
+
+# 世界を移ったプレイヤーに、移った先の世界の reducedDebugInfo と immediateRespawn を送り直す(hand の PlayerList.shifuSendLevelGameRules)。
+# createWorld で作った世界はゲームルールを自分で持つので、移った先で値が違うことがある。作った世界が無ければ何もしない(今と同じ)。
+# Paper は sendAllPlayerInfo の終わりで、どの世界でも送る。vanilla で sendAllPlayerInfo を呼ぶのは、次元を移る ServerPlayer.teleport だけ。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:783-789
+# 読んだ位置(vanilla 26.3): <PW>/paper-server/src/minecraft/java HEAD net/minecraft/server/level/ServerPlayer.java:1188
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
+insert-after:
+    this.shifuSendLevelGameRules(player);
+
+# 同じものをリスポーンでも送る。Paper はリスポーンの setHealth の直後に sendAllPlayerInfo を呼ぶ。vanilla の respawn は呼ばない。
+# この行の直後には PlayerPostRespawnEvent の発火(patches/events の insert-after)があるので、その前に送るよう setHealth の前に置く。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:538
+#     this.sendAllPlayerInfo(serverPlayer); // Update health
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    player.setHealth(player.getHealth());
+insert:
+    this.shifuSendLevelGameRules(player);
