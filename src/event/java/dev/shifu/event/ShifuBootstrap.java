@@ -138,10 +138,12 @@ public final class ShifuBootstrap {
      * Paper の設定({@code paper.yml})を読む。1.18.2 の Paper は
      * {@code PaperConfig} の static 欄に読み込むので、サーバーごとの持ち物は無い。
      * {@code Level} の構築子が {@code PaperWorldConfig} を作るため、世界を読む前に済ませる。
+     * 読んだあと、PROXY protocol を使う設定なら Paper と同じ行を出す({@link ProxyProtocol#logIfEnabled})。
      */
     public static void initializeConfigurations(final MinecraftServer server) {
         com.destroystokyo.paper.PaperConfig.init((File) options.valueOf("paper-settings"));
         com.destroystokyo.paper.PaperConfig.registerCommands();
+        ProxyProtocol.logIfEnabled();
     }
 
     /**
