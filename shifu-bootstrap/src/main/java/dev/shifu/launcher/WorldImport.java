@@ -55,6 +55,12 @@ final class WorldImport {
 			moveDimensions(serverDir, levelName, recordDir.resolve(stamp), record);
 		} else {
 			copyWorldGenSettings(serverDir, serverDir.resolve(levelName), record);
+
+			// 持ち込んだときだけ。world-data = per-world でも、Shifu の主世界の行商人の湧きは vanilla と同じく world/data の
+			// wandering_trader.dat を読み書きする(Paper は主世界の次元のフォルダ)ので、Paper の値をそこへ写して続きにする。
+			if (!record.isEmpty()) {
+				copyWanderingTrader(serverDir, serverDir.resolve(levelName), record);
+			}
 		}
 
 		if (record.isEmpty()) {
@@ -120,6 +126,26 @@ final class WorldImport {
 		Path shifu = world.resolve("data").resolve("minecraft").resolve("world_gen_settings.dat");
 		Path paper = world.resolve("dimensions").resolve("minecraft").resolve("overworld")
 				.resolve("data").resolve("minecraft").resolve("world_gen_settings.dat");
+
+		if (Files.exists(shifu) || !Files.isRegularFile(paper)) {
+			return;
+		}
+
+		Files.createDirectories(shifu.getParent());
+		Files.copy(paper, shifu);
+		record.setProperty(relative(serverDir, paper), relative(serverDir, shifu));
+		Log.info("copied %s to %s", relative(serverDir, paper), relative(serverDir, shifu));
+	}
+
+	/**
+	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
+	 * (読んだ位置: Paper 26.1.1 の paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:362、
+	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
+	 */
+	private static void copyWanderingTrader(Path serverDir, Path world, Properties record) throws IOException {
+		Path shifu = world.resolve("data").resolve("minecraft").resolve("wandering_trader.dat");
+		Path paper = world.resolve("dimensions").resolve("minecraft").resolve("overworld")
+				.resolve("data").resolve("minecraft").resolve("wandering_trader.dat");
 
 		if (Files.exists(shifu) || !Files.isRegularFile(paper)) {
 			return;
