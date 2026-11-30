@@ -1,0 +1,15 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+#
+# HAProxy の PROXY protocol(paper-global.yml の proxies.proxy-protocol)。中身は dev.shifu.event.ProxyProtocol。
+# TCP の接続の pipeline を組む途中で呼び、設定が true なら頭を読む handler を足す。
+# 設定が既定(false)なら何も足さずに戻る。
+# Paper と同じく、接続を表に足す直前(ChannelInitializeListenerHolder.callListeners より前)で呼ぶ。
+# アンカーを 3 行にしたのは、connections.add(connection) が待ち受けのほか(メモリの接続)にもあり、次の行までもメモリの接続と同じ字面なため(次の次の行のハンドシェイクの listener で分かれる)。
+# 読んだ位置(Paper 1.19.1 02831e3369): patches/server/0895-Add-support-for-Proxy-Protocol.patch:40-65
+file: net/minecraft/server/network/ServerConnectionListener.java
+anchor:
+    ServerConnectionListener.this.connections.add(connection);
+    channel.pipeline().addLast("packet_handler", connection);
+    connection.setListener(new ServerHandshakePacketListenerImpl(ServerConnectionListener.this.server, connection));
+insert:
+    dev.shifu.event.ProxyProtocol.install(channel);
