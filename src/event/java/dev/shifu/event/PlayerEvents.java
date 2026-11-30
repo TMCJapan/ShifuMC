@@ -1259,7 +1259,12 @@ public final class PlayerEvents {
 
             try {
                 if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
-                    connection.disconnect(new net.minecraft.network.chat.TextComponent(sync.getKickMessage()));
+                    if (connection.getPacketListener()
+                            instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+                        login.disconnect(new net.minecraft.network.chat.TextComponent(sync.getKickMessage()));
+                    } else {
+                        connection.disconnect(new net.minecraft.network.chat.TextComponent(sync.getKickMessage()));
+                    }
 
                     return false;
                 }
@@ -1276,7 +1281,12 @@ public final class PlayerEvents {
             return preLoginAccepted(connection, accepted, changed);
         }
 
-        connection.disconnect(new net.minecraft.network.chat.TextComponent(event.getKickMessage()));
+        if (connection.getPacketListener()
+                instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+            login.disconnect(new net.minecraft.network.chat.TextComponent(event.getKickMessage()));
+        } else {
+            connection.disconnect(new net.minecraft.network.chat.TextComponent(event.getKickMessage()));
+        }
 
         return false;
     }
