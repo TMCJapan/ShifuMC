@@ -1,0 +1,16 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# world-data = per-world のとき、起動時に server.properties の difficulty で主世界(level.dat)の難易度を上書きしない。
+# Paper は世界ごとに難易度を持ち、起動時の上書きをやめて level.dat の難易度を残す。地獄と果ての難易度は自分の level_overrides.dat にある。
+# vanilla(既定)のときは vanilla の行がそのまま走る(今と同じ)。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/dedicated/DedicatedServer.java.patch:259
+#     // this.setDifficulty(this.getProperties().difficulty.get(), true); // Paper - per level difficulty; Don't overwrite level.dat's difficulty, keep current
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor:
+    protected void forceDifficulty() {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return;
+    }

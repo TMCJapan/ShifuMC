@@ -1,0 +1,92 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# world-data = per-world(-Dshifu.worldData=per-world)のとき、主世界・地獄・果ても Paper と同じく世界ごとのデータを持つ。
+# どの規則も ShifuBootstrap.perWorldData が偽(vanilla。既定)なら vanilla の行がそのまま走る。
+
+# 世界を作る前に、vanilla の置き方(world/data に 1 組)の世界を、Paper の VanillaWorldMigration と同じく次元のフォルダへ写す
+# (ShifuBootstrap.migratePerWorldData)。どの次元にも world_gen_settings / game_rules / weather / world_clocks を、主世界には
+# scheduled_events / wandering_trader も。写し先にあるものは上書きしない。Paper と違い、world/data の元は消さない
+# (vanilla の Main と MinecraftServer が world/data/minecraft/world_gen_settings.dat を読み、world-data = vanilla へ戻すときにも要る)。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/src/main/java/io/papermc/paper/world/migration/VanillaWorldMigration.java:59-80
+#   paper-server/src/main/java/io/papermc/paper/world/migration/WorldMigrationSupport.java:165-192
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    protected void createLevels() {
+insert-after:
+    dev.shifu.event.ShifuBootstrap.migratePerWorldData(this);
+
+# 地獄と果てを、Paper と同じく自分の世界データ(次元のフォルダの data/paper/level_overrides.dat。無ければ level.dat の値から作る)と
+# tickTime true で作る(hand の MinecraftServer.shifuCreateOwnDataLevel。中は createWorld と同じ 16 引数の構築子)。
+# vanilla の new ServerLevel(…derivedLevelData…, false) は変えずに else の側に置く。続く levels.put と境界の行はどちらの道でも走る。
+# createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため(1.21.11 の 2790ca05 と同じ判断)。
+# データパックの次元は ownWorldData が偽で、vanilla の行を通る。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:318-408
+#     (createLevel: 次元ごとの SavedDataStorage、地獄と果ても tickTime true(398 行)、addLevel と initWorld)
+#   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:97-120,141-169,184-202
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    level = new ServerLevel(
+        this, this.executor, this.storageSource, derivedLevelData, dimension, entry.getValue(), isDebug, biomeZoomSeed, ImmutableList.of(), false
+    );
+insert:
+    if (dev.shifu.event.ShifuBootstrap.ownWorldData(dimension)) {
+        level = this.shifuCreateOwnDataLevel(name, dimension, entry.getValue(), isDebug, biomeZoomSeed);
+    } else
+
+# 地獄と果てを levels に入れた直後に、Paper の initWorld のうち vanilla の createLevels がしない、初めて開いた世界のスポーン決めを行う
+# (hand の MinecraftServer.shifuInitOwnDataLevel)。境界と境界の聞き手は、続く vanilla の行が入れる。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:422-433
+#     setInitialSpawn(overworld, levelData, worldOptions.generateBonusChest(), isDebug, overworld.levelLoadListener);
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.levels.put(dimension, level);
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.ownWorldData(dimension)) {
+        this.shifuInitOwnDataLevel(level);
+    }
+
+# サーバー全体のゲームルール、天気、予約、時計の読み口は、per-world のとき主世界のものを返す(hand の MinecraftServer.shifuOverworldGameRules ほか)。
+# vanilla でこれを読むのは、自分のものを持たない世界(データパックの次元)、JSON-RPC のゲームルール、announce-player-achievements、
+# ServerWatchdog の報告、デバッグの出力など。Paper は MinecraftServer.getGameRules などを使えなくし、JSON-RPC は主世界のゲームルールを読む。
+# vanilla の行は変えずに残し、per-world で主世界が自分のものを持つときだけ先に返す。world/data の 1 組は vanilla の構築子が読み、保存も続く。
+#
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java.patch:16-23
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1457,1578,1584
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    return this.gameRules;
+insert:
+    if (this.shifuOverworldGameRules() != null) {
+        return this.shifuOverworldGameRules();
+    }
+
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    return this.weatherData;
+insert:
+    if (this.shifuOverworldWeatherData() != null) {
+        return this.shifuOverworldWeatherData();
+    }
+
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    return this.scheduledEvents;
+insert:
+    if (this.shifuOverworldScheduledEvents() != null) {
+        return this.shifuOverworldScheduledEvents();
+    }
+
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    return this.clockManager;
+insert:
+    if (this.shifuOverworldClockManager() != null) {
+        return this.shifuOverworldClockManager();
+    }

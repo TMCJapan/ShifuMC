@@ -1,6 +1,8 @@
 # Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
 
 # Paper は ServerLevel の構築子の最後で this.getCraftServer().addWorld(this.getWorld()) を呼ぶ(ServerLev
+# world-data = per-world の主世界は、Paper の世界ごとの設定(shifuCreateConfigs。ゲームルールを読む)を作る前に、次元のフォルダの
+# ゲームルール、天気、予約、時計、生成の設定、PDC を持つ(hand の ServerLevel.shifuLoadStartupOwnData)。vanilla(既定)と、主世界でない世界では何もしない。
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
             this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
@@ -10,6 +12,7 @@ insert-after:
     if (!(levelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides)) {
         this.bukkitName = dimension == Level.OVERWORLD ? levelStorage.getLevelId() : levelStorage.getLevelId() + "_" + (dimension == Level.NETHER ? "nether" : dimension == Level.END ? "the_end" : dimension.identifier().getNamespace() + "_" + dimension.identifier().getPath());
         this.uuid = this.getDataStorage().computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE).uuid();
+        this.shifuLoadStartupOwnData();
         this.shifuCreateConfigs(levelStorage);
         this.getCraftServer().addWorld(this.getWorld());
     }
