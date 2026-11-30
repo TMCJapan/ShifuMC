@@ -129,6 +129,7 @@ public final class ShifuBootstrap {
     /**
      * 全体の設定とワールドの既定を読む。{@code GlobalConfiguration.get()} がここで入る。
      * ワールドごとの設定は {@code ServerLevel} が自分で作る({@code shifuCreateConfigs})。
+     * 読んだあと、PROXY protocol を使う設定なら Paper と同じ警告を出す({@link ProxyProtocol#warnIfEnabled})。
      */
     public static void initializeConfigurations(final MinecraftServer server) {
         try {
@@ -137,6 +138,8 @@ public final class ShifuBootstrap {
         } catch (final org.spongepowered.configurate.ConfigurateException e) {
             throw new IllegalStateException("Paper の設定を読めない", e);
         }
+
+        ProxyProtocol.warnIfEnabled();
     }
 
     /**
