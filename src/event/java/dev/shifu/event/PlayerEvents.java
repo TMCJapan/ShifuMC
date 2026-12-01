@@ -1799,6 +1799,8 @@ public final class PlayerEvents {
                                    final io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason,
                                    final double toX, final double toY, final double toZ,
                                    final float toYaw, final float toPitch) {
+        failMoveLogWarning = true;
+
         if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
             return true;
         }
@@ -1809,8 +1811,18 @@ public final class PlayerEvents {
         final io.papermc.paper.event.player.PlayerFailMoveEvent event =
                 new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, true, from, to);
         event.callEvent();
+        failMoveLogWarning = event.getLogWarning();
 
         return !event.isAllowed();
+    }
+
+
+    /** 直前の {@link #failMove} が許されなかったときに、vanilla の警告を出すか(Paper の getLogWarning)。 */
+    private static boolean failMoveLogWarning = true;
+
+    /** 許されなかった移動の警告を出すか。{@link #failMove} の直後に読む。登録が無ければ true。 */
+    public static boolean failMoveLogWarning() {
+        return failMoveLogWarning;
     }
 
 
