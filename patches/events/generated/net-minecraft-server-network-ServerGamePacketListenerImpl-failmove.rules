@@ -1,11 +1,39 @@
 # PlayerFailMoveEvent。移動の packet をはねる直前。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java の 1410 行(MOVED_TOO_QUICKLY)、1485 行(MOVED_WRONGLY)
 
+# MOVED_TOO_QUICKLY。許されたら、はねずに続ける(Paper と同じ)。
+# 許されなかったときの警告は、プラグインが setLogWarning(false) にしたら出さない(Paper と同じ)。
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
-                                        LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getName().getString(), l, m, n);
+    LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getName().getString(), l, m, n);
+    this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
+    return;
 insert:
-    if (!dev.shifu.event.PlayerEvents.failMove(this.player,
+    if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
             d, e, f, g, h)) {
-        return;
+    if (dev.shifu.event.PlayerEvents.failMoveLogWarning())
+insert-after:
     }
+
+# MOVED_WRONGLY。許されたら fail を立てない。
+# CLIPPED_INTO_BLOCK は vanilla の if の式を変えないと入らないので入れていない。
+# MOVED_INTO_UNLOADED_CHUNK は Paper の設定(preventMovingIntoUnloadedChunks)の挙動なので入れない。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    bl4 = true;
+    LOGGER.warn("{} moved wrongly!", this.player.getName().getString());
+insert:
+    if (dev.shifu.event.PlayerEvents.failMove(this.player,
+            io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_WRONGLY,
+            d, e, f, g, h)) {
+insert-after:
+    }
+
+# MOVED_WRONGLY の警告。許されなかったときも、setLogWarning(false) なら出さない(Paper と同じ)。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    LOGGER.warn("{} moved wrongly!", this.player.getName().getString());
+insert:
+    if (dev.shifu.event.PlayerEvents.failMoveLogWarning())
