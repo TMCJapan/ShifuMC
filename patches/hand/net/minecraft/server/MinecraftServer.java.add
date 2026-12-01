@@ -72,6 +72,35 @@
     // ServerTickEndEvent が 1 tick の長さを出すのに要る。tick の頭で入れる(patches/events)
     public long currentTickStart;
 
+// MinecraftServer.executeModerately
+    // createWorld の世界を待つ prepareLevels(Paper の 2 引数の版)が呼ぶ。Paper はこの間 forceTicks を立てて haveTime を
+    // true にするので、runAllTasks がサーバーの待ち行列と全ての世界のチャンクの仕事を、無くなるまで走らせる。
+    // Shifu の haveTime は vanilla のまま forceTicks を見ない。そこで haveTime が読む 2 つの締め切りを、走らせる間だけ最大にして
+    // 同じだけ走らせ、終わったら元の値に戻す。ここを呼ぶのは CraftServer.createWorld だけで、起動時の vanilla の prepareLevels と
+    // tick の流れは通らない。
+    // サーバーの待ち行列には、チャンクが構造物の開始の段を終えるたびに ServerLevel.onStructureStartsAvailable が積む仕事が入り、
+    // 1 つずつがその世界とチャンクを持つ。走らせないと、1 tick の中で createWorld と unloadWorld を繰り返したとき、閉じた世界が
+    // その tick の終わりまで解放されない。
+    // 読んだ位置: Paper-Server HEAD 4d7b9a645 src/main/java/net/minecraft/server/MinecraftServer.java:759-818、1259-1268、1281-1284、1317-1337
+    //           vanilla-src/minecraft/java dbb10fb net/minecraft/server/MinecraftServer.java:722-724、737-739、747-761
+    //           vanilla-src/minecraft/java dbb10fb net/minecraft/server/level/ServerLevel.java:1480-1482
+    private void executeModerately() {
+        final long next = this.nextTickTime;
+        final long delayed = this.delayedTasksMaxNextTickTime;
+
+        this.nextTickTime = Long.MAX_VALUE;
+        this.delayedTasksMaxNextTickTime = Long.MAX_VALUE;
+
+        try {
+            this.runAllTasks();
+        } finally {
+            this.nextTickTime = next;
+            this.delayedTasksMaxNextTickTime = delayed;
+        }
+
+        java.util.concurrent.locks.LockSupport.parkNanos("executing tasks", 1000L);
+    }
+
 
 // MinecraftServer.RollingAverage
     // Paper 1.19.4 の TPS の移動平均(Bukkit.getTPS() が読む)。Paper の内部クラスは
