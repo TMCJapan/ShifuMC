@@ -1,0 +1,14 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# CraftBukkit の欄 bukkitDataPackFolder(shim で宣言だけがある)に、Paper と同じく world/datapacks/bukkit を入れる。
+# CraftMagicNumbers.loadAdvancement / removeAdvancement がこの欄の下に進捗の JSON を置く。入れていなかったので null のままで、
+# JSON がサーバーのフォルダの直下の data/ に書かれていた。Paper はここでフォルダと pack.mcmeta も作るが、Shifu は
+# vanilla の世界にパックを足さないよう、プラグインが初めて書くときに作る(dev.shifu.event.ShifuBootstrap.bukkitDataPack)。
+#
+# 読んだ位置(Paper 1.15.1): Paper-Server@51eec28a src/main/java/net/minecraft/server/MinecraftServer.java:541
+# 読んだ位置(vanilla): vanilla-src/minecraft/java@5f71c27 net/minecraft/server/MinecraftServer.java:416
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+        this.folderPackSource = new FolderRepositorySource(new File(worldDir, "datapacks"));
+insert-after:
+    this.bukkitDataPackFolder = new File(new File(worldDir, "datapacks"), "bukkit");
