@@ -48,6 +48,7 @@ insert-after:
     dev.shifu.event.PlayerEvents.connectionReconfigure(this.connection);
 
 # PlayerFailMoveEvent(MOVED_TOO_QUICKLY)。許されたら、はねずに続ける(Paper と同じ)。
+# 許されなかったときの警告は、プラグインが setLogWarning(false) にしたら出さない(Paper と同じ)。
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getPlainTextName(), xDist, yDist, zDist);
@@ -59,6 +60,7 @@ insert:
     if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
             targetX, targetY, targetZ, targetYRot, targetXRot)) {
+    if (dev.shifu.event.PlayerEvents.failMoveLogWarning())
 insert-after:
     }
 
@@ -75,6 +77,13 @@ insert:
             targetX, targetY, targetZ, targetYRot, targetXRot)) {
 insert-after:
     }
+
+# PlayerFailMoveEvent(MOVED_WRONGLY)の警告。許されなかったときも、setLogWarning(false) なら出さない(Paper と同じ)。
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    LOGGER.warn("{} moved wrongly!", this.player.getPlainTextName());
+insert:
+    if (dev.shifu.event.PlayerEvents.failMoveLogWarning())
 
 # PlayerInteractAtEntityEvent。相手に触る直前。取り消されたら、Paper と同じく手の物と相手の見た目を送り直す。
 # PlayerInteractEntityEvent は Player.interactOn の中で出している(Paper 26.3 と同じ)。
