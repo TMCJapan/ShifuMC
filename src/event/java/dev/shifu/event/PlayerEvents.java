@@ -1345,7 +1345,14 @@ public final class PlayerEvents {
             return true;
         }
 
-        connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        // vanilla も同じ場面(handleConfigurationFinished で canPlayerLogin が断ったとき)は設定の段の
+        // listener の disconnect で切る。理由のパケットを送ってから閉じる
+        if (connection.getPacketListener()
+                instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl common) {
+            common.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        } else {
+            connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+        }
 
         return false;
     }
@@ -1546,7 +1553,20 @@ public final class PlayerEvents {
                     return false;
                 }
             } catch (final InterruptedException | java.util.concurrent.ExecutionException failed) {
-                Thread.currentThread().interrupt();
+                // Paper はここで投げ、呼び元が「Failed to verify username!」で切って例外を記録に出す
+                final net.minecraft.network.chat.Component reason = PaperAdventure.asVanilla(
+                        net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
+                                .deserialize("Failed to verify username!"));
+
+                if (connection.getPacketListener()
+                        instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+                    login.disconnect(reason);
+                } else {
+                    connection.disconnect(reason);
+                }
+
+                org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.WARNING,
+                        "Exception verifying " + profile.getName(), failed);
 
                 return false;
             }
