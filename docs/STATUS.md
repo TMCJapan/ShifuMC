@@ -3,6 +3,26 @@
 2026-09-12 時点。このブランチは Minecraft 1.21.11。26.2 の分は `main` の同じファイル。
 構成は [ARCHITECTURE.md](ARCHITECTURE.md)、開発の手順は [DEVELOPING.md](DEVELOPING.md)。
 
+<!-- paper-compare-2026-12-01 -->
+## 1.21.11 と本物の Paper の比べ(2026-12-01)
+
+世界まわりの API を一通り呼ぶ試し用のプラグイン(54 段。プレイヤーは入らない)を、Shifu と本物の Paper 1.21.11 で
+同じ世界から回して、段ごとの値を比べた。終わりの集計は Paper が ok=54 bad=0、Shifu が ok=53 bad=1。`save-all` のときの WorldSaveEvent の世界の順が違う。spawn の段が Shifu だけ失敗した。
+
+ソースから数えたイベントの型は、Paper が出す 377 種のうち Shifu が出すのが 376 種。`PaperInventoryMoveItemEvent` は Paper の内部の型で、`InventoryMoveItemEvent` としては出している。
+
+### Paper と違う動きが残っている所
+
+- `save-all` のときの WorldSaveEvent の世界の順。Shifu は vanilla が世界を持つ順のままで、ネザーとジ・エンドの順は起動ごとに変わりうる。Paper は主世界、ネザー、ジ・エンドの順。保存の順は tick の順と同じものなので、変えていない。
+- `World.spawnEntity` の直後に `Bukkit.getEntity(UUID)` が null を返すことがある。出る回と出ない回がある。直していない。
+- `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。
+- `PlayerFailMoveEvent` は `CLIPPED_INTO_BLOCK` を出さない。イベントの from は今の位置で、Paper は直前の位置。
+- `world/datapacks/bukkit` は、プラグインが `UnsafeValues.loadAdvancement` で進捗を書くときに作る。Paper は起動のたびに作る。起動で作ると、プラグインが無いときの世界の `level.dat` が vanilla と変わるため。
+- HAProxy の PROXY protocol は、設定を待ち受けの開始後に読む。起動の途中、設定を読む前に来た接続には効かない。Unix domain socket には対応していない。
+
+試していない所: `PlayerFailMoveEvent` を受けるプラグイン、作ったジ・エンドの世界にプレイヤーが入って竜が出る所、`PlayerLoginEvent` で断ったときにクライアントへ届くパケット(1.20.2 以降は試しの道具が設定の段を通れない)、実クライアントでの確認。
+<!-- /paper-compare-2026-12-01 -->
+
 ## 1.21.11 で通っているところ
 
 | | |
