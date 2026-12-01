@@ -1,6 +1,24 @@
-# 現状(ver/1.18.2)
+# 現状(ver/1.14.3)
 
-このブランチは Minecraft 1.18.2。`ver/1.19.4` から切った。節ごとにどの版で測ったかを頭に書いてある。
+このブランチは Minecraft 1.14.3。下の古い節は、節の頭に書いた版で測ったもの。
+
+<!-- paper-compare-2026-12-01 -->
+## 1.14.3 と本物の Paper の比べ(2026-12-01)
+
+世界まわりの API を一通り呼ぶ試し用のプラグイン(54 段。プレイヤーは入らない)を、Shifu と本物の Paper 1.14.3 で
+同じ世界から回して、段ごとの値を比べた。下に書く行のほかは Paper と同じ。`save-all` のときの WorldSaveEvent の世界の順が違う。chunk の段は Paper も Shifu も失敗する(この版の API に `Chunk.getInhabitedTime` が無い)。levelDat の段が Paper「false true true true」、Shifu「true true true true」。
+
+ソースから数えたイベントの型は、Paper が出す 242 種のうち Shifu が出すのが 239 種。差のうち `ClickEvent`、`CustomBossEvent`、`ServerBossEvent` はイベントではない型の名前。
+
+### Paper と違う動きが残っている所
+
+- `save-all` のときの WorldSaveEvent の世界の順。Shifu は vanilla が世界を持つ順のままで、ネザーとジ・エンドの順は起動ごとに変わりうる。Paper は主世界、ネザー、ジ・エンドの順。保存の順は tick の順と同じものなので、変えていない。
+- 死んだ位置から 10 ブロックより離れた所に復活すると、`<名前> moved too quickly!` と出て、復活した位置へ戻す teleport が走ることがある。vanilla も同じで、復活のあと次の tick まで移動の判定の基準が死んだ位置のまま残る(vanilla は 1.21.2 で直した)。Paper は復活の中で基準を置き直すので出ない。Shifu はこの戻しのとき `PlayerTeleportEvent`(`UNKNOWN`)を出す。
+- `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。
+- `world/datapacks/bukkit` は、プラグインが `UnsafeValues.loadAdvancement` で進捗を書くときに作る。Paper は起動のたびに作る。起動で作ると、プラグインが無いときの世界の `level.dat` が vanilla と変わるため。
+
+試していない所: プレログインとログインで断る道(試しの道具の対象が 1.18.2 以降)、実クライアントでの確認。
+<!-- /paper-compare-2026-12-01 -->
 
 ## 1.18.2 の状態(2026-09-16)
 
