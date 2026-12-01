@@ -10,25 +10,26 @@ vanilla そのままで、プラグインを入れていなければ処理順ま
 
 ## 状態
 
-検証段階。配布物は [Releases](https://github.com/TMCJapan/ShifuMC/releases) に、
-5 つの版の分を 1 つのリリースにまとめて置く。
+検証段階。Paper の正式版がある 44 の版(1.14〜26.3)に、版ごとのブランチがある。
+Paper の無い 1.16、1.20.3、1.21.2、26.1 は対象にしていない。
 
-| Minecraft | ブランチ | Java | MOD の名前空間 |
+| Minecraft | ブランチ | 試した Java | MOD の名前空間 |
 |---|---|---|---|
-| 26.2 | `main` | 25 | mojmap(26.1 で難読化が無くなった) |
-| 1.21.11 | `ver/1.21.11` | 21 以上 | intermediary |
-| 1.20.6 | `ver/1.20.6` | 21 以上 | intermediary |
-| 1.19.4 | `ver/1.19.4` | 21 以上 | intermediary |
-| 1.18.2 | `ver/1.18.2` | 21 以上 | intermediary |
+| 26.1.1、26.1.2、26.2、26.3 | `ver/<版>`(26.2 は `main`) | 25 | mojmap(26.1 で難読化が無くなった) |
+| 1.21.3〜1.21.11 の 9 版 | `ver/<版>` | 25 | intermediary |
+| 1.14〜1.21.1 の 31 版 | `ver/<版>` | 22 | intermediary |
+
+配布物は [Releases](https://github.com/TMCJapan/ShifuMC/releases) に、26.2、1.21.11、1.20.6、1.19.4、1.18.2 の
+5 つの版の分を 1 つのリリースにまとめて置いている。ほかの版は、その版のブランチから自分でビルドする。
 
 起動側(`shifu.jar`)は Java 21 向けに組んでいる。サーバーは `shifu.jar` を動かした Java で
-動くので、1.18.2 / 1.19.4 も Java 21 以上で動かす。確かめた組み合わせは、1.18.2 と 1.19.4 が
-Java 21、1.20.6 が Java 22、1.21.11 と 26.2 が Java 25。
+動くので、古い版も Java 21 以上で動かす。
 
-各版で、プラグイン無しの起動、MOD とプラグインを同時に入れた起動(MOD 95〜126 個)、
+上の 5 つの版では、プラグイン無しの起動、MOD とプラグインを同時に入れた起動(MOD 95〜126 個)、
 bot を参加させてプラグインの操作(AuthMe、HuskHomes、EssentialsX、WorldEdit など)を
-通す検査を回している。版ごとの数字と、動かないプラグインは [docs/STATUS.md](docs/STATUS.md)
-(各ブランチのもの)にある。
+通す検査を回している。44 の版すべてで、世界まわりの API を一通り呼ぶ試し用のプラグインを
+本物の Paper と並べて回し、結果を比べている。版ごとの結果と、Paper と違う動きが残っている所は
+[docs/STATUS.md](docs/STATUS.md)(各ブランチのもの)にある。
 
 ## 要るもの
 
@@ -93,6 +94,10 @@ fabric-loader-version = 0.19.5
 # Paper が vanilla から変えている挙動を、戻せる範囲で戻す
 vanilla-parity = true
 
+# 世界データの持ち方。vanilla は主世界の世界データを全ての世界で使う。
+# per-world は Paper と同じく世界ごとに持つ
+world-data = vanilla
+
 # サーバー JVM に渡す引数。空白を含む引数は引用符で囲める
 jvm-args = -Xmx2G
 ```
@@ -108,6 +113,17 @@ Shifu のものではなくなる。
 ときは、その設定を読む処理がサーバーに入っていないので効き目が無い。
 Paper 公式ビルドを組み立てる使い方のための設定。
 詳しくは [docs/VANILLA-PARITY.md](docs/VANILLA-PARITY.md)。
+
+`world-data` は、ゲームルール、難易度、天気、時刻、ワールドボーダーなどの世界データを、
+ネザーとジ・エンドが主世界と共有するか(`vanilla`)、世界ごとに持つか(`per-world`)を決める。
+既定の `vanilla` では vanilla のサーバーと同じ動きになる。`Bukkit.createWorld` で作った世界は、
+どちらの設定でも Paper と同じく自分の世界データを持つ。
+
+Paper で作った世界のフォルダを置いて起動すると、起動側が Shifu の並びへ移し、`world-data` を
+`per-world` に書き換える。何をどこへ移したかは `.shifu/world-import/` に残る。
+
+HAProxy の PROXY protocol は、1.18.2 以降で Paper と同じ設定(`paper-global.yml` の
+`proxies.proxy-protocol`、1.18.2 は `paper.yml` の `settings.proxy-protocol`)を読む。
 
 ## MOD とプラグイン
 
