@@ -1800,17 +1800,7 @@ public final class PlayerEvents {
     }
 
 
-    /**
-     * PlayerFailMoveEvent。移動の packet をはねる直前。
-     *
-     * @return はねてよいか。取り消されたらそのまま通す
-     */
-    public static boolean failMove(final ServerPlayer player, final String reason,
-                                   final double toX, final double toY, final double toZ,
-                                   final float toYaw, final float toPitch) {
-        // PlayerFailMoveEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerFailMoveEvent は 1.18.1 の Paper API に無い(規則も外した)
 
 
     /**
