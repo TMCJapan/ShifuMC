@@ -2058,7 +2058,8 @@ public final class ShifuEvents {
     /** Paper の {@code callPlayerPreLoginEvents} と同じ手順。弾かれたら切断して null。 */
     private static com.mojang.authlib.GameProfile callPreLoginEvents(
             final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
-            final com.mojang.authlib.GameProfile original) {
+            final com.mojang.authlib.GameProfile original)
+            throws InterruptedException, java.util.concurrent.ExecutionException {
         final net.minecraft.network.Connection connection = listener.shifuConnection();
         final org.bukkit.craftbukkit.CraftServer server = (org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer();
         final java.net.InetAddress address = inetAddress(connection.getRemoteAddress());
@@ -2093,14 +2094,11 @@ public final class ShifuEvents {
                     };
             server.getServer().processQueue.add(waitable);
 
-            try {
-                if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
-                    listener.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+            // 待つあいだの例外は包まずに投げる。呼び元が Paper と同じく切って、その例外を記録に出す
+            if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
+                listener.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
 
-                    return null;
-                }
-            } catch (final InterruptedException | java.util.concurrent.ExecutionException e) {
-                throw new IllegalStateException(e);
+                return null;
             }
         } else if (asyncEvent.getLoginResult() != org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {
             listener.disconnect(PaperAdventure.asVanilla(asyncEvent.kickMessage()));
@@ -2135,7 +2133,14 @@ public final class ShifuEvents {
         event.callEvent();
 
         if (event.getResult() != org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
-            connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+            // vanilla も同じ場面(handleConfigurationFinished で canPlayerLogin が断ったとき)は設定の段の
+            // listener の disconnect で切る。理由のパケットを送ってから閉じる
+            if (connection.getPacketListener()
+                    instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl common) {
+                common.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+            } else {
+                connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
+            }
 
             return false;
         }
