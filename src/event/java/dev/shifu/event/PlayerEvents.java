@@ -1770,17 +1770,7 @@ public final class PlayerEvents {
     }
 
 
-    /**
-     * PlayerFailMoveEvent。移動の packet をはねる直前。
-     *
-     * @return はねてよいか。取り消されたらそのまま通す
-     */
-    public static boolean failMove(final ServerPlayer player, final String reason,
-                                   final double toX, final double toY, final double toZ,
-                                   final float toYaw, final float toPitch) {
-        // PlayerFailMoveEvent は 1.19.4 の Paper API に無い。
-        return true;
-    }
+    // PlayerFailMoveEvent は 1.19.3 の Paper API に無い(規則も外した)
 
 
     /** PlayerTrackEntityEvent。相手が見えるようになる直前。 */
