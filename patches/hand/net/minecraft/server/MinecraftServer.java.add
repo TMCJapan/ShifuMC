@@ -73,11 +73,32 @@
     public long currentTickStart;
 
 // MinecraftServer.executeModerately
-    // createWorld の世界を待つ prepareLevels が呼ぶ。Paper は runAllTasks と parkNanos だけで、チャンクの仕事は Paper の haveTime
-    // (forceTicks で常に true)に頼る。Shifu の haveTime は vanilla のままなので進まず、サーバーが止まる。vanilla の prepareLevels と同じ待ち方にする。
+    // createWorld の世界を待つ prepareLevels(Paper の 2 引数の版)が呼ぶ。Paper はこの間 forceTicks を立てて haveTime を
+    // true にするので、runAllTasks がサーバーの待ち行列と全ての世界のチャンクの仕事を、無くなるまで走らせる。
+    // Shifu の haveTime は vanilla のまま forceTicks を見ない。そこで haveTime が読む 2 つの締め切りを、走らせる間だけ最大にして
+    // 同じだけ走らせ、終わったら元の値に戻す。ここを呼ぶのは CraftServer.createWorld だけで、起動時の vanilla の prepareLevels と
+    // tick の流れは通らない。
+    // サーバーの待ち行列には、チャンクが構造物の開始の段を終えるたびに ServerLevel.onStructureStartsAvailable が積む仕事が入り、
+    // 1 つずつがその世界とチャンクを持つ。走らせないと、1 tick の中で createWorld と unloadWorld を繰り返したとき、閉じた世界が
+    // その tick の終わりまで解放されない。
+    // 読んだ位置: Paper-Server HEAD 2a3a710ac src/main/java/net/minecraft/server/MinecraftServer.java:792-849、1313-1322、1335-1339、1441-1461
+    //           vanilla-src/minecraft/java 6154b96 net/minecraft/server/MinecraftServer.java:756-758、771-773、782-796
+    //           vanilla-src/minecraft/java 6154b96 net/minecraft/server/level/ServerLevel.java:1583-1585
     private void executeModerately() {
-        this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
-        this.waitUntilNextTick();
+        final long next = this.nextTickTimeNanos;
+        final long delayed = this.delayedTasksMaxNextTickTimeNanos;
+
+        this.nextTickTimeNanos = Long.MAX_VALUE;
+        this.delayedTasksMaxNextTickTimeNanos = Long.MAX_VALUE;
+
+        try {
+            this.runAllTasks();
+        } finally {
+            this.nextTickTimeNanos = next;
+            this.delayedTasksMaxNextTickTimeNanos = delayed;
+        }
+
+        java.util.concurrent.locks.LockSupport.parkNanos("executing tasks", 1000L);
     }
 
 // MinecraftServer.shifuCreateOwnDataLevel
