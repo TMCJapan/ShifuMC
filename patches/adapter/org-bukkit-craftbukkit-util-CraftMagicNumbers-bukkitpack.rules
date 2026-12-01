@@ -1,0 +1,12 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# プラグインが UnsafeValues.loadAdvancement で進捗を保存するとき、world/datapacks/bukkit/pack.mcmeta が無ければ作る
+# (dev.shifu.event.ShifuBootstrap.bukkitDataPack)。Paper は起動のたびに作るが、Shifu は vanilla の世界にパックを足さないよう
+# ここで作る。pack.mcmeta が無いと、書いた進捗は次の起動で vanilla に読まれない(「Missing metadata in pack file/bukkit」)。
+# 読んだ位置: Paper-Server@5e54507af7(HEAD。Shifu の名前) src/main/java/org/bukkit/craftbukkit/util/CraftMagicNumbers.java:334
+file: org/bukkit/craftbukkit/util/CraftMagicNumbers.java
+
+replace:
+        file.getParentFile().mkdirs();
+with:
+        dev.shifu.event.ShifuBootstrap.bukkitDataPack(CraftMagicNumbers.getBukkitDataPackFolder()); file.getParentFile().mkdirs(); // Shifu - パックの pack.mcmeta を作る
