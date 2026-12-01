@@ -281,4 +281,37 @@ public final class ShifuBootstrap {
 
         ((org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer()).shifuOrderWorlds(order);
     }
+
+    /**
+     * {@code world/datapacks/bukkit/pack.mcmeta} が無ければ作る。プラグインが {@code UnsafeValues.loadAdvancement} で
+     * 進捗を保存するとき(CraftMagicNumbers、patches/adapter の CraftMagicNumbers-bukkitpack)に呼ぶ。
+     *
+     * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
+     * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
+     *
+     * <p>読んだ位置: Paper-Server@2a3a710ac src/main/java/net/minecraft/server/Main.java:244
+     */
+    public static void bukkitDataPack(final File folder) {
+        final File mcMeta = new File(folder, "pack.mcmeta");
+
+        if (mcMeta.exists()) {
+            return;
+        }
+
+        final String text = "{\n"
+                + "    \"pack\": {\n"
+                + "        \"description\": \"Data pack for resources provided by Bukkit plugins\",\n"
+                + "        \"pack_format\": " + net.minecraft.SharedConstants.getCurrentVersion().getPackVersion(net.minecraft.server.packs.PackType.SERVER_DATA) + "\n"
+                + "    }\n"
+                + "}\n";
+
+        try {
+            folder.mkdirs();
+            java.nio.file.Files.write(mcMeta.toPath(), text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (final java.io.IOException ex) {
+            org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.SEVERE, "Could not initialize Bukkit datapack " + mcMeta, ex);
+        }
+    }
 }
