@@ -2,6 +2,26 @@
 
 このブランチは Minecraft 1.18.2。`ver/1.19.4` から切った。節ごとにどの版で測ったかを頭に書いてある。
 
+<!-- paper-compare-2026-12-01 -->
+## 1.18.2 と本物の Paper の比べ(2026-12-01)
+
+世界まわりの API を一通り呼ぶ試し用のプラグイン(54 段。プレイヤーは入らない)を、Shifu と本物の Paper 1.18.2 で
+同じ世界から回して、段ごとの値を比べた。比べている段の行は全部 Paper と同じ(ok=54 bad=0)。
+
+ソースから数えたイベントの型は、Paper が出す 318 種のうち Shifu が出すのが 313 種。差のうち `BossEvent`、`ClickEvent`、`CraftPortalEvent`、`CustomBossEvent`、`ServerBossEvent` はイベントではない型の名前。
+
+### Paper と違う動きが残っている所
+
+- `save-all` のときの WorldSaveEvent の世界の順。Shifu は vanilla が世界を持つ順のままで、ネザーとジ・エンドの順は起動ごとに変わりうる。Paper は主世界、ネザー、ジ・エンドの順。保存の順は tick の順と同じものなので、変えていない。
+- 死んだ位置から 10 ブロックより離れた所に復活すると、`<名前> moved too quickly!` と出て、復活した位置へ戻す teleport が走ることがある。vanilla も同じで、復活のあと次の tick まで移動の判定の基準が死んだ位置のまま残る(vanilla は 1.21.2 で直した)。Paper は復活の中で基準を置き直すので出ない。Shifu はこの戻しのとき `PlayerTeleportEvent`(`UNKNOWN`)を出す。
+- `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。
+- Paper の `log-player-ip-addresses` を false にしても、記録の住所を伏せない。
+- `world/datapacks/bukkit` は、プラグインが `UnsafeValues.loadAdvancement` で進捗を書くときに作る。Paper は起動のたびに作る。起動で作ると、プラグインが無いときの世界の `level.dat` が vanilla と変わるため。
+- HAProxy の PROXY protocol は、設定を待ち受けの開始後に読む。起動の途中、設定を読む前に来た接続には効かない。Unix domain socket には対応していない。
+
+試していない所: 作ったジ・エンドの世界にプレイヤーが入って竜が出る所、実クライアントでの確認。
+<!-- /paper-compare-2026-12-01 -->
+
 ## 1.18.2 の状態(2026-09-16)
 
 コンパイル 0 件、公式に戻したクラスへの参照の欠落 0 件(`LinkCheck`。読めない型を「ある」とみなしていたころの数で、2026-09-21 のレビューでは同じ jar に 16 件あった)、プラグイン無しで起動(Done 1.5s、例外 0)。
