@@ -119,6 +119,8 @@
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
         this.generator = generator;
+        // createWorld の THE_END の世界の竜の戦いを、この世界の世界データで作る(ServerLevel.shifuOwnDragonFight)
+        this.shifuOwnDragonFight(environment);
     }
 
 // ServerLevel.shifuSpawn
@@ -426,4 +428,40 @@
         return this.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
                 && (!(this.server instanceof net.minecraft.server.dedicated.DedicatedServer)
                         || ((net.minecraft.server.dedicated.DedicatedServer) this.server).getProperties().spawnMonsters);
+    }
+
+// ServerLevel.shifuCreatedWorldData
+    // createWorld で作った世界の世界データ。shifuOwnWorldData() から per-world の地獄・果て(shifuDimensionData)を除いたもの。
+    // 主世界、vanilla の地獄・果て、データパックの次元、per-world の地獄・果ては null を返す。
+    // convertable は構築子の終わり(patches/wire/net-minecraft-server-level-ServerLevel.rules)で入るので、それより後で呼ぶ。
+    private net.minecraft.world.level.storage.PrimaryLevelData shifuCreatedWorldData() {
+        return this.shifuDimensionData() == null ? this.shifuOwnWorldData() : null;
+    }
+
+// ServerLevel.shifuOwnDragonFight
+    // createWorld で作った世界の竜の戦いを、その世界の世界データ(level.dat の DragonFight)と種で作る。
+    // vanilla の構築子は、次元の型が竜の戦いを持つとき(THE_END で作った世界)、サーバーの世界データ(主世界の level.dat)の
+    // DragonFight と主世界の種で作る。Paper は自分の世界データの DragonFight と種で作るので、ここで作り直す。
+    // EndDragonFight の構築子は欄を入れるだけで世界に触らないので、vanilla が作ったものは使われずに捨てられる。
+    // 欄 dragonFight は vanilla では final で、patches/access/members.rules で final を外している(setDragonFight は 1.20 で入った)。
+    // 呼ぶ所は createWorld 用の構築子(this(...) のあと)。per-world の地獄・果ては vanilla の構築子で作るので通らない。
+    // 読んだ位置: Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/server/level/ServerLevel.java:377
+    //   if (this.dimensionType().createDragonFight()) {
+    //   this.dragonFight = new EndDragonFight(this, this.serverLevelData.worldGenSettings().seed(), this.serverLevelData.endDragonFightData()); // CraftBukkit
+    private void shifuOwnDragonFight(final org.bukkit.World.Environment environment) {
+        final net.minecraft.world.level.storage.PrimaryLevelData own = this.shifuCreatedWorldData();
+
+        if (own != null && this.dragonFight != null) {
+            this.dragonFight = new net.minecraft.world.level.dimension.end.EndDragonFight(this, this.shifuOwnSeed(), own.endDragonFightData());
+        }
+    }
+
+// ServerLevel.shifuSaveOwnDragonFight
+    // createWorld で作った世界の竜の戦いを、その世界の世界データに入れる。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
+    // vanilla の saveLevelData はサーバーの世界データ(主世界の level.dat)へ入れるので、作った世界ではその行を通さない
+    // (patches/wire/net-minecraft-server-level-ServerLevel-endfight.rules が囲む)。Paper は自分の世界データにだけ入れる。
+    // 読んだ位置: Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/server/level/ServerLevel.java:1076
+    //   this.serverLevelData.setEndDragonFightData(this.dragonFight.saveData()); // CraftBukkit
+    private void shifuSaveOwnDragonFight() {
+        this.shifuCreatedWorldData().setEndDragonFightData(this.dragonFight.saveData());
     }
