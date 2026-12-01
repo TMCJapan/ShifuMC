@@ -1190,7 +1190,20 @@ public final class PlayerEvents {
             return true;
         }
 
-        connection.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getKickMessage(), true)[0]);
+        // ClientboundGameProfilePacket を送ったあとなので、クライアントはプレイの段にいる。プレイの段の
+        // ClientboundDisconnectPacket を送ってから閉じる。「Disconnecting …」の行は Paper と同じく
+        // login の名前で出す(Paper は PlayerLoginEvent をログインの段で出し、login の disconnect で切る)
+        final net.minecraft.network.chat.Component reason =
+                new net.minecraft.network.chat.TextComponent(event.getKickMessage());
+
+        if (connection.getPacketListener()
+                instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+            org.apache.logging.log4j.LogManager.getLogger(net.minecraft.server.network.ServerLoginPacketListenerImpl.class)
+                    .info("Disconnecting {}: {}", login.getUserName(), reason.getString());
+        }
+
+        connection.send(new net.minecraft.network.protocol.game.ClientboundDisconnectPacket(reason));
+        connection.disconnect(reason);
 
         return false;
     }
@@ -1397,15 +1410,30 @@ public final class PlayerEvents {
                 if (waitable.get() != org.bukkit.event.player.PlayerPreLoginEvent.Result.ALLOWED) {
                     if (connection.getPacketListener()
                             instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
-                        login.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(sync.getKickMessage(), true)[0]);
+                        // 記録の GameProfile に UUID を入れる。Paper は発火の前に入れている(initUUID)
+                        login.gameProfile = accepted;
+                        login.disconnect(new net.minecraft.network.chat.TextComponent(sync.getKickMessage()));
                     } else {
-                        connection.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(sync.getKickMessage(), true)[0]);
+                        connection.disconnect(new net.minecraft.network.chat.TextComponent(sync.getKickMessage()));
                     }
 
                     return false;
                 }
             } catch (final InterruptedException | java.util.concurrent.ExecutionException failed) {
-                Thread.currentThread().interrupt();
+                // Paper はここで投げ、呼び元が「Failed to verify username!」で切って例外を記録に出す
+                final net.minecraft.network.chat.Component reason =
+                        new net.minecraft.network.chat.TextComponent("Failed to verify username!");
+
+                if (connection.getPacketListener()
+                        instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+                    login.gameProfile = accepted;
+                    login.disconnect(reason);
+                } else {
+                    connection.disconnect(reason);
+                }
+
+                org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.WARNING,
+                        "Exception verifying " + accepted.getName(), failed);
 
                 return false;
             }
@@ -1419,9 +1447,11 @@ public final class PlayerEvents {
 
         if (connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
-            login.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getKickMessage(), true)[0]);
+            // 記録の GameProfile に UUID を入れる。Paper は発火の前に入れている(initUUID)
+            login.gameProfile = accepted;
+            login.disconnect(new net.minecraft.network.chat.TextComponent(event.getKickMessage()));
         } else {
-            connection.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(event.getKickMessage(), true)[0]);
+            connection.disconnect(new net.minecraft.network.chat.TextComponent(event.getKickMessage()));
         }
 
         return false;
