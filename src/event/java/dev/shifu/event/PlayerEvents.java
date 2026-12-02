@@ -20,7 +20,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -409,12 +408,7 @@ public final class PlayerEvents {
         return false;
     }
 
-    private static LivingEntity shieldAttacker;
-
-    /** 盾を無効にする攻撃者を置く({@code Player.blockUsingItem} から)。 */
-    public static void shieldAttacker(final LivingEntity attacker) {
-        // PlayerShieldDisableEvent は Paper-API 1.18.2 に無い。
-    }
+    // PlayerShieldDisableEvent は 1.14.4 の Paper API に無い(規則も外した)
 
     // EntityLungeEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
 
@@ -604,13 +598,7 @@ public final class PlayerEvents {
                 player, pos.getX(), pos.getY(), pos.getZ(), player.inventory.getSelected(), insta);
     }
 
-    /**
-     * BlockDamageAbortEvent。壊すのをやめたとき。
-     *
-     * <p>Bukkit 1.17.1 に BlockDamageAbortEvent が無いので何もしない。
-     */
-    public static void blockDamageAbort(final ServerPlayer player, final net.minecraft.core.BlockPos pos) {
-    }
+    // BlockDamageAbortEvent は 1.14.4 の Paper API に無い(規則も外した)
 
 
     /**
@@ -764,13 +752,7 @@ public final class PlayerEvents {
                 (org.bukkit.entity.Firework) firework.getBukkitEntity()).callEvent();
     }
 
-    /**
-     * PlayerStopUsingItemEvent。使うのをやめた直後。
-     *
-     * <p>Paper-API 1.17.1 に PlayerStopUsingItemEvent が無いので何もしない。
-     */
-    public static void stopUsingItem(final net.minecraft.world.entity.LivingEntity entity) {
-    }
+    // PlayerStopUsingItemEvent は 1.14.4 の Paper API に無い(規則も外した)
 
 
 
@@ -802,29 +784,10 @@ public final class PlayerEvents {
                 player.getBukkitEntity(), advancement.bukkit, criterionName).callEvent();
     }
 
-    /**
-     * PlayerInventorySlotChangeEvent。持ち物の 1 枠が変わった直後。
-     *
-     * <p>Paper-API 1.18.2 に PlayerInventorySlotChangeEvent が無いので何もしない。
-     *
-     * @return 進捗の判定を回してよいか
-     */
-    public static boolean inventorySlotChange(final ServerPlayer player, final int slot,
-                                              final net.minecraft.world.item.ItemStack from,
-                                              final net.minecraft.world.item.ItemStack to) {
-        return true;
-    }
+    // PlayerInventorySlotChangeEvent は 1.14.4 の Paper API に無い(呼ぶ所は無かった)
 
 
-    /**
-     * PrePlayerAttackEntityEvent。殴る直前。
-     *
-     * <p>Paper-API 1.18.2 に PrePlayerAttackEntityEvent が無いので何もしない。
-     */
-    public static boolean prePlayerAttack(final net.minecraft.world.entity.player.Player player,
-                                          final net.minecraft.world.entity.Entity target) {
-        return true;
-    }
+    // PrePlayerAttackEntityEvent は 1.14.4 の Paper API に無い(規則も外した)
 
     /** PlayerArmorChangeEvent。防具の 1 枠が変わった直後。 */
     public static void armorChange(final net.minecraft.world.entity.LivingEntity entity,
@@ -932,24 +895,10 @@ public final class PlayerEvents {
         return event.isWhitelisted();
     }
 
-    /**
-     * PlayerOpenSignEvent と PlayerSignOpenEvent。看板を開く直前。
-     *
-     * @return 開いてよいか
-     */
-    public static boolean signOpen(final net.minecraft.world.entity.player.Player player,
-                                   final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                   final boolean front) {
-        // PlayerOpenSignEvent も PlayerSignOpenEvent も Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerOpenSignEvent と PlayerSignOpenEvent は 1.14.4 の Paper API に無い(規則も外した)
 
 
-    /** PlayerPickItemEvent。持ち替え(ピック)の直前。 */
-    public static boolean pickItem(final ServerPlayer player, final int sourceSlot) {
-        // PlayerPickItemEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerPickItemEvent は 1.14.4 の Paper API に無い(呼ぶ所は無かった)
 
 
     /** PlayerEditBookEvent に登録があるか。書き換える前の本を控えるかの判断に使う。 */
@@ -1462,35 +1411,12 @@ public final class PlayerEvents {
     }
 
 
-    /**
-     * PlayerFailMoveEvent。移動の packet をはねる直前。
-     *
-     * @return はねてよいか。取り消されたらそのまま通す
-     */
-    public static boolean failMove(final ServerPlayer player, final String reason,
-                                   final double toX, final double toY, final double toZ,
-                                   final float toYaw, final float toPitch) {
-        // PlayerFailMoveEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerFailMoveEvent は 1.14.4 の Paper API に無い(呼ぶ所は無かった)
 
 
-    /**
-     * PlayerTrackEntityEvent。相手が見えるようになる直前。
-     *
-     * <p>Paper-API 1.18.2 に PlayerTrackEntityEvent が無いので何もしない。
-     */
-    public static boolean trackEntity(final ServerPlayer player, final net.minecraft.world.entity.Entity entity) {
-        return true;
-    }
+    // PlayerTrackEntityEvent は 1.14.4 の Paper API に無い(規則も外した)
 
-    /**
-     * PlayerUntrackEntityEvent。相手が見えなくなった直後。
-     *
-     * <p>Paper-API 1.18.2 に PlayerUntrackEntityEvent が無いので何もしない。
-     */
-    public static void untrackEntity(final ServerPlayer player, final net.minecraft.world.entity.Entity entity) {
-    }
+    // PlayerUntrackEntityEvent は 1.14.4 の Paper API に無い(規則も外した)
 
 
     /**
