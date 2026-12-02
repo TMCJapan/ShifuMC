@@ -1488,26 +1488,78 @@ public final class PlayerEvents {
                                    final float toYaw, final float toPitch) {
         failMoveLogWarning = true;
 
-        if (!listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
+                fireFailMove(player, reason, true, toX, toY, toZ, toYaw, toPitch);
+
+        if (event == null) {
             return true;
         }
 
-        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
-        final Location to = new Location(bukkit.getWorld(), toX, toY, toZ, toYaw, toPitch);
-        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
-                new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, true, bukkit.getLocation(), to);
-        event.callEvent();
+        if (event.isAllowed()) {
+            return false;
+        }
+
         failMoveLogWarning = event.getLogWarning();
 
-        return !event.isAllowed();
+        return true;
     }
 
-    /** 直前の {@link #failMove} が許されなかったときに、vanilla の警告を出すか(Paper の getLogWarning)。 */
+    /** 直前の {@link #failMove} が許さなかったときの、プラグインの getLogWarning。読んだら true に戻す。 */
     private static boolean failMoveLogWarning = true;
 
-    /** 許されなかった移動の警告を出すか。{@link #failMove} の直後に読む。登録が無ければ true。 */
+    /**
+     * 許されなかった移動の警告を出すか(Paper の getLogWarning)。{@link #failMove} の直後に読む。
+     * 読むと控えを true に戻す。failMove を置く規則が当たらずに読み出しだけが残っても、
+     * 前の packet の控えを引き継がず、vanilla と同じく警告を出す。
+     */
     public static boolean failMoveLogWarning() {
-        return failMoveLogWarning;
+        final boolean log = failMoveLogWarning;
+        failMoveLogWarning = true;
+
+        return log;
+    }
+
+    /**
+     * PlayerFailMoveEvent(CLIPPED_INTO_BLOCK)。handleMovePlayer の、移動を当てるかの条件の最後の項を包む
+     * (patches/expr/fail-move-clip.rules)。前の項(noPhysics、isSleeping)が真なら呼ばれない。
+     * 偽なら vanilla は packet を受ける前の場所へ戻すので、ここで出す。許されたら true を返して移動を当てる
+     * (Paper と同じ)。
+     *
+     * @return 移動を当てるか。登録が無ければ渡された値
+     */
+    public static boolean clippedIntoBlock(final boolean allowMovement, final ServerPlayer player,
+                                           final double toX, final double toY, final double toZ,
+                                           final float toYaw, final float toPitch) {
+        if (allowMovement) {
+            return true;
+        }
+
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(player,
+                io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.CLIPPED_INTO_BLOCK, false,
+                toX, toY, toZ, toYaw, toPitch);
+
+        return event != null && event.isAllowed();
+    }
+
+    /**
+     * PlayerFailMoveEvent を出す。登録が無ければ null。
+     * from は Paper の fireFailMove と同じく、接続が控えている直前の位置(前の PlayerMoveEvent の to か、テレポートの行き先)。
+     */
+    private static io.papermc.paper.event.player.PlayerFailMoveEvent fireFailMove(final ServerPlayer player,
+            final io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason, final boolean logWarning,
+            final double toX, final double toY, final double toZ, final float toYaw, final float toPitch) {
+        if (!listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
+            return null;
+        }
+
+        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+        final Location from = player.connection.shifuLastMove();
+        final Location to = new Location(bukkit.getWorld(), toX, toY, toZ, toYaw, toPitch);
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
+                new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, logWarning, from, to);
+        event.callEvent();
+
+        return event;
     }
 
     /**

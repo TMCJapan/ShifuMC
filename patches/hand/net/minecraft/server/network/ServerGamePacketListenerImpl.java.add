@@ -90,6 +90,23 @@
         this.lastXRot = to.getPitch();
     }
 
+// ServerGamePacketListenerImpl.shifuRememberTeleport
+    // テレポートの行き先を控える。Paper の internalTeleport の「update last location」と同じ。hasMoved は変えない。
+    public void shifuRememberTeleport(final double x, final double y, final double z, final float yRot, final float xRot) {
+        this.lastPosX = x;
+        this.lastPosY = y;
+        this.lastPosZ = z;
+        this.lastYRot = yRot;
+        this.lastXRot = xRot;
+    }
+
+// ServerGamePacketListenerImpl.shifuLastMove
+    // PlayerFailMoveEvent の from。Paper の fireFailMove と同じく、控えた位置をそのまま返す(hasMoved は変えない)。
+    public org.bukkit.Location shifuLastMove() {
+        return new org.bukkit.Location(this.player.level().getWorld(),
+                this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot);
+    }
+
 // ServerGamePacketListenerImpl.shifuTakeJustTeleported
     // イベントの中でテレポートしたかの旗を読んで消す。
     public boolean shifuTakeJustTeleported() {
