@@ -1030,8 +1030,8 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // 1.18.2 の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
-        // (Paper-Server src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:62)
+        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // (読んだ位置: Paper-Server@35d7c2da src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
         // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
@@ -1143,7 +1143,8 @@ public final class PlayerEvents {
 
 
     /**
-     * AsyncPlayerPreLoginEvent を、handleAcceptedLogin の入口で別スレッドに出す(1.19.4)。
+     * AsyncPlayerPreLoginEvent を、handleAcceptedLogin の入口で別スレッドに出す
+     * (1.20.1 以下の vanilla に startClientVerification は無い。1.20.2 から)。
      * Bukkit は主スレッドからの発火を IllegalStateException で弾くので、Paper の
      * 「User Authenticator」スレッドと同じく自分のスレッドで発火し、済むまで受け入れを見送る。
      * 見送っているあいだ vanilla の tick は毎回 handleAcceptedLogin を呼び直す。
@@ -1178,6 +1179,12 @@ public final class PlayerEvents {
         final Thread thread = new Thread(() -> {
             try {
                 preLogin(listener.server, listener.connection, fired);
+            } catch (final Exception e) {
+                // Paper は fireEvents の例外を全部受け、「Failed to verify username!」で切って例外を記録に出す
+                listener.gameProfile = fired;
+                listener.disconnect(new net.minecraft.network.chat.TextComponent("Failed to verify username!"));
+                org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.WARNING,
+                        "Exception verifying " + fired.getName(), e);
             } finally {
                 listener.shifuPreLogin = 2;
             }
@@ -1196,8 +1203,8 @@ public final class PlayerEvents {
      * AsyncPlayerPreLoginEvent。名前が決まって、世界に置く前。
      *
      * <p>ここを出さないと LuckPerms が権限を読み込めず、あとの
-     * {@code PlayerLoginEvent} で参加を断る。呼ばれるのはネットワークの
-     * スレッド(オンライン認証なら認証のスレッド)で、どちらも主スレッドではない。
+     * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
+     * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
      * この版の API に rawAddress と hostname は無い。
