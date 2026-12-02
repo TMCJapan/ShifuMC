@@ -1993,8 +1993,8 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 26.2):
-     * {@code paper-server patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:251}
+     * <p>参照した位置(Paper 1.21.11):
+     * Paper@c5eb0790f1 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:229(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
                                    final com.mojang.authlib.GameProfile profile) {
@@ -2082,11 +2082,32 @@ public final class ShifuEvents {
         return address instanceof java.net.InetSocketAddress inet ? inet.getAddress() : java.net.InetAddress.getLoopbackAddress();
     }
 
+    /** placeNewPlayer の頭で PlayerLoginEvent が断った接続。{@link #loginRefused} が 1 回だけ読む。 */
+    private static net.minecraft.network.Connection refusedConnection;
+
+    /**
+     * placeNewPlayer の頭で PlayerLoginEvent が断ったか。読んだら控えを消す。
+     * 1.21.9 から vanilla は PrepareSpawnTask.Ready.spawn で placeNewPlayer のあとに
+     * loadAndSpawnEnderPearls と loadAndSpawnParentVehicle を続けるので、断った接続ではそこを飛ばす。
+     * 読んだ位置: paper-server/src/minecraft/java@f546a194d5 net/minecraft/server/network/config/PrepareSpawnTask.java
+     */
+    public static boolean loginRefused(final net.minecraft.network.Connection connection) {
+        if (refusedConnection != connection) {
+            return false;
+        }
+
+        refusedConnection = null;
+
+        return true;
+    }
+
     /**
      * PlayerLoginEvent。世界に入れる直前({@code placeNewPlayer} の先頭)で、
      * 禁止・ホワイトリスト・満員の判定は vanilla が済ませている。
-     * CraftBukkit が長く使っていた位置。Paper は設定フェーズへ移したが、
-     * そこでは ServerPlayer がまだ無い。
+     * Paper はログインの段(成功のパケットと、同じ UUID の既存のプレイヤーを切る前)で出し、
+     * そこは vanilla では ServerPlayer がまだ無いので、Paper は自分で作って参加まで持ち回る。
+     * 読んだ位置(Paper 1.21.11): Paper@c5eb0790f1 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:146、
+     *   Paper@c5eb0790f1 paper-server/src/main/java/io/papermc/paper/connection/HorriblePlayerLoginEventHack.java:80
      *
      * @return 続けてよいか。弾かれたら切断して false
      */
@@ -2109,6 +2130,9 @@ public final class ShifuEvents {
             } else {
                 connection.disconnect(PaperAdventure.asVanilla(event.kickMessage()));
             }
+
+            // 呼び元が placeNewPlayer のあとに続く真珠と乗り物の読み込みを飛ばせるように控える(loginRefused)
+            refusedConnection = connection;
 
             return false;
         }
