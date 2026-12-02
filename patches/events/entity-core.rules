@@ -211,11 +211,7 @@ insert-after:
 # ============================================================ EnderDragon
 
 # EntityRegainHealthEvent(ENDER_CRYSTAL)
-file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
-anchor:
-    entity.push(d2 / d4 * 4.0, 0.2F, d3 / d4 * 4.0);
-insert:
-    dev.shifu.event.EntityEvents.pushedBy(this, entity);
+# EntityPushedByEntityAttackEvent。1.14.2 の Paper API に無いので置かない(1.19.3 から)。
 
 # ============================================================ WitherBoss
 
@@ -274,13 +270,7 @@ insert:
     dev.shifu.event.EntityEvents.attacking(target, net.minecraft.world.damagesource.DamageSource.playerAttack(this), f);
 
 # PlayerAttackEntityCooldownResetEvent
-file: net/minecraft/world/entity/player/Player.java
-anchor:
-    target.push(
-    -Mth.sin(this.yRot * (float) (Math.PI / 180.0)) * i * 0.5F, 0.1, Mth.cos(this.yRot * (float) (Math.PI / 180.0)) * i * 0.5F
-    );
-insert:
-    dev.shifu.event.EntityEvents.pushedBy(this, target);
+# EntityPushedByEntityAttackEvent。1.14.2 の Paper API に無いので置かない(1.19.3 から)。
 
 
 # EntityExhaustionEvent の規則は外した。1.15.2 の Paper-API に無い
@@ -288,15 +278,7 @@ insert:
 # ============================================================ FireworkRocketEntity
 
 # FireworkExplodeEvent。爆発する 3 箇所を同じ形で囲む。
-# PlayerFishEvent(LURED)。1.19.4 の Paper API に State.LURED が無く、発火層は何もしない
-file: net/minecraft/world/entity/fishing/FishingHook.java
-anchor:
-    this.timeUntilHooked = Mth.nextInt(this.random, 20, 80);
-insert-after:
-    if (!dev.shifu.event.EntityEvents.fishLured(this)) {
-        this.timeUntilHooked = 0;
-        return;
-    }
+# PlayerFishEvent.State.LURED。1.14.2 の Paper API に無いので置かない(1.20.6 から)。
 
 # PlayerFishEvent(CAUGHT_FISH)。経験値はイベントの値で。囲むのはオーブを出す文だけ。
 # 続く FISH_CAUGHT の統計まで囲んでいたので、登録があると統計が 1 度も増えなかった。
@@ -322,11 +304,7 @@ insert-after:
     }
 
 # PlayerFishEvent(IN_GROUND / REEL_IN)
-file: net/minecraft/world/entity/projectile/AbstractArrow.java
-anchor:
-    livingEntity.push(vec3.x, 0.1, vec3.z);
-insert:
-    dev.shifu.event.EntityEvents.pushedBy(this, livingEntity);
+# EntityPushedByEntityAttackEvent。1.14.2 の Paper API に無いので置かない(1.19.3 から)。
 
 # PlayerPickupArrowEvent
 file: net/minecraft/world/entity/projectile/LargeFireball.java
