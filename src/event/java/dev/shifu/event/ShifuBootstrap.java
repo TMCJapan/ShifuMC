@@ -323,14 +323,25 @@ public final class ShifuBootstrap {
      * {@code world/datapacks/bukkit/pack.mcmeta} が無ければ作る。プラグインが {@code UnsafeValues.loadAdvancement} で
      * 進捗を保存するとき(CraftMagicNumbers、patches/adapter の CraftMagicNumbers-bukkitpack)に呼ぶ。
      *
-     * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
+     * <p>Paper は起動のたびに、無ければこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
      * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。在るときは書き直さない。この版の Paper も無いときだけ書く(起動のたびに書き直すのは 1.14.4 から)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
+     *
+     * <p>folder(欄 MinecraftServer.bukkitDataPackFolder)は loadDataPacks で入る。それより前に走るプラグインの onLoad と、
+     * load: STARTUP のプラグインの onEnable から呼ばれたときは null で、何もしない。CraftMagicNumbers はそのまま、サーバーの
+     * フォルダの直下の data/ に進捗の JSON を書く。Paper もこのときは欄が null で同じ所に書き、パックは作らない(作るのは loadDataPacks)。
+     * 読んだ位置: Paper-Server@0ba76c16 src/main/java/net/minecraft/server/DedicatedServer.java:218、219
+     *           Paper-Server@0ba76c16 src/main/java/net/minecraft/server/MinecraftServer.java:524
+     *           Paper-Server@0ba76c16 src/main/java/org/bukkit/craftbukkit/util/CraftMagicNumbers.java:226-227
      *
      * <p>読んだ位置: Paper-Server@0ba76c16 src/main/java/net/minecraft/server/MinecraftServer.java:524
      */
     public static void bukkitDataPack(final File folder) {
+        if (folder == null) {
+            return;
+        }
+
         final File mcMeta = new File(folder, "pack.mcmeta");
 
         if (mcMeta.exists()) {
