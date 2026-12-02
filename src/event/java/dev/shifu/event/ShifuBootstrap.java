@@ -328,9 +328,20 @@ public final class ShifuBootstrap {
      * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
+     * <p>folder(欄 MinecraftServer.bukkitDataPackFolder)は loadDataPacks で入る。それより前に走るプラグインの onLoad と、
+     * load: STARTUP のプラグインの onEnable から呼ばれたときは null で、何もしない。CraftMagicNumbers はそのまま、サーバーの
+     * フォルダの直下の data/ に進捗の JSON を書く。Paper もこのときは欄が null で同じ所に書き、パックは作らない(作るのは loadDataPacks)。
+     * 読んだ位置: Paper-Server@b30540d1 src/main/java/net/minecraft/server/DedicatedServer.java:226、227
+     *           Paper-Server@b30540d1 src/main/java/net/minecraft/server/MinecraftServer.java:541
+     *           Paper-Server@b30540d1 src/main/java/org/bukkit/craftbukkit/util/CraftMagicNumbers.java:226-227
+     *
      * <p>読んだ位置: Paper-Server@b30540d1 src/main/java/net/minecraft/server/MinecraftServer.java:541
      */
     public static void bukkitDataPack(final File folder) {
+        if (folder == null) {
+            return;
+        }
+
         final File mcMeta = new File(folder, "pack.mcmeta");
 
         if (mcMeta.exists()) {
