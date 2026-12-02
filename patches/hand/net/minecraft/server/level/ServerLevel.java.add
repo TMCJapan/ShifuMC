@@ -165,6 +165,8 @@
     // savedDataStorage は使わない。vanilla の ServerChunkCache が
     // getDimensionPath(dimension)/data に対して SavedDataStorage をもう 1 つ作るので、
     // 渡された方へ書くと同じフォルダを 2 つの管理が持つことになる。
+    // Paper の createWorld は湧きの処理(WanderingTraderSpawner)にもこれを渡すが、値は ServerLevel.shifuShareTraderData が
+    // 先に渡すので、湧きの処理もこれを読まない。
     // biomeProvider も使わない。入れ先は Level の world (CraftWorld) だが、
     // それは Level で private final に宣言されていて ServerLevel からは触れない。
     public ServerLevel(final MinecraftServer server,
@@ -218,7 +220,7 @@
             this.persistentDataContainer.putAll(loadedWorldData.pdc().persistentData().toTagCompound());
         }
         // 行商人の湧きの値を、この世界の SavedDataStorage で保存する(ServerLevel.shifuShareTraderData)
-        this.shifuShareTraderData(savedDataStorage);
+        this.shifuShareTraderData();
     }
 
 // ServerLevel.shifuCreateConfigs
@@ -593,7 +595,7 @@
 
         this.shifuLoadOwnData();
         // world-data = per-world の主世界の行商人の湧きを、次元のフォルダの値にする(ServerLevel.shifuShareTraderData)
-        this.shifuShareTraderData(this.server.getDataStorage());
+        this.shifuShareTraderData();
         final SavedDataStorage storage = this.getDataStorage();
         final WorldGenSettings serverSettings = this.server.getWorldGenSettings();
         storage.set(WorldGenSettings.TYPE, new WorldGenSettings(serverSettings.options(), serverSettings.dimensions()));
@@ -629,43 +631,41 @@
 
 // ServerLevel.shifuShareTraderData
     // 行商人の湧きの値(WanderingTraderData)を、この世界の SavedDataStorage(次元のフォルダの data。vanilla の ServerChunkCache が作り、
-    // ServerLevel.save と close が書く)と、湧きの処理(WanderingTraderSpawner)が持つ SavedDataStorage で同じものにする。
-    // Paper は湧きの処理に、ServerLevel が使うのと同じ次元のフォルダの SavedDataStorage を渡す。
-    // - createWorld の世界: Paper の createWorld が湧きの処理に渡すもの(構築子の savedDataStorage。Shifu では誰も保存しない)
-    // - world-data = per-world の主世界: vanilla の createLevels が湧きの処理に渡すサーバーのもの(world/data)
-    // 湧きの処理は値を最初の 1200 tick 目に computeIfAbsent で取る(遅い読み込み)ので、それより前に同じものを入れておけば、
-    // 値が変わったときにこの世界の SavedDataStorage が次元のフォルダの wandering_trader.dat に書く。
-    // set は汚れの印を付けるので下ろす。ファイルが無いとき、Paper と同じく湧きの処理が値を変えるまで書かない。
+    // ServerLevel.save と close が書く)のものにして、湧きの処理(WanderingTraderSpawner)に直に渡す(WanderingTraderSpawner.shifuUseTraderData)。
+    // Paper は湧きの処理に、ServerLevel が使うのと同じ次元のフォルダの SavedDataStorage を渡す。Shifu の湧きの処理が持つのは別のもので、
+    // - createWorld の世界: Paper の createWorld が渡すもの(構築子の savedDataStorage。Shifu では誰も保存しない)
+    // - world-data = per-world の主世界: vanilla の createLevels が渡すサーバーのもの(world/data)
+    // 湧きの処理は値を最初の 1200 tick 目にそこから computeIfAbsent で取る(遅い読み込み)。先に渡しておけば、そこからは取らない。
+    // サーバーの SavedDataStorage には入れない。汚れの印は SavedData に 1 つで、先に保存した SavedDataStorage が下ろすので、save-off の
+    // 間の自動保存(サーバーの SavedDataStorage は save-off でも書く)が world/data にだけ書き、次元のフォルダが変更を取りこぼす。
+    // ファイルが無いときは既定の値を入れて汚れの印を下ろし、湧きの処理が値を変えたときに書く(vanilla の湧きの処理も、値を取るのは変える直前)。
     // 湧きの処理に WanderingTraderSpawner が無い世界(NORMAL でない createWorld の世界、per-world の地獄・果て)では何もしない。
-    // per-world の主世界は、サーバーの SavedDataStorage も同じ値を world/data に書く(vanilla へ戻したときに読む)。
+    // per-world の主世界の world/data の wandering_trader.dat は書かないので、per-world に替える前の値のまま残る。
     // 読んだ位置: Paper@e415f5e030 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1261、1264
     //           Paper@e415f5e030 paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:325、337
     //           Paper@e415f5e030 paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:162、169
-    //           paper-server/src/minecraft/java@33a045a net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java:69
-    //           paper-server/src/minecraft/java@33a045a net/minecraft/world/level/storage/SavedDataStorage.java:104-106
-    //           paper-server/src/minecraft/java@33a045a net/minecraft/server/MinecraftServer.java:422
-    private void shifuShareTraderData(final SavedDataStorage spawnerStorage) {
-        boolean trader = false;
+    //           paper-server/src/minecraft/java@33a045a net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java:67-69
+    //           paper-server/src/minecraft/java@33a045a net/minecraft/world/level/storage/SavedDataStorage.java:104-106、193
+    //           paper-server/src/minecraft/java@33a045a net/minecraft/server/MinecraftServer.java:422、594、603
+    private void shifuShareTraderData() {
+        final SavedDataStorage own = this.getDataStorage();
+        net.minecraft.world.level.saveddata.WanderingTraderData data = null;
 
         for (final CustomSpawner spawner : this.customSpawners) {
-            if (spawner instanceof net.minecraft.world.entity.npc.wanderingtrader.WanderingTraderSpawner) {
-                trader = true;
+            if (!(spawner instanceof net.minecraft.world.entity.npc.wanderingtrader.WanderingTraderSpawner)) {
+                continue;
             }
+
+            if (data == null) {
+                data = own.get(net.minecraft.world.level.saveddata.WanderingTraderData.TYPE);
+            }
+
+            if (data == null) {
+                data = net.minecraft.world.level.saveddata.WanderingTraderData.TYPE.constructor().get();
+                own.set(net.minecraft.world.level.saveddata.WanderingTraderData.TYPE, data);
+                data.setDirty(false);
+            }
+
+            ((net.minecraft.world.entity.npc.wanderingtrader.WanderingTraderSpawner) spawner).shifuUseTraderData(data);
         }
-
-        final SavedDataStorage own = this.getDataStorage();
-
-        if (!trader || spawnerStorage == null || spawnerStorage == own) {
-            return;
-        }
-
-        net.minecraft.world.level.saveddata.WanderingTraderData data = own.get(net.minecraft.world.level.saveddata.WanderingTraderData.TYPE);
-
-        if (data == null) {
-            data = net.minecraft.world.level.saveddata.WanderingTraderData.TYPE.constructor().get();
-        }
-
-        own.set(net.minecraft.world.level.saveddata.WanderingTraderData.TYPE, data);
-        spawnerStorage.set(net.minecraft.world.level.saveddata.WanderingTraderData.TYPE, data);
-        data.setDirty(false);
     }
