@@ -631,12 +631,7 @@ public final class AnimalEvents {
         return event.callEvent() ? event.getNewYaw() : null;
     }
 
-    /** ShulkerDuplicateEvent。弾を受けて増えるとき、世界に置く直前。 */
-    public static boolean shulkerDuplicate(final net.minecraft.world.entity.monster.Shulker child,
-                                           final net.minecraft.world.entity.monster.Shulker parent) {
-        // ShulkerDuplicateEvent は 1.19.4 の Paper API に無い。
-        return true;
-    }
+    // ShulkerDuplicateEvent は 1.19.3 の Paper API に無い(規則も外した)
 
     /** TurtleGoHomeEvent。canUse() の式の末尾から。 */
     public static boolean turtleGoHome(final net.minecraft.world.entity.animal.Turtle turtle) {
