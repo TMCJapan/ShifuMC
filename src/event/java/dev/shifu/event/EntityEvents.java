@@ -232,13 +232,7 @@ public final class EntityEvents {
 
     // ------------------------------------------------------------ 押し
 
-    /**
-     * 次の {@code push(xa, ya, za)} の主を置く。
-     *
-     * <p>Paper-API 1.18.2 に EntityPushedByEntityAttackEvent が無いので何もしない。
-     */
-    public static void pushedBy(final Entity pushingEntity, final Entity pushed) {
-    }
+    // EntityPushedByEntityAttackEvent は 1.16.2 の Paper API に無い(規則も外した)
 
 
     // ------------------------------------------------------------ 落とし物
@@ -317,10 +311,7 @@ public final class EntityEvents {
         return false;
     }
 
-    /** 次の {@code setRemoved} の理由を置く。アダプタ層(hand の {@code discard(cause)} など)から。 */
-    public static void removeCause(final Object cause) {
-        // EntityRemoveEvent は Paper-API 1.18.2 に無い。
-    }
+    // EntityRemoveEvent は 1.16.2 の Paper API に無い(呼ぶ所は無かった)
 
 
     // ------------------------------------------------------------ 経験値オーブ
@@ -795,11 +786,7 @@ public final class EntityEvents {
         return fishingHand == null ? null : ShifuEvents.hand(fishingHand);
     }
 
-    /** PlayerFishEvent(LURED)。かかるまでの間合いを決めた直後。 */
-    public static boolean fishLured(final FishingHook hook) {
-        // PlayerFishEvent.State.LURED は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerFishEvent.State.LURED は 1.16.2 の Paper API に無い(規則も外した)
 
     /**
      * PlayerFishEvent(CAUGHT_FISH)。{@code retrieve} で釣った物を作った直後。
@@ -1256,14 +1243,7 @@ public final class EntityEvents {
 
 
 
-    /**
-     * EntityPortalReadyEvent。ポータルで飛ぶ用意ができた直後。
-     *
-     * <p>Paper-API 1.18.2 に EntityPortalReadyEvent が無いので何もしない。
-     */
-    public static boolean portalReady(final Entity entity, final ServerLevel destination) {
-        return true;
-    }
+    // EntityPortalReadyEvent は 1.16.2 の Paper API に無い(規則も外した)
 
 
     /** EnderDragonFlameEvent。ドラゴンが炎の雲を置く直前。 */
