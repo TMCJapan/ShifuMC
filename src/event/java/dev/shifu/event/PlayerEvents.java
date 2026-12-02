@@ -1520,26 +1520,117 @@ public final class PlayerEvents {
                                    final float toYaw, final float toPitch) {
         failMoveLogWarning = true;
 
-        if (!listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
+                fireFailMove(player, reason, true, toX, toY, toZ, toYaw, toPitch);
+
+        if (event == null) {
             return true;
         }
 
-        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
-        final Location to = new Location(bukkit.getWorld(), toX, toY, toZ, toYaw, toPitch);
-        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
-                new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, true, bukkit.getLocation(), to);
-        event.callEvent();
+        if (event.isAllowed()) {
+            return false;
+        }
+
         failMoveLogWarning = event.getLogWarning();
 
-        return !event.isAllowed();
+        return true;
     }
 
-    /** 直前の {@link #failMove} が許されなかったときに、vanilla の警告を出すか(Paper の getLogWarning)。 */
+    /** 直前の {@link #failMove} が許さなかったときの、プラグインの getLogWarning。読んだら true に戻す。 */
     private static boolean failMoveLogWarning = true;
 
-    /** 許されなかった移動の警告を出すか。{@link #failMove} の直後に読む。登録が無ければ true。 */
+    /**
+     * 許されなかった移動の警告を出すか(Paper の getLogWarning)。{@link #failMove} の直後に読む。
+     * 読むと控えを true に戻す。failMove を置く規則が当たらずに読み出しだけが残っても、
+     * 前の packet の控えを引き継がず、vanilla と同じく警告を出す。
+     */
     public static boolean failMoveLogWarning() {
-        return failMoveLogWarning;
+        final boolean log = failMoveLogWarning;
+        failMoveLogWarning = true;
+
+        return log;
+    }
+
+    /** 1 行目の {@link #clippedIntoBlockHead} でプラグインが許したか。続けて評価される 2 行目が読んで戻す。 */
+    private static boolean clippedAllowedByHead;
+
+    /**
+     * PlayerFailMoveEvent(CLIPPED_INTO_BLOCK)。handleMovePlayer の、移動を当てるかの条件の最後の項は
+     * 2 行に割れているので、1 行目({@code !fail || !noCollision(…)})と 2 行目を別々に包む
+     * (patches/expr/fail-move-clip.rules)。前の項(noPhysics、isSleeping)が真なら呼ばれない。
+     * 1 行目が偽なら、vanilla は 2 行目を見ずに packet を受ける前の場所へ戻すので、ここで出す。
+     * 許されたら true を返し、続く 2 行目の {@link #clippedIntoBlock} にも true を返させる。
+     *
+     * @return 1 行目の値。許されたら true。登録が無ければ渡された値
+     */
+    public static boolean clippedIntoBlockHead(final boolean head, final ServerPlayer player,
+                                               final double toX, final double toY, final double toZ,
+                                               final float toYaw, final float toPitch) {
+        clippedAllowedByHead = false;
+
+        if (head) {
+            return true;
+        }
+
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(player,
+                io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.CLIPPED_INTO_BLOCK, false,
+                toX, toY, toZ, toYaw, toPitch);
+
+        if (event == null || !event.isAllowed()) {
+            return false;
+        }
+
+        clippedAllowedByHead = true;
+
+        return true;
+    }
+
+    /**
+     * PlayerFailMoveEvent(CLIPPED_INTO_BLOCK)。移動を当てるかの条件の 2 行目(新しい当たりが無いか)を包む。
+     * 1 行目で許されていれば true。偽なら vanilla は packet を受ける前の場所へ戻すので、ここで出す。
+     * 許されたら true を返して移動を当てる(Paper と同じ)。
+     *
+     * @return 移動を当てるか。登録が無ければ渡された値
+     */
+    public static boolean clippedIntoBlock(final boolean allowMovement, final ServerPlayer player,
+                                           final double toX, final double toY, final double toZ,
+                                           final float toYaw, final float toPitch) {
+        if (clippedAllowedByHead) {
+            clippedAllowedByHead = false;
+
+            return true;
+        }
+
+        if (allowMovement) {
+            return true;
+        }
+
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(player,
+                io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.CLIPPED_INTO_BLOCK, false,
+                toX, toY, toZ, toYaw, toPitch);
+
+        return event != null && event.isAllowed();
+    }
+
+    /**
+     * PlayerFailMoveEvent を出す。登録が無ければ null。
+     * from は Paper の fireFailMove と同じく、接続が控えている直前の位置(前の PlayerMoveEvent の to か、テレポートの行き先)。
+     */
+    private static io.papermc.paper.event.player.PlayerFailMoveEvent fireFailMove(final ServerPlayer player,
+            final io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason, final boolean logWarning,
+            final double toX, final double toY, final double toZ, final float toYaw, final float toPitch) {
+        if (!listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
+            return null;
+        }
+
+        final org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+        final Location from = player.connection.shifuLastMove();
+        final Location to = new Location(bukkit.getWorld(), toX, toY, toZ, toYaw, toPitch);
+        final io.papermc.paper.event.player.PlayerFailMoveEvent event =
+                new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, logWarning, from, to);
+        event.callEvent();
+
+        return event;
     }
 
     /**

@@ -1,0 +1,21 @@
+# PlayerFailMoveEvent(CLIPPED_INTO_BLOCK)。handleMovePlayer で、移動を当てるかの条件が偽になる(packet を
+# 受ける前の場所へ戻す)ところ。Paper は条件を teleportBack / allowMovement に置き、戻すなら発火して、
+# 許されたら移動を当てる。Shifu は vanilla の式を書き換えず、最後の項を発火に渡して包む
+# (PlayerEvents.clippedIntoBlock。登録が無ければ渡した値をそのまま返す)。
+# 前の項(noPhysics、isSleeping)が真なら包んだ項は評価されないので、出るのは vanilla が戻すときだけ。
+# 当たり判定は vanilla のまま(Paper の hasNewCollision には置き換えない)。
+# この版の最後の項は 2 行に割れているので、1 行目と 2 行目を別々に包む(clippedIntoBlockHead と clippedIntoBlock)。
+#
+# 読んだ位置(Paper 1.21.4): .pw214@12d8fe0beb paper-server/patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:888、paper-server/patches/features/0029-Optimise-collision-checking-in-player-move-packet-ha.patch:114
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    || (!flag2 || !serverLevel.noCollision(this.player, boundingBox))
+with:
+    || dev.shifu.event.PlayerEvents.clippedIntoBlockHead((!flag2 || !serverLevel.noCollision(this.player, boundingBox)), this.player, d, d1, d2, f, f1)
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    && !this.isPlayerCollidingWithAnythingNew(serverLevel, boundingBox, d, d1, d2)) {
+with:
+    && dev.shifu.event.PlayerEvents.clippedIntoBlock(!this.isPlayerCollidingWithAnythingNew(serverLevel, boundingBox, d, d1, d2), this.player, d, d1, d2, f, f1)) {
