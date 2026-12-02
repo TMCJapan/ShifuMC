@@ -3,10 +3,10 @@
 このブランチは Minecraft 1.14。下の古い節は、節の頭に書いた版で測ったもの。
 
 <!-- paper-compare-2026-12-01 -->
-## 1.14 と本物の Paper の比べ(2026-12-01)
+## 1.14 と本物の Paper の比べ(2026-12-02)
 
 世界まわりの API を一通り呼ぶ試し用のプラグイン(54 段。プレイヤーは入らない)を、Shifu と本物の Paper 1.14 で
-同じ世界から回して、段ごとの値を比べた。終わりの集計は Paper が ok=52 bad=2、Shifu が ok=53 bad=1。`save-all` のときの WorldSaveEvent の世界の順が違う。chunk の段は Paper も Shifu も失敗する(この版の API に `Chunk.getInhabitedTime` が無い)。unloadAlive の段が Paper「true true 4」、Shifu「true true 3」。seed の段は Paper の側だけ「Exception generating new chunk」で失敗した。
+同じ世界から回して、段ごとの値を比べた。seed の段の前までは、下に書く行のほかは Paper と同じ。`save-all` のときの WorldSaveEvent の世界の順が違う。chunk の段は Paper も Shifu も失敗する(この版の API に `Chunk.getInhabitedTime` が無い)。seed の段(種を決めた世界を作る)は、12-01 は Shifu が通り、Paper が「Exception generating new chunk」で失敗した。12-02 は Shifu も同じ例外のあと止まり、3 回とも最後まで行かなかった(うち 1 回は 12-02 の直しを外した木)。原因は調べていない。
 
 ソースから数えたイベントの型は、Paper が出す 240 種のうち Shifu が出すのが 237 種。差のうち `ClickEvent`、`CustomBossEvent`、`ServerBossEvent` はイベントではない型の名前。
 
