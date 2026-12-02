@@ -1,0 +1,14 @@
+# PlayerFailMoveEvent(CLIPPED_INTO_BLOCK)。handleMovePlayer で、移動を当てるかの条件が偽になる(packet を
+# 受ける前の場所へ戻す)ところ。Paper は条件を teleportBack / allowMovement に置き、戻すなら発火して、
+# 許されたら移動を当てる。Shifu は vanilla の式を書き換えず、最後の項を発火に渡して包む
+# (PlayerEvents.clippedIntoBlock。登録が無ければ渡した値をそのまま返す)。
+# 前の項(noPhysics、isSleeping)が真なら包んだ項は評価されないので、出るのは vanilla が戻すときだけ。
+# 当たり判定は vanilla のまま(Paper の hasNewCollision には置き換えない)。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:1508
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    || (!bl4 || !serverLevel.noCollision(this.player, aABB)) && !this.isPlayerCollidingWithAnythingNew(serverLevel, aABB, d, e, f)) {
+with:
+    || dev.shifu.event.PlayerEvents.clippedIntoBlock((!bl4 || !serverLevel.noCollision(this.player, aABB)) && !this.isPlayerCollidingWithAnythingNew(serverLevel, aABB, d, e, f), this.player, d, e, f, g, h)) {
