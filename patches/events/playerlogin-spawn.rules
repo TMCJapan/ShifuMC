@@ -1,0 +1,14 @@
+# PlayerLoginEvent が placeNewPlayer の頭で断ったとき、vanilla がそのあとに続ける真珠と乗り物の読み込みを飛ばす
+#
+# 1.21.9 から vanilla は placeNewPlayer を PrepareSpawnTask.Ready.spawn から呼び、戻ったあとに
+# loadAndSpawnEnderPearls と loadAndSpawnParentVehicle を続ける。断った接続のプレイヤーは世界に入らないので、
+# そこを通すと真珠と乗り物だけが世界に出る。断っていなければ vanilla の行へ進む。
+#
+# 読んだ位置: paper-server/src/minecraft/java@338d3eed15 net/minecraft/server/network/config/PrepareSpawnTask.java(Ready.spawn)
+file: net/minecraft/server/network/config/PrepareSpawnTask.java
+anchor:
+    PrepareSpawnTask.this.server.getPlayerList().placeNewPlayer(connection, player, cookie);
+insert-after:
+    if (dev.shifu.event.ShifuEvents.loginRefused(connection)) {
+        return player;
+    }
