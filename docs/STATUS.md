@@ -4,10 +4,10 @@
 [DEVELOPING.md](DEVELOPING.md)。
 
 <!-- paper-compare-2026-12-01 -->
-## 26.1.1 と本物の Paper の比べ(2026-12-01)
+## 26.1.1 と本物の Paper の比べ(2026-12-02)
 
 世界まわりの API を一通り呼ぶ試し用のプラグイン(54 段。プレイヤーは入らない)を、Shifu と本物の Paper 26.1.1 で
-同じ世界から回して、段ごとの値を比べた。終わりの集計は Paper が ok=54 bad=0、Shifu が ok=53 bad=1。`save-all` のときの WorldSaveEvent の世界の順が違う。spawn の段が Shifu だけ失敗した。
+同じ世界から回して、段ごとの値を比べた。終わりの集計は Paper が ok=54 bad=0、Shifu が ok=53 bad=1。spawn の段が Shifu だけ失敗した。
 
 ソースから数えたイベントの型は、Paper が出す 376 種のうち Shifu が出すのが 375 種。`PaperInventoryMoveItemEvent` は Paper の内部の型で、`InventoryMoveItemEvent` としては出している。
 
@@ -16,12 +16,13 @@
 - `save-all` のときの WorldSaveEvent の世界の順。Shifu は vanilla が世界を持つ順のままで、ネザーとジ・エンドの順は起動ごとに変わりうる。Paper は主世界、ネザー、ジ・エンドの順。保存の順は tick の順と同じものなので、変えていない。
 - `World.spawnEntity` の直後に `Bukkit.getEntity(UUID)` が null を返すことがある。出る回と出ない回がある。直していない。
 - `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。
-- `PlayerFailMoveEvent` は `CLIPPED_INTO_BLOCK` を出さない。イベントの from は今の位置で、Paper は直前の位置。
+- `PlayerFailMoveEvent` の `MOVED_INTO_UNLOADED_CHUNK` は出さない。Paper の設定 `prevent-moving-into-unloaded-chunks` の挙動で、Shifu には無い。
 - `world/datapacks/bukkit` は、プラグインが `UnsafeValues.loadAdvancement` で進捗を書くときに作る。Paper は起動のたびに作る。起動で作ると、プラグインが無いときの世界の `level.dat` が vanilla と変わるため。
 - HAProxy の PROXY protocol は、設定を待ち受けの開始後に読む。起動の途中、設定を読む前に来た接続には効かない。Unix domain socket には対応していない。
 - `save-all` の直後に世界を閉じて開き直すと、書き込みが終わる前に読むことがあり、スポーンの位置が保存した値になる回とならない回がある。Paper も同じ道を通り、結果は決まらない。
+- プレイヤーのいない世界でも、行商人の湧きの時計が進む。vanilla と同じ。Paper は湧きの処理をプレイヤーのいる世界だけで回す。試しでは、作った世界を 1300 tick 進めて閉じると Shifu は `wandering_trader.dat` を書き、Paper は書かなかった。
 
-試していない所: `PlayerFailMoveEvent` を受けるプラグイン、`PlayerLoginEvent` で断ったときにクライアントへ届くパケット(1.20.2 以降は試しの道具が設定の段を通れない)、実クライアントでの確認。
+試していない所: `PlayerFailMoveEvent` を受けるプラグイン、`world-data = per-world` の行商人の値の置き場(回したのは 26.3)、`PlayerLoginEvent` で断ったときにクライアントへ届くパケット(1.20.2 以降は試しの道具が設定の段を通れない)、実クライアントでの確認。
 <!-- /paper-compare-2026-12-01 -->
 
 ## できていること
