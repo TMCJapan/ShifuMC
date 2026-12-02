@@ -112,9 +112,11 @@
   11 はその幅の中なので、この測り方では vanilla と Shifu を区別できない。1.19.4 は種を固定しても
   vanilla 同士で 2066 中 597 のチャンクが変わる(1.20.6 の 108 よりずっと多い)。agent が固定していない乱数の入口が
   1.19.4 にはまだあるということで、突き合わせを細かくするならそこから。
-* 1.19.4 の Paper-API に無いイベントは発火層が何もしない(ShulkerDuplicate、BlockBreakProgressUpdate、SculkBloom、
-  AsyncStructureGenerate、EntityRemove、PlayerFailMove、PlayerPickItem、PlayerRecipeBookSettingsChange、PlayerShieldDisable、
-  PlayerOpenSign、PlayerFishEvent の LURED)。
+* 1.15 の Paper-API に無いイベントは、規則の差し込みも発火層の関数も置かない(BlockBreakProgressUpdate、BlockDamageAbort、CompostItem、
+  EntityCompostItem、EntityDye、EntityFertilizeEgg、EntityPortalReady、EntityPushedByEntityAttack、EntityRemove、
+  EntityToggleSit、PlayerFailMove、PlayerFishEvent の LURED、PlayerInventorySlotChange、PlayerOpenSign、
+  PlayerPickItem、PlayerShieldDisable、PlayerSignOpen、PlayerStopUsingItem、PlayerTrackEntity、PlayerUntrackEntity、
+  PrePlayerAttackEntity、ShulkerDuplicate)。
 
 ### 分かったこと
 
