@@ -4,7 +4,7 @@
 構成は [ARCHITECTURE.md](ARCHITECTURE.md)、開発の手順は [DEVELOPING.md](DEVELOPING.md)。
 
 <!-- paper-compare-2026-12-01 -->
-## 1.19 と本物の Paper の比べ(2026-12-01)
+## 1.19 と本物の Paper の比べ(2026-12-02)
 
 世界まわりの API を一通り呼ぶ試し用のプラグイン(54 段。プレイヤーは入らない)を、Shifu と本物の Paper 1.19 で
 同じ世界から回して、段ごとの値を比べた。比べている段の行は全部 Paper と同じ(ok=54 bad=0)。
