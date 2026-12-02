@@ -136,16 +136,7 @@ public final class AnimalEvents {
                 animal.getRandom().nextInt(7) + 1).isCancelled();
     }
 
-    /**
-     * EntityFertilizeEggEvent。{@code Turtle.TurtleBreedGoal.breed} の先頭。
-     *
-     * <p>Paper-API 1.18.2 に EntityFertilizeEggEvent が無いので何もしない。
-     *
-     * @return 続けてよいか
-     */
-    public static boolean fertilizeEgg(final Animal breeding, final Animal partner) {
-        return true;
-    }
+    // EntityFertilizeEggEvent は 1.18.1 の Paper API に無い(規則も外した)
 
     /**
      * EntityEnterLoveModeEvent。{@code Animal.setInLove} の先頭。
@@ -413,16 +404,7 @@ public final class AnimalEvents {
                 (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit()).callEvent();
     }
 
-    /**
-     * EntityToggleSitEvent。座り(立ち)を書き換える先頭。
-     *
-     * <p>Paper-API 1.18.2 に EntityToggleSitEvent が無いので何もしない。
-     *
-     * @return 書き換えてよいか
-     */
-    public static boolean toggleSit(final net.minecraft.world.entity.Entity entity, final boolean sitting) {
-        return true;
-    }
+    // EntityToggleSitEvent は 1.18.1 の Paper API に無い(規則も外した)
 
     /**
      * PigZapEvent。{@code Pig.thunderHit} で変換に入る直前。
@@ -569,12 +551,7 @@ public final class AnimalEvents {
         return event.callEvent() ? event.getNewYaw() : null;
     }
 
-    /** ShulkerDuplicateEvent。弾を受けて増えるとき、世界に置く直前。 */
-    public static boolean shulkerDuplicate(final net.minecraft.world.entity.monster.Shulker child,
-                                           final net.minecraft.world.entity.monster.Shulker parent) {
-        // ShulkerDuplicateEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // ShulkerDuplicateEvent は 1.18.1 の Paper API に無い(規則も外した)
 
     /** TurtleGoHomeEvent。canUse() の式の末尾から。 */
     public static boolean turtleGoHome(final net.minecraft.world.entity.animal.Turtle turtle) {

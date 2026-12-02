@@ -22,7 +22,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -534,12 +533,7 @@ public final class PlayerEvents {
         return false;
     }
 
-    private static LivingEntity shieldAttacker;
-
-    /** 盾を無効にする攻撃者を置く({@code Player.blockUsingItem} から)。 */
-    public static void shieldAttacker(final LivingEntity attacker) {
-        // PlayerShieldDisableEvent は Paper-API 1.18.2 に無い。
-    }
+    // PlayerShieldDisableEvent は 1.18.1 の Paper API に無い(規則も外した)
 
     // EntityLungeEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
 
@@ -1093,29 +1087,10 @@ public final class PlayerEvents {
                 player.getBukkitEntity(), advancement.bukkit, criterionName).callEvent();
     }
 
-    /**
-     * PlayerInventorySlotChangeEvent。持ち物の 1 枠が変わった直後。
-     *
-     * <p>Paper-API 1.18.2 に PlayerInventorySlotChangeEvent が無いので何もしない。
-     *
-     * @return 進捗の判定を回してよいか
-     */
-    public static boolean inventorySlotChange(final ServerPlayer player, final int slot,
-                                              final net.minecraft.world.item.ItemStack from,
-                                              final net.minecraft.world.item.ItemStack to) {
-        return true;
-    }
+    // PlayerInventorySlotChangeEvent は 1.18.1 の Paper API に無い(規則も外した)
 
 
-    /**
-     * PrePlayerAttackEntityEvent。殴る直前。
-     *
-     * <p>Paper-API 1.18.2 に PrePlayerAttackEntityEvent が無いので何もしない。
-     */
-    public static boolean prePlayerAttack(final net.minecraft.world.entity.player.Player player,
-                                          final net.minecraft.world.entity.Entity target) {
-        return true;
-    }
+    // PrePlayerAttackEntityEvent は 1.18.1 の Paper API に無い(規則も外した)
 
     /** PlayerAttackEntityCooldownResetEvent。殴ったあと攻撃力の溜めを戻す直前。 */
     public static boolean attackCooldownReset(final net.minecraft.world.entity.player.Player player,
@@ -1242,32 +1217,12 @@ public final class PlayerEvents {
         return event.isWhitelisted();
     }
 
-    /**
-     * PlayerOpenSignEvent と PlayerSignOpenEvent。看板を開く直前。
-     *
-     * @return 開いてよいか
-     */
-    public static boolean signOpen(final net.minecraft.world.entity.player.Player player,
-                                   final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                   final boolean front) {
-        // PlayerOpenSignEvent も PlayerSignOpenEvent も Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerOpenSignEvent と PlayerSignOpenEvent は 1.18.1 の Paper API に無い(規則も外した)
 
 
-    /** PlayerRecipeBookSettingsChangeEvent。レシピ本の設定を変える直前。 */
-    public static boolean recipeBookSettings(final ServerPlayer player,
-                                             final net.minecraft.world.inventory.RecipeBookType type,
-                                             final boolean open, final boolean filtering) {
-        // PlayerRecipeBookSettingsChangeEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerRecipeBookSettingsChangeEvent は 1.18.1 の Paper API に無い(規則も外した)
 
-    /** PlayerPickItemEvent。持ち替え(ピック)の直前。 */
-    public static boolean pickItem(final ServerPlayer player, final int sourceSlot) {
-        // PlayerPickItemEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // PlayerPickItemEvent は 1.18.1 の Paper API に無い(規則も外した)
 
 
     /** PlayerEditBookEvent に登録があるか。書き換える前の本を控えるかの判断に使う。 */
@@ -1810,22 +1765,9 @@ public final class PlayerEvents {
     // PlayerFailMoveEvent は 1.18.1 の Paper API に無い(規則も外した)
 
 
-    /**
-     * PlayerTrackEntityEvent。相手が見えるようになる直前。
-     *
-     * <p>Paper-API 1.18.2 に PlayerTrackEntityEvent が無いので何もしない。
-     */
-    public static boolean trackEntity(final ServerPlayer player, final net.minecraft.world.entity.Entity entity) {
-        return true;
-    }
+    // PlayerTrackEntityEvent は 1.18.1 の Paper API に無い(規則も外した)
 
-    /**
-     * PlayerUntrackEntityEvent。相手が見えなくなった直後。
-     *
-     * <p>Paper-API 1.18.2 に PlayerUntrackEntityEvent が無いので何もしない。
-     */
-    public static void untrackEntity(final ServerPlayer player, final net.minecraft.world.entity.Entity entity) {
-    }
+    // PlayerUntrackEntityEvent は 1.18.1 の Paper API に無い(規則も外した)
 
 
     /**
