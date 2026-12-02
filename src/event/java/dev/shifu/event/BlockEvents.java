@@ -1104,19 +1104,7 @@ public final class BlockEvents {
     }
 
 
-    /**
-     * CompostItemEvent と EntityCompostItemEvent。コンポスターの中身が 1 段上がる直前。
-     *
-     * <p>Paper-API 1.18.2 に CompostItemEvent と EntityCompostItemEvent が無いので何もしない。
-     *
-     * @return 上げてよいか
-     */
-    public static boolean compostItem(final net.minecraft.world.entity.Entity user,
-                                      final net.minecraft.world.level.LevelAccessor level,
-                                      final net.minecraft.core.BlockPos pos,
-                                      final net.minecraft.world.item.ItemStack stack) {
-        return true;
-    }
+    // CompostItemEvent と EntityCompostItemEvent は 1.15.2 の Paper API に無い(呼ぶ所は無かった)
 
     /**
      * BeaconEffectEvent。ビーコンの効果を 1 人にかける直前。
@@ -1349,12 +1337,7 @@ public final class BlockEvents {
     }
 
 
-    /** BlockBreakProgressUpdateEvent。壊れ具合を送る直前。 */
-    public static boolean breakProgress(final ServerLevel level, final net.minecraft.core.BlockPos pos,
-                                        final int progress, final net.minecraft.world.entity.Entity breaker) {
-        // BlockBreakProgressUpdateEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // BlockBreakProgressUpdateEvent は 1.15.2 の Paper API に無い(規則も外した)
 
 
 
