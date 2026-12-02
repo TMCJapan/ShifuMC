@@ -295,12 +295,16 @@ public final class ShifuBootstrap {
      * {@code world/datapacks/bukkit/pack.mcmeta} が無ければ作る。プラグインが {@code UnsafeValues.loadAdvancement} で
      * 進捗を保存するとき(CraftMagicNumbers、patches/adapter の CraftMagicNumbers-bukkitpack)に呼ぶ。
      *
-     * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
-     * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
+     * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、vanilla はこのフォルダをパック {@code file/bukkit} として読む。
+     * ただし 1.21 から vanilla は進捗を {@code data/<名前空間>/advancement/} から読み、loadAdvancement は {@code advancements/} に
+     * 書くので、プラグインが書いた進捗は次の起動でも読まれない(Paper も同じ)。Shifu は vanilla の世界にパックを足さないよう
+     * 起動では作らず、初めて書くときに作る。
      * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      * <p>読んだ位置: Paper@12d8fe0beb paper-server/patches/sources/net/minecraft/server/Main.java.patch:131
+     * <p>読んだ位置(進捗の置き場): paper-server/src/minecraft/java@564c867 net/minecraft/core/registries/Registries.java:244、
+     *   Paper@12d8fe0beb paper-server/src/main/java/org/bukkit/craftbukkit/util/CraftMagicNumbers.java:342
      */
     public static void bukkitDataPack(final File folder) {
         final File mcMeta = new File(folder, "pack.mcmeta");
