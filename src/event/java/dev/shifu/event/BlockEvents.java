@@ -1546,12 +1546,7 @@ public final class BlockEvents {
     }
 
 
-    /** BlockBreakProgressUpdateEvent。壊れ具合を送る直前。 */
-    public static boolean breakProgress(final ServerLevel level, final net.minecraft.core.BlockPos pos,
-                                        final int progress, final net.minecraft.world.entity.Entity breaker) {
-        // BlockBreakProgressUpdateEvent は 1.19.4 の Paper API に無い。
-        return true;
-    }
+    // BlockBreakProgressUpdateEvent は 1.19 の Paper API に無い(規則も外した)
 
     /** StructuresLocateEvent の結果。取り消し、プラグインの答え、差し替えた探す条件。 */
     public record StructureSearch(
@@ -1636,10 +1631,7 @@ public final class BlockEvents {
         return world;
     }
 
-    /** 1 チャンク分の部品を書き終えたところ。 */
-    public static void structureAccessDone() {
-        // AsyncStructureGenerateEvent は 1.19.4 の Paper API に無い。
-    }
+    // AsyncStructureGenerateEvent は 1.19 の Paper API に無い(呼ぶ所は無かった)
 
 
 
