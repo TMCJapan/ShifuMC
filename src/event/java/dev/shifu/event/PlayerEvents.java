@@ -23,7 +23,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -535,12 +534,7 @@ public final class PlayerEvents {
         return false;
     }
 
-    private static LivingEntity shieldAttacker;
-
-    /** 盾を無効にする攻撃者を置く({@code Player.blockUsingItem} から)。 */
-    public static void shieldAttacker(final LivingEntity attacker) {
-        // PlayerShieldDisableEvent は 1.19.4 の Paper API に無い。
-    }
+    // PlayerShieldDisableEvent は 1.19.1 の Paper API に無い(規則も外した)
 
     // EntityLungeEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
 
@@ -1185,32 +1179,12 @@ public final class PlayerEvents {
         return event.isWhitelisted();
     }
 
-    /**
-     * PlayerOpenSignEvent と PlayerSignOpenEvent。看板を開く直前。
-     *
-     * @return 開いてよいか
-     */
-    public static boolean signOpen(final net.minecraft.world.entity.player.Player player,
-                                   final net.minecraft.world.level.block.entity.SignBlockEntity sign,
-                                   final boolean front) {
-        // PlayerOpenSignEvent も PlayerSignOpenEvent も 1.19.4 の Paper API に無い。
-        return true;
-    }
+    // PlayerOpenSignEvent と PlayerSignOpenEvent は 1.19.1 の Paper API に無い(規則も外した)
 
 
-    /** PlayerRecipeBookSettingsChangeEvent。レシピ本の設定を変える直前。 */
-    public static boolean recipeBookSettings(final ServerPlayer player,
-                                             final net.minecraft.world.inventory.RecipeBookType type,
-                                             final boolean open, final boolean filtering) {
-        // PlayerRecipeBookSettingsChangeEvent は 1.19.4 の Bukkit API に無い。
-        return true;
-    }
+    // PlayerRecipeBookSettingsChangeEvent は 1.19.1 の Paper API に無い(規則も外した)
 
-    /** PlayerPickItemEvent。持ち替え(ピック)の直前。 */
-    public static boolean pickItem(final ServerPlayer player, final int sourceSlot) {
-        // PlayerPickItemEvent は 1.19.4 の Paper API に無い。
-        return true;
-    }
+    // PlayerPickItemEvent は 1.19.1 の Paper API に無い(規則も外した)
 
 
     /** PlayerEditBookEvent に登録があるか。書き換える前の本を控えるかの判断に使う。 */
