@@ -1989,8 +1989,8 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 26.2):
-     * {@code paper-server patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:251}
+     * <p>参照した位置(Paper 1.21.3):
+     * Paper-Server@5e54507af src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:356(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
                                    final com.mojang.authlib.GameProfile profile) {
@@ -2081,8 +2081,10 @@ public final class ShifuEvents {
     /**
      * PlayerLoginEvent。世界に入れる直前({@code placeNewPlayer} の先頭)で、
      * 禁止・ホワイトリスト・満員の判定は vanilla が済ませている。
-     * CraftBukkit が長く使っていた位置。Paper は設定フェーズへ移したが、
-     * そこでは ServerPlayer がまだ無い。
+     * Paper はログインの段(成功のパケットと、同じ UUID の既存のプレイヤーを切る前)で出し、
+     * そこは vanilla では ServerPlayer がまだ無いので、Paper は自分で作って参加まで持ち回る。
+     * 読んだ位置(Paper 1.21.3): Paper-Server@5e54507af src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:236、
+     *   Paper-Server@5e54507af src/main/java/net/minecraft/server/players/PlayerList.java:683
      *
      * @return 続けてよいか。弾かれたら切断して false
      */
