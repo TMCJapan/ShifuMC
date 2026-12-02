@@ -375,10 +375,7 @@ public final class EntityEvents {
         return false;
     }
 
-    /** 次の {@code setRemoved} の理由を置く。アダプタ層(hand の {@code discard(cause)} など)から。 */
-    public static void removeCause(final Object cause) {
-        // EntityRemoveEvent は 1.19.4 の Paper API に無い。
-    }
+    // EntityRemoveEvent は 1.19.4 の Paper API に無い(呼ぶ所は無かった)
 
 
     // ------------------------------------------------------------ 経験値オーブ
@@ -933,11 +930,7 @@ public final class EntityEvents {
         return fishingHand == null ? null : CraftEquipmentSlot.getHand(fishingHand);
     }
 
-    /** PlayerFishEvent(LURED)。かかるまでの間合いを決めた直後。 */
-    public static boolean fishLured(final FishingHook hook) {
-        // PlayerFishEvent.State.LURED は 1.19.4 の Paper API に無い。
-        return true;
-    }
+    // PlayerFishEvent.State.LURED は 1.19.4 の Paper API に無い(規則も外した)
 
     /**
      * PlayerFishEvent(CAUGHT_FISH)。{@code retrieve} で釣った物を作った直後。
