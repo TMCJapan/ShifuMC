@@ -1262,19 +1262,7 @@ public final class BlockEvents {
         }
     }
 
-    /**
-     * CompostItemEvent と EntityCompostItemEvent。コンポスターの中身が 1 段上がる直前。
-     *
-     * <p>Paper-API 1.18.2 に CompostItemEvent と EntityCompostItemEvent が無いので何もしない。
-     *
-     * @return 上げてよいか
-     */
-    public static boolean compostItem(final net.minecraft.world.entity.Entity user,
-                                      final net.minecraft.world.level.LevelAccessor level,
-                                      final net.minecraft.core.BlockPos pos,
-                                      final net.minecraft.world.item.ItemStack stack) {
-        return true;
-    }
+    // CompostItemEvent と EntityCompostItemEvent は 1.17.1 の Paper API に無い(呼ぶ所は無かった)
 
     /**
      * BeaconEffectEvent。ビーコンの効果を 1 人にかける直前。
@@ -1589,12 +1577,7 @@ public final class BlockEvents {
     }
 
 
-    /** BlockBreakProgressUpdateEvent。壊れ具合を送る直前。 */
-    public static boolean breakProgress(final ServerLevel level, final net.minecraft.core.BlockPos pos,
-                                        final int progress, final net.minecraft.world.entity.Entity breaker) {
-        // BlockBreakProgressUpdateEvent は Paper-API 1.18.2 に無い。
-        return true;
-    }
+    // BlockBreakProgressUpdateEvent は 1.17.1 の Paper API に無い(規則も外した)
 
     /** WorldBorderBoundsChangeFinishEvent。境界の移動が終わった直後。 */
     public static void borderFinish(final net.minecraft.server.level.ServerLevel level,
@@ -1610,17 +1593,7 @@ public final class BlockEvents {
     }
 
 
-    /**
-     * AsyncStructureSpawnEvent。構造物の置き場所が決まった直後、
-     * チャンクへ書き込む手前。
-     *
-     * <p>Paper-API 1.18.2 に AsyncStructureSpawnEvent が無いので何もしない。
-     */
-    public static boolean structureSpawn(final net.minecraft.world.level.StructureFeatureManager accessor,
-                                         final net.minecraft.world.level.levelgen.structure.StructureStart start,
-                                         final net.minecraft.world.level.ChunkPos pos) {
-        return true;
-    }
+    // AsyncStructureSpawnEvent は 1.17.1 の Paper API に無い(呼ぶ所は無かった)
 
 
     /**
@@ -1639,10 +1612,7 @@ public final class BlockEvents {
         return world;
     }
 
-    /** 1 チャンク分の部品を書き終えたところ。 */
-    public static void structureAccessDone() {
-        // AsyncStructureGenerateEvent は Paper-API 1.18.2 に無い。
-    }
+    // AsyncStructureGenerateEvent は 1.17.1 の Paper API に無い(呼ぶ所は無かった)
 
 
 
