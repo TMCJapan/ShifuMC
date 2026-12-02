@@ -894,7 +894,7 @@ public final class ShifuEvents {
      * 回転は動く前のまま。
      *
      * <p>Paper と同じく、発火の前に位置を packet を受ける前の場所へ戻し、
-     * {@code from} は直前に発火した {@code to}(接続が控えている)にする。
+     * {@code from} は直前に発火した {@code to} か、そのあとのテレポートの行き先(接続が控えている)にする。
      * 1/256 ブロック・10 度に満たない動きでは発火しない。これも Paper と同じ。
      *
      * <p>乗り物に乗っている間の移動では発火しない。Paper はそこでプレイヤーを
@@ -908,8 +908,10 @@ public final class ShifuEvents {
                                      final float targetYRot, final float targetXRot) {
         final boolean moveListening = listening(org.bukkit.event.player.PlayerMoveEvent.getHandlerList());
 
+        // PlayerJumpEvent(生成した規則)と PlayerFailMoveEvent も、接続が控えている直前の位置を from に使う
         if (!moveListening
-                && !listening(com.destroystokyo.paper.event.player.PlayerJumpEvent.getHandlerList())) {
+                && !listening(com.destroystokyo.paper.event.player.PlayerJumpEvent.getHandlerList())
+                && !listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
             return true;
         }
 
@@ -1153,13 +1155,18 @@ public final class ShifuEvents {
                                          final java.util.Set<RelativeMovement> flags) {
         final ServerPlayer player = connection.player;
 
+        // 本体へ進むときは行き先を控える(Paper の internalTeleport と同じく、次の PlayerMoveEvent と
+        // PlayerFailMoveEvent の from になる)
         if (silentTeleport == player) {
             silentTeleport = null;
+            connection.shifuRememberTeleport(x, y, z, yaw, pitch);
 
             return true;
         }
 
         if (!listening(PlayerTeleportEvent.getHandlerList())) {
+            connection.shifuRememberTeleport(x, y, z, yaw, pitch);
+
             return true;
         }
 
