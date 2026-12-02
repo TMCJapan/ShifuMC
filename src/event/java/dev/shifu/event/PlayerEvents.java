@@ -1456,8 +1456,9 @@ public final class PlayerEvents {
      * AsyncPlayerPreLoginEvent。名前が決まって、世界に置く前。
      *
      * <p>ここを出さないと LuckPerms が権限を読み込めず、あとの
-     * {@code PlayerLoginEvent} で参加を断る。呼ばれるのはネットワークの
-     * スレッド(オンライン認証なら認証のスレッド)で、どちらも主スレッドではない。
+     * {@code PlayerLoginEvent} で参加を断る。出すのは主スレッドでも netty のスレッドでもないスレッドで、
+     * オンライン認証なら vanilla の認証のスレッド、平文とプロキシの問い合わせの答えならここで立てるスレッド
+     * (「User Authenticator (Shifu) #n」)。Paper はどちらも認証のスレッドの溜まり(authenticatorPool)で出す。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, 転送の有無, プロフィール, hostname)}。
      * 転送の有無は login の transferred。
@@ -1480,6 +1481,32 @@ public final class PlayerEvents {
     public static boolean preLogin(final net.minecraft.server.MinecraftServer server,
                                    final net.minecraft.network.Connection connection,
                                    final com.mojang.authlib.GameProfile profile) {
+        try {
+            return preLoginFire(server, connection, profile);
+        } catch (final Exception e) {
+            // Paper は fireEvents の例外を全部受け、「Failed to verify username!」で切って例外を記録に出す
+            final net.minecraft.network.chat.Component reason = PaperAdventure.asVanilla(
+                    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
+                            .deserialize("Failed to verify username!"));
+
+            if (connection.getPacketListener()
+                    instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+                login.disconnect(reason);
+            } else {
+                connection.disconnect(reason);
+            }
+
+            org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.WARNING,
+                    "Exception verifying " + profile.getName(), e);
+
+            return false;
+        }
+    }
+
+    /** {@link #preLogin} の中身。外へ出た例外は preLogin が受ける。 */
+    private static boolean preLoginFire(final net.minecraft.server.MinecraftServer server,
+                                        final net.minecraft.network.Connection connection,
+                                        final com.mojang.authlib.GameProfile profile) {
         if (!ShifuEvents.listening(org.bukkit.event.player.AsyncPlayerPreLoginEvent.getHandlerList())
                 && !ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             return true;
@@ -1488,6 +1515,24 @@ public final class PlayerEvents {
         // preLoginAccepted が変えられたプロフィールで入り直した呼び出し。もう出したので、そのまま進める
         if (PRE_LOGIN_REDO.get() == profile) {
             return true;
+        }
+
+        // netty のスレッド(平文の handleHello と、プロキシの問い合わせの答え)では出さず、Paper と同じく別のスレッドで出す。
+        // 同期の PlayerPreLoginEvent は主スレッドの次の tick を待つ。netty のスレッドで待つと、主スレッドが同じスレッドの
+        // 別の接続を切るとき(Connection.disconnect が閉じ終わるのを待つ)に互いに待って止まる。
+        // オンライン認証の道は vanilla の認証のスレッドで呼ばれるので、そのまま出す
+        if (connection.channel.eventLoop().inEventLoop()) {
+            final Thread thread = new Thread(() -> {
+                if (preLogin(server, connection, profile)) {
+                    // 通った。vanilla の続き(startClientVerification)へ同じプロフィールで入り直す
+                    preLoginAccepted(connection, profile, true);
+                }
+            }, "User Authenticator (Shifu) #" + PRE_LOGIN_THREADS.incrementAndGet());
+            thread.setUncaughtExceptionHandler(new net.minecraft.DefaultUncaughtExceptionHandler(
+                    com.mojang.logging.LogUtils.getLogger()));
+            thread.start();
+
+            return false;
         }
 
         final java.net.InetAddress address =
@@ -1603,6 +1648,10 @@ public final class PlayerEvents {
 
     /** {@link #preLoginAccepted} が vanilla の続きへ入り直しているあいだ、その呼び出しに渡したプロフィール。 */
     private static final ThreadLocal<com.mojang.authlib.GameProfile> PRE_LOGIN_REDO = new ThreadLocal<>();
+
+    /** netty のスレッドで呼ばれたときに立てるスレッドの番号。 */
+    private static final java.util.concurrent.atomic.AtomicInteger PRE_LOGIN_THREADS =
+            new java.util.concurrent.atomic.AtomicInteger();
 
     /**
      * AsyncPlayerPreLoginEvent が通ったあと。プラグインがプロフィールを変えていたら、その値で vanilla の続き
