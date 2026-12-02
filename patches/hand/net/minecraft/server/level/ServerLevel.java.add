@@ -549,6 +549,11 @@
     // createWorld で作った世界の竜の戦いを、その世界の世界データ(level.dat の DragonFight)と種で作る。
     // vanilla の構築子は竜の戦いを Level.END の世界にしか作らない。Paper は THE_END で作った世界にも、自分の世界データの
     // DragonFight と種で作る(条件に `|| env == org.bukkit.World.Environment.THE_END`)。
+    // 鍵が Level.END の世界(vanilla の果てを unloadWorld で外し、同じ名前で createWorld し直したもの)では、vanilla の構築子が
+    // サーバーの世界データ(主世界の level.dat)の DragonFight と主世界の種で作ってある。Paper はこの世界も自分の世界データと
+    // 種で作るので、作り直す。EndDragonFight の構築子は欄を入れるだけで世界に触らず、vanilla が作ったものは使われずに捨てられる。
+    // 読んだ位置: Paper-Server@4d7b9a645 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1238(名前が <主世界>_the_end なら鍵は Level.END)
+    //           vanilla-src/minecraft/java@dbb10fb net/minecraft/world/level/dimension/end/EndDragonFight.java:95-139(構築子)
     // 欄 dragonFight は vanilla では final で、patches/access/members.rules で final を外している(setDragonFight は 1.20 で入った)。
     // 呼ぶ所は createWorld 用の構築子(this(...) のあと)。per-world の地獄・果ては vanilla の構築子で作るので通らない。
     // 読んだ位置: Paper-Server@4d7b9a645 src/main/java/net/minecraft/server/level/ServerLevel.java:597
@@ -557,7 +562,7 @@
     private void shifuOwnDragonFight(final org.bukkit.World.Environment environment) {
         final net.minecraft.world.level.storage.PrimaryLevelData own = this.shifuCreatedWorldData();
 
-        if (own != null && this.dragonFight == null && environment == org.bukkit.World.Environment.THE_END) {
+        if (own != null && environment == org.bukkit.World.Environment.THE_END) {
             this.dragonFight = new net.minecraft.world.level.dimension.end.EndDragonFight(this, this.shifuOwnSeed(), own.endDragonFightData());
         }
     }
