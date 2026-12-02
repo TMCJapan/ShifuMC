@@ -1,0 +1,13 @@
+# PlayerLoginEvent が placeNewPlayer の頭で断ったとき、vanilla の続き(読み込みを戻す)を飛ばす
+#
+# vanilla は canPlayerLogin で断るとき、resumeInboundAfterProtocolChange の前で return する。
+# placeNewPlayer の頭で断った接続も同じく戻さない。断っていなければ vanilla の行へ進む。
+#
+# 読んだ位置: vanilla-src/minecraft/java@f0efda1 net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java:117-125
+file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+anchor:
+    this.connection.resumeInboundAfterProtocolChange();
+insert:
+    if (dev.shifu.event.PlayerEvents.loginRefused(this.connection)) {
+        return;
+    }
