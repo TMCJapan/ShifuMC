@@ -223,17 +223,20 @@ insert-after:
 # 以前は PlayerHandshakeEvent の登録があるときだけ PlayerEvents.handshake が入れていたので、
 # ふだんは空のままだった。
 #
-# Shifu で hostname を読むのは PlayerEvents.playerLogin(PlayerLoginEvent)と
-# ShifuEvents.serverListPing(ServerListPingEvent)の組み立てだけで、どちらも登録が無ければ読まない。
-# 入れるのもどちらかの登録があるときだけにする。handshake より後に登録されると、
-# その接続の hostname は空のまま。
+# Shifu で hostname を読むのは PlayerEvents.playerLoginCheck と playerLogin(PlayerLoginEvent)と
+# ShifuEvents.serverListPing(ServerListPingEvent)と PlayerEvents.preLogin(AsyncPlayerPreLoginEvent)の
+# 組み立てだけで、読んだ値がプラグインに渡るのはそのイベントに登録があるときだけ。入れるのもどれかの
+# 登録があるときだけにする。handshake より後に登録されると、その接続の hostname は空のまま。
+# Paper も AsyncPlayerPreLoginEvent に hostname を渡す
+# (読んだ位置: Paper-Server@4d7b9a645 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:430)。
 #
 # 読んだ位置: Paper-Server HEAD src/main/java/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java:42,167-168
 file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
 anchor:
     public void handleIntention(ClientIntentionPacket packet) {
 insert-after:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.AsyncPlayerPreLoginEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.server.ServerListPingEvent.class)) {
         this.connection.hostname = packet.getHostName() + ":" + packet.getPort();
     }
