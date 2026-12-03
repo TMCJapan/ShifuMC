@@ -917,8 +917,16 @@ public final class PlayerEvents {
         final Component message = whitelistKick;
         whitelistKick = null;
 
+        if (ShifuBootstrap.paperLoginEvent) {
+            // login-event = paper の PlayerLoginEvent の結果の初期値(KICK_WHITELIST)を、この文から見分けるために控える(loginKind)
+            whitelistKickGiven = message;
+        }
+
         return message;
     }
+
+    /** 最後に {@link #whitelistKickMessage} が返した文(login-event = paper のときだけ)。PlayerLoginEvent の結果の種類を見分けるのに使う。 */
+    static Component whitelistKickGiven;
 
     /**
      * 同期のイベントを、サーバースレッドで発火して結果を待つ。
