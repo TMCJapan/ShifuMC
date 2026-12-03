@@ -98,6 +98,10 @@ vanilla-parity = true
 # per-world は Paper と同じく世界ごとに持つ
 world-data = vanilla
 
+# PlayerLoginEvent を出す段。vanilla は世界に入れる直前に出す。
+# paper は PlayerLoginEvent に登録があるときだけ、Paper と同じくログインの段で出す
+login-event = vanilla
+
 # サーバー JVM に渡す引数。空白を含む引数は引用符で囲める
 jvm-args = -Xmx2G
 ```
@@ -121,6 +125,13 @@ Paper 公式ビルドを組み立てる使い方のための設定。
 
 Paper で作った世界のフォルダを置いて起動すると、起動側が Shifu の並びへ移し、`world-data` を
 `per-world` に書き換える。何をどこへ移したかは `.shifu/world-import/` に残る。
+
+`login-event` は、`PlayerLoginEvent` を出す段を決める。既定の `vanilla` では、BAN、ホワイトリスト、満員の判定と、
+同じ UUID のプレイヤーの切断を vanilla が済ませたあと、プレイヤーを世界に入れる直前に出す。
+`paper` にすると、`PlayerLoginEvent` に登録があるときだけ、Paper と同じくログインの段で、
+vanilla の判定を結果の初期値にして出すようになっている。
+このとき vanilla が `PrepareSpawnTask` で行う参加の処理の後半を発火層が代わりに行うので、
+そこを狙う MOD の mixin は効かなくなる。
 
 HAProxy の PROXY protocol は、1.18.2 以降で Paper と同じ設定(`paper-global.yml` の
 `proxies.proxy-protocol`、1.18.2 は `paper.yml` の `settings.proxy-protocol`)を読む。
