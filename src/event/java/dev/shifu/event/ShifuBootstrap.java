@@ -51,6 +51,17 @@ public final class ShifuBootstrap {
     public static final boolean perWorldData = "per-world".equals(System.getProperty("shifu.worldData"));
 
     /**
+     * PlayerLoginEvent を出す段。launcher が子プロセスへ {@code -Dshifu.loginEvent=vanilla|paper} を渡す
+     * (shifu-bootstrap の ServerLaunch。shifu.properties の login-event)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は、vanilla の禁止・ホワイトリスト・満員の判定と、同じ UUID の既存の
+     * プレイヤーを切るのが済んだあと、placeNewPlayer の頭で出す(PlayerEvents.playerLogin)。
+     * paper は PlayerLoginEvent に登録があるときだけ、Paper と同じくログインの段で出し、イベントに渡した
+     * ServerPlayer を参加まで持ち回る(PlayerEvents.playerLoginCheck)。
+     */
+    public static final boolean paperLoginEvent = "paper".equals(System.getProperty("shifu.loginEvent"));
+
+    /**
      * per-world のとき、この次元が自分の世界データを持つか。地獄と果てだけで、データパックの次元は vanilla のまま
      * (launcher が Paper の並びから移すのも地獄と果てだけ)。
      */

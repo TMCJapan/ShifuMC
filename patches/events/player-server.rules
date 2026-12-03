@@ -222,16 +222,19 @@ insert-after:
 # BungeeCord 判定のプラグインが使う)。この版の CraftBukkit は Connection ではなくログインの
 # リスナーに持たせ、作った直後に入れる。登録の有無に関係なく入れる。以前は誰も入れず空のままだった。
 #
-# Shifu で hostname を読むのは PlayerEvents.playerLogin(PlayerLoginEvent)の組み立てだけで、
-# 登録が無ければ読まない。入れるのも登録があるときだけにする。handshake より後に登録されると、
-# その接続の hostname は空のまま。
+# Shifu で hostname を読むのは PlayerEvents.playerLoginCheck と playerLogin(PlayerLoginEvent)と
+# PlayerEvents.preLogin(AsyncPlayerPreLoginEvent)の組み立てだけで、読んだ値がプラグインに渡るのは
+# そのイベントに登録があるときだけ。入れるのもどちらかの登録があるときだけにする。handshake より後に
+# 登録されると、その接続の hostname は空のまま。Paper も AsyncPlayerPreLoginEvent に hostname を渡す
+# (読んだ位置: Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:395)。
 #
 # 読んだ位置: Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java:149
 file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
 anchor:
     this.connection.setListener(new ServerLoginPacketListenerImpl(this.server, this.connection));
 insert-after:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)) {
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.AsyncPlayerPreLoginEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)) {
         ((ServerLoginPacketListenerImpl) this.connection.getPacketListener()).hostname = packet.getHostName() + ":" + packet.getPort();
     }
 
