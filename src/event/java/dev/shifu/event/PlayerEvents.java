@@ -387,8 +387,16 @@ public final class PlayerEvents {
         final Component message = whitelistKick;
         whitelistKick = null;
 
+        if (ShifuBootstrap.paperLoginEvent) {
+            // login-event = paper の PlayerLoginEvent の結果の初期値(KICK_WHITELIST)を、この文から見分けるために控える(loginKind)
+            whitelistKickGiven = message;
+        }
+
         return message;
     }
+
+    /** 最後に {@link #whitelistKickMessage} が返した文(login-event = paper のときだけ)。PlayerLoginEvent の結果の種類を見分けるのに使う。 */
+    static Component whitelistKickGiven;
 
 
 
@@ -1322,13 +1330,22 @@ public final class PlayerEvents {
      * PlayerLoginEvent。プレイヤーを世界に置く直前。
      *
      * <p>Paper は {@code PlayerList.canPlayerLogin} の中で出しているが、
-     * そこは vanilla では {@code ServerPlayer} がまだ無い。Shifu は
+     * そこは vanilla では {@code ServerPlayer} がまだ無い。Shifu は login-event = vanilla(既定)のとき
      * <b>{@code placeNewPlayer} の頭</b>で出し、断られたら接続を切る。
+     *
+     * <p>login-event = paper({@link ShifuBootstrap#paperLoginEvent})のときは、PlayerLoginEvent に登録があれば
+     * {@link #playerLoginCheck} が Paper と同じくログインの段で出すので、ここでは出さない。ログインの段を通らずに
+     * placeNewPlayer へ来たもの(ログインの段のあとに登録されたときなど)だけ、ここで出して、断られたら接続を切る。
      *
      * @return 続けてよいか
      */
     public static boolean playerLogin(final ServerPlayer player, final net.minecraft.network.Connection connection) {
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerLoginEvent.getHandlerList())) {
+            return true;
+        }
+
+        // login-event = paper のとき、ログインの段で PlayerLoginEvent を出して通した接続(playerLoginCheck)。ここではもう出さない
+        if (LOGIN_STAGE.remove(connection) != null) {
             return true;
         }
 
@@ -1360,6 +1377,190 @@ public final class PlayerEvents {
         }
 
         return false;
+    }
+
+    // ------------------------------------------------------------ PlayerLoginEvent(ログインの段)
+
+    /**
+     * ログインの段で PlayerLoginEvent を出して通した接続。値の player は参加まで持ち回る ServerPlayer
+     * (同じ UUID のプレイヤーが入っていて持ち回らないとき、もう渡したときは null)。接続が消えれば落ちる。
+     * 入れるのは login-event = paper のときの {@link #playerLoginCheck} だけで、vanilla(既定)のときは空のまま。
+     */
+    private static final java.util.Map<net.minecraft.network.Connection, LoginStage> LOGIN_STAGE =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static final class LoginStage {
+        private ServerPlayer player;
+        /** vanilla の判定が断ったのを、プラグインが通した。設定の段の終わりの判定も通す */
+        private boolean overruled;
+    }
+
+    /**
+     * PlayerLoginEvent(login-event = paper のとき)。ログインの段(verifyLoginAndFinishConnectionSetup)で、
+     * vanilla の禁止・ホワイトリスト・満員の判定({@code canPlayerLogin})の直後に出す。Paper と同じく、
+     * 圧縮と成功のパケットを送る前、同じ UUID の既存のプレイヤーを切る(disconnectAllPlayersWithProfile)前。
+     *
+     * <p>login-event = vanilla(既定。{@link ShifuBootstrap#paperLoginEvent} が false)のときと、登録が無いときは、
+     * vanilla の判定をそのまま返し、{@link #LOGIN_STAGE} に何も入れない。このときは設定の段の終わりの判定、
+     * 持ち回りの入口、placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
+     * playerLogin が出す。
+     *
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
+     * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
+     * 許せば vanilla が断る相手も先へ進む。
+     *
+     * <p>イベントに渡す ServerPlayer は Paper と同じくここで作り、通ったら参加まで持ち回る
+     * ({@link #takeLoginPlayer})。同じ UUID のプレイヤーが入っているときは持ち回らない。作ると UUID ごとの
+     * 進捗の入れ物(PlayerList.getPlayerAdvancements)の持ち主がこの ServerPlayer に移り、統計の入れ物も共有する。
+     * 入っている人の持ち主は発火のあとで戻し、参加するプレイヤーは vanilla が入っている人を切ったあとに作る。
+     * 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:229、
+     *   Paper-Server@17a604cf7 src/main/java/net/minecraft/server/players/PlayerList.java:726
+     *
+     * @return vanilla の行が使う断る文。通すなら null
+     */
+    public static net.minecraft.network.chat.Component playerLoginCheck(
+            final net.minecraft.server.MinecraftServer server, final net.minecraft.network.Connection connection,
+            final com.mojang.authlib.GameProfile profile,
+            final net.minecraft.network.chat.Component vanilla) {
+        // login-event = vanilla(既定)では出さない。PlayerLoginEvent は placeNewPlayer の頭の playerLogin が出す
+        if (!ShifuBootstrap.paperLoginEvent || !ShifuEvents.listening(org.bukkit.event.player.PlayerLoginEvent.getHandlerList())) {
+            return vanilla;
+        }
+
+        final net.minecraft.server.players.PlayerList list = server.getPlayerList();
+        // 同じ UUID で入っている人(vanilla が通したときだけ、このあと切る)
+        final ServerPlayer online = loginOnline(list, profile);
+        // vanilla が設定の段の終わりに作るのと同じ形。設定はまだ無いので既定(Paper も同じ)
+        final ServerPlayer player = new ServerPlayer(server, server.overworld(), profile,
+                net.minecraft.server.level.ClientInformation.createDefault());
+        final java.net.InetAddress address =
+                connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
+                        && socket.getAddress() != null
+                        ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
+        final java.net.InetAddress realAddress =
+                connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
+                        && real.getAddress() != null
+                        ? real.getAddress() : address;
+        final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
+                player.getBukkitEntity(), connection.hostname, address, realAddress);
+        final org.bukkit.event.player.PlayerLoginEvent.Result kind = loginKind(vanilla);
+        final net.kyori.adventure.text.Component initial = vanilla == null ? null : PaperAdventure.asAdventure(vanilla);
+
+        if (vanilla != null) {
+            event.disallow(kind, initial);
+        }
+
+        event.callEvent();
+
+        if (online != null) {
+            // 進捗の入れ物の持ち主を、入っている人に戻す
+            list.getPlayerAdvancements(online);
+        }
+
+        if (event.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
+            final LoginStage stage = new LoginStage();
+            stage.player = online == null ? player : null;
+            stage.overruled = vanilla != null;
+            LOGIN_STAGE.put(connection, stage);
+
+            return null;
+        }
+
+        if (vanilla != null && event.getResult() == kind && java.util.Objects.equals(initial, event.kickMessage())) {
+            return vanilla;
+        }
+
+        return PaperAdventure.asVanilla(event.kickMessage());
+    }
+
+    /** 同じ UUID で入っているプレイヤー(vanilla がログインで切る相手)。 */
+    private static ServerPlayer loginOnline(final net.minecraft.server.players.PlayerList list,
+                                            final com.mojang.authlib.GameProfile profile) {
+        final ServerPlayer known = list.getPlayer(profile.getId());
+
+        if (known != null) {
+            return known;
+        }
+
+        for (final ServerPlayer player : list.getPlayers()) {
+            if (player.getUUID().equals(profile.getId())) {
+                return player;
+            }
+        }
+
+        return null;
+    }
+
+    /** vanilla の canPlayerLogin が返した断る文の種類。翻訳の鍵で見分ける(vanilla の文でなければ KICK_OTHER)。 */
+    private static org.bukkit.event.player.PlayerLoginEvent.Result loginKind(
+            final net.minecraft.network.chat.Component reason) {
+        // ProfileWhitelistVerifyEvent のプラグインが差し替えた文(vanilla の翻訳の鍵ではない)
+        if (reason != null && reason == whitelistKickGiven) {
+            return org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST;
+        }
+
+        final String key = reason != null && reason.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translatable ? translatable.getKey() : "";
+
+        return switch (key) {
+            case "multiplayer.disconnect.banned.reason", "multiplayer.disconnect.banned_ip.reason" ->
+                    org.bukkit.event.player.PlayerLoginEvent.Result.KICK_BANNED;
+            case "multiplayer.disconnect.not_whitelisted" -> org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST;
+            case "multiplayer.disconnect.server_full" -> org.bukkit.event.player.PlayerLoginEvent.Result.KICK_FULL;
+            default -> org.bukkit.event.player.PlayerLoginEvent.Result.KICK_OTHER;
+        };
+    }
+
+    /**
+     * 設定の段の終わりに vanilla がもう一度見る canPlayerLogin の結果。ログインの段でプラグインが vanilla の
+     * 判定を覆して通した接続は通す。それ以外は vanilla の判定のまま(login-event = vanilla のときはいつもそのまま)。
+     * (Paper は設定の段の終わりに判定しない。)
+     *
+     * @return vanilla の行が使う断る文。通すなら null
+     */
+    public static net.minecraft.network.chat.Component playerLoginRecheck(
+            final net.minecraft.network.Connection connection, final net.minecraft.network.chat.Component vanilla) {
+        final LoginStage stage = LOGIN_STAGE.get(connection);
+
+        return stage != null && stage.overruled ? null : vanilla;
+    }
+
+    /**
+     * getPlayerForLogin が作る代わりに、ログインの段で作った ServerPlayer を渡すか(同じ GameProfile で通したもの)。
+     * login-event = vanilla のときは {@link #LOGIN_STAGE} が空なので false。
+     */
+    public static boolean hasLoginPlayer(final com.mojang.authlib.GameProfile profile) {
+        return loginStage(profile) != null;
+    }
+
+    /**
+     * ログインの段で作って PlayerLoginEvent に渡した ServerPlayer を、参加するプレイヤーとして渡す
+     * (Paper と同じく、プラグインがイベントで持った Player が参加するプレイヤーになる)。
+     */
+    public static ServerPlayer takeLoginPlayer(final net.minecraft.server.players.PlayerList list,
+                                               final com.mojang.authlib.GameProfile profile,
+                                               final net.minecraft.server.level.ClientInformation information) {
+        final LoginStage stage = loginStage(profile);
+        final ServerPlayer player = stage.player;
+        stage.player = null;
+        // vanilla はここで受け取った設定で作る。ログインの段では既定の設定で作ったので入れ直す(Paper も同じ)
+        player.updateOptions(information);
+        // UUID ごとの進捗の入れ物の持ち主を、このプレイヤーに戻す
+        list.getPlayerAdvancements(player);
+
+        return player;
+    }
+
+    private static LoginStage loginStage(final com.mojang.authlib.GameProfile profile) {
+        synchronized (LOGIN_STAGE) {
+            for (final LoginStage stage : LOGIN_STAGE.values()) {
+                if (stage.player != null && stage.player.getGameProfile() == profile) {
+                    return stage;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** PlayerConnectionCloseEvent。繋がりが切れた直後。 */
