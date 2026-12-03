@@ -41,6 +41,7 @@ final class ServerLaunch {
 		command.add("-Dshifu.vanillaJar=" + paper.vanillaJar().toAbsolutePath());
 		command.add("-Dshifu.vanillaParity=" + config.vanillaParity());
 		command.add("-Dshifu.worldData=" + config.worldData());
+		command.add("-Dshifu.loginEvent=" + config.loginEvent());
 		command.add("-cp");
 		command.add(String.join(File.pathSeparator, classPath));
 		command.add(fabric.mainClass());
