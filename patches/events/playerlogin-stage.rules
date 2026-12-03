@@ -1,0 +1,29 @@
+# PlayerLoginEvent(ログインの段)。login-event = paper(-Dshifu.loginEvent=paper)のとき
+#
+# Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットと、
+# 同じ UUID の既存のプレイヤーを切るより前に出す。発火層が vanilla の断る文を受け取り、イベントの結果で
+# 置き換えて返す(通すなら null)。placeNewPlayer の頭の発火(PlayerEvents.playerLogin / ShifuEvents.playerLogin)は、
+# ここを通らなかったものだけの口として残る。
+#
+# login-event = vanilla(既定)のときと、PlayerLoginEvent に登録が無いときは、発火層が vanilla の判定をそのまま返し、
+# 何も控えない。このときはこのファイルのほかの行も、持ち回るものが無いので vanilla の行へ進む。
+#
+# 読んだ位置(Paper 1.14.3): Paper-Server@0ba76c16 src/main/java/net/minecraft/server/LoginListener.java:149、
+#   Paper-Server@0ba76c16 src/main/java/net/minecraft/server/PlayerList.java:513
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    Component component = this.server.getPlayerList().canPlayerLogin(this.connection.getRemoteAddress(), this.gameProfile);
+insert-after:
+    component = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, this.gameProfile, component);
+
+# ログインの段で PlayerLoginEvent に渡した ServerPlayer を、参加するプレイヤーにする(Paper と同じく持ち回る)。
+# vanilla が同じ UUID の既存のプレイヤーを切ったあと、作る前。持ち回るものが無ければ vanilla の行へ進む。
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    for (ServerPlayer serverPlayer2 : list) {
+        serverPlayer2.connection.disconnect(new TranslatableComponent("multiplayer.disconnect.duplicate_login"));
+    }
+insert-after:
+    if (dev.shifu.event.PlayerEvents.hasLoginPlayer(profile)) {
+        return dev.shifu.event.PlayerEvents.takeLoginPlayer(this, profile);
+    }
