@@ -8,7 +8,7 @@
 ## 1.21 と本物の Paper の比べ(2026-12-02)
 
 世界まわりの API を一通り呼ぶ試し用のプラグイン(54 段。プレイヤーは入らない)を、Shifu と本物の Paper 1.21 で
-同じ世界から回して、段ごとの値を比べた。下に書く行のほかは Paper と同じ。`save-all` のときの WorldSaveEvent の世界の順が違う。
+同じ世界から回して、段ごとの値を比べた。比べている段の行は全部 Paper と同じ(ok=54 bad=0)。
 
 ソースから数えたイベントの型は、Paper が出す 360 種のうち Shifu が出すのが 356 種。差のうち `BossEvent`、`ClickEvent`、`CustomBossEvent`、`ServerBossEvent` はイベントではない型の名前。
 
@@ -16,7 +16,8 @@
 
 - `save-all` のときの WorldSaveEvent の世界の順。Shifu は vanilla が世界を持つ順のままで、ネザーとジ・エンドの順は起動ごとに変わりうる。Paper は主世界、ネザー、ジ・エンドの順。保存の順は tick の順と同じものなので、変えていない。
 - 死んだ位置から 10 ブロックより離れた所に復活すると、`<名前> moved too quickly!` と出て、復活した位置へ戻す teleport が走ることがある。vanilla も同じで、復活のあと次の tick まで移動の判定の基準が死んだ位置のまま残る(vanilla は 1.21.2 で直した)。Paper は復活の中で基準を置き直すので出ない。Shifu はこの戻しのとき `PlayerTeleportEvent`(`UNKNOWN`)を出す。
-- `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。
+- `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は既定(`login-event = vanilla`)では vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。`shifu.properties` の `login-event = paper` で Paper と同じ段に移る。
+- `login-event = paper` のとき、ホワイトリストと満員で切る文は vanilla の文(翻訳の鍵)のまま。Paper は `spigot.yml` の `messages` の文を送る。同じ UUID の人がすでに入っているときは、`PlayerLoginEvent` を vanilla の段で出す。
 - `PlayerFailMoveEvent` の `MOVED_INTO_UNLOADED_CHUNK` は出さない。Paper の設定 `prevent-moving-into-unloaded-chunks` の挙動で、Shifu には無い。
 - `world/datapacks/bukkit` は、プラグインが `UnsafeValues.loadAdvancement` で進捗を書くときに作る。Paper は起動のたびに作る。起動で作ると、プラグインが無いときの世界の `level.dat` が vanilla と変わるため。
 - HAProxy の PROXY protocol は、設定を待ち受けの開始後に読む。起動の途中、設定を読む前に来た接続には効かない。Unix domain socket には対応していない。

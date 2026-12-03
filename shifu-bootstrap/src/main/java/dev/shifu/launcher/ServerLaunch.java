@@ -43,6 +43,7 @@ final class ServerLaunch {
 		command.add("-Dshifu.vanillaJar=" + paper.vanillaJar().toAbsolutePath());
 		command.add("-Dshifu.vanillaParity=" + config.vanillaParity());
 		command.add("-Dshifu.worldData=" + config.worldData());
+		command.add("-Dshifu.loginEvent=" + config.loginEvent());
 
 		if (namespace != null) {
 			command.addAll(namespace.jvmArgs());
