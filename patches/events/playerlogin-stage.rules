@@ -1,0 +1,36 @@
+# PlayerLoginEvent(ログインの段)。login-event = paper(-Dshifu.loginEvent=paper)のとき
+#
+# Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットと、
+# 同じ UUID の既存のプレイヤーを切るより前に出す。発火層が vanilla の断る文を受け取り、イベントの結果で
+# 置き換えて返す(通すなら null)。placeNewPlayer の頭の発火(PlayerEvents.playerLogin / ShifuEvents.playerLogin)は、
+# ここを通らなかったものだけの口として残る。
+#
+# login-event = vanilla(既定)のときと、PlayerLoginEvent に登録が無いときは、発火層が vanilla の判定をそのまま返し、
+# 何も控えない。このときはこのファイルのほかの行も、持ち回るものが無いので vanilla の行へ進む。
+#
+# 読んだ位置(Paper 26.1.1): Paper@77c0866f5f paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:146、
+#   Paper@77c0866f5f paper-server/src/main/java/io/papermc/paper/connection/HorriblePlayerLoginEventHack.java:89
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    Component error = playerList.canPlayerLogin(this.connection.getRemoteAddress(), new NameAndId(profile));
+insert-after:
+    error = dev.shifu.event.ShifuEvents.playerLoginCheck(this.server, this.connection, profile, error);
+
+# 設定の段の終わりに vanilla がもう一度見る判定。ログインの段でプラグインが vanilla の判定を覆して通した接続は通す
+file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+anchor:
+    Component loginError = playerList.canPlayerLogin(this.connection.getRemoteAddress(), new NameAndId(this.gameProfile));
+insert-after:
+    loginError = dev.shifu.event.ShifuEvents.playerLoginRecheck(this.connection, loginError);
+
+# ログインの段で PlayerLoginEvent に渡した ServerPlayer を、参加するプレイヤーにする(Paper と同じく持ち回る)。
+# 持ち回るものが無ければ(同じ UUID の人が入っていたとき、登録が無かったとき、login-event = vanilla のとき)vanilla の行へ進む。
+# 読んだ位置(Paper 26.1.1): Paper@77c0866f5f paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch:111
+file: net/minecraft/server/network/config/PrepareSpawnTask.java
+anchor:
+    ServerPlayer player = new ServerPlayer(PrepareSpawnTask.this.server, this.spawnLevel, cookie.gameProfile(), cookie.clientInformation());
+insert:
+    if (dev.shifu.event.ShifuEvents.hasLoginPlayer(connection)) {
+        return dev.shifu.event.ShifuEvents.spawnLoginPlayer(PrepareSpawnTask.this.server, PrepareSpawnTask.this.nameAndId,
+                PrepareSpawnTask.LOGGER, this.spawnLevel, this.spawnPosition, this.spawnAngle, connection, cookie);
+    }
