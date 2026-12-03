@@ -12,7 +12,7 @@ import java.util.Map;
 
 /** {@code shifu.properties}。無ければ既定値で作る。 */
 record LauncherConfig(String minecraftVersion, String paperBuild, String loaderVersion,
-		String serverPaperclip, boolean vanillaParity, String worldData, List<String> jvmArgs) {
+		String serverPaperclip, boolean vanillaParity, String worldData, String loginEvent, List<String> jvmArgs) {
 
 	private static final String TEMPLATE = """
 			# Shifu launcher configuration.
@@ -40,6 +40,10 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 			# per-world は Paper と同じく世界ごとに持つ。Paper の世界を持ち込むと per-world に書き換える。
 			world-data = vanilla
 
+			# PlayerLoginEvent を出す段。vanilla は世界に入れる直前に出す。
+			# paper は PlayerLoginEvent に登録があるときだけ、Paper と同じくログインの段で出す。
+			login-event = vanilla
+
 			# サーバー JVM に渡す引数。空白を含む引数は引用符で囲める
 			# (jvm-args = -Xmx2G "-javaagent:C:\\Program Files\\agent.jar")。
 			jvm-args = -Xmx2G
@@ -65,6 +69,7 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 				properties.getOrDefault("server-paperclip", ""),
 				Boolean.parseBoolean(properties.getOrDefault("vanilla-parity", "true")),
 				properties.getOrDefault("world-data", "vanilla"),
+				properties.getOrDefault("login-event", "vanilla"),
 				parseJvmArgs(properties.getOrDefault("jvm-args", "-Xmx2G")));
 	}
 
