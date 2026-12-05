@@ -606,3 +606,14 @@ insert:
     if (dev.shifu.event.EntityEvents.regain(this, 1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL)) {
 insert-after:
     }
+
+# 世界の pvpMode が false でサーバーの設定と違うとき、ほかのプレイヤーに悪い効果 7 種を与えない(Paper と同じ)。
+# 登録のあるときの効果は EntityEvents.potionSplash の中で同じ確かめをする
+# 読んだ位置: Paper-Server@5fcded5622 src/main/java/net/minecraft/world/entity/projectile/ThrownPotion.java(Paper 1.20.2)(applySplash)
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    MobEffect mobEffect = mobEffectInstance.getEffect();
+insert-after:
+    if (dev.shifu.event.EntityEvents.splashPvpBlocked(this, livingEntity, mobEffect)) {
+        continue;
+    }

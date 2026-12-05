@@ -221,9 +221,14 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、登録が無くても入れる。
+     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
+        if (org.bukkit.Bukkit.getPluginManager().getPlugins().length == 0) {
+            return;
+        }
+
         projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(source.blockEntity());
     }
 
@@ -280,6 +285,106 @@ public final class BlockEvents {
         }
 
         return CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState);
+    }
+
+    /**
+     * 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: Paper-Server@5fcded5622 src/main/java/net/minecraft/world/entity/ai/goal/EatBlockGoal.java(Paper 1.20.2)
+     */
+    public static void griefEatPlant(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, level.getBlockState(pos).getFluidState().createLegacyBlock(), true)) {
+            level.destroyBlock(pos, false);
+        }
+    }
+
+    /**
+     * 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: Paper-Server@5fcded5622 src/main/java/net/minecraft/world/entity/ai/goal/EatBlockGoal.java(Paper 1.20.2)
+     */
+    public static void griefEatGrass(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), true)) {
+            level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState()));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+        }
+    }
+
+    /**
+     * ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: Paper-Server@5fcded5622 src/main/java/net/minecraft/world/level/block/CropBlock.java(Paper 1.20.2)
+     */
+    public static void griefCrop(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING) || !(entity instanceof net.minecraft.world.entity.monster.Ravager)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, true, entity);
+        }
+    }
+
+    /**
+     * 燃えている mob が粉雪を溶かす。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     * 取り消されたままなら、Paper と同じく火を消す前に戻らせる。
+     *
+     * @return vanilla を続けるか
+     *
+     * <p>読んだ位置: Paper-Server@5fcded5622 src/main/java/net/minecraft/world/level/block/PowderSnowBlock.java(Paper 1.20.2)
+     */
+    public static boolean griefSnow(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING) || entity instanceof net.minecraft.world.entity.player.Player || !entity.isOnFire() || !entity.mayInteract(level, pos)) {
+            return true;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, false);
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * シャベルで道を作るとき(EntityChangeBlockEvent)。音の前で出す。Paper は音をイベントのあとへ回すので、
+     * 取り消されたら鳴らない。クライアント側では出さない(Paper も !level.isClientSide の中)。
+     *
+     * <p>読んだ位置: Paper-Server@5fcded5622 src/main/java/net/minecraft/world/item/ShovelItem.java(Paper 1.20.2)(useOn)
+     *
+     * @return 進んでよいか
+     */
+    public static boolean shovelChange(final net.minecraft.world.level.Level level, final Entity player,
+                                       final BlockPos pos, final BlockState newState) {
+        return level.isClientSide() || entityChangeBlock(player, pos, newState);
+    }
+
+    /**
+     * シャベルで焚き火を消すとき(EntityChangeBlockEvent)。火消しの音と dowse の前で出す。変わったあとの状態は
+     * vanilla と同じく LIT を false にしたもの。
+     *
+     * @return 進んでよいか
+     */
+    public static boolean shovelDowse(final net.minecraft.world.level.Level level, final Entity player,
+                                      final BlockPos pos, final BlockState state) {
+        return level.isClientSide()
+                || entityChangeBlock(player, pos, state.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false));
     }
 
     public static boolean listeningEntityChangeBlock() {
@@ -406,7 +511,7 @@ public final class BlockEvents {
         return new org.bukkit.event.block.BlockBurnEvent(bukkit(level, pos), source == null ? null : bukkit(level, source)).callEvent();
     }
 
-    // EntityConstructEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
+    // EntityConstructEvent は 26.x で入った Paper のイベントで、1.20.2 の API には無い。
 
     // ------------------------------------------------------------ コンポスター
 
@@ -2190,13 +2295,8 @@ public final class BlockEvents {
         BlockPos search;
         int searchRadius;
         boolean canCreate;
-        /** そのまま置く位置(エンドの門、門から出る位置を変えられたとき) */
+        /** そのまま置く位置(エンドの門) */
         Vec3 direct;
-        Vec3 speed;
-        Float yaw;
-        Float pitch;
-        /** EntityPortalExitEvent を出し終えた(呼び直しでは出さない) */
-        boolean exited;
     }
 
     private static PortalPlan portalPlan;
@@ -2339,26 +2439,28 @@ public final class BlockEvents {
 
     /**
      * EntityPortalEvent。プレイヤー以外の {@code Entity.changeDimension} の入口。行き先や探す半径が変えられたら、
-     * 呼び直した changeDimension の findDimensionEntryPoint がその世界で探す。
+     * 段取りを置いて行き先の世界を返し、呼ぶ側は destination に入れ直す。findDimensionEntryPoint がその世界で探す。
+     * changeDimension は呼び直さない(Fabric API の AFTER_ENTITY_CHANGE_WORLD が RETURN で 2 回出る)。
      *
      * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Entity.java(findDimensionEntryPoint、callPortalEvent)
      *
-     * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
+     * @return 行き先の世界。取り消されたら null。変えられなければ渡されたもの
      */
-    public static boolean entityPortal(final Entity entity, final ServerLevel destination) {
+    public static ServerLevel entityPortal(final Entity entity, final ServerLevel destination) {
         if (portalPlan != null && portalPlan.owner == entity) {
-            return false;
+            // 前の段取りが使われずに残っている(出口を探す前に changeDimension を抜けた)
+            portalPlan = null;
         }
 
         if (!listening(org.bukkit.event.entity.EntityPortalEvent.getHandlerList()) || !(entity.level() instanceof ServerLevel from)) {
-            return false;
+            return destination;
         }
 
         // Paper の Entity.callPortalEvent は出口の向きを付けない
         final PortalTarget target = portalTarget(entity, from, destination, 0.0F, 0.0F);
 
         if (target == null) {
-            return false;
+            return destination;
         }
 
         final org.bukkit.event.entity.EntityPortalEvent event = new org.bukkit.event.entity.EntityPortalEvent(
@@ -2366,28 +2468,23 @@ public final class BlockEvents {
                 target.search() ? org.bukkit.PortalType.NETHER : org.bukkit.PortalType.ENDER);
         event.callEvent();
 
-        final PortalPlan plan = new PortalPlan();
-        plan.owner = entity;
-        plan.world = destination;
-
         if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null || !entity.isAlive()) {
-            plan.cancelled = true;
-            portalPlan = plan;
-
-            return true;
+            return null;
         }
 
         if (event.getTo().equals(target.exit()) && event.getSearchRadius() == target.searchRadius()) {
-            return false;
+            return destination;
         }
 
+        final PortalPlan plan = new PortalPlan();
+        plan.owner = entity;
         planTarget(plan, target, event.getTo(), event.getSearchRadius(), false);
         portalPlan = plan;
 
-        return true;
+        return plan.world;
     }
 
-    /** {@link #playerPortal} / {@link #entityPortal} が true を返したときに呼ぶ。取り消しなら null、そうでなければ呼び直した結果。 */
+    /** {@link #playerPortal} が true を返したときに呼ぶ。取り消しなら null、そうでなければ呼び直した結果。 */
     public static Entity portalRedirected(final Entity entity) {
         final PortalPlan plan = portalPlan;
 
@@ -2424,18 +2521,13 @@ public final class BlockEvents {
                 && (portalPlan.search != null || portalPlan.direct != null);
     }
 
-    public static ServerLevel plannedWorld() {
-        return portalPlan.world;
-    }
-
     /** 変えられた行き先で出口を決める(門を探すか、その位置へ置く)。決めたら段取りから外す。 */
     public static net.minecraft.world.level.portal.PortalInfo plannedPortal(final Entity entity) {
         final PortalPlan plan = portalPlan;
 
         if (plan.direct != null) {
             final net.minecraft.world.level.portal.PortalInfo info = new net.minecraft.world.level.portal.PortalInfo(plan.direct,
-                    plan.speed != null ? plan.speed : entity.getDeltaMovement(),
-                    plan.yaw != null ? plan.yaw : entity.getYRot(), plan.pitch != null ? plan.pitch : entity.getXRot());
+                    entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
             plan.direct = null;
 
             return info;
@@ -2525,19 +2617,18 @@ public final class BlockEvents {
     /** {@link #portalExit} が決めた、門から出る位置。 */
     private static net.minecraft.world.level.portal.PortalInfo portalExit;
 
+    /** {@link #portalExit} が決めた、門から出る世界(変えられていなければ null)。 */
+    private static ServerLevel portalExitWorld;
+
     /**
      * EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
-     * 位置・向き・速さが変えられたら true を返し、呼ぶ側は {@link #takePortalExit} を受ける。別の世界へ変えられたら
-     * 段取りを置いて true を返し、呼ぶ側はその世界で changeDimension を呼び直す(呼び直しでは出さない)。
+     * 位置・向き・速さ・世界が変えられたら true を返し、呼ぶ側は {@link #portalExitWorld} で destination を入れ直して
+     * {@link #takePortalExit} を受ける。changeDimension は呼び直さない(Fabric API の AFTER_ENTITY_CHANGE_WORLD が RETURN で 2 回出る)。
      *
      * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Entity.java(teleportTo。EntityPortalExitEvent)
      */
     public static boolean portalExit(final Entity entity, final ServerLevel destination,
                                      final net.minecraft.world.level.portal.PortalInfo info) {
-        if (portalPlan != null && portalPlan.owner == entity && portalPlan.exited) {
-            return false;
-        }
-
         if (!listening(org.bukkit.event.entity.EntityPortalExitEvent.getHandlerList())) {
             return false;
         }
@@ -2561,17 +2652,7 @@ public final class BlockEvents {
         final Vec3 speed = org.bukkit.craftbukkit.util.CraftVector.toNMS(event.getAfter());
 
         if (changed.getWorld() != null && ((org.bukkit.craftbukkit.CraftWorld) changed.getWorld()).getHandle() != destination) {
-            final PortalPlan plan = new PortalPlan();
-            plan.owner = entity;
-            plan.world = ((org.bukkit.craftbukkit.CraftWorld) changed.getWorld()).getHandle();
-            plan.direct = new Vec3(changed.getX(), changed.getY(), changed.getZ());
-            plan.speed = speed;
-            plan.yaw = changed.getYaw();
-            plan.pitch = changed.getPitch();
-            plan.exited = true;
-            portalPlan = plan;
-
-            return true;
+            portalExitWorld = ((org.bukkit.craftbukkit.CraftWorld) changed.getWorld()).getHandle();
         }
 
         portalExit = new net.minecraft.world.level.portal.PortalInfo(new Vec3(changed.getX(), changed.getY(), changed.getZ()), speed,
@@ -2585,6 +2666,14 @@ public final class BlockEvents {
         portalExit = null;
 
         return info;
+    }
+
+    /** {@link #portalExit} が別の世界へ変えたらその世界、変えていなければ渡されたもの。 */
+    public static ServerLevel portalExitWorld(final ServerLevel destination) {
+        final ServerLevel world = portalExitWorld;
+        portalExitWorld = null;
+
+        return world != null ? world : destination;
     }
 
     // ------------------------------------------------------------ PortalCreateEvent
@@ -2947,15 +3036,19 @@ public final class BlockEvents {
     }
 
     /**
-     * BlockRedstoneEvent(扉)。CraftBukkit と同じく、上下のどちらかの受ける強さの大きい方を新しい強さ、
-     * 電源が入っていれば 15 を古い強さにして、0 かどうかが変わるときだけ出す。
+     * BlockRedstoneEvent(扉)。Paper と同じく、上下のどちらかの受ける強さの大きい方を新しい強さ、電源が入っていれば 15 を
+     * 古い強さにして、0 かどうかが変わるときだけ出し、プラグインが決めた強さが 0 より大きいかで開け閉めする
+     * (音・ゲームイベント・置き直しは vanilla の neighborChanged と同じ)。vanilla の条件(隣が扉でない・電源の有無が
+     * 変わった)は見ない。登録が無ければ何もしない。
      *
-     * @return 開けるか(プラグインが決めた強さが 0 より大きいか)。出さなければ vanilla の値
+     * <p>読んだ位置: Paper-Server@5fcded5622 src/main/java/net/minecraft/world/level/block/DoorBlock.java(Paper 1.20.2)(neighborChanged)
+     *
+     * @return vanilla を続けてよいか(登録が無いときだけ true)
      */
-    public static boolean doorRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
-                                       final net.minecraft.world.level.block.state.BlockState state, final boolean signal) {
-        if (org.bukkit.event.block.BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length == 0) {
-            return signal;
+    public static boolean doorPower(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                    final net.minecraft.world.level.block.state.BlockState state) {
+        if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
+            return true;
         }
 
         final net.minecraft.core.BlockPos other = pos.relative(
@@ -2969,10 +3062,16 @@ public final class BlockEvents {
         if (oldPower == 0 ^ power == 0) {
             final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(block, oldPower, power);
             org.bukkit.Bukkit.getPluginManager().callEvent(event);
-            return event.getNewCurrent() > 0;
+            final boolean open = event.getNewCurrent() > 0;
+            if (open != state.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) {
+                level.playSound(null, pos, open ? ((net.minecraft.world.level.block.DoorBlock) state.getBlock()).type().doorOpen() : ((net.minecraft.world.level.block.DoorBlock) state.getBlock()).type().doorClose(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
+                level.gameEvent(null, open ? net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN : net.minecraft.world.level.gameevent.GameEvent.BLOCK_CLOSE, pos);
+            }
+
+            level.setBlock(pos, state.setValue(net.minecraft.world.level.block.DoorBlock.POWERED, Boolean.valueOf(open)).setValue(net.minecraft.world.level.block.DoorBlock.OPEN, Boolean.valueOf(open)), 2);
         }
 
-        return signal;
+        return false;
     }
 
     /**
@@ -2994,14 +3093,6 @@ public final class BlockEvents {
                                     final int oldCount, final int newCount) {
         if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.TRAPPED_CHEST)) {
             redstoneCount(level, pos, oldCount, newCount);
-        }
-    }
-
-    /** 罠付きチェスト(1.16.5 以下の ChestBlockEntity)。世界に置かれた罠付きチェストのときだけ出す。 */
-    public static void trappedChestEntity(final net.minecraft.world.level.block.entity.BlockEntity chest,
-                                          final int oldCount, final int newCount) {
-        if (chest.getLevel() != null && chest.getBlockState().getBlock() == net.minecraft.world.level.block.Blocks.TRAPPED_CHEST) {
-            redstoneCount(chest.getLevel(), chest.getBlockPos(), oldCount, newCount);
         }
     }
 

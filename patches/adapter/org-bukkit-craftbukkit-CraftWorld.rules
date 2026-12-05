@@ -69,3 +69,17 @@ replace:
             }
 with:
             // Shifu - RegionFile の下見は外す(regionFileCache は null。下の EMPTY の読み込みで決まる)
+
+# World.setPVP を呼んだ世界に印を付ける(hand の Level.shifuPvpSet)。印のある世界だけ ServerPlayer.isPvpAllowed が
+# pvpMode を返し、無い世界は vanilla の行(サーバーの pvp)に任せる(patches/wire/net-minecraft-server-level-pvpmode.rules)。
+replace:
+        this.world.pvpMode = pvp;
+with:
+        this.world.pvpMode = pvp;
+        this.world.shifuPvpSet = true; // Shifu - 印
+
+# getPVP も同じ見方にする。印の無い世界はサーバーの pvp(ServerPlayer.isPvpAllowed が返す値)を返す。
+replace:
+        return this.world.pvpMode;
+with:
+        return this.world.shifuPvpSet ? this.world.pvpMode : this.world.getServer().isPvpAllowed(); // Shifu - 印の無い世界はサーバーの pvp
