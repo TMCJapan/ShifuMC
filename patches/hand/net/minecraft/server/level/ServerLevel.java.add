@@ -1,4 +1,13 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// ServerLevel.shifuCommandBorder
+    // per-world の /worldborder が変える境界。自分の世界データを持つ世界(per-world の地獄・果てと createWorld の世界)は
+    // その世界の境界、主世界とデータパックの次元は overworld(主世界の境界)を返す。Paper は実行した世界の境界を変える。
+    // データパックの次元は主世界の境界を使う(MinecraftServer.createLevels が主世界の境界に従わせる)ので、主世界のものを返す。
+    // 呼ぶ所は patches/wire/net-minecraft-server-commands-WorldBorderCommand-perworld.rules と hand の WorldBorderCommand。
+    public net.minecraft.world.level.border.WorldBorder shifuCommandBorder(final net.minecraft.world.level.border.WorldBorder overworld) {
+        return this.shifuOwnWorldData() != null ? this.getWorldBorder() : overworld;
+    }
 //
 // 1.19.4 から消した塊:
 //   explode0            — 1.18.2 の CraftWorld.createExplosion は vanilla の
@@ -420,8 +429,8 @@
     }
 
 // ServerLevel.shifuStoreDragonFight
-    // per-world の果ての竜の戦いを、果ての世界データにも入れる。vanilla の行はサーバーの WorldData(主世界の level.dat)へ入れ、
-    // そちらもそのまま残る。Paper は自分の世界データにだけ入れる。
+    // per-world の果ての竜の戦いを、果ての世界データに入れる。サーバーの WorldData(主世界の level.dat)へ入れる vanilla の行は、
+    // per-world の果てでは同じ規則が囲んで通さない。Paper も自分の世界データにだけ入れる。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(vanilla の saveLevelData の
     // if (this.dragonFight != null) の中)。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
     // 読んだ位置: Paper-Server HEAD 62e1ced1b src/main/java/net/minecraft/server/level/ServerLevel.java:1262-1265

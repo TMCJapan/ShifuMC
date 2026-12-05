@@ -13,7 +13,7 @@
     // 読んだ位置: Paper-Server HEAD 62e1ced1b src/main/java/net/minecraft/server/MinecraftServer.java:566、603、612-629、695
     //           Paper-Server HEAD 62e1ced1b src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:347-350
     public static PrimaryLevelData shifuLoadDimensionData(final java.nio.file.Path folder, final String name, final MinecraftServer server) {
-        final PrimaryLevelData read = shifuReadLevelData(folder, server.registryreadops,
+        final PrimaryLevelData read = shifuReadLevelData(shifuDataFolder(folder), server.registryreadops,
                 server.datapackconfiguration, server.getFixerUpper());
         final PrimaryLevelData data = read != null ? read : shifuCreateLevelData(server);
 
@@ -94,4 +94,23 @@
         } catch (Exception exception) {
             LOGGER.error("Failed to save level {}", folder, exception);
         }
+    }
+
+// PrimaryLevelData.shifuDataFolder
+    // per-world の地獄・果ての世界データを読むフォルダ。次元のフォルダ(world/DIM-1、world/DIM1)に level.dat も level.dat_old も
+    // 無く、次元のフォルダと主世界の level.dat があるときは、主世界のフォルダ(次元のフォルダの親)を返す。それ以外は次元のフォルダ。
+    // vanilla の世界を per-world に切り替えたときがこれに当たる。サーバーの設定から作ると、level-seed が空なら起動ごとに変わる
+    // 種になり、主世界の種で作ってあったチャンクと、新しく作るチャンクの種がずれる。Paper も同じとき(world_nether が無く、
+    // world/DIM-1 と world/level.dat がある)は、主世界の level.dat を世界のフォルダへ写して読む。
+    // 読んだ世界データは次元のフォルダの level.dat に書く(ServerLevel.shifuSaveLevelDat)ので、次からはそちらを読む。
+    // 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/server/MinecraftServer.java:486-516
+    public static java.nio.file.Path shifuDataFolder(final java.nio.file.Path folder) {
+        if (java.nio.file.Files.isDirectory(folder)
+                && !java.nio.file.Files.exists(folder.resolve("level.dat"))
+                && !java.nio.file.Files.exists(folder.resolve("level.dat_old"))
+                && java.nio.file.Files.isRegularFile(folder.getParent().resolve("level.dat"))) {
+            return folder.getParent();
+        }
+
+        return folder;
     }
