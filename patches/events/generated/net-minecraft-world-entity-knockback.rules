@@ -1,7 +1,8 @@
 # EntityKnockbackEvent(Bukkit。KnockbackCause つき)と、攻撃者がいればそのあとに EntityKnockbackByEntityEvent(Paper)。
 # Paper 1.20.4 は knockback に攻撃者と理由を足した版を作り、各所からそれを呼ぶ。Shifu は vanilla の引数のまま、呼ぶ直前に相手と理由を
 # 控え(EntityEvents.knockbackBy)、knockback の頭で受け取って、速度を書き換える直前に出す。爆発と押し出しは別の規則で出している。
-# 力が 0 以下でも出す Paper の形と、傷の押し返しで遠い相手の向きを乱数にする Paper の追加は、Paper の動作の変更なので写さない。
+# 傷の押し返しで遠い相手の向きを乱数にする Paper の追加は、Paper の動作の変更なので写さない。
+# 力が 0 以下でも出す Paper の形は、登録があるときだけ写す(EntityEvents.knockbackNonPositive)。
 #
 # 読んだ位置(Paper 1.20.4): Paper-Server の net/minecraft/world/entity/LivingEntity.java(hurt・knockback・blockedByShield)、
 # player/Player.java(attack)、ai/behavior/RamTarget.java。傷の押し返しの攻撃者は Paper と同じく source.getEntity()
@@ -64,3 +65,20 @@ anchor:
     livingEntity.knockback((double)(h * g) * this.getKnockbackForce.applyAsDouble(entity), this.ramDirection.x(), this.ramDirection.z());
 insert:
     dev.shifu.event.EntityEvents.knockbackBy(livingEntity, entity, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK);
+
+# Mob の攻撃(ENTITY_ATTACK)。Paper は doHurtTarget の knockback に攻撃者と理由を渡す
+# 読んだ位置: Paper-Server@2a3a710acf src/main/java/net/minecraft/world/entity/Mob.java(Paper 1.20.4)(doHurtTarget)
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    ((LivingEntity)target)
+    .knockback(
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK);
+
+# 力が 0 以下でも EntityKnockbackEvent を出す(Paper は力を見る if を true || にしている)。登録が無ければ何もしない
+# 読んだ位置: Paper-Server@2a3a710acf src/main/java/net/minecraft/world/entity/LivingEntity.java(Paper 1.20.4)(knockback)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    if (!(strength <= 0.0)) {
+insert:
+    dev.shifu.event.EntityEvents.knockbackNonPositive(this, strength, x, z);

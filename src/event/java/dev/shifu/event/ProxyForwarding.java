@@ -50,12 +50,11 @@ import org.spigotmc.SpigotConfig;
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
  * 接続に何も入れないので、そのあとの vanilla の処理も変わらない。
  *
- * <p>Paper との違い: bungeecord が無効なのに転送の形のホスト名が来たときに切る処理
- * ("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、
- * 同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理は、
- * 設定に関係なく vanilla の動作を変えるので入れていない。Unix domain socket も無い。
+ * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
+ * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
+ * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
- * ただし "Unknown data in login hostname" は、PlayerHandshakeEvent に登録があるときは Paper と同じに切る。
+ * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * PlayerHandshakeEvent の {@code setServerHostname} は、Paper 1.20.4 では受け取った挨拶のホスト名を差し替えるだけで
  * {@code Connection.hostname} には入らない(virtualHost に効く)。ここも hostname には入れず、virtualHost にも効かない(record の packet を差し替えられないため)。
  * "Unknown data in login hostname" の検査には、Paper と同じく差し替えたホスト名を使う。
@@ -131,6 +130,95 @@ public final class ProxyForwarding {
     }
 
     /**
+     * Paper の isProxyOnlineMode()。server.properties の online-mode か、プロキシの online-mode({@link #proxyOnline})。
+     */
+    private static boolean paperOnline() {
+        return org.bukkit.Bukkit.getOnlineMode() || proxyOnline();
+    }
+
+    /**
+     * 名前から UUID を Mojang に問い合わせるか。proxy-login = vanilla(既定)ではいつも true(vanilla のまま)。
+     * paper のときは Paper と同じく、online-mode({@link #paperOnline})のときだけ問い合わせる(名前が空白だけなら問い合わせない)。
+     * 問い合わせなければ、vanilla の続きが見つからなかったときと同じ道でオフラインの UUID を作る。
+     * 読んだ位置(Paper 1.20.4): Paper-Server@2a3a710ac src/main/java/net/minecraft/server/players/GameProfileCache.java:100
+     */
+    public static boolean nameLookup(final String name) {
+        return !ShifuBootstrap.paperProxyLogin || !org.apache.commons.lang3.StringUtils.isBlank(name) && paperOnline();
+    }
+
+    /** Paper の validateUsername / StringUtil.isReasonablePlayerName と同じ。英数字と _ と . だけの 1〜16 字。 */
+    private static boolean reasonableName(final String name) {
+        if (name == null || name.isEmpty() || name.length() > 16) {
+            return false;
+        }
+
+        for (int i = 0; i < name.length(); i++) {
+            final char c = name.charAt(i);
+
+            if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '.')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * vanilla の名前の字の検査を通すか。proxy-login = vanilla(既定)ではいつも true(vanilla のまま)。
+     * paper のときは Paper と同じく、online-mode({@link #paperOnline})で performUsernameValidation が true のときだけ
+     * vanilla の検査を通す。
+     * 読んだ位置(Paper 1.20.4): Paper-Server@2a3a710ac src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:142
+     */
+    public static boolean vanillaNameCheck(final net.minecraft.network.protocol.login.ServerboundHelloPacket packet) {
+        if (!ShifuBootstrap.paperProxyLogin) {
+            return true;
+        }
+
+        return paperOnline() && io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.performUsernameValidation;
+    }
+
+    /**
+     * 同じ名前で UUID の違うプレイヤーを切る(同じ UUID の人は vanilla が切る)。proxy-login = vanilla(既定)では何もしない。
+     * paper のときは Paper と同じく、online-mode({@link #paperOnline})なら名前を大文字と小文字を区別せずに比べる。
+     * login-event も paper なら、PlayerLoginEvent の前に切った人({@link #sameNameLogin})と、そこで PlayerKickEvent が
+     * 取り消された人は切り直さない。
+     * 読んだ位置(Paper 1.20.4): Paper-Server@2a3a710ac src/main/java/net/minecraft/server/players/PlayerList.java:707
+     */
+    public static void kickSameName(final net.minecraft.server.players.PlayerList list, final GameProfile profile) {
+        if (!ShifuBootstrap.paperProxyLogin || !paperOnline()) {
+            return;
+        }
+
+        final java.util.List<net.minecraft.server.level.ServerPlayer> same = new java.util.ArrayList<>();
+
+        for (final net.minecraft.server.level.ServerPlayer player : list.getPlayers()) {
+            if (!player.getUUID().equals(profile.getId())
+                    && player.getGameProfile().getName().equalsIgnoreCase(profile.getName())
+                    && !(ShifuBootstrap.paperLoginEvent && (PlayerEvents.kickPending(player)
+                            || PlayerEvents.spared(player, list.getServer().getTickCount())))) {
+                same.add(player);
+            }
+        }
+
+        for (final net.minecraft.server.level.ServerPlayer player : same) {
+            list.shifuSave(player);
+            PlayerEvents.kickCause(org.bukkit.event.player.PlayerKickEvent.Cause.DUPLICATE_LOGIN);
+            player.connection.disconnect(net.minecraft.network.chat.Component.translatable("multiplayer.disconnect.duplicate_login"));
+        }
+    }
+
+    /**
+     * login-event = paper の loginKickDuplicate が、同じ UUID の人と一緒に切る相手か。proxy-login = vanilla(既定)では
+     * いつも false。paper のときは Paper の canPlayerLogin と同じく、online-mode({@link #paperOnline})なら
+     * 名前を大文字と小文字を区別せずに比べる。
+     * 読んだ位置(Paper 1.20.4): Paper-Server@2a3a710ac src/main/java/net/minecraft/server/players/PlayerList.java:707
+     */
+    static boolean sameNameLogin(final net.minecraft.server.level.ServerPlayer player, final GameProfile profile) {
+        return ShifuBootstrap.paperProxyLogin && paperOnline()
+                && player.getGameProfile().getName().equalsIgnoreCase(profile.getName());
+    }
+
+    /**
      * enforce-secure-profile(DedicatedServer.enforceSecureProfile の vanilla の式の前)。Paper は server.properties の
      * online-mode の代わりに {@code isProxyOnlineMode()} を見るので、online-mode が false でもプロキシが online-mode なら
      * 署名を求める。その場合だけ true を返す。false なら呼ぶ側は vanilla の式へ進む。
@@ -152,7 +240,8 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
-     * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。登録が無ければ切らない。
+     * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
+     * ときと登録が無いときは、proxy-login = paper のときだけ切る。
      *
      * @return 続けてよいか(切ったら false)
      */
@@ -182,13 +271,14 @@ public final class ProxyForwarding {
                 return unknownData(connection, event.getServerHostname() != null ? event.getServerHostname() : hostName);
             }
 
-            if (!bungee) {
-                return unknownData(connection, hostName);
-            }
+            // イベントが受けなかった(取り消したまま)ときは、登録が無いときと同じく下へ進む。転送の形のホスト名を
+            // 切るのは proxy-login = paper のときだけ(何もしないプラグインが入っただけで vanilla の通すものを切らない)
         }
 
         if (!bungee) {
-            return true;
+            // proxy-login = paper では Paper と同じく、登録が無くても転送の形のホスト名を切る
+            // 読んだ位置(Paper 1.20.4): Paper-Server@2a3a710ac src/main/java/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java:154
+            return !ShifuBootstrap.paperProxyLogin || unknownData(connection, hostName);
         }
 
         final String[] split = hostName.split("\00");
@@ -213,7 +303,7 @@ public final class ProxyForwarding {
 
     /**
      * Paper の "Unknown data in login hostname"。ホスト名を {@code \0} で分けた 3 つか 4 つで、2 つ目が HOST_PATTERN に合えば切る。
-     * Paper と同じく BYPASS_HOSTCHECK は見ない。PlayerHandshakeEvent に登録があるときだけ呼ぶ。
+     * Paper と同じく BYPASS_HOSTCHECK は見ない。PlayerHandshakeEvent が受けたときと、proxy-login = paper のときだけ呼ぶ。
      *
      * @return 続けてよいか(切ったら false)
      */
@@ -263,7 +353,7 @@ public final class ProxyForwarding {
      * @return vanilla の行へ進んでよいか
      */
     public static boolean onlineLogin(final ServerLoginPacketListenerImpl listener) {
-        if (listener.velocityLoginMessageId == -1 && velocity()) {
+        if (listener.shifuVelocityLoginMessageId == -1 && velocity()) {
             listener.disconnect(Component.literal(NEEDS_VELOCITY));
 
             return false;
@@ -306,8 +396,8 @@ public final class ProxyForwarding {
         final Connection connection = listener.shifuConnection();
 
         if (velocity()) {
-            listener.velocityLoginMessageId = ThreadLocalRandom.current().nextInt();
-            connection.send(new ClientboundCustomQueryPacket(listener.velocityLoginMessageId,
+            listener.shifuVelocityLoginMessageId = ThreadLocalRandom.current().nextInt();
+            connection.send(new ClientboundCustomQueryPacket(listener.shifuVelocityLoginMessageId,
                     new PlayerInfoQuery(VelocityProxy.PLAYER_INFO_CHANNEL, VelocityProxy.MAX_SUPPORTED_FORWARDING_VERSION)));
 
             return false;
@@ -363,7 +453,7 @@ public final class ProxyForwarding {
         final QueryAnswer answer = DECODED.get();
         DECODED.remove();
 
-        if (packet.transactionId() != listener.velocityLoginMessageId) {
+        if (packet.transactionId() != listener.shifuVelocityLoginMessageId) {
             return true;
         }
 

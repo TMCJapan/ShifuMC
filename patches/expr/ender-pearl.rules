@@ -1,0 +1,14 @@
+# エンダーパールの落下の 5 ダメージの EntityDamageByEntityEvent。
+#
+# vanilla は fall() をそのまま渡すので、イベントの damager が空になり、
+# EntityDamageByEntityEvent にならない。Paper は customEventDamager でパール自身を入れる。
+# 式の一部を差し替える形なので、ウィザースカルの規則と同じく vanilla の式を発火層の第 1 引数に渡して包む。
+#
+# 読んだ位置(Paper 1.20.4):
+#   Paper-Server@2a3a710ac src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java:89
+
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+replace:
+    entity.hurt(this.damageSources().fall(), 5.0F);
+with:
+    entity.hurt(dev.shifu.event.EntityEvents.pearlDamage(this.damageSources().fall(), this), 5.0F);

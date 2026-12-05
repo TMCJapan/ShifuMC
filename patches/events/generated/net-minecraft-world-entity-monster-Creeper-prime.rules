@@ -4,6 +4,8 @@
 # 読んだ位置(Paper 1.20.4): Paper-Server の net/minecraft/world/entity/monster/Creeper.java(explodeCreeper)
 
 # 取り消されていなければ、死んだ印から消すまでを行う。取り消されたら膨らみを戻す
+# 取り消されたら点火の印(DATA_IS_IGNITED)も戻す。戻さないと火打石で点けたクリーパーは次の tick にまた爆発へ進み、毎 tick イベントが出る
+# 読んだ位置(Paper 1.20.4): Paper-Server@2a3a710ac src/main/java/net/minecraft/world/entity/monster/Creeper.java:282(explodeCreeper の取り消しの道)
 file: net/minecraft/world/entity/monster/Creeper.java
 anchor:
     this.dead = true;
@@ -16,15 +18,19 @@ insert:
 insert-after:
     } else {
         this.swell = 0;
+        this.entityData.set(DATA_IS_IGNITED, false);
     }
 
 # 登録があれば、半径と火はイベントの値で爆発させる
+# 火が無ければ vanilla と同じ重ね定義(火の引数の無い Level.explode)を呼ぶ。火の引数のある重ね定義を呼ぶと、vanilla の記述子を狙う MOD の mixin を通らない
 file: net/minecraft/world/entity/monster/Creeper.java
 anchor:
     this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float)this.explosionRadius * f, Level.ExplosionInteraction.MOB);
 insert:
     if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
 insert-after:
+    } else if (shifuPrime.getFire()) {
+        this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, Level.ExplosionInteraction.MOB);
     } else {
-        this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.MOB);
+        this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), Level.ExplosionInteraction.MOB);
     }
