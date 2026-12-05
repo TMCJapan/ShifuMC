@@ -13,14 +13,19 @@
 
 ### Paper と違う動きが残っている所
 
+- 巣を出るハチの湧きを `CreatureSpawnEvent` で取り消すと、vanilla が先に足した蜂蜜は戻すが、鳴らした音と game event は戻らない。Paper はハチを湧かせてから蜂蜜を足し、取り消されたら何もしない。
 - `save-all` のときの WorldSaveEvent の世界の順。Shifu は vanilla が世界を持つ順のままで、ネザーとジ・エンドの順は起動ごとに変わりうる。Paper は主世界、ネザー、ジ・エンドの順。保存の順は tick の順と同じものなので、変えていない。
 - `World.spawnEntity` の直後に `Bukkit.getEntity(UUID)` が null を返すことがある。出る回と出ない回がある。直していない。
 - `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は既定(`login-event = vanilla`)では vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。`shifu.properties` の `login-event = paper` で Paper と同じ段に移る。
-- `login-event = paper` のとき、ホワイトリストで切る文は vanilla の文(翻訳の鍵)のまま。Paper は `spigot.yml` の `messages` の文を送る。同じ UUID の人がすでに入っているときは、`PlayerLoginEvent` を vanilla の段で出す。
-- `PlayerFailMoveEvent` の `MOVED_INTO_UNLOADED_CHUNK` は出さない。Paper の設定 `prevent-moving-into-unloaded-chunks` の挙動で、Shifu には無い。
+- `login-event = paper` のとき、ホワイトリストで切る文は vanilla の文(翻訳の鍵)のまま。Paper は `spigot.yml` の `messages` の文を送る。同じ UUID の人がすでに入っているときも、Paper と同じく `PlayerLoginEvent` をログインの段で出し、その人を切るのは出したあと。このとき参加するプレイヤーは vanilla が作り直すので、イベントの `Player` は参加したプレイヤーと別のものになる(Paper は同じもの)。
 - HAProxy の PROXY protocol は、設定を待ち受けの開始後に読む。起動の途中、設定を読む前に来た接続には効かない。Unix domain socket には対応していない。
 - `save-all` の直後に世界を閉じて開き直すと、書き込みが終わる前に読むことがあり、スポーンの位置が保存した値になる回とならない回がある。Paper も同じ道を通り、結果は決まらない。
 - プレイヤーのいない世界でも、行商人の湧きの時計が進む。vanilla と同じ。Paper は湧きの処理をプレイヤーのいる世界だけで回す。試しでは、作った世界を 1300 tick 進めて閉じると Shifu は `wandering_trader.dat` を書き、Paper は書かなかった。
+- `/version`。既定の `bukkit-commands = vanilla` では、プラグインがあっても `/version` は vanilla のもの。Paper 独自の `version` は `/bukkit:version`、`/ver`、`/about` で打つ。`bukkit-commands = paper` で Paper と同じく `/version` も Paper のものになる。
+- Paper 独自の `/paper` と `/mspt`。既定の `bukkit-commands = vanilla` でプラグインが無いときは打てず、クライアントへ送る木にも入らない。木を vanilla と同じにするため。プラグインがあるときと `bukkit-commands = paper` のときは、Paper と同じ名前で打てる。
+- 既定の `bukkit-commands = vanilla` で、プラグインの jar があっても読めたプラグインが 1 つも無いとき、brigadier で書いた Paper 独自の `/mspt`、`/version` と `/plugins` は起動のあとで外すが、起動で読んだデータパックの関数からは使える。vanilla ではこれらのコマンドを使う関数は読み込めない。Paper は外さない。データパックを読み直すと vanilla と同じになる。
+- Bukkit が自分で登録するコマンド(`help`、`timings`、`bukkit:reload`)。Shifu は既定(`bukkit-commands = vanilla`)では `bukkit:` の付いた名前だけで登録し、`/help` は vanilla のもの。プラグインがあるときは `/timings` を接頭辞なしでも足す。プラグインが無いときは `bukkit:` の付いた名前もクライアントへ送る木に入れず、木は vanilla と同じ。`shifu.properties` の `bukkit-commands = paper` で Paper と同じ登録になり、vanilla の `/help` を打つ名前は無くなる。
+- 起動時のネザーとジ・エンドの `WorldInitEvent` は、全部の世界を作ったあとに主世界、ネザー、ジ・エンドの順で出す。Paper は世界を作るたびに出す。vanilla が世界を作る順は起動ごとに変わるため。出すあいだ、まだ出していない世界は `getWorld` と `getWorlds()` に出ない。`MinecraftServer` の世界の一覧には、その時点で全部の世界が入っている。主世界の `WorldInitEvent` の時点では、ワールドボーダーの最大の大きさがまだ入っていない。
 
 試していない所: `PlayerFailMoveEvent` を受けるプラグイン、`world-data = per-world` の行商人の値の置き場(回したのは 26.3)、`PlayerLoginEvent` で断ったときにクライアントへ届くパケット(1.20.2 以降は試しの道具が設定の段を通れない)、実クライアントでの確認。
 <!-- /paper-compare-2026-12-01 -->
@@ -120,11 +125,15 @@ LuckPerms 5.5.71、Vault 1.7.3、ProtocolLib 5.5.0)を入れ、bot を繋いで�
 EssentialsX は起動時に「You are running an unsupported server version!」と出す。
 EssentialsX が知っているバージョンの一覧に 26.2 が無いため。
 
-`plugins` と `version` は通らない。この 2 つは Bukkit ではなく Paper 独自のコマンド
-(`io.papermc.paper.command.PaperCommands.registerCommands`)で、vanilla に無いので
-入れていない。Bukkit が自分で登録するコマンド(`SimpleCommandMap` の構築子と `setFallbackCommands` が
+`plugins` と `version` は Paper 独自のコマンドで、クラスは `PaperPluginsCommand` と `PaperVersionCommand`。
+プラグインがあるときと `bukkit-commands = paper` のときだけ、Paper と同じく接頭辞なしと `bukkit:` の付いた名前で登録する。
+vanilla にも `/version` があるので、既定の `bukkit-commands = vanilla` では `/version` は vanilla のまま残す。
+Paper の `version` は `/bukkit:version`、`/ver`、`/about` で打つ。
+Bukkit が自分で登録するコマンド(`SimpleCommandMap` の構築子と `setFallbackCommands` が
 登録するもの)は、`patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules` で
-`bukkit:` の付いた名前(`/bukkit:help` など)だけにしている。`/help` と `/reload` は vanilla のもの。
+既定(`bukkit-commands = vanilla`)では `bukkit:` の付いた名前(`/bukkit:help` など)だけにしている。
+`/help` と `/reload` は vanilla のもの。`bukkit-commands = paper` で Paper と同じく接頭辞なしでも登録する。
+プラグインが無いときは、`bukkit:` の付いた名前もクライアントへ送る木に入れない。
 
 ## MOD とプラグインを同時に(実測、2026-09-04)
 

@@ -29,3 +29,12 @@ replace:
         return mapData.mapView;
 with:
         if (mapData.id == null) mapData.id = new MapId(id); return mapData.mapView; // Shifu - getMapData の代わりにここで id を入れる
+
+# setFallbackCommands のすぐあとで CraftCommandMap.shifuAfterFallbackCommands を呼ぶ(CraftCommandMap の規則)。
+# プラグインの数がここで決まっている。
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    commandMap.setFallbackCommands();
+with:
+    this.commandMap.setFallbackCommands();
+    this.commandMap.shifuAfterFallbackCommands(); // Shifu - プラグインが無いときの木

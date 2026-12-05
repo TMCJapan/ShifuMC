@@ -1,0 +1,14 @@
+# エンダーパールの落下の 5 ダメージの EntityDamageByEntityEvent。
+#
+# vanilla は enderPearl() をそのまま渡すので、イベントの damager が空になり、
+# EntityDamageByEntityEvent にならない。Paper は eventEntityDamager でパール自身を入れる。
+# 式の一部を差し替える形なので、ウィザースカルの規則と同じく vanilla の式を発火層の第 1 引数に渡して包む。
+#
+# 読んだ位置(Paper 26.2):
+#   Paper@a2a42c5b1 paper-server/patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java.patch:48
+
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+replace:
+    newOwner.hurtServer(player.level(), this.damageSources().enderPearl(), 5.0F);
+with:
+    newOwner.hurtServer(player.level(), dev.shifu.event.EntityEvents.pearlDamage(this.damageSources().enderPearl(), this), 5.0F);

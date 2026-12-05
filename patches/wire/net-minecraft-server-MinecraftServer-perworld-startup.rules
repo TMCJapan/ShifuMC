@@ -37,19 +37,8 @@ insert:
         level = this.shifuCreateOwnDataLevel(name, dimension, entry.getValue(), isDebug, biomeZoomSeed);
     } else
 
-# 地獄と果てを levels に入れた直後に、Paper の initWorld のうち vanilla の createLevels がしない、初めて開いた世界のスポーン決めを行う
-# (hand の MinecraftServer.shifuInitOwnDataLevel)。境界と境界の聞き手は、続く vanilla の行が入れる。
-#
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:421-432
-#     setInitialSpawn(overworld, levelData, worldOptions.generateBonusChest(), isDebug, overworld.levelLoadListener);
-file: net/minecraft/server/MinecraftServer.java
-anchor:
-    this.levels.put(dimension, level);
-insert-after:
-    if (dev.shifu.event.ShifuBootstrap.ownWorldData(dimension)) {
-        this.shifuInitOwnDataLevel(level);
-    }
+# 初めて開いた per-world の地獄と果てのスポーン決め(hand の MinecraftServer.shifuInitOwnDataLevel)は、WorldInitEvent を
+# 出してから行うため、createLevels から戻ったあとに LEVEL_STEM の登録の順で行う(dev.shifu.event.ShifuBootstrap.orderStartupWorlds)。
 
 # サーバー全体のゲームルール、天気、予約、時計の読み口は、per-world のとき主世界のものを返す(hand の MinecraftServer.shifuOverworldGameRules ほか)。
 # vanilla でこれを読むのは、自分のものを持たない世界(データパックの次元)、JSON-RPC のゲームルール、announce-player-achievements、

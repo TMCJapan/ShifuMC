@@ -413,11 +413,23 @@
     // 自分の世界データを持つ世界(createWorld で作った世界と、world-data = per-world の主世界・地獄・果て)の PDC を、保存の前に
     // その世界の PaperWorldPDC へ写す。Paper はどの世界でも saveLevelData の頭で写す。per-world の主世界は、続けて
     // data/paper/level_overrides.dat を level.dat の値で書く(shifuSaveOverworldOverrides)。
-    // world-data = vanilla の主世界と地獄・果てとデータパックの次元は世界の PDC を読み戻す所が無いので、写さない(今のまま)。
+    // world-data = vanilla の主世界と地獄・果てとデータパックの次元も、その次元のフォルダの PaperWorldPDC へ写す(2 つめの if)。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-persist.rules(vanilla の saveLevelData の局所変数の行のすぐあと)。
     // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:590
     private void shifuSaveWorldPdc(final SavedDataStorage savedDataStorage) {
         if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides || this.shifuOwnGameRules != null) {
+            savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom(this.persistentDataContainer);
+        }
+
+        // 自分の世界データを持たない世界(world-data = vanilla の主世界・地獄・果てと、データパックの次元)の PDC も、Paper と同じく
+        // その次元のフォルダの PaperWorldPDC(data/paper/persistent_data_container.dat)へ写す。読むのは ServerLevel.shifuLoadStartupOwnData。
+        // PDC が空で、ファイルもまだ無ければ写さず、次元のフォルダは vanilla と同じ中身のまま(get はファイルがあれば読む)。
+        // 読んだ位置(Paper 26.2): paper@a2a42c5b1 paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:196-197、590、
+        //   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:107
+        // 読んだ位置: vanilla 26.2 net/minecraft/server/level/ServerChunkCache.java:94(次元のフォルダの data)
+        if (!(this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) && this.shifuOwnGameRules == null
+                && (!this.persistentDataContainer.isEmpty()
+                    || savedDataStorage.get(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE) != null)) {
             savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom(this.persistentDataContainer);
         }
 
@@ -533,10 +545,24 @@
     // level.dat へ写しているので、Paper が書いた level.dat をそのまま読める。level_overrides.dat は保存のときに書く(shifuSaveOverworldOverrides)。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel.rules(vanilla の構築子の末尾、shifuCreateConfigs の前)。
     // 地獄と果ては per-world のとき createWorld と同じ構築子で作る(MinecraftServer.shifuCreateOwnDataLevel)ので、ここでは何もしない。
-    // world-data = vanilla(既定)のときも何もしない。
+    // world-data = vanilla(既定)のときと、主世界でない世界では、World の PDC だけを次元のフォルダの PaperWorldPDC から読む。
     // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:324-325
     // 読んだ位置: paper-server/src/main/java/io/papermc/paper/world/saveddata/PaperLevelOverrides.java:225-229
     public void shifuLoadStartupOwnData() {
+        // 自分の世界データを持たない世界(world-data = vanilla の主世界・地獄・果てと、データパックの次元)の World の PDC を、
+        // Paper と同じくその次元のフォルダの PaperWorldPDC から読む。ファイルが無ければ何もしない。書くのは ServerLevel.shifuSaveWorldPdc。
+        // per-world の主世界は下で読む。createWorld の世界(PaperLevelOverrides)はこのメソッドを通らない。
+        // 読んだ位置(Paper 26.2): paper@a2a42c5b1 paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:196-197、590、
+        //   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:107
+        // 読んだ位置: vanilla 26.2 net/minecraft/server/level/ServerChunkCache.java:94(次元のフォルダの data)
+        if (!(this.dimension() == Level.OVERWORLD && dev.shifu.event.ShifuBootstrap.perWorldData)) {
+            final io.papermc.paper.world.saveddata.PaperWorldPDC worldPdc = this.getDataStorage().get(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE);
+
+            if (worldPdc != null) {
+                this.persistentDataContainer.putAll(worldPdc.persistentData().toTagCompound());
+            }
+        }
+
         if (this.dimension() != Level.OVERWORLD || !dev.shifu.event.ShifuBootstrap.perWorldData) {
             return;
         }
