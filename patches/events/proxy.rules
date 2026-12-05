@@ -1,8 +1,9 @@
 # プロキシ(BungeeCord / Velocity)からの転送。中身は dev.shifu.event.ProxyForwarding。
 # 設定が既定(spigot.yml の settings.bungeecord: false、paper-global.yml の proxies.velocity.enabled: false)で
 # PlayerHandshakeEvent に登録が無ければ、どの呼び出しも何もせずに vanilla の行へ戻る。
-# Paper が設定に関係なく足している動作(PlayerHandshakeEvent に登録が無く bungeecord が無効なのに転送の形のホスト名が来たら切る、オフラインの login の名前の字の検査、など)は入れていない。
-# PlayerHandshakeEvent に登録があるときの "Unknown data in login hostname" の切断は Paper と同じく入れている。
+# Paper が設定に関係なく足している動作(bungeecord が無効なのに転送の形のホスト名が来たら切る、名前の字の検査、など)は、
+# shifu.properties の proxy-login = paper のときだけ入れる(proxy-login.rules と ProxyForwarding)。
+# PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" の切断は、設定に関係なく Paper と同じく入れている。
 #
 # 読んだ位置(Paper 1.19.1、Paper-Server の HEAD:src/main/java): net/minecraft/server/network/ServerHandshakePacketListenerImpl.java(handleIntention)、
 # net/minecraft/server/network/ServerLoginPacketListenerImpl.java(initUUID、handleHello、handleKey、LoginHandler.fireEvents、handleCustomQueryPacket)、

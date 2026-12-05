@@ -8,8 +8,6 @@ anchor:
 insert-after:
     dev.shifu.event.ShifuEvents.worldInit(serverLevel);
 
-file: net/minecraft/server/MinecraftServer.java
-anchor:
-    this.levels.put(resourceKey1, serverLevel1);
-insert-after:
-    dev.shifu.event.ShifuEvents.worldInit(serverLevel1);
+# 地獄と果て(とデータパックの次元)は、作った所では出さない。vanilla の createLevels は主世界のあと LEVEL_STEM の
+# entrySet() を回して世界を作り、その順は起動ごとに変わる。Paper は LEVEL_STEM を登録の順に回し、世界を作るたびに
+# initWorld で出す。createLevels から戻ったところ(dev.shifu.event.ShifuBootstrap.orderStartupWorlds)で登録の順に出す。

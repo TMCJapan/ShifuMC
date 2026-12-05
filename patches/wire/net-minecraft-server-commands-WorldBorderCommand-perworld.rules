@@ -1,0 +1,29 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、/worldborder を Paper と同じく実行した世界の境界に効かせる(hand の ServerLevel.shifuCommandBorder)。
+# 自分の世界データを持つ世界(per-world の地獄・果てと createWorld の世界)はその世界の境界、主世界とデータパックの次元は
+# 主世界の境界。vanilla の行のままだと、地獄で /worldborder を打っても主世界の境界が変わる。
+# vanilla(既定)のときは vanilla の行がそのまま走る。
+#
+# 読んだ位置: Paper-Server@9e796c70a src/main/java/net/minecraft/server/commands/WorldBorderCommand.java:60(Paper 1.19.1)
+# 読んだ位置: vanilla 1.19.1 net/minecraft/server/commands/WorldBorderCommand.java:141
+file: net/minecraft/server/commands/WorldBorderCommand.java
+anchor:
+    WorldBorder worldBorder = source.getServer().overworld().getWorldBorder();
+count: 6
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        worldBorder = source.getLevel().shifuCommandBorder(worldBorder);
+    }
+
+# /worldborder get も同じ境界を読む。
+#
+# 読んだ位置: Paper-Server@9e796c70a src/main/java/net/minecraft/server/commands/WorldBorderCommand.java:108(Paper 1.19.1)
+# 読んだ位置: vanilla 1.19.1 net/minecraft/server/commands/WorldBorderCommand.java:185
+file: net/minecraft/server/commands/WorldBorderCommand.java
+anchor:
+    double size = source.getServer().overworld().getWorldBorder().getSize();
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        size = source.getLevel().shifuCommandBorder(source.getServer().overworld().getWorldBorder()).getSize();
+    }
