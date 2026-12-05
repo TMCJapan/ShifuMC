@@ -1,4 +1,74 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// Commands.shifuPerWorldGameRule
+    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
+    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
+    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
+    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
+    // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
+    // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
+    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // (patches/vanilla-files.txt)。
+    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
+    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
+    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
+    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
+    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
+    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
+    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+    // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
+    // 読んだ位置: Paper-Server@603035ab5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.14.1)
+    //           Paper-Server@603035ab5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.14.1)
+    //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuWrapGameRule
+    // node と同じ名前と形の節を作り、実行するものを、実行した世界を MinecraftServer.shifuGameRuleLevel に置く形で包む。
+    // 子も同じように作る。引数の節は同じ引数の型にする(まとめる先の節がそのまま残るので、型は使われない)。
+    private static com.mojang.brigadier.tree.CommandNode<CommandSourceStack> shifuWrapGameRule(
+            final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> node) {
+        final com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> builder;
+
+        if (node instanceof com.mojang.brigadier.tree.ArgumentCommandNode) {
+            builder = shifuArgumentOf((com.mojang.brigadier.tree.ArgumentCommandNode<CommandSourceStack, ?>) node);
+        } else {
+            builder = com.mojang.brigadier.builder.LiteralArgumentBuilder.<CommandSourceStack>literal(node.getName());
+        }
+
+        final com.mojang.brigadier.Command<CommandSourceStack> command = node.getCommand();
+
+        if (command != null) {
+            builder.executes(context -> {
+                final net.minecraft.server.MinecraftServer server = context.getSource().getServer();
+                final net.minecraft.server.level.ServerLevel previous = server.shifuGameRuleLevel;
+                server.shifuGameRuleLevel = context.getSource().getLevel();
+
+                try {
+                    return command.run(context);
+                } finally {
+                    server.shifuGameRuleLevel = previous;
+                }
+            });
+        }
+
+        for (final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> child : node.getChildren()) {
+            builder.then(shifuWrapGameRule(child));
+        }
+
+        return builder.build();
+    }
+
+// Commands.shifuArgumentOf
+    private static <T> com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> shifuArgumentOf(
+            final com.mojang.brigadier.tree.ArgumentCommandNode<CommandSourceStack, T> node) {
+        return com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack, T>argument(node.getName(), node.getType());
+    }
 //
 // 1.19.4 から消した塊:
 //   performCommand(ParseResults, String, ...) の 3 つと performPrefixedCommand

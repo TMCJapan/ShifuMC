@@ -58,3 +58,16 @@ replace:
 with:
     net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(Items.MAP, 1);
         stack.getOrCreateTag().putInt("map", -1); // Shifu - vanilla の既定は 0
+
+# 既定(bukkit-commands = vanilla)でプラグインが無いときは、dispatcher を組み直さない。
+# syncCommands は knownCommands の全部(bukkit:<名前>、minecraft:<名前> を含む)から dispatcher を組み直し、
+# それがクライアントへ送る木と、プレイヤーとコンソールが打つ先になる。組み直さなければ vanilla の dispatcher のまま。
+# paper のときと、プラグインがあるときは Paper と同じく組み直す。
+#
+# 読んだ位置(Paper 1.14.1): Paper-Server@603035ab5 src/main/java/org/bukkit/craftbukkit/CraftServer.java:418
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+        // Clear existing commands
+with:
+        if (!dev.shifu.event.ShifuBootstrap.paperBukkitCommands && this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - プラグインが無ければ木は vanilla のまま
+        // Clear existing commands
