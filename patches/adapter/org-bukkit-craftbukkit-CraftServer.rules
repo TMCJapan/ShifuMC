@@ -36,3 +36,12 @@ replace:
         WorldLoader.DataLoadContext context = this.console.worldLoader;
 with:
         WorldLoader.DataLoadContext context = dev.shifu.event.ShifuBootstrap.worldLoader;
+
+# setFallbackCommands のすぐあとで CraftCommandMap.shifuAfterFallbackCommands を呼ぶ(CraftCommandMap の規則)。
+# プラグインの数がここで決まっている。
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    commandMap.setFallbackCommands();
+with:
+    this.commandMap.setFallbackCommands();
+    this.commandMap.shifuAfterFallbackCommands(); // Shifu - プラグインが無いときの木

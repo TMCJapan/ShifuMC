@@ -1,15 +1,39 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# 手で直した。tools/make_events.py の HAND_FIXED に入れてあり、make_events.py は上書きしない。
 
-# callExplosionPrimeEvent
+# ExplosionPrimeEvent(TNT)。tick の規則が TNT を消す前に出して控えたものを受け取る。取り消されたら爆発しない。
+# 取り消されなければイベントの半径と火で爆発させる(Paper と同じ。今までは vanilla の値のままで、プラグインが変えた半径と火が効かなかった)。
+# vanilla も火の引数のある重ね定義を呼ぶので、火の値で呼び分けない。
+# 読んだ位置(Paper 1.21.6): paper-server@4d854e66b patches/sources/net/minecraft/world/entity/item/PrimedTnt.java.patch:61(tick で explode の後ろへ動かした discard)、:80(explode の callExplosionPrimeEvent)
 file: net/minecraft/world/entity/item/PrimedTnt.java
 anchor:
     this.level()
+    .explode(
+    this,
+    Explosion.getDefaultDamageSource(this.level(), this),
+    this.usedPortal ? USED_PORTAL_DAMAGE_CALCULATOR : null,
+    this.getX(),
+    this.getY(0.0625),
+    this.getZ(),
+    this.explosionPower,
+    false,
+    Level.ExplosionInteraction.TNT
+    );
 insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExplosionPrimeEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // CraftBukkit start
-        ExplosionPrimeEvent event = CraftEventFactory.callExplosionPrimeEvent((org.bukkit.entity.Explosive) this.getBukkitEntity());
-        if (event.isCancelled()) {
-            return;
-        }
-        // CraftBukkit end
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.takeTntPrime(this);
+    if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
+insert-after:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level().explode(this, Explosion.getDefaultDamageSource(this.level(), this), this.usedPortal ? USED_PORTAL_DAMAGE_CALCULATOR : null, this.getX(), this.getY(0.0625), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
     }
+
+# ExplosionPrimeEvent(TNT)は TNT を消す前に出す(Paper と同じ順)。出したイベントは explode の規則が受け取る。
+# 半径と火は Explosive の値(TNTPrimed の setYield / setIsIncendiary)。
+# 読んだ位置(Paper 1.21.6): paper-server@4d854e66b patches/sources/net/minecraft/world/entity/item/PrimedTnt.java.patch:61(tick で explode の後ろへ動かした discard)、:80(explode の callExplosionPrimeEvent)
+file: net/minecraft/world/entity/item/PrimedTnt.java
+anchor:
+    this.discard();
+    if (!this.level().isClientSide) {
+    this.explode();
+insert:
+    dev.shifu.event.EntityEvents.tntPrime(this);
