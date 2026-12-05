@@ -1,0 +1,15 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、/gamerule を Paper と同じく実行した世界のゲームルールに効かせる(hand の Commands.shifuPerWorldGameRule)。
+# GameRuleCommand.java には触らない(無名クラス GameRuleCommand$1 の合成の欄の名前が変わり、fabric-game-rule-api の mixin が外れる)。
+# vanilla が登録した gamerule の木の、実行するものを包み直す。vanilla(既定)のときは vanilla の木のまま。
+#
+# 読んだ位置: Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.17)
+# 読んだ位置: vanilla 1.17 net/minecraft/commands/Commands.java:136
+file: net/minecraft/commands/Commands.java
+anchor:
+    GameRuleCommand.register(this.dispatcher);
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.shifuPerWorldGameRule();
+    }

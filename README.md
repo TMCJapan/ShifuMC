@@ -78,7 +78,7 @@ Shifu のイベント発火層が入らない(下の「設定」)。
 
 ```
 # 対象の Minecraft バージョン(既定は shifu.jar の版)
-minecraft-version = 26.2
+minecraft-version = 1.17
 
 # Paper のビルド番号。latest でその時点の最新
 paper-build = latest
@@ -102,6 +102,14 @@ world-data = vanilla
 # paper は PlayerLoginEvent に登録があるときだけ、Paper と同じくログインの段で出す
 login-event = vanilla
 
+# Bukkit が自分で登録するコマンド(help、reload、version、timings など)の名前。
+# vanilla は bukkit: の付いた名前だけ。paper は Paper と同じく接頭辞なしでも登録する
+bukkit-commands = vanilla
+
+# Paper がプロキシを前提に login へ足している処理(名前の字の検査、同じ名前の人を切る、など)。
+# vanilla は入れない。paper は Paper と同じく入れる
+proxy-login = vanilla
+
 # サーバー JVM に渡す引数。空白を含む引数は引用符で囲める
 jvm-args = -Xmx2G
 ```
@@ -111,25 +119,54 @@ Windows のパスはバックスラッシュのまま書ける(`server-paperclip
 `server-paperclip` が空で、同じフォルダに版の合う `shifu-server*.jar` も無いと、Paper の公式ビルドが
 組み上がる。この状態では Shifu のイベント発火層が入らないので、プラグインは動くが MOD との同居は
 Shifu のものではなくなる。
+`world-data`、`login-event`、`bukkit-commands` も効かない。
 
 `vanilla-parity` は、Paper がエンティティの活性化範囲や湧き上限を vanilla から
-変えている分を設定で戻す。`server-paperclip` に Shifu 自身のサーバーを指定している
-ときは、その設定を読む処理がサーバーに入っていないので効き目が無い。
-Paper 公式ビルドを組み立てる使い方のための設定。
+変えている分を設定で戻す。Paper 公式ビルドを組み立てる使い方のための設定。
+Shifu 自身のサーバーを使うときは効き目が無い。同じフォルダの `shifu-server*.jar` を使う普通の使い方も、
+`server-paperclip` に指定したときも同じで、その設定を読む処理がサーバーに入っていない。
 詳しくは [docs/VANILLA-PARITY.md](docs/VANILLA-PARITY.md)。
 
-`world-data` は、ゲームルール、難易度、天気、時刻、ワールドボーダーなどの世界データを、
-ネザーとジ・エンドが主世界と共有するか(`vanilla`)、世界ごとに持つか(`per-world`)を決める。
-既定の `vanilla` では vanilla のサーバーと同じ動きになる。`Bukkit.createWorld` で作った世界は、
-どちらの設定でも Paper と同じく自分の世界データを持つ。
+`world-data` は、ゲームルール、難易度、天気、時刻、ワールドボーダーなどの世界データの置き場を決める。
+既定の `vanilla` では、ネザーとジ・エンドが主世界の `level.dat` を共有する。
+vanilla のサーバーと同じ動きになる。
+`per-world` では、ネザーとジ・エンドが `world/DIM-1/level.dat` と `world/DIM1/level.dat` に
+自分の世界データを持つ。主世界は `world/level.dat` のまま。
+データパックで足した次元は、どちらの設定でも主世界の世界データを使う。
+`Bukkit.createWorld` で作った世界は、どちらの設定でも Paper と同じく自分の世界データを持つ。
+`per-world` では、`/gamerule` と `/worldborder` も Paper と同じく実行した世界のものを変える。
+`per-world` では、クライアントの画面から難易度を変える操作は Paper と同じく効かない。
 
-Paper で作った世界のフォルダを置いて起動すると、起動側が Shifu の並びへ移し、`world-data` を
-`per-world` に書き換える。何をどこへ移したかは `.shifu/world-import/` に残る。
+vanilla の世界で `world-data` を `per-world` に切り替えた最初の起動では、ネザーとジ・エンドは
+主世界の `level.dat` を読んで世界データを引き継ぐ。Paper の移行と同じで、ジ・エンドの竜の戦いも続きになる。
+次の起動からは `DIM-1` と `DIM1` の `level.dat` を読む。
+`per-world` から `vanilla` に戻すと、ジ・エンドの竜の戦いは `per-world` で最後に起動したときの状態に戻る。
+その起動のあとに進めた分は `world/DIM1/level.dat` に残るが、`vanilla` では読まない。
+
+Shifu 自身のサーバーを使うとき、Paper で作った世界のフォルダを置いて起動すると、起動側が
+Shifu の並びへ移し、`world-data` を `per-world` に書き換える。
+何をどこへ移したかと、書き換える前の `world-data` の値は `.shifu/world-import/` に残る。
+Paper 公式ビルドを組み立てたときは、Paper の並びのまま読むので移さない。
 
 `login-event` は、`PlayerLoginEvent` を出す段を決める。既定の `vanilla` では、BAN、ホワイトリスト、満員の判定と、
 同じ UUID のプレイヤーの切断を vanilla が済ませたあと、プレイヤーを世界に入れる直前に出す。
 `paper` にすると、`PlayerLoginEvent` に登録があるときだけ、Paper と同じくログインの段で、
 vanilla の判定を結果の初期値にして出すようになっている。
+
+`proxy-login` は、Paper がプロキシ(BungeeCord / Velocity)を前提に login へ足している処理を入れるかを決める。
+既定の `vanilla` では入れず、vanilla のサーバーと同じ動きになる。`paper` にすると、Paper と同じく次のようになる。
+ここでの online-mode は、`server.properties` の `online-mode` か、Paper の設定のプロキシの online-mode。
+
+- online-mode でないとき、名前から UUID を Mojang に問い合わせない(オフラインの UUID を使う)
+- 名前が空白だけで UUID が見つからなければ、オフラインの UUID も使わない
+
+`bukkit-commands` は、Bukkit が自分で登録するコマンドの名前を決める。既定の `vanilla` では
+`/bukkit:help` のように `bukkit:` の付いた名前だけで登録し、`/help` と `/reload` は vanilla のものになる。
+プラグインを入れているときは、vanilla に無い名前(`/timings` など)を接頭辞なしでも足す。
+プラグインが無いときは `bukkit:` の付いた名前も登録せず、コマンドは vanilla と同じになる。
+Paper 独自の `/paper`、`/mspt` も、プラグインがあるときと `paper` のときだけ登録する。
+プラグインが無いときは打てない。打ちたいときは `paper` にする。
+`paper` にすると Paper と同じく接頭辞なしでも登録し、`/help` と `/reload` は Bukkit のものになる。
 
 HAProxy の PROXY protocol は、1.18.2 以降で Paper と同じ設定(`paper-global.yml` の
 `proxies.proxy-protocol`、1.18.2 は `paper.yml` の `settings.proxy-protocol`)を読む。
