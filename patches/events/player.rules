@@ -135,12 +135,22 @@ anchor:
 insert:
     dev.shifu.event.ShifuEvents.teleportCause(serverPlayer, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL);
 
-# 1.20.6 のコーラスフルーツは ChorusFruitItem が直接飛ばす
+# PlayerTeleportEvent(CHORUS_FRUIT)。Paper 1.15 は行き先の候補を決めた直後、乗り物から降ろす前に出す。
+# 取り消されたら試すのをやめ、行き先を変えられたらその行き先で randomTeleport を呼ぶ。
+# randomTeleport の中では EntityTeleportEvent と、移すときの PlayerTeleportEvent(UNKNOWN)が続けて出る(Paper と同じ)。
+# 登録が無ければ chorusTeleport は false、chorusX / chorusY / chorusZ は渡した値をそのまま返す。
+#
+# 読んだ位置(Paper 1.15): Paper-Server@a6b110ba0 src/main/java/net/minecraft/world/item/ChorusFruitItem.java:38
 file: net/minecraft/world/item/ChorusFruitItem.java
 anchor:
-    if (user.randomTeleport(d, d1, d2, true)) {
+    if (user.isPassenger()) {
 insert:
-    dev.shifu.event.ShifuEvents.teleportCause(user, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT);
+    if (dev.shifu.event.ShifuEvents.chorusTeleport(user, d, d1, d2)) {
+        break;
+    }
+    d = dev.shifu.event.ShifuEvents.chorusX(user, d);
+    d1 = dev.shifu.event.ShifuEvents.chorusY(user, d1);
+    d2 = dev.shifu.event.ShifuEvents.chorusZ(user, d2);
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:

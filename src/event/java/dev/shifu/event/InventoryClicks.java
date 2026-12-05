@@ -225,7 +225,7 @@ final class InventoryClicks {
             }
         }
 
-        // Paper-API 1.18.2 に CartographyItemEvent は無い
+        // Paper-API 1.15 に CartographyItemEvent は無い
 
         return event;
     }

@@ -83,7 +83,7 @@ public final class ItemEvents {
     public static int itemDamage(final ItemStack stack, final net.minecraft.server.level.ServerPlayer player,
                                  final int damage) {
         if (player == null) {
-            // 1.17.1 では持ち主が mob のとき EntityDamageItemEvent を出していた。1.16.5 の API に無い
+            // 1.17.1 では持ち主が mob のとき EntityDamageItemEvent を出していた。1.15 の API に無い
             return damage;
         }
 
@@ -1130,5 +1130,5 @@ public final class ItemEvents {
         org.bukkit.craftbukkit.event.CraftEventFactory.callPrepareAnvilEvent(menu.getBukkitView(), result);
     }
 
-    // PrepareGrindstoneEvent は 1.15.1 の Paper に無い(1.15.2 から)
+    // PrepareGrindstoneEvent は 1.15 の Paper に無い(1.15.2 から)
 }
