@@ -137,7 +137,7 @@ public final class AnimalEvents {
                 animal.getRandom().nextInt(7) + 1).isCancelled();
     }
 
-    // EntityFertilizeEggEvent は 1.19.1 の Paper API に無い(規則も外した)
+    // EntityFertilizeEggEvent は 1.19.2 の Paper API に無い(規則も外した)
 
     /**
      * EntityEnterLoveModeEvent。{@code Animal.setInLove} の先頭。

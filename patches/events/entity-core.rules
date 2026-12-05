@@ -21,7 +21,7 @@ insert:
 insert-after:
     }
 
-# EntityPushedByEntityAttackEvent は 1.19.1 の Paper API に無いので置かない(push の本体と主)
+# EntityPushedByEntityAttackEvent は 1.19.2 の Paper API に無いので置かない(push の本体と主)
 
 # PlayerUnleashEntityEvent(持ち主が手で外す)
 #
@@ -71,7 +71,7 @@ insert:
 insert-after:
     }
 
-# PlayerExpCooldownChangeEvent は Paper-API 1.19.3 に無い(規則を外した)
+# PlayerExpCooldownChangeEvent は Paper-API 1.19.2 に無い(規則を外した)
 
 # EntityPotionEffectEvent(CLEARED)。1.20.6 の removeAllEffects は iterator で消す。
 # 取り消された効果は、iterator を作る前に activeEffects から外しておき、ループのあとで戻す。
@@ -574,4 +574,15 @@ anchor:
 insert:
     if (dev.shifu.event.EntityEvents.regain(this, 1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL)) {
 insert-after:
+    }
+
+# 世界の pvpMode が false でサーバーの設定と違うとき、ほかのプレイヤーに悪い効果 7 種を与えない(Paper と同じ)。
+# 登録のあるときの効果は EntityEvents.potionSplash の中で同じ確かめをする
+# 読んだ位置: Paper-Server@4d7b9a6453 src/main/java/net/minecraft/world/entity/projectile/ThrownPotion.java(Paper 1.19.2)(applySplash)
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    MobEffect effect = mobEffectInstance.getEffect();
+insert-after:
+    if (dev.shifu.event.EntityEvents.splashPvpBlocked(this, livingEntity, effect)) {
+        continue;
     }

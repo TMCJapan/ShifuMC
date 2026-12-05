@@ -1,0 +1,24 @@
+# EntityDeathEvent(ゾンビが村人を殺した死亡)。Paper 1.19.2 は落とし物を作ってから EntityDeathEvent を出し、
+# 取り消されたら reviveHealth で生き返らせる。awardKillScore・stopSleeping・名前付きの死亡のログ・戦闘の記録の確かめ・
+# killedEntity(村人をゾンビ村人に変える所)は、取り消されなかったときだけ走る。
+# vanilla の die の頭で、変身を試す死亡だけ、ShifuEvents.infectionDeath が装備を控えて落とし物を捕まえ始め、
+# dropAllDeathLoot のあと ShifuEvents.infectionDeathEvent が出す。取り消されたら die を抜ける。
+# 登録が無ければ infectionDeath が false で、中は走らない。
+# Paper 1.19.2 はイベントの前に dead を true にし、取り消されたら false に戻すので、同じ所で入れて戻す(vanilla はこのあと dead を true にする)。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server@4d7b9a645 src/main/java/net/minecraft/world/entity/LivingEntity.java:1663,1691,1692,1766
+# 落とし物をすぐ出す所(Paper 1.19.2): Paper-Server@4d7b9a645 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:892、取り消されなかったら装備を外す: Paper-Server@4d7b9a645 src/main/java/net/minecraft/world/entity/LivingEntity.java:1673,1760
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    if (!this.isRemoved() && !this.dead) {
+    Entity entity = damageSource.getEntity();
+    LivingEntity killCredit = this.getKillCredit();
+insert-after:
+    if (dev.shifu.event.ShifuEvents.infectionDeath(this, entity)) {
+        this.dead = true;
+        this.dropAllDeathLoot(damageSource);
+        if (dev.shifu.event.ShifuEvents.infectionDeathEvent(this)) {
+            this.dead = false;
+            return;
+        }
+    }
