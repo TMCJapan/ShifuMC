@@ -291,6 +291,13 @@ def build(at, parts):
     return None, "閉じが同じハンクに無い"
 
 
+# 手で直した生成物(出力先のファイル名)。作り直しでも上書きしない。直したことはファイルの頭に書いてある。
+# Paper の版を上げて作り直すときは、ここに挙げたファイルを Paper のパッチと見比べて手で直す。
+HAND_FIXED = {
+    "net-minecraft-world-entity-item-PrimedTnt.rules",
+}
+
+
 def main():
     sources, tree, dest = sys.argv[1:4]
     only = set()
@@ -393,6 +400,10 @@ def main():
 
     for rel, rules in sorted(made.items()):
         name = rel.replace("/", "-")[:-len(".java")] + ".rules"
+        if name in HAND_FIXED:
+            print("手で直した規則なので上書きしない: %s" % name)
+            continue
+
         out = ["# Paper のパッチから作った発火。tools/make_events.py が出したもの。", ""]
 
         for r in rules:

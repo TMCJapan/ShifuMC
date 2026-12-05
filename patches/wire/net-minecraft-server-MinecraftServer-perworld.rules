@@ -6,15 +6,15 @@
 # 1.21.1 の vanilla は `ServerLevel serverLevel2 = new ServerLevel(…)` と宣言しながら作るので、1.21.9 の案のように new ServerLevel の
 # 行だけを囲むと、続く行から serverLevel2 が見えなくなる。そこで地獄と果ての 1 周の中身(DerivedLevelData、new ServerLevel、
 # 境界の DelegateBorderChangeListener、levels.put)を `if (地獄と果てでない) { … } else { … }` で囲み、else の側で
-# 自分の世界データの世界を levels に入れ、続けて初期化する(hand の MinecraftServer.shifuInitOwnDataLevel)。
+# 自分の世界データの世界を levels に入れる。初期化(hand の MinecraftServer.shifuInitOwnDataLevel)は createLevels から
+# 戻ったあとに LEVEL_STEM の登録の順で行う(dev.shifu.event.ShifuBootstrap.orderStartupWorlds)。
 # per-world の地獄と果ては DerivedLevelData を作らず、主世界の境界に DelegateBorderChangeListener を付けない。境界は自分の
 # 世界データのものを当てる(shifuInitOwnDataLevel)。Paper も地獄と果てに listener を付けず、自分の level.dat の境界を当てる。
 # else の levels.put は vanilla の 2 つの put(主世界と、囲んだ中のもの)より後ろに置いたので、createLevels の中の
 # Map.put の順番(ordinal 0 と 1)は変わらない。NEW ServerLevel、NEW DerivedLevelData、NEW DelegateBorderChangeListener の数と
 # 順番も変わらない(作るのは hand の中)。局所変数は足さない(else の側は宣言を持たない)。
-# 囲みの終わりの `} else {` は、patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules が同じ levels.put の
-# 直後に入れる worldInit(serverLevel2) より後ろに入る(closure は wire を当ててから events を当て、あとから当てた insert-after は
-# アンカーの直後に入る)。worldInit は vanilla の道の中に残り、per-world の道では shifuInitOwnDataLevel が出す。
+# 地獄と果ての WorldInitEvent は、vanilla の道でも per-world の道でも、createLevels から戻ったあとに
+# ShifuBootstrap.orderStartupWorlds が登録の順に出す(patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules)。
 # createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため。
 # Fabric API 0.106.0+1.21.1 の fabric-lifecycle-events-v1 2.3.12+6c1df36019 は、createLevels(method_3786)の Map.put に ordinal を
 # 指さずに @WrapOperation を掛けて ServerWorldEvents.LOAD を出す。else の put にも掛かり、per-world の地獄と果てでも LOAD が出る。
@@ -55,7 +55,6 @@ insert:
 insert-after:
     } else {
         this.levels.put(resourceKey2, this.shifuCreateOwnDataLevel(resourceKey2, entry.getValue(), worldGenerationProgressListener, randomSequences));
-        this.shifuInitOwnDataLevel(resourceKey2);
     }
 
 # per-world のとき、vanilla の updateMobSpawningFlags の代わりに、世界ごとにその世界の難易度で湧きの設定を直す

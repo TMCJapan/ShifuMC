@@ -28,3 +28,14 @@ anchor:
     this.onBlockStateChange(pos, blockState, blockState2);
 insert:
     }
+
+# MultiNeighborUpdate(隣 6 方向へまとめて知らせる)。Paper は runNext で 1 方向ごとに出し、取り消されなければ executeUpdate
+# でもう 1 度出す(1 方向に 2 回)。Shifu は executeUpdate の 1 回だけだったので、runNext の前の 1 回を足す。
+# 読んだ位置: Paper-Server@fb9c6c209c src/main/java/net/minecraft/world/level/redstone/CollectingNeighborUpdater.java(Paper 1.21.1)(MultiNeighborUpdate.runNext)
+file: net/minecraft/world/level/redstone/CollectingNeighborUpdater.java
+anchor:
+    NeighborUpdater.executeUpdate(world, blockState, blockPos, this.sourceBlock, this.sourcePos, false);
+insert:
+    if (dev.shifu.event.BlockEvents.neighborPhysics(world, blockState, blockPos, this.sourcePos)) {
+insert-after:
+    }

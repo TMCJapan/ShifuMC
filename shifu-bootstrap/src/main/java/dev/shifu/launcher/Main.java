@@ -60,6 +60,10 @@ public final class Main {
 			config = LauncherConfig.load(serverDir, DEFAULT_MINECRAFT_VERSION, DEFAULT_LOADER_VERSION);
 		}
 
+		Log.info("vanilla-parity = %s / world-data = %s / login-event = %s / bukkit-commands = %s / proxy-login = %s",
+				config.vanillaParity(), config.worldData(), config.loginEvent(), config.bukkitCommands(),
+				config.proxyLogin());
+
 		if (config.vanillaParity()) {
 			VanillaParity.apply(serverDir, config.minecraftVersion());
 		} else {

@@ -285,7 +285,8 @@ insert-after:
 
 # ============================================================ ArmorStand
 
-# EntityDamageEvent(BYPASSES_INVULNERABILITY)。
+# EntityDamageEvent(BYPASSES_INVULNERABILITY)。kill が EntityDeathEvent に載せる被害の元も控える。
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/world/entity/decoration/ArmorStand.java:498,544
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 anchor:
     this.kill();
@@ -295,6 +296,16 @@ insert:
     if (!dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount, true, false)) {
         return false;
     }
+    dev.shifu.event.EntityEvents.armorStandSource(this, source);
+
+# EntityDeathEvent(creative のプレイヤーが壊した)。kill が EntityDeathEvent に載せる被害の元を控える(Paper は kill(source))。
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/world/entity/decoration/ArmorStand.java:498,544
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    this.kill();
+    return true;
+insert:
+    dev.shifu.event.EntityEvents.armorStandSource(this, source);
 
 # EntityDamageEvent(爆発)
 file: net/minecraft/world/entity/decoration/ArmorStand.java

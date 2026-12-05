@@ -1,0 +1,69 @@
+# 湧きを CreatureSpawnEvent で取り消したときに、vanilla が追加の前に済ませた変化を戻す(カボチャのゴーレム、
+# ウィザー、巣を出るハチ)。取り消されると entity-spawn.rules の差し込みが false を返し、
+# CraftEventFactory.doEntityAddEventCalling が実体を discard する。登録が無ければ発火層は vanilla のまま返す。
+
+# カボチャで組んだゴーレム(CreatureSpawnEvent の取り消し)。vanilla は型のブロックを消してから足す。登録があれば
+# 消すのを追加のあとへ回し(EntityEvents.patternDefer)、足したあと EntityEvents.golemCancelled が、取り消されていれば
+# 何も消さずに抜けさせ(進捗と updatePatternBlocks も飛ばす)、通っていれば vanilla と同じく型のブロックを消す。
+# Paper は足してから消し、追加に失敗したらブロックを消す前に抜ける(CreatureSpawnEvent のときに型のブロックが残る)。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/world/level/block/CarvedPumpkinBlock.java:95
+file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
+anchor:
+    clearPatternBlocks(world, patternResult);
+insert:
+    if (!dev.shifu.event.EntityEvents.patternDefer(patternResult)) {
+insert-after:
+    }
+
+file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
+anchor:
+    world.addFreshEntity(entity);
+insert-after:
+    if (dev.shifu.event.EntityEvents.golemCancelled(world, patternResult, entity)) {
+        return;
+    }
+
+# ウィザー(CreatureSpawnEvent の取り消し)。vanilla は型のブロックを消し、進捗(SUMMONED_ENTITY)を付けてから足す。
+# 登録があればどちらも追加のあとへ回す(EntityEvents.patternDefer。消す所と進捗の所で呼ぶ)。取り消されて実体が
+# 消えていれば何も消さずに抜け、通っていれば型のブロックを消して進捗を付ける(EntityEvents.witherBuilt)。
+# Paper は足してから消して進捗を付け、追加に失敗したらブロックを消す前に抜ける。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/world/level/block/WitherSkullBlock.java:83
+file: net/minecraft/world/level/block/WitherSkullBlock.java
+anchor:
+    CarvedPumpkinBlock.clearPatternBlocks(world, blockPatternMatch);
+insert:
+    if (!dev.shifu.event.EntityEvents.patternDefer(blockPatternMatch)) {
+insert-after:
+    }
+
+file: net/minecraft/world/level/block/WitherSkullBlock.java
+anchor:
+    for (ServerPlayer serverPlayer : world.getEntitiesOfClass(ServerPlayer.class, witherBoss.getBoundingBox().inflate(50.0))) {
+        CriteriaTriggers.SUMMONED_ENTITY.trigger(serverPlayer, witherBoss);
+    }
+insert:
+    if (!dev.shifu.event.EntityEvents.patternDefer(blockPatternMatch)) {
+insert-after:
+    }
+
+file: net/minecraft/world/level/block/WitherSkullBlock.java
+anchor:
+    world.addFreshEntity(witherBoss);
+insert-after:
+    if (dev.shifu.event.EntityEvents.witherBuilt(world, blockPatternMatch, witherBoss)) {
+        return;
+    }
+
+# 巣を出るハチ(CreatureSpawnEvent の取り消し)。vanilla は蜂蜜を足し、返す list に足し、音と game event を出してから
+# 足す。取り消されるとハチは巣に残り、蜂蜜だけが増えていた(次の tick にまた出ようとして、また足す)。
+# 蜂蜜を渡す前に巣の状態を控え(EntityEvents.hiveHoney)、追加の値を patches/expr/spawn-cancel.rules で
+# EntityEvents.hiveReleased に渡して、取り消されていれば戻す。Paper は追加を前に出し、失敗したら false を返す。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java:239
+file: net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
+anchor:
+    bee2.dropOffNectar();
+insert:
+    dev.shifu.event.EntityEvents.hiveHoney(world, pos);

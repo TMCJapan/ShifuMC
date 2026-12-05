@@ -1,7 +1,8 @@
 # PlayerLoginEvent(ログインの段)。login-event = paper(-Dshifu.loginEvent=paper)のとき
 #
-# Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットと、
-# 同じ UUID の既存のプレイヤーを切るより前に出す。発火層が vanilla の断る文を受け取り、イベントの結果で
+# Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットより前に出す。
+# 同じ UUID で入っている人は、Paper と同じく出す前に切る(発火層の loginKickDuplicate)。
+# 発火層が vanilla の断る文を受け取り、イベントの結果で
 # 置き換えて返す(通すなら null)。placeNewPlayer の頭の発火(PlayerEvents.playerLogin / ShifuEvents.playerLogin)は、
 # ここを通らなかったものだけの口として残る。
 #
@@ -16,7 +17,7 @@ anchor:
 insert-after:
     component = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, profile, component);
 
-# 設定の段の終わりに vanilla がもう一度見る判定。ログインの段でプラグインが vanilla の判定を覆して通した接続は通す
+# 設定の段の終わりに vanilla がもう一度見る判定。ログインの段で PlayerLoginEvent を出して通した接続は、Paper と同じく見ない
 file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
 anchor:
     Component component = playerList.canPlayerLogin(this.connection.getRemoteAddress(), this.gameProfile);
@@ -32,3 +33,23 @@ insert-after:
     if (dev.shifu.event.PlayerEvents.hasLoginPlayer(profile)) {
         return dev.shifu.event.PlayerEvents.takeLoginPlayer(this, profile, syncedOptions);
     }
+
+# login-event = paper で、ログインの段の loginKickDuplicate が PlayerKickEvent を取り消された人は、同じログインの vanilla の
+# 同じ UUID の切断で切り直さない(Paper はログインの段で 1 回だけ切り、ここでは切らない)。印が無ければ vanilla の行へ進む
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/players/PlayerList.java:799
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer3.connection.disconnect(DUPLICATE_LOGIN_DISCONNECT_MESSAGE);
+insert:
+    if (!dev.shifu.event.PlayerEvents.dupeKick(serverPlayer3)) {
+        continue;
+    }
+
+# 取り消された人だけが残っているなら、Paper と同じく抜けるのを待たずに進む(Paper の disconnectAllPlayersWithProfile は
+# 切らずに false を返す)。印が無ければ vanilla の値のまま
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/players/PlayerList.java:799
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    boolean bl = playerList.disconnectAllPlayersWithProfile(profile);
+insert-after:
+    bl = dev.shifu.event.PlayerEvents.dupeWait(playerList, profile, bl);

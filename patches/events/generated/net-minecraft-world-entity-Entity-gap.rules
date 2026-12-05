@@ -16,15 +16,17 @@ insert:
 
 # EntityTeleportEvent(EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。プレイヤー以外が次元を移る直前
 # (1.21.1 は門もコマンドも changeDimension を通る。プレイヤーは ServerPlayer が上書きしているので通らない)。
-# 行き先が変われば、作り直した行き先で changeDimension を呼び直す(中では出さない)。
+# 行き先が変われば teleportTarget を入れ直す。changeDimension を呼び直すと
+# Fabric API の AFTER_ENTITY_CHANGE_WORLD(changeDimension の RETURN に当たる)が 2 回出る。
 # 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/Entity.java(changeDimension)
 file: net/minecraft/world/entity/Entity.java
 anchor:
     public Entity changeDimension(DimensionTransition teleportTarget) {
     if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
 insert-after:
-    if (dev.shifu.event.EntityEvents.entityTeleport(this, teleportTarget) != teleportTarget) {
-        return dev.shifu.event.EntityEvents.entityTeleportRedirected(this);
+    teleportTarget = dev.shifu.event.EntityEvents.entityTeleport(this, teleportTarget);
+    if (teleportTarget == null) {
+        return null;
     }
 
 # PlayerUntrackEntityEvent。プレイヤーから見えなくなったとき(どの経路でもここを通る)。
