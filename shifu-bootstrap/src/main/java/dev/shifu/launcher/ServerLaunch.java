@@ -44,6 +44,8 @@ final class ServerLaunch {
 		command.add("-Dshifu.vanillaParity=" + config.vanillaParity());
 		command.add("-Dshifu.worldData=" + config.worldData());
 		command.add("-Dshifu.loginEvent=" + config.loginEvent());
+		command.add("-Dshifu.bukkitCommands=" + config.bukkitCommands());
+		command.add("-Dshifu.proxyLogin=" + config.proxyLogin());
 
 		if (namespace != null) {
 			command.addAll(namespace.jvmArgs());

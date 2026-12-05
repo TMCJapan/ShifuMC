@@ -1,19 +1,13 @@
-# BlockFormEvent(銅などが時間で変わる)。Paper 1.21.10 はラムダの中の setBlockAndUpdate を handleBlockFormEvent に置き換えて
-# 出すが、Shifu の規則に無かった。ラムダの中は変えられないので、その行の前で控え、後ろで変わっていたら出す
-# (次の状態が無ければ何も変わらず、出さない)。取り消されたら控えに戻す。
+# BlockFormEvent(銅などが時間で変わる)。Paper 1.21.10 はラムダの中の setBlockAndUpdate を handleBlockFormEvent に置き換え、
+# 置く前に出して、取り消されたら置かない。ラムダの中は変えられないので、登録があるときだけ vanilla の行の前で
+# 発火層が次の状態を求めて同じことをし、vanilla の行を飛ばす(登録が無ければ vanilla の行だけが走る)。
 #
-# 読んだ位置(Paper 1.21.10): paper-server/patches/sources/net/minecraft/world/level/block/ChangeOverTimeBlock.java.patch
+# 読んだ位置: paper-server@8043efd4d0 patches/sources/net/minecraft/world/level/block/ChangeOverTimeBlock.java.patch(Paper 1.21.10)
 
-# 変わる前の控え
 file: net/minecraft/world/level/block/ChangeOverTimeBlock.java
 anchor:
     this.getNextState(state, level, pos, random).ifPresent(blockState -> level.setBlockAndUpdate(pos, blockState));
 insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
-
-# 変わっていたら出す
-file: net/minecraft/world/level/block/ChangeOverTimeBlock.java
-anchor:
-    this.getNextState(state, level, pos, random).ifPresent(blockState -> level.setBlockAndUpdate(pos, blockState));
+    if (!dev.shifu.event.ShifuEvents.blockFormOverTime(this, state, level, pos, random)) {
 insert-after:
-    dev.shifu.event.ShifuEvents.blockFormChanged(level, pos, shifuForm, 3);
+    }

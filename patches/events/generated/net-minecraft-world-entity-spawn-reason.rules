@@ -18,6 +18,16 @@ anchor:
     serverLevel.addWithUUID(entity);
 insert:
     dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SHOULDER_ENTITY);
+insert-after:
+    dev.shifu.event.EntityEvents.shoulderSpawned(entity);
+
+# ServerLevel(LIGHTNING。雷で湧く罠のスケルトンホース)
+# 読んだ位置(Paper 1.21.10): paper-server@8043efd4d patches/sources/net/minecraft/server/level/ServerLevel.java.patch:331
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.addFreshEntity(skeletonHorse);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(skeletonHorse, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING);
 
 # InfestedMobEffect(POTION_EFFECT)
 file: net/minecraft/world/effect/InfestedMobEffect.java
@@ -116,7 +126,7 @@ file: net/minecraft/world/entity/monster/Zombie.java
 anchor:
     level.addFreshEntity(chicken1);
 insert:
-    dev.shifu.event.EntityEvents.spawnReason(chicken1, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT);
+    dev.shifu.event.EntityEvents.spawnReasonSelf(chicken1, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT);
 
 # Zombie(REINFORCEMENTS)
 file: net/minecraft/world/entity/monster/Zombie.java
