@@ -8,9 +8,24 @@ file: net/minecraft/world/entity/item/PrimedTnt.java
 anchor:
     this.level.explode(this, this.getX(), this.getY(0.0625), this.getZ(), 4.0F, Explosion.BlockInteraction.BREAK);
 insert:
-    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, 4.0F, false);
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.takeTntPrime(this);
     if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
 insert-after:
     } else if (!shifuPrime.isCancelled()) {
-        this.level.explode(this, this.getX(), this.getY(0.0625), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Explosion.BlockInteraction.BREAK);
+        if (shifuPrime.getFire()) {
+            this.level.explode(this, this.getX(), this.getY(0.0625), this.getZ(), shifuPrime.getRadius(), true, Explosion.BlockInteraction.BREAK);
+        } else {
+            this.level.explode(this, this.getX(), this.getY(0.0625), this.getZ(), shifuPrime.getRadius(), Explosion.BlockInteraction.BREAK);
+        }
     }
+
+# ExplosionPrimeEvent(TNT)は TNT を消す前に出す(Paper と同じ順)。出したイベントは explode の規則が受け取る。
+# 半径と火は Explosive の値(TNTPrimed の setYield / setIsIncendiary)。
+# 読んだ位置(Paper 1.15.2): Paper-Server@4409c673f src/main/java/net/minecraft/world/entity/item/PrimedTnt.java:91(tick で discard より先に呼ぶ explode)、:128(explode で Explosive からイベントを作る)
+file: net/minecraft/world/entity/item/PrimedTnt.java
+anchor:
+    this.remove();
+    if (!this.level.isClientSide) {
+    this.explode();
+insert:
+    dev.shifu.event.EntityEvents.tntPrime(this);

@@ -1,16 +1,23 @@
-# EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。Paper 1.15.2 は行き先で
-# ぶつからないと確かめたあと、プレイヤー以外なら出し、取り消されたら元の位置のまま false を返すが、Shifu の規則に
-# 無かった。vanilla は行き先へ移してから確かめるので、確かめが通った直後に出し、取り消されたら flag を false に戻す
-# (vanilla が元の位置に戻して false を返す)。
+# EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。Paper 1.15.2 は行き先を
+# 確かめる前に、元の位置にいる状態で出す。取り消されたら移さずに false を返し、通ればイベントの行き先へ移してから
+# 確かめ、ぶつかるか液体なら元の位置へ戻して false を返す。
+# vanilla の移す行と確かめを囲む。イベントの行き先が vanilla の行き先と同じなら、囲みの中の vanilla の行で移して確かめる。
+# プラグインが行き先を変えたら囲みの中を飛ばし、発火層が変えた行き先へ移して確かめ、その結果を flag に入れ直す。
+# 取り消されたら囲みの中を飛ばし、flag は false のまま(vanilla が元の位置へ teleportTo して false を返す)。
+# 登録が無ければ randomTeleportEvent が null を返し、囲みの中を通って flag もそのまま。
 #
-# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/entity/LivingEntity.java(randomTeleport)
+# 読んだ位置(Paper 1.15.2): Paper-Server@4409c673f src/main/java/net/minecraft/world/entity/LivingEntity.java:3234
 
-# 確かめが通った直後に出す
+# 行き先へ移す前に出す
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
+    this.teleportTo(x, d, z);
     if (level.noCollision(this) && !level.containsAnyLiquid(this.getBoundingBox())) {
     flag = true;
-insert-after:
-    if (!dev.shifu.event.EntityEvents.randomTeleportMoved(this, x1, y1, z1)) {
-        flag = false;
     }
+insert:
+    final org.bukkit.event.entity.EntityTeleportEvent shifuTeleport = dev.shifu.event.EntityEvents.randomTeleportEvent(this, x1, y1, z1, x, d, z);
+    if (dev.shifu.event.EntityEvents.randomTeleportVanilla(shifuTeleport, x, d, z)) {
+insert-after:
+    }
+    flag = dev.shifu.event.EntityEvents.randomTeleportElsewhere(this, shifuTeleport, x, d, z, flag);
