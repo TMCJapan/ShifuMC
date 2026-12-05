@@ -1,7 +1,7 @@
 ﻿# run-server.sh の PowerShell 版(classic の並べ方だけ)。組んで、プラグイン無しで起動し、
 # Done まで待って止める。closure.ps1 と同じく MSYS を通らない。
 #
-#     powershell -File tools\run-server.ps1 -Paper D:\.pw194 -JavaHome "C:\Program Files\Java\jdk-17" [-Seconds 60]
+#     powershell -File tools\run-server.ps1 -Paper <Paper の作業場> -JavaHome "C:\Program Files\Java\jdk-17" [-Seconds 60]
 #
 # このファイルは BOM 付き UTF-8 で保存する(PowerShell 5.1 は BOM 無しを ANSI として読む)。
 param(
