@@ -1,6 +1,6 @@
 ﻿# closure.sh の PowerShell 版(classic の並べ方だけ)。
 #
-#     powershell -File tools\closure.ps1 -Paper D:\.pw194 -JavaHome "C:\Program Files\Java\jdk-17" [-Rounds 10] [-Report]
+#     powershell -File tools\closure.ps1 -Paper <Paper の作業場> -JavaHome "C:\Program Files\Java\jdk-17" [-Rounds 10] [-Report]
 #
 # -Report は当たらなかった規則を並べて先へ進む。調べるときだけ使う。
 # 付けたままビルドすると、当たらない規則を抱えたまま jar ができる。
