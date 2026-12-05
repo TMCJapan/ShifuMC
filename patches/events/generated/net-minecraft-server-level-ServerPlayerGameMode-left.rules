@@ -17,6 +17,19 @@ anchor:
     if (!this.level.extinguishFire(null, blockPos, direction)) {
 insert:
     if (!dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, blockPos, direction)) {
-        this.player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(this.level, blockPos));
+        dev.shifu.event.ShifuEvents.leftClickResync(this.player, blockPos);
+        return;
+    }
+
+# 叩いたあと、BlockDamageEvent の前。左クリックの PlayerInteractEvent で手の物の使用が DENY なら抜ける
+# (Paper と同じ。読んだ位置: Paper-Server@6953e00318 src/main/java/net/minecraft/server/level/ServerPlayerGameMode.java(Paper 1.14.4))
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+anchor:
+    if (!blockState.isAir()) {
+    blockState.attack(this.level, blockPos, this.player);
+    f = blockState.getDestroyProgress(this.player, this.player.level, blockPos);
+    }
+insert-after:
+    if (dev.shifu.event.ShifuEvents.leftItemDenied(this.player, blockPos, f)) {
         return;
     }
