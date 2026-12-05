@@ -1,0 +1,30 @@
+# Paper の世界の設定(paper-world-defaults.yml(世界ごとは paper-world.yml)の chunks.prevent-moving-into-unloaded-chunks)が true のとき、
+# 読み込まれていないチャンクへの移動を止める。中身は dev.shifu.event.UnloadedChunkMove。
+# 設定が false(Paper の既定)のときは false が返り、vanilla の行へ進む。
+# Paper と同じく moved too quickly の確かめの手前で確かめる。止めたら、プレイヤーは元の位置へ戻し
+# (Paper は internalTeleport。PlayerTeleportEvent を出さないよう silentTeleport を置く)、乗り物は位置を送り直す。
+#
+# 読んだ位置(Paper 1.19.3): Paper-Server@42f369ca8 src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:636(乗り物)、1459(プレイヤー)
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    if (!this.player.isChangingDimension()
+    && (
+    !this.player.getLevel().getGameRules().getBoolean(GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK)
+    || !this.player.isFallFlying()
+    )) {
+insert:
+    if (dev.shifu.event.UnloadedChunkMove.player(this.player, d, d1, d2, f, f1)) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
+        return;
+    }
+
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    if (d7 - d6 > 100.0 && !this.isSingleplayerOwner()) {
+insert:
+    if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, rootVehicle, d, d1, d2)) {
+        this.connection.send(new ClientboundMoveVehiclePacket(rootVehicle));
+        return;
+    }

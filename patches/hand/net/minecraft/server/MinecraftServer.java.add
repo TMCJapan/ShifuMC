@@ -1,5 +1,48 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
+// MinecraftServer.shifuPrepareOwnDataLevels
+    // per-world のとき、起動時に地獄と果てのスポーンのチャンクも読む。Paper は起動時に全ての世界で prepareLevels を回し、
+    // その世界の paper-world.yml の spawn.keep-spawn-loaded が true なら、spawn.keep-spawn-loaded-range の範囲にスポーンの札を
+    // 付けて(Paper の addTicketsForSpawn)、1 度だけ待つ。vanilla は主世界だけに札を付ける。
+    // ここでは自分の世界データを持つ地獄と果て(ServerLevel.shifuDimensionData)で同じことをする。paper-world.yml は
+    // 次元のフォルダのものを読んである(paperConfig())。Paper の条件は World.getKeepSpawnInMemory() で、起動時は
+    // keep-spawn-loaded と同じ値になる。Shifu の Level.keepSpawnInMemory は設定から入れていないので、設定を直に読む。
+    // 強制読み込みのチャンクは vanilla の prepareLevels が全ての世界で読む。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-spawn.rules(vanilla の prepareLevels の終わり)。
+    // 読んだ位置: Paper-Server@42f369ca8 src/main/java/net/minecraft/server/MinecraftServer.java:782(Paper 1.19.3)
+    //           Paper-Server@42f369ca8 src/main/java/io/papermc/paper/configuration/WorldConfiguration.java:358(Paper 1.19.3)
+    private void shifuPrepareOwnDataLevels() {
+        boolean added = false;
+
+        for (final ServerLevel level : this.getAllLevels()) {
+            if (level.shifuDimensionData() == null || !level.paperConfig().spawn.keepSpawnLoaded) {
+                continue;
+            }
+
+            LOGGER.info("Preparing start region for dimension {}", level.dimension().location());
+            level.addTicketsForSpawn(level.paperConfig().spawn.keepSpawnLoadedRange * 16, level.getSharedSpawnPos());
+            added = true;
+        }
+
+        if (added) {
+            this.executeModerately();
+        }
+    }
+
+// MinecraftServer.shifuGameRuleLevel
+    // per-world の /gamerule を実行している世界。hand の Commands.shifuWrapGameRule が置き、終わったら戻す。
+    // getGameRules() が 1 度だけこの世界のゲームルールを返す(shifuTakeGameRules)。vanilla(既定)のときは置かない。
+    public ServerLevel shifuGameRuleLevel;
+
+// MinecraftServer.shifuTakeGameRules
+    // shifuGameRuleLevel の世界のゲームルールを返し、shifuGameRuleLevel を空にする。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-gamerule.rules(vanilla の getGameRules の頭)。
+    private GameRules shifuTakeGameRules() {
+        final ServerLevel level = this.shifuGameRuleLevel;
+        this.shifuGameRuleLevel = null;
+        return level.getGameRules();
+    }
+
 // MinecraftServer.safeShutdown
     // Paper は vanilla の halt(boolean) を safeShutdown(boolean) に改名し、
     // 再起動用の旗を足した 2 引数の版を足している。vanilla に再起動の経路は無いので渡さない。
@@ -247,8 +290,8 @@
     // 境界: 自分の世界データの境界を当てる。vanilla は地獄と果ての境界を主世界の境界に従わせる(DelegateBorderChangeListener)が、
     // per-world では囲んだ vanilla の行を通らないので付いていない。境界の最大は vanilla の構築子が入れてある。
     // WorldInitEvent: 境界を当てたあと、スポーンを探す前に出す(Paper と同じ)。vanilla の地獄と果ては
-    // patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules が levels.put の直後で出すが、per-world では
-    // 囲んだ vanilla の行を通らないので、ここで出す。
+    // dev.shifu.event.ShifuBootstrap.orderStartupWorlds が createLevels から戻ったあとに登録の順で出す。per-world の地獄と果ては
+    // そこからこのメソッドが呼ばれ、ここで出す。
     // スポーン: 初めて開いた世界データ(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。デバッグの世界の
     // setupDebugLevel は掛けない(Paper は主世界の世界データに掛け直すだけ)。
     // 境界の変化をその世界のプレイヤーに送る listener を付ける。Paper の loadWorld0 と同じく addWorldborderListener を呼び、
@@ -256,11 +299,11 @@
     // Paper が Level の構築子で付ける listener と同じ)。vanilla の listener は全てのプレイヤーへ送る。
     // ボスバー: 世界データにあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。1.19.3 の CustomBossEvents の
     // load と save はレジストリを受けない(Paper 1.19.3 もレジストリを渡さずに呼ぶ)。
-    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(levels.put の直後)。
+    // 呼ぶ所は dev.shifu.event.ShifuBootstrap.orderStartupWorlds(createLevels から戻ったあと、LEVEL_STEM の登録の順)。
     // 読んだ位置: Paper-Server HEAD 42f369ca8 src/main/java/net/minecraft/server/MinecraftServer.java:603-612、644-673
     //           vanilla-src/minecraft/java ab30d06 net/minecraft/server/MinecraftServer.java:351-376、396-401
     //           vanilla-src/minecraft/java ab30d06 net/minecraft/server/level/ServerLevel.java:238
-    private void shifuInitOwnDataLevel(final ResourceKey<Level> dimension) {
+    public void shifuInitOwnDataLevel(final ResourceKey<Level> dimension) {
         final ServerLevel level = this.levels.get(dimension);
         final net.minecraft.world.level.storage.PrimaryLevelData data = level == null ? null : level.shifuDimensionData();
 
