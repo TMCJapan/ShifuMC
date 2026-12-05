@@ -7,12 +7,14 @@
 # 1.19.4 には brigadier API の PaperCommands と lifecycle event が無いので、その 2 行は無い。
 #
 # 読んだ位置: Paper-Server src/main/java/net/minecraft/server/dedicated/DedicatedServer.java(initServer)
+# Paper 独自のコマンド(/paper など)も、Paper と同じくプラグインを読む前に登録する。
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
             this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
 insert-after:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
+    io.papermc.paper.command.PaperCommands.registerCommands(this);
     this.server.loadPlugins();
     dev.shifu.event.ShifuBootstrap.startWatchdog(this.server);
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);

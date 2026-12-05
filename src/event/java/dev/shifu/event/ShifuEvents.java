@@ -1003,6 +1003,112 @@ public final class ShifuEvents {
     /** 次に {@code connection.teleport} を通る相手のうち、発火しないもの。 */
     private static ServerPlayer silentTeleport;
 
+    // ------------------------------------------------------------ randomTeleport とコーラスフルーツ
+
+    /** {@link #chorusAttempt} が置いた、試している相手と理由。{@link #chorusStop} が取り消しの印を立てる。 */
+    private static java.lang.ref.WeakReference<Entity> chorusEntity;
+
+    private static TeleportCause chorusReason;
+
+    private static boolean chorusBroken;
+
+    /**
+     * コーラスフルーツが randomTeleport を呼ぶ直前。試す相手と理由を置く。
+     * Paper は randomTeleport に理由を渡し、プレイヤーなら PlayerTeleportEvent の理由にする。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/item/ChorusFruitItem.java:46
+     */
+    public static void chorusAttempt(final Entity user, final TeleportCause reason) {
+        if (!listening(PlayerTeleportEvent.getHandlerList())
+                && !listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return;
+        }
+
+        chorusEntity = new java.lang.ref.WeakReference<>(user);
+        chorusReason = reason;
+    }
+
+    /**
+     * コーラスフルーツの繰り返しの頭。前の回の EntityTeleportEvent か PlayerTeleportEvent が取り消されていたら true。
+     * Paper はそのとき、もう試さずに繰り返しを抜ける。最初の回は、前に食べたときの控えを消すだけ。
+     *
+     * @return 抜けるか。登録が無ければ控えが無く false
+     */
+    public static boolean chorusCancelled(final Entity user, final int attempt) {
+        if (chorusEntity == null) {
+            return false;
+        }
+
+        final boolean stop = chorusBroken && attempt > 0 && chorusEntity.get() == user;
+        chorusEntity = null;
+        chorusReason = null;
+        chorusBroken = false;
+        return stop;
+    }
+
+    /** randomTeleport のイベントが取り消された。{@link #chorusAttempt} が置いた相手なら、繰り返しを抜ける印を立てる。 */
+    static void chorusStop(final Entity entity) {
+        if (chorusEntity == null || chorusEntity.get() != entity) {
+            return;
+        }
+
+        chorusBroken = true;
+    }
+
+    /**
+     * randomTeleport の中で、vanilla がプレイヤーを動かす connection.teleport では発火しない印を置く。
+     * Paper は行き先を確かめるあいだ setPos で動かすだけで、PlayerTeleportEvent は確かめが通ったあと 1 回だけ出す
+     * ({@link #randomTeleportPlayer})。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:4095
+     */
+    public static void randomTeleportSilent(final net.minecraft.world.entity.LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer) || !listening(PlayerTeleportEvent.getHandlerList())) {
+            return;
+        }
+
+        silentTeleport = (ServerPlayer) entity;
+    }
+
+    /**
+     * PlayerTeleportEvent(randomTeleport のプレイヤー。コーラスフルーツなど)。行き先を確かめたあと。
+     * Paper は元の位置にいる状態で connection.teleport(..., 理由) から出し、取り消されたら移さない。
+     * 通ればイベントの行き先へ internalTeleport で移す(Paper の connection.teleport も同じ)。
+     * 取り消されたとき、back が true なら元の位置(getFrom)へ internalTeleport して、元の位置の packet を送る
+     * (Paper の connection.teleport も同じ)。26.3 で使う。26.2 以下は呼び手の vanilla が元の位置へ teleportTo するので false。
+     * 理由は {@link #chorusAttempt} が置いたもの。置かれていなければ UNKNOWN(Paper の 4 引数の randomTeleport と同じ)。
+     * 取り消されたら {@link #chorusStop} で、コーラスフルーツの繰り返しを抜ける印を立てる。
+     *
+     * <p>読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:4095
+     *
+     * @return 0 は登録が無い(呼び手は vanilla のまま)、1 は取り消された(元の位置にいる)、2 はイベントの行き先へ移した
+     */
+    public static int randomTeleportPlayer(final ServerPlayer player, final double fromX, final double fromY, final double fromZ,
+                                           final double x, final double y, final double z, final boolean back) {
+        if (!listening(PlayerTeleportEvent.getHandlerList())) {
+            return 0;
+        }
+
+        player.setPos(fromX, fromY, fromZ);
+        final Location from = player.getBukkitEntity().getLocation();
+        final TeleportCause reason = chorusEntity != null && chorusEntity.get() == player ? chorusReason : TeleportCause.UNKNOWN;
+        final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), from,
+                new Location(from.getWorld(), x, y, z, from.getYaw(), from.getPitch()), reason);
+
+        if (!event.callEvent() || event.getTo() == null) {
+            chorusStop(player);
+
+            if (back) {
+                player.connection.internalTeleport(event.getFrom());
+            }
+
+            return 1;
+        }
+
+        player.connection.internalTeleport(event.getTo());
+        return 2;
+    }
+
     /** 行き先を変えられた {@code teleportTo(ServerLevel, ...)} の、入れ子の呼び出しの相手。 */
     private static ServerPlayer suppressTransition;
 
@@ -1097,7 +1203,7 @@ public final class ShifuEvents {
      * 行き先が変えられていなければ true を返し、呼ぶ側は vanilla の転移へ進む。変えられていたら、その場所へ出さずに動かして
      * false を返し、呼ぶ側は vanilla の転移の文を飛ばす(Paper と同じく 1 回で動かす)。
      * 乗っていたら、Paper と同じく先に stopRiding で降ろす(vanilla の dismountTo は飛ばす)。
-     * 別の世界を指されたらその世界へ移す(Paper 1.19.4 は世界を見ずに、今の世界の同じ座標へ動かす)。
+     * 別の世界を指されても、Paper 1.19.4 と同じく世界を見ずに今の世界の同じ座標へ動かす。
      *
      * <p>読んだ位置(Paper 1.19.4): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)、
      * HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(Location))
@@ -1121,12 +1227,7 @@ public final class ShifuEvents {
             silentTeleport = player;
         }
 
-        if (to.getWorld() == player.getBukkitEntity().getWorld()) {
-            player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
-        } else {
-            suppressTransition = player;
-            player.teleportTo(((CraftWorld) to.getWorld()).getHandle(), to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
-        }
+        player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
 
         return false;
     }
@@ -2117,8 +2218,11 @@ public final class ShifuEvents {
 
         final net.minecraft.commands.CommandSourceStack source = context.getSource();
         // Value は自分の鍵を知らないので、持ち主の表から引く。聞き手がいるときだけ通る
+        // per-world の /gamerule は実行した世界の表の Value を変える(hand の Commands.shifuPerWorldGameRule)
         final net.minecraft.world.level.GameRules.Key<?> key =
-                source.getServer().getGameRules().shifuKeyOf(value);
+                dev.shifu.event.ShifuBootstrap.perWorldData
+                        ? source.getLevel().getGameRules().shifuKeyOf(value)
+                        : source.getServer().getGameRules().shifuKeyOf(value);
 
         if (key == null) {
             return true;
@@ -2550,16 +2654,23 @@ public final class ShifuEvents {
     }
 
     /**
-     * BlockFormEvent(銅などが時間で変わる)。vanilla はラムダの中で置くので、置いたかどうかを控えと比べて見る。
-     * 変わっていなければ出さない。
+     * BlockFormEvent(銅などが時間で変わる)。vanilla の置く行の前で呼ぶ。登録があれば次の状態をここで求め、
+     * Paper と同じく置く前に出して、取り消されなければ置く(CraftEventFactory.handleBlockFormEvent)。
+     * 次の状態を求めるのはここか vanilla の行のどちらか 1 度だけ。
+     *
+     * @return ここで済ませたか(true なら vanilla の行を走らせない)。登録が無ければ false
      */
-    public static void blockFormChanged(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
-                                        final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags) {
-        if (before == null || before.getHandle() == level.getBlockState(pos)) {
-            return;
+    public static boolean blockFormOverTime(final net.minecraft.world.level.block.ChangeOverTimeBlock<?> block,
+                                            final net.minecraft.world.level.block.state.BlockState state,
+                                            final net.minecraft.server.level.ServerLevel level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.block.BlockFormEvent.getHandlerList())) {
+            return false;
         }
 
-        blockForm(level, pos, before, flags, null);
+        block.getNext(state).ifPresent(next ->
+                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(level, pos, next, 3));
+
+        return true;
     }
 
     /**
@@ -2608,6 +2719,17 @@ public final class ShifuEvents {
     /**
      * EntityDeathEvent。vanilla が落とし物と経験値を出し終えた直後(控えから世界へ出す)。
      * 取り消されたら蘇生はせず、落とし物と経験値を vanilla のとおり出す。
+     *
+     * <p>ゾンビが村人をゾンビ村人に変えた死亡({@link #killedEntity} から呼ぶ)も蘇生しない。ここに来たときは
+     * vanilla の {@code killedEntity} が変身を済ませている。Paper は取り消されると {@code killedEntity} を呼ばないので、
+     * 村人は変身せずに生き返る。変身のあとでは、出し済みの EntityTransformEvent と湧きのイベント、感染の音、
+     * 変身を決めた乱数を戻せない。
+     * 読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:1682
+     *
+     * <p>ただし登録があれば、ゾンビが村人を殺した死亡(村人がゾンビ村人に変わりうるもの)は {@link #infectionDeathEvent} が
+     * die の頭で出し、取り消されたら村人を生き返らせる(Paper と同じく変身しない)。取り消されなかったその死亡が
+     * このあとここに来たときは、イベントを出さない。落とし物と経験値はイベントのすぐあとに出し終えているので、ここで捕まえた分は捨てる。
+     * 読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:1653,1681,1682,1756
      */
     public static void entityDeath(final LivingEntity victim,
                                    final List<net.minecraft.world.entity.item.ItemEntity> drops) {
@@ -2628,12 +2750,24 @@ public final class ShifuEvents {
             mirrors.add(CraftItemStack.asCraftMirror(one.getItem()));
         }
 
+        if (infectionFired == victim) {
+            infectionFired = null;
+
+            return;
+        }
+
         final org.bukkit.event.entity.EntityDeathEvent event = new org.bukkit.event.entity.EntityDeathEvent(
                 (org.bukkit.entity.LivingEntity) victim.getBukkitEntity(),
                 new ArrayList<>(mirrors),
                 experience);
         org.bukkit.craftbukkit.event.CraftEventFactory.populateFields(victim, event);
         event.callEvent();
+
+        if (event.isCancelled() && infectionVictim == victim) {
+            infectionEvent = event;
+
+            return;
+        }
 
         if (event.isCancelled()) {
             dropAllItems(drops, mirrors, mirrors, victim.getBukkitEntity().getWorld(), victim.getBukkitEntity().getLocation());
@@ -2645,6 +2779,135 @@ public final class ShifuEvents {
         victim.expToDrop = event.getDroppedExp();
         dropAllItems(drops, mirrors, event.getDrops(), victim.getBukkitEntity().getWorld(), victim.getBukkitEntity().getLocation());
         releaseExperience(victim, current, event.getDroppedExp());
+    }
+
+    /** {@link #infectionDeath} が控えた村人、捕まえている落とし物、死ぬ前の装備。{@link #infectionDeathEvent} が使う。 */
+    private static LivingEntity infectionVictim;
+    private static List<net.minecraft.world.entity.item.ItemEntity> infectionDrops;
+    private static net.minecraft.world.item.ItemStack[] infectionEquipment;
+
+    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返す欄。取り消されたときだけ入る。 */
+    private static org.bukkit.event.entity.EntityDeathEvent infectionEvent;
+
+    /** {@link #infectionDeathEvent} が出し終えた村人。このあと vanilla の道で {@link #entityDeath} に来ても、もう出さない。 */
+    private static LivingEntity infectionFired;
+
+    /**
+     * EntityDeathEvent(ゾンビが村人を殺した死亡)の 1 段目。vanilla の {@code die} の頭。
+     * ゾンビの {@code killedEntity} は村人をゾンビ村人に変えることがある。Paper はイベントを {@code killedEntity} と
+     * die の頭の処理(awardKillScore、stopSleeping、名前付きの死亡のログなど)より前に出し、取り消されたらどれもしない。
+     * 同じ順にするため、変身を試す死亡(殺した側がゾンビ、死んだのが村人、難易度がノーマルかハード)だけ、
+     * ここで装備を控えて落とし物を捕まえ始める。呼び手はこのあと {@code dropAllDeathLoot} を呼んで
+     * {@link #infectionDeathEvent} を呼ぶ。
+     *
+     * <p>読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:1653,1681,1682,1756
+     *
+     * @return 捕まえ始めたか。登録が無ければ false
+     */
+    public static boolean infectionDeath(final LivingEntity victim, final net.minecraft.world.entity.Entity killer) {
+        if (!listening(org.bukkit.event.entity.EntityDeathEvent.getHandlerList())) {
+            return false;
+        }
+
+        if (!(killer instanceof net.minecraft.world.entity.monster.Zombie) || !(victim instanceof net.minecraft.world.entity.npc.Villager)
+                || victim.level.getDifficulty() != net.minecraft.world.Difficulty.NORMAL
+                && victim.level.getDifficulty() != net.minecraft.world.Difficulty.HARD) {
+            return false;
+        }
+
+        final net.minecraft.world.entity.EquipmentSlot[] slots = net.minecraft.world.entity.EquipmentSlot.values();
+        infectionEquipment = new net.minecraft.world.item.ItemStack[slots.length];
+
+        for (int i = 0; i < slots.length; i++) {
+            infectionEquipment[i] = victim.getItemBySlot(slots[i]);
+        }
+
+        infectionVictim = victim;
+        infectionDrops = beginDeathDrops();
+
+        return true;
+    }
+
+    /**
+     * EntityDeathEvent(ゾンビが村人を殺した死亡)の 2 段目。{@link #infectionDeath} のあと、呼び手が
+     * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
+     * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
+     * (Paper は取り消されたら装備を外さない)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 装備は外したままにする(Paper も取り消されなかったら外す)。
+     *
+     * <p>落とし物をすぐ出す所(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:911、取り消されなかったら装備を外す: Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:1663,1750
+     *
+     * @return 取り消されたか。true なら呼び手は die を抜ける
+     */
+    public static boolean infectionDeathEvent(final LivingEntity victim) {
+        if (infectionVictim != victim) {
+            return false;
+        }
+
+        final List<net.minecraft.world.entity.item.ItemEntity> drops = infectionDrops;
+        final net.minecraft.world.item.ItemStack[] equipment = infectionEquipment;
+        infectionDrops = null;
+        infectionEquipment = null;
+        infectionEvent = null;
+        entityDeath(victim, drops);
+        infectionVictim = null;
+
+        final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
+        infectionEvent = null;
+
+        if (cancelled == null) {
+            infectionFired = victim;
+
+            return false;
+        }
+
+        final net.minecraft.world.entity.EquipmentSlot[] slots = net.minecraft.world.entity.EquipmentSlot.values();
+
+        for (int i = 0; i < slots.length; i++) {
+            if (!equipment[i].isEmpty() && victim.getItemBySlot(slots[i]).isEmpty()) {
+                victim.setItemSlot(slots[i], equipment[i], true);
+            }
+        }
+
+        victim.setHealth((float) cancelled.getReviveHealth());
+
+        return true;
+    }
+
+    /**
+     * 取り消されなかった死亡で、vanilla の die が {@code dropAllDeathLoot} をもう一度呼ぶ直前(変身しなかったとき)。
+     * {@link #infectionDeathEvent} が出し終えた村人なら true を返し、呼び手(entity.rules の規則)に飛ばさせる。
+     * Paper は {@code dropAllDeathLoot} をイベントの前に 1 回だけ呼ぶ。2 回目の落とし物と経験値は捕まえて捨てていたが、
+     * 装備を落とすかの乱数と戦利品の表の乱数(データパックで村人の表に中身を足したとき)をもう一度引き、
+     * 2 回目に当たった装備を外していた。登録が無ければ {@link #infectionFired} は null で false。
+     *
+     * <p>読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:1653
+     */
+    public static boolean infectionDropped(final LivingEntity victim) {
+        return infectionFired == victim;
+    }
+
+    /**
+     * EntityDeathEvent(殺した側の {@code killedEntity} が false を返した死亡。ゾンビが村人をゾンビ村人に変えたとき)。
+     * vanilla の {@code die} は {@code killedEntity} が true のときだけ {@code dropAllDeathLoot} を呼ぶので、
+     * {@link #entityDeath} の差し込みを通らない。Paper は EntityDeathEvent を {@code killedEntity} より前に出すので出る。
+     * 落とし物は vanilla が出さないので空で出す。
+     * 取り消しによる蘇生はしない({@link #entityDeath} と同じ)。
+     *
+     * <p>読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:1653,1756
+     *
+     * @return {@code killedEntity} の値をそのまま
+     */
+    public static boolean killedEntity(final boolean killed,
+                                       final LivingEntity victim) {
+        if (killed || !listening(org.bukkit.event.entity.EntityDeathEvent.getHandlerList())) {
+            return killed;
+        }
+
+        entityDeath(victim, beginDeathDrops());
+
+        return killed;
     }
 
     /** 看板が世界に入っているか。CraftSign は世界に無い写しに setText する(Paper は level が null なら送らない)。 */
@@ -2690,12 +2953,54 @@ public final class ShifuEvents {
      * @return 続けてよいか
      */
     public static boolean interactBlockLeft(final ServerPlayer player, final BlockPos pos, final net.minecraft.core.Direction direction) {
+        leftItemDenied = false;
+
         if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
             return true;
         }
 
-        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(
+        final org.bukkit.event.player.PlayerInteractEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction,
-                player.getInventory().getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND).isCancelled();
+                player.getInventory().getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        leftItemDenied = event.useItemInHand() == org.bukkit.event.Event.Result.DENY;
+
+        return !event.isCancelled();
+    }
+
+    /** {@link #interactBlockLeft} が出したイベントで、手の物の使用が DENY にされたか。出さなければ false。 */
+    private static boolean leftItemDenied;
+
+    /**
+     * 左クリックで壊し始めるとき、ブロックを叩いたあと(BlockDamageEvent の前)。{@link #interactBlockLeft} の
+     * イベントで手の物の使用が DENY なら、Paper と同じくそこで抜ける(即時に壊れる強さだったときはブロックを送り直す)。
+     *
+     * @return 抜けるか
+     */
+    public static boolean leftItemDenied(final ServerPlayer player, final BlockPos pos, final float progress) {
+        if (!leftItemDenied) {
+            return false;
+        }
+
+        leftItemDenied = false;
+
+        if (progress > 1.0F) {
+            final net.minecraft.world.level.Level level = player.level;
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
+        }
+
+        return true;
+    }
+
+    /**
+     * 左クリックの PlayerInteractEvent が取り消されたとき。Paper と同じく、そのブロックと 6 方向の隣を送り直す。
+     */
+    public static void leftClickResync(final ServerPlayer player, final BlockPos pos) {
+        final net.minecraft.world.level.Level level = player.level;
+
+        for (final net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos.relative(dir), level.getBlockState(pos.relative(dir))));
+        }
+
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
     }
 }
