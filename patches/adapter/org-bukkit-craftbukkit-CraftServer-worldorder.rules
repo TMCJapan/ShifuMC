@@ -25,4 +25,28 @@ with:
         this.worlds.putAll(rest);
     }
 
+    // Shifu - 起動時のネザーとジ・エンドの WorldInitEvent を出すあいだだけ、Paper がまだ作っていない世界を見えなくする
+    // (dev.shifu.event.ShifuBootstrap.orderStartupWorlds)。渡された世界を表から外し、getWorld(Key) でも返さない。
+    // shifuShowWorld で 1 つずつ表の後ろに戻す
+    private java.util.List<World> shifuHidden = new java.util.ArrayList<World>();
+
+    public void shifuHideWorlds(final java.util.List<World> hidden) {
+        this.shifuHidden = new java.util.ArrayList<World>(hidden);
+        this.worlds.values().removeAll(this.shifuHidden);
+    }
+
+    public void shifuShowWorld(final World world) {
+        if (this.shifuHidden.remove(world)) {
+            this.worlds.put(world.getName().toLowerCase(Locale.ROOT), world);
+        }
+    }
+
     public void addWorld(World world) {
+
+# getWorld(Key)(1.21.1 より前は getWorld(NamespacedKey))は MinecraftServer の levels を引くので、表から外しても返る。
+# Paper はネザーの WorldInitEvent の時点でジ・エンドをまだ levels に入れていない(addLevel は世界を作るたび)。
+# shifuHideWorlds で外した世界は返さない。
+replace:
+        if (worldServer == null) return null;
+with:
+        if (worldServer == null || this.shifuHidden.contains(worldServer.getWorld())) return null; // Shifu - shifuHideWorlds
