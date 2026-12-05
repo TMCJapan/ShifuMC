@@ -1,0 +1,20 @@
+# 肩のオウム(26.1.1)。降ろす実体の湧きの理由 SHOULDER_ENTITY と、取り消されたら肩に残す印。
+# ほかの版は spawn-reason.rules の肩の規則が respawnEntityOnShoulder の addWithUUID を囲む。26.1.1 は
+# patches/decompile/exprs.rules がそのメソッドを名指しし、dist の SemDiff が命令列が公式と同じことを確かめるので、
+# 行を足せない。呼ぶ側のここで respawnEntityOnShoulder の前に枠を積む(登録が無ければ積まない)。
+# ServerLevel.addEntity の発火層(ShifuEvents.addEntityGoesOn)が、空の枠に入ろうとしている実体を入れて理由を置き、
+# 肩を空にする行の shoulderDone(patches/expr/shoulder-mount.rules)が枠を下ろす。
+#
+# 読んだ位置(Paper 26.1.1): paper-server@77c0866f5 patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:390
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.respawnEntityOnShoulder(this.getShoulderEntityLeft());
+insert:
+    dev.shifu.event.EntityEvents.shoulderBegin();
+
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.respawnEntityOnShoulder(this.getShoulderEntityRight());
+insert:
+    dev.shifu.event.EntityEvents.shoulderBegin();

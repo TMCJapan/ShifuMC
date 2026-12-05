@@ -221,9 +221,14 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、登録が無くても入れる。
+     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
+        if (org.bukkit.Bukkit.getPluginManager().getPlugins().length == 0) {
+            return;
+        }
+
         projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(source.blockEntity());
     }
 
@@ -381,6 +386,100 @@ public final class BlockEvents {
         }
 
         return CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState);
+    }
+
+    /**
+     * 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@77c0866f5f patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.1.1)
+     */
+    public static void griefEatPlant(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, level.getBlockState(pos).getFluidState().createLegacyBlock(), true)) {
+            level.destroyBlock(pos, false);
+        }
+    }
+
+    /**
+     * 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@77c0866f5f patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.1.1)
+     */
+    public static void griefEatGrass(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), true)) {
+            level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, pos, net.minecraft.world.level.block.Block.getId(net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState()));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /**
+     * ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@77c0866f5f patches/sources/net/minecraft/world/level/block/CropBlock.java.patch(Paper 26.1.1)
+     */
+    public static void griefCrop(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING) || !(entity instanceof net.minecraft.world.entity.monster.Ravager)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, true, entity);
+        }
+    }
+
+    /**
+     * 燃えている mob が粉雪を溶かす。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@77c0866f5f patches/sources/net/minecraft/world/level/block/PowderSnowBlock.java.patch(Paper 26.1.1)
+     */
+    public static void griefSnow(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || !(level instanceof net.minecraft.server.level.ServerLevel) || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING) || entity instanceof net.minecraft.world.entity.player.Player || !entity.isOnFire() || !entity.mayInteract((net.minecraft.server.level.ServerLevel) level, pos)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, false);
+        }
+    }
+
+    /**
+     * シャベルで道を作るとき(EntityChangeBlockEvent)。音の前で出す。Paper は音をイベントのあとへ回すので、
+     * 取り消されたら鳴らない。クライアント側では出さない(Paper も !level.isClientSide の中)。
+     *
+     * <p>読んだ位置: paper-server@77c0866f5f patches/sources/net/minecraft/world/item/ShovelItem.java.patch(Paper 26.1.1)(useOn)
+     *
+     * @return 進んでよいか
+     */
+    public static boolean shovelChange(final net.minecraft.world.level.Level level, final Entity player,
+                                       final BlockPos pos, final BlockState newState) {
+        return level.isClientSide() || entityChangeBlock(player, pos, newState);
+    }
+
+    /**
+     * シャベルで焚き火を消すとき(EntityChangeBlockEvent)。火消しの音と dowse の前で出す。変わったあとの状態は
+     * vanilla と同じく LIT を false にしたもの。
+     *
+     * @return 進んでよいか
+     */
+    public static boolean shovelDowse(final net.minecraft.world.level.Level level, final Entity player,
+                                      final BlockPos pos, final BlockState state) {
+        return level.isClientSide()
+                || entityChangeBlock(player, pos, state.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false));
     }
 
     public static boolean listeningEntityChangeBlock() {

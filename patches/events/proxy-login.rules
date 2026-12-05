@@ -1,0 +1,32 @@
+# shifu.properties の proxy-login(-Dshifu.proxyLogin)。Paper がプロキシを前提に vanilla の login へ足している処理。
+# 既定の vanilla(ShifuBootstrap.paperProxyLogin が false)では、どの呼び出しも何もせずに vanilla の行へ進む。
+# 中身は dev.shifu.event.ProxyForwarding。転送の形のホスト名を切る処理は proxy.rules の handshake の中にある。
+#
+# 読んだ位置(Paper 26.1.1): Paper@77c0866f5 paper-server/patches/sources/net/minecraft/server/players/CachedUserNameToIdResolver.java.patch:32(名前から UUID を問い合わせる)
+# 読んだ位置(Paper 26.1.1): Paper@77c0866f5 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:98(名前の字の検査)
+# 読んだ位置(Paper 26.1.1): Paper@77c0866f5 paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:461(同じ名前の人を切る)
+
+# 名前の字の検査。Paper はこの vanilla の検査を online-mode のとき(performUsernameValidation が true)だけにしている
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    Validate.validState(StringUtil.isValidPlayerName(packet.name()), "Invalid characters in username");
+insert:
+    if (dev.shifu.event.ProxyForwarding.vanillaNameCheck(packet)) {
+insert-after:
+    }
+
+# 同じ名前で UUID の違うプレイヤーを切る。vanilla が同じ UUID の人を切る前
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    boolean waitForDisconnection = playerList.disconnectAllPlayersWithProfile(profile.id());
+insert:
+    dev.shifu.event.ProxyForwarding.kickSameName(playerList, profile);
+
+# 名前から UUID を問い合わせる所。問い合わせなければ、見つからなかったときと同じ道(createUnknownProfile)へ進む
+file: net/minecraft/server/players/CachedUserNameToIdResolver.java
+anchor:
+    Optional<NameAndId> profile = profileRepository.findProfileByName(name).map(NameAndId::new);
+insert:
+    if (!dev.shifu.event.ProxyForwarding.nameLookup(name)) {
+        return this.createUnknownProfile(name);
+    }
