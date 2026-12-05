@@ -1,0 +1,14 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、起動時に地獄と果てのスポーンのチャンクも読む(hand の MinecraftServer.shifuPrepareOwnDataLevels)。
+# Paper は全ての世界で prepareLevels を回す。vanilla は主世界だけ。vanilla(既定)のときは何もしない。
+#
+# 読んだ位置: Paper-Server@15d8c54da src/main/java/net/minecraft/server/MinecraftServer.java:735(Paper 1.21)
+# 読んだ位置: vanilla 1.21 net/minecraft/server/MinecraftServer.java:520
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    worldGenerationProgressListener.stop();
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.shifuPrepareOwnDataLevels();
+    }

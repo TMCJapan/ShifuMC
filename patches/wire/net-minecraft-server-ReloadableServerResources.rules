@@ -1,12 +1,13 @@
-# Brigadier の dispatcher を PaperCommands に渡す。Paper は Commands を作った直後に置く
-# (patches/sources/net/minecraft/server/ReloadableServerResources.java.patch の @@ -44)。
+# Brigadier の dispatcher を PaperCommands に渡す。Paper は Commands を作った直後に置く。
+# 読んだ位置: Paper-Server@15d8c54da src/main/java/net/minecraft/server/ReloadableServerResources.java:50-51(Paper 1.21)
 #
 # これが無いと CraftServer の構築子が SimpleCommandMap を作る時点で
 # 「the dispatcher hasn't been set yet」で落ちる。
 #
-# Paper は同じ hunk で Commands の構築子に true を足しているが、それは既存行の
-# 書き換えなので入れない(modern alias registration は使わない)。
-# registerCommands() は Paper の /paper コマンドを足すもので、vanilla には無いので入れない。
+# この版の Paper は Commands の構築子に true を足していない。足すのは 1.21.4 から。
+# この版の Paper は、Commands を作った直後に PaperCommands.registerCommands() を呼ばない。呼ぶのは 1.21.5 から。
+# 読んだ位置: Paper-Server@15d8c54da src/main/java/net/minecraft/server/ReloadableServerResources.java:51(Paper 1.21)
+# Paper 独自のコマンド(/paper など)は、DedicatedServer の規則でプラグインを読む前に登録する(PaperOwnCommands)。
 file: net/minecraft/server/ReloadableServerResources.java
 anchor:
     this.advancements = new ServerAdvancementManager(this.registryLookup);
@@ -14,7 +15,7 @@ insert:
     io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setDispatcher(this.commands, CommandBuildContext.simple(this.registryLookup, enabledFeatures));
 
 # bootstrap から登録する側(paper-plugin の BootstrapContext)への COMMANDS の発火。
-# 読んだ位置: paper-server patches/sources/net/minecraft/server/ReloadableServerResources.java.patch の @@ -99
+# 読んだ位置: Paper-Server@15d8c54da src/main/java/net/minecraft/server/ReloadableServerResources.java:97-101(Paper 1.21)
 file: net/minecraft/server/ReloadableServerResources.java
 anchor:
                             return SimpleReloadInstance.create(

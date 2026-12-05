@@ -1,0 +1,12 @@
+// 自前で書いた追加。
+
+// WorldBorderCommand.shifuGetSize
+    // per-world の /worldborder get。vanilla の getSize の写しで、読む境界だけを ServerLevel.shifuCommandBorder にした。
+    // vanilla の getSize は大きさを局所変数に入れて文のラムダで捕まえるので、差し込みで入れ直せない。
+    // 呼ぶ所は patches/wire/net-minecraft-server-commands-WorldBorderCommand-perworld.rules(vanilla の getSize の頭)。
+    // 読んだ位置: vanilla 1.21 net/minecraft/server/commands/WorldBorderCommand.java:185
+    private static int shifuGetSize(final CommandSourceStack source) {
+        final double size = source.getLevel().shifuCommandBorder(source.getServer().overworld().getWorldBorder()).getSize();
+        source.sendSuccess(() -> Component.translatable("commands.worldborder.get", String.format(Locale.ROOT, "%.0f", size)), false);
+        return Mth.floor(size + 0.5);
+    }

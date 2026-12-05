@@ -74,3 +74,17 @@ replace:
 with:
             if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(this.world); this.world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(this.world, shifuBefore); } // Shifu - 主世界以外は次元フォルダへ永続化。SpawnChangeEvent は主世界なら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
 
+
+# World.setPVP を呼んだ世界に印を付ける(hand の Level.shifuPvpSet)。印のある世界だけ ServerPlayer.isPvpAllowed が
+# pvpMode を返し、無い世界は vanilla の行(サーバーの pvp)に任せる(patches/wire/net-minecraft-server-level-pvpmode.rules)。
+replace:
+        this.world.pvpMode = pvp;
+with:
+        this.world.pvpMode = pvp;
+        this.world.shifuPvpSet = true; // Shifu - 印
+
+# getPVP も同じ見方にする。印の無い世界はサーバーの pvp(ServerPlayer.isPvpAllowed が返す値)を返す。
+replace:
+        return this.world.pvpMode;
+with:
+        return this.world.shifuPvpSet ? this.world.pvpMode : this.world.getServer().isPvpAllowed(); // Shifu - 印の無い世界はサーバーの pvp
