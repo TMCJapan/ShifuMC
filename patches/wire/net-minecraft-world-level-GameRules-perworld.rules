@@ -7,7 +7,8 @@
 # per-world で vanilla の callback のままだと、地獄で reducedDebugInfo を変えたときに主世界のプレイヤーにも送る。
 # Paper は callback に世界を渡し、その世界のプレイヤーにだけ送る。World.setGameRule と /gamerule はどちらもここを通る
 # (World.setGameRule は hand の GameRules.Value.onChanged(ServerLevel) を通り、その世界のサーバーを渡してここへ来る)。
-# 1.20.6 の /gamerule は、per-world でも主世界のゲームルールを変える(GameRuleCommand.java に規則を当てないため。design-old.md)。
+# /gamerule は per-world のとき実行した世界のゲームルールを変える(GameRuleCommand.java には触らず、
+# patches/wire/net-minecraft-commands-Commands-perworld.rules が gamerule の木を包み直す)。
 # Fabric API 0.100.8+1.20.6 で onChanged(method_20778)に mixin を掛けているものは無い(fabric-game-rule-api-v1 の DoubleRule と
 # EnumRule が呼ぶだけ。refmap と class を名前で探した)。
 #

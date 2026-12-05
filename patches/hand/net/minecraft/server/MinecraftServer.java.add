@@ -1,5 +1,46 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
+// MinecraftServer.shifuPrepareOwnDataLevels
+    // per-world のとき、起動時に地獄と果てのスポーンのチャンクも読む。Paper は起動時に全ての世界で prepareLevels を回し、
+    // その世界のゲームルール spawnChunkRadius の範囲にスポーンの札を付けて、読み終わるまで待つ。vanilla は主世界だけ。
+    // ここでは自分の世界データを持つ地獄と果て(ServerLevel.shifuDimensionData)で、Paper と同じく setDefaultSpawnPos で
+    // 札を付け、同じ数のチャンクが読めるまで vanilla の prepareLevels と同じ待ち方で待つ。強制読み込みのチャンクは
+    // vanilla の prepareLevels が全ての世界で読む。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-spawn.rules(vanilla の prepareLevels の終わり)。
+    // 読んだ位置: Paper-Server@17a604cf7 src/main/java/net/minecraft/server/MinecraftServer.java:812(Paper 1.20.6)
+    //           vanilla 1.20.6 net/minecraft/server/MinecraftServer.java:488
+    private void shifuPrepareOwnDataLevels() {
+        for (final ServerLevel level : this.getAllLevels()) {
+            if (level.shifuDimensionData() == null) {
+                continue;
+            }
+
+            LOGGER.info("Preparing start region for dimension {}", level.dimension().location());
+            level.setDefaultSpawnPos(level.getSharedSpawnPos(), level.getSharedSpawnAngle());
+            final int radius = level.getGameRules().getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS);
+            final int count = radius > 0 ? Mth.square(ChunkProgressListener.calculateDiameter(radius)) : 0;
+
+            while (level.getChunkSource().getTickingGenerated() < count) {
+                this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
+                this.waitUntilNextTick();
+            }
+        }
+    }
+
+// MinecraftServer.shifuGameRuleLevel
+    // per-world の /gamerule を実行している世界。hand の Commands.shifuWrapGameRule が置き、終わったら戻す。
+    // getGameRules() が 1 度だけこの世界のゲームルールを返す(shifuTakeGameRules)。vanilla(既定)のときは置かない。
+    public ServerLevel shifuGameRuleLevel;
+
+// MinecraftServer.shifuTakeGameRules
+    // shifuGameRuleLevel の世界のゲームルールを返し、shifuGameRuleLevel を空にする。
+    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-gamerule.rules(vanilla の getGameRules の頭)。
+    private GameRules shifuTakeGameRules() {
+        final ServerLevel level = this.shifuGameRuleLevel;
+        this.shifuGameRuleLevel = null;
+        return level.getGameRules();
+    }
+
 // MinecraftServer.safeShutdown
     // Paper は vanilla の halt(boolean) を safeShutdown(boolean) に改名し、
     // 再起動用の旗を足した 2 引数の版を足している。vanilla に再起動の経路は無いので渡さない。
@@ -75,9 +116,19 @@
 // MinecraftServer.executeModerately
     // createWorld の世界を待つ prepareLevels が呼ぶ。Paper は runAllTasks と parkNanos だけで、チャンクの仕事は Paper の haveTime
     // (forceTicks で常に true)に頼る。Shifu の haveTime は vanilla のままなので進まず、サーバーが止まる。vanilla の prepareLevels と同じ待ち方にする。
+    // 待つ間だけ次の tick の時刻を動かし、終わったら戻す。Paper の prepareLevels は頭で次の tick の時刻を今にし、待ちでは
+    // 動かさないので、createWorld のあとの tick の基準は Paper と同じ(prepareLevels を始めた時刻)になる。動かしたままにすると、
+    // tick の途中で呼ばれたとき、次の tick の始まりが最後の待ちの終わりまでずれる。
     private void executeModerately() {
+        final long next = this.nextTickTimeNanos;
+
         this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
-        this.waitUntilNextTick();
+
+        try {
+            this.waitUntilNextTick();
+        } finally {
+            this.nextTickTimeNanos = next;
+        }
     }
 
 // MinecraftServer.shifuCreateOwnDataLevel
@@ -117,19 +168,19 @@
     // 境界: 自分の世界データの境界を当てる。vanilla は地獄と果ての境界を主世界の境界に従わせる(DelegateBorderChangeListener)が、
     // per-world では囲んだ vanilla の行を通らないので付いていない。境界の最大は vanilla の構築子が入れてある。
     // WorldInitEvent: 境界を当てたあと、スポーンを探す前に出す(Paper と同じ)。vanilla の地獄と果ては
-    // patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules が levels.put の直後で出すが、per-world では
-    // 囲んだ vanilla の行を通らないので、ここで出す。
+    // dev.shifu.event.ShifuBootstrap.orderStartupWorlds が createLevels から戻ったあとに登録の順で出す。per-world の地獄と果ては
+    // そこからこのメソッドが呼ばれ、ここで出す。
     // スポーン: 初めて開いた世界データ(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。デバッグの世界の
     // setupDebugLevel は掛けない(Paper は主世界の世界データに掛け直すだけ)。
     // 境界の変化をその世界のプレイヤーに送る listener を付ける。Paper の loadWorld0 と同じく addWorldborderListener を呼び、
     // per-world のときはその頭の配線が hand の PlayerList.shifuAddLevelBorderListener へ回す(その世界にいるプレイヤーにだけ送る。
     // Paper が Level の構築子で付ける listener と同じ)。vanilla の listener は全てのプレイヤーへ送る。
     // ボスバー: 世界データにあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。
-    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(levels.put の直後)。
+    // 呼ぶ所は dev.shifu.event.ShifuBootstrap.orderStartupWorlds(createLevels から戻ったあと、LEVEL_STEM の登録の順)。
     // 読んだ位置: Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/server/MinecraftServer.java:643-652、684-713
     //           vanilla-src/minecraft/java 194efd5 net/minecraft/server/MinecraftServer.java:367-392、415-420
     //           vanilla-src/minecraft/java 194efd5 net/minecraft/server/level/ServerLevel.java:269
-    private void shifuInitOwnDataLevel(final ResourceKey<Level> dimension) {
+    public void shifuInitOwnDataLevel(final ResourceKey<Level> dimension) {
         final ServerLevel level = this.levels.get(dimension);
         final net.minecraft.world.level.storage.PrimaryLevelData data = level == null ? null : level.shifuDimensionData();
 
@@ -173,9 +224,9 @@
     // per-world の地獄・果てと createWorld の世界は自分のゲームルールを持ち、データパックの次元は主世界のものを使う(DerivedLevelData)ので、
     // 主世界のゲームルールを変えたときは主世界とデータパックの次元が当たる。
     // この 3 つのどれかなら true を返し、呼ぶ側は vanilla の callback を飛ばす。それ以外は false を返し、vanilla の callback が
-    // そのまま走る。spawnChunkRadius もこちらで扱わない。vanilla の callback は主世界のスポーンを置き直して主世界の
-    // スポーンのチャンクを読み直すだけで、Shifu は地獄と果てにスポーンのチャンクを持たせていない(起動時の prepareLevels も主世界だけ)。
-    // Paper は渡された世界のスポーンを置き直す。
+    // そのまま走る。spawnChunkRadius は、Paper と同じくそのゲームルールを持つ世界のスポーンを置き直し、スポーンのチャンクを
+    // 読み直す。主世界と自分の世界データを持つ世界だけを置き直す。データパックの次元にはスポーンのチャンクを持たせない
+    // (起動時の hand の shifuPrepareOwnDataLevels も per-world の地獄と果てだけ)。
     // 呼ぶ所は patches/wire/net-minecraft-world-level-GameRules-perworld.rules(vanilla の Value.onChanged の callback の前)。
     // 読んだ位置: Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/world/level/GameRules.java:56-66、72-81、88-97、119-123、
     //           321-325
@@ -204,6 +255,12 @@
                 for (final ServerPlayer player : level.players()) {
                     player.connection.send(packet);
                 }
+            } else if (value == rules.getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS)) {
+                if (level != this.overworld() && level.shifuOwnWorldData() == null) {
+                    continue;
+                }
+
+                level.setDefaultSpawnPos(level.getSharedSpawnPos(), level.getSharedSpawnAngle());
             } else {
                 continue;
             }
