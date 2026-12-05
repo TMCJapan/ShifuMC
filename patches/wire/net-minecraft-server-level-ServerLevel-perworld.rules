@@ -1,7 +1,9 @@
 # Bukkit 層の配線。vanilla の行は変えていない。
 
 # per-world の果ての竜の戦いを、果ての世界データにも入れる(hand の ServerLevel.shifuStoreDragonFight)。
-# vanilla の行はサーバーの WorldData(主世界の level.dat)へ入れ、そちらはそのまま残る。
+# per-world の果てでは、サーバーの WorldData(主世界の level.dat)へ入れる vanilla の行を通さない。Paper と同じく
+# 果ての世界データにだけ入れる。vanilla の行のままだと、world/level.dat の DragonFight が果ての内容になる。
+# vanilla(既定)のときと、主世界、データパックの次元、createWorld の世界は、vanilla の行を今のまま通る。
 # 書くのは save の終わり(hand の ServerLevel.shifuSaveLevelDat)。
 #
 # 読んだ位置(Paper 1.16.5):
@@ -11,5 +13,8 @@
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     this.server.getWorldData().setEndDragonFightData(this.dragonFight.saveData());
+insert:
+    if (!dev.shifu.event.ShifuBootstrap.perWorldData || this.shifuDimensionData() == null) {
 insert-after:
+    }
     this.shifuStoreDragonFight();

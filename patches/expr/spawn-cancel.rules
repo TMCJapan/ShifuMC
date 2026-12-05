@@ -1,0 +1,11 @@
+# 巣を出るハチの追加の値を EntityEvents.hiveReleased に渡して包む。CreatureSpawnEvent で取り消されていれば、
+# 追加の前に足した蜂蜜を戻し、返す list から外す(値はそのまま返す)。蜂蜜を足す前の控えは
+# patches/events/spawn-cancel.rules の EntityEvents.hiveHoney。Paper は追加を前に出し、失敗したら false を返す。
+#
+# 読んだ位置(Paper 1.16.5): Paper-Server@ce62a217e src/main/java/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java:219
+
+file: net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
+replace:
+    return this.level.addFreshEntity(entity);
+with:
+    return dev.shifu.event.EntityEvents.hiveReleased(this.level.addFreshEntity(entity), this.level, this.getBlockPos(), entity, list);

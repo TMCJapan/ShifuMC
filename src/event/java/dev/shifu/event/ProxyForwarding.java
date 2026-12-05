@@ -46,9 +46,9 @@ import org.spigotmc.SpigotConfig;
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
  * 接続に何も入れないので、そのあとの vanilla の処理も変わらない。
  *
- * <p>Paper との違い: オフラインの login の名前の字の検査、
- * 同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理は、
- * 設定に関係なく vanilla の動作を変えるので入れていない。Unix domain socket も無い。
+ * <p>Paper が設定に関係なく足している処理(オフラインのサーバーで名前から UUID を引かない処理)は、
+ * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
+ * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
  * ここは packet を書き換えないので virtualHost には効かない(BungeeCord の転送では virtualHost の作り方が NUL で切るので同じ値)。
  *
@@ -80,11 +80,37 @@ public final class ProxyForwarding {
     }
 
     /**
+     * 名前から UUID が見つからず、名前が空白だけのときに、オフラインのプロフィールを作らないか。
+     * proxy-login = vanilla(既定)ではいつも false(vanilla のまま)。paper のときは Paper と同じく作らない。
+     * 読んだ位置(Paper 1.16.5): Paper-Server@ce62a217e src/main/java/net/minecraft/server/players/GameProfileCache.java:96
+     */
+    public static boolean blankUnknown(final String name, final com.mojang.authlib.GameProfile profile) {
+        return ShifuBootstrap.paperProxyLogin && profile == null && org.apache.commons.lang3.StringUtils.isBlank(name);
+    }
+
+    /**
      * Paper の {@code PaperConfig.isProxyOnlineMode()} のうちプロキシの項(BungeeCord か Velocity を使い、その online-mode が true)。
      * server.properties の online-mode の項は、呼ぶ側の vanilla の式が見る。既定の設定では false。
      */
     public static boolean proxyOnline() {
         return SpigotConfig.bungee && PaperConfig.bungeeOnlineMode || PaperConfig.velocitySupport && PaperConfig.velocityOnlineMode;
+    }
+
+    /**
+     * Paper の isProxyOnlineMode()。server.properties の online-mode か、プロキシの online-mode({@link #proxyOnline})。
+     */
+    private static boolean paperOnline() {
+        return org.bukkit.Bukkit.getOnlineMode() || proxyOnline();
+    }
+
+    /**
+     * 名前から UUID を Mojang に問い合わせるか。proxy-login = vanilla(既定)ではいつも true(vanilla のまま)。
+     * paper のときは Paper と同じく、online-mode({@link #paperOnline})のときだけ問い合わせる。
+     * 問い合わせなければ、vanilla の続きが見つからなかったときと同じ道でオフラインの UUID を作る。
+     * 読んだ位置(Paper 1.16.5): Paper-Server@ce62a217e src/main/java/net/minecraft/server/players/GameProfileCache.java:92
+     */
+    public static boolean nameLookup(final String name) {
+        return !ShifuBootstrap.paperProxyLogin || paperOnline();
     }
 
     /** Paper の {@code ServerLoginPacketListenerImpl.disconnect(String)} と同じ形で切る。 */
@@ -196,8 +222,8 @@ public final class ProxyForwarding {
         final Connection connection = listener.shifuConnection();
 
         if (velocity()) {
-            listener.velocityLoginMessageId = ThreadLocalRandom.current().nextInt();
-            connection.send(query(listener.velocityLoginMessageId));
+            listener.shifuVelocityLoginMessageId = ThreadLocalRandom.current().nextInt();
+            connection.send(query(listener.shifuVelocityLoginMessageId));
 
             return false;
         }
@@ -254,7 +280,7 @@ public final class ProxyForwarding {
      * @return vanilla の行へ進んでよいか
      */
     public static boolean onlineLogin(final ServerLoginPacketListenerImpl listener) {
-        if (listener.velocityLoginMessageId == -1 && velocity()) {
+        if (listener.shifuVelocityLoginMessageId == -1 && velocity()) {
             kick(listener, NEEDS_VELOCITY);
 
             return false;
@@ -285,7 +311,7 @@ public final class ProxyForwarding {
             throw new IllegalStateException(impossible);
         }
 
-        if (wire.readVarInt() != listener.velocityLoginMessageId) {
+        if (wire.readVarInt() != listener.shifuVelocityLoginMessageId) {
             return true;
         }
 

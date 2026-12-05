@@ -62,6 +62,26 @@ public final class ShifuBootstrap {
     public static final boolean paperLoginEvent = "paper".equals(System.getProperty("shifu.loginEvent"));
 
     /**
+     * Bukkit が自分で登録するコマンド(help、reload、version、plugins、timings)の名前。launcher が子プロセスへ
+     * {@code -Dshifu.bukkitCommands=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の bukkit-commands)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は {@code bukkit:<名前>} だけで登録する。プラグインがあるときは、
+     * vanilla に無い名前を接頭辞なしでも足す。/help と /reload は vanilla のもの。
+     * paper は Paper と同じく接頭辞なしでも登録し、/help と /reload は Bukkit のものになる。
+     * 切り替える所は patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules。
+     */
+    public static final boolean paperBukkitCommands = "paper".equals(System.getProperty("shifu.bukkitCommands"));
+
+    /**
+     * Paper がプロキシを前提に login へ足している処理を入れるか。launcher が子プロセスへ
+     * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、オフラインのサーバーで名前から UUID を引かない処理を入れる
+     * (規則は patches/events/proxy-login.rules)。
+     */
+    public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
+
+    /**
      * per-world のとき、この次元が自分の世界データを持つか。地獄と果てだけで、データパックの次元は vanilla のまま
      * (launcher が Paper の並びから移すのも地獄と果てだけ)。
      */

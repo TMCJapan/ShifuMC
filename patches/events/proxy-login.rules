@@ -1,0 +1,24 @@
+# shifu.properties の proxy-login(-Dshifu.proxyLogin)。Paper がプロキシを前提に vanilla の login へ足している処理。
+# 既定の vanilla(ShifuBootstrap.paperProxyLogin が false)では、どの呼び出しも何もせずに vanilla の行へ進む。
+# 中身は dev.shifu.event.ProxyForwarding。転送の形のホスト名を切る処理は proxy.rules の handshake の中にある。
+#
+# 読んだ位置(Paper 1.16.5): Paper-Server@ce62a217e src/main/java/net/minecraft/server/players/GameProfileCache.java:92(名前から UUID を問い合わせる)
+
+# 名前から UUID を問い合わせる所。問い合わせなければ、見つからなかったときと同じ道へ進む
+file: net/minecraft/server/players/GameProfileCache.java
+anchor:
+    repository.findProfilesByNames(new String[]{name}, Agent.MINECRAFT, profileLookupCallback);
+insert:
+    if (dev.shifu.event.ProxyForwarding.nameLookup(name)) {
+insert-after:
+    }
+
+# 見つからず、名前が空白だけのときは、Paper と同じくオフラインのプロフィールも作らない
+# 読んだ位置(Paper 1.16.5): Paper-Server@ce62a217e src/main/java/net/minecraft/server/players/GameProfileCache.java:96
+file: net/minecraft/server/players/GameProfileCache.java
+anchor:
+    if (!usesAuthentication() && gameProfile == null) {
+insert:
+    if (dev.shifu.event.ProxyForwarding.blankUnknown(name, gameProfile)) {
+        return null;
+    }
