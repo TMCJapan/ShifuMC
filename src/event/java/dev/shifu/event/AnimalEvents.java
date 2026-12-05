@@ -575,7 +575,7 @@ public final class AnimalEvents {
     /**
      * TameableDeathMessageEvent に登録があるか。
      *
-     * <p>Paper-API 1.17.1 に TameableDeathMessageEvent が無いので常に false(呼ぶ側は vanilla の行を通す)。
+     * <p>Paper-API 1.14 に TameableDeathMessageEvent が無いので常に false(呼ぶ側は vanilla の行を通す)。
      */
     public static boolean tameableDeathListening() {
         return false;
@@ -619,5 +619,5 @@ public final class AnimalEvents {
         return new com.destroystokyo.paper.event.entity.SlimeWanderEvent((org.bukkit.entity.Slime) cube.getBukkitEntity()).callEvent();
     }
 
-    // RaidTriggerEvent は 1.14.3 の Paper に無い(Raid の API は 1.14.4 から)
+    // RaidTriggerEvent は 1.14 の Paper に無い(Raid の API は 1.14.4 から)
 }

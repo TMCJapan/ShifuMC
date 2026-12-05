@@ -59,3 +59,24 @@ insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this.turtle, this.blockPos.above(), net.minecraft.world.level.block.Blocks.TURTLE_EGG.defaultBlockState())) {
 insert-after:
     }
+
+# 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# 読んだ位置: Paper-Server@0a81a414b2 src/main/java/net/minecraft/world/entity/ai/goal/EatBlockGoal.java(Paper 1.14)
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    if (this.level.getGameRules().getBoolean("mobGriefing")) {
+    this.level.destroyBlock(blockPos, false);
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.griefEatPlant(this.mob, this.level, blockPos);
+
+# 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# 読んだ位置: Paper-Server@0a81a414b2 src/main/java/net/minecraft/world/entity/ai/goal/EatBlockGoal.java(Paper 1.14)
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    if (this.level.getGameRules().getBoolean("mobGriefing")) {
+    this.level.levelEvent(2001, blockPos1, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock(blockPos1, Blocks.DIRT.defaultBlockState(), 2);
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.griefEatGrass(this.mob, this.level, blockPos1);
