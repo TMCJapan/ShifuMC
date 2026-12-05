@@ -60,10 +60,67 @@ insert:
 insert-after:
     }
 
+# シャベル(EntityChangeBlockEvent)。Paper は音と焚き火の火消しをイベントのあとへ回し、取り消しなら鳴らさず消さない。
+# Shifu は音と火消しの前で出し、取り消しなら PASS で抜ける(クライアント側では出さない)
+# 読んだ位置: paper-server@39203a65e0 patches/sources/net/minecraft/world/item/ShovelItem.java.patch(Paper 1.21.5)(useOn)
 file: net/minecraft/world/item/ShovelItem.java
 anchor:
-    if (!level.isClientSide) {
-insert-after:
-    if (!dev.shifu.event.BlockEvents.entityChangeBlock(context.getPlayer(), clickedPos, blockState2)) {
+    level.playSound(player, clickedPos, SoundEvents.SHOVEL_FLATTEN, SoundSource.BLOCKS, 1.0F, 1.0F);
+insert:
+    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), clickedPos, blockState1)) {
         return net.minecraft.world.InteractionResult.PASS;
     }
+
+file: net/minecraft/world/item/ShovelItem.java
+anchor:
+    } else if (blockState.getBlock() instanceof CampfireBlock && blockState.getValue(CampfireBlock.LIT)) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.shovelDowse(level, context.getPlayer(), clickedPos, blockState)) {
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+
+# 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# 読んだ位置: paper-server@39203a65e0 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 1.21.5)
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    if (getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    this.level.destroyBlock(blockPos, false);
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.griefEatPlant(this.mob, this.level, blockPos);
+
+# 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# 読んだ位置: paper-server@39203a65e0 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 1.21.5)
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    if (getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    this.level.levelEvent(2001, blockPos1, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock(blockPos1, Blocks.DIRT.defaultBlockState(), 2);
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.griefEatGrass(this.mob, this.level, blockPos1);
+
+# ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# vanilla の if の前に置く(true なら vanilla の if、false ならこちらが動くので、順は変わらない)
+# 読んだ位置: paper-server@39203a65e0 patches/sources/net/minecraft/world/level/block/CropBlock.java.patch(Paper 1.21.5)
+file: net/minecraft/world/level/block/CropBlock.java
+anchor:
+    if (level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    serverLevel.destroyBlock(pos, true, entity);
+    }
+insert:
+    dev.shifu.event.BlockEvents.griefCrop(entity, level, pos);
+
+# 燃えている mob が粉雪を溶かす。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# vanilla の if の前に置く(true なら vanilla の if、false ならこちらが動くので、順は変わらない)
+# 読んだ位置: paper-server@39203a65e0 patches/sources/net/minecraft/world/level/block/PowderSnowBlock.java.patch(Paper 1.21.5)
+file: net/minecraft/world/level/block/PowderSnowBlock.java
+anchor:
+    if (level instanceof ServerLevel serverLevel
+    && entity1.isOnFire()
+    && (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entity1 instanceof Player)
+    && entity1.mayInteract(serverLevel, blockPos)) {
+    level.destroyBlock(blockPos, false);
+    }
+insert:
+    dev.shifu.event.BlockEvents.griefSnow(entity1, level, blockPos);

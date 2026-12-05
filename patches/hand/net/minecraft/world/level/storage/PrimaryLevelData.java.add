@@ -24,7 +24,7 @@
 // PrimaryLevelData.shifuWorld
     // この世界データを使う世界。createWorld で作った世界は hand の ServerLevel.shifuLoadWorldPdc が入れる。
     // per-world のときは主世界と地獄・果てにも ServerLevel.shifuAttachWorldData(PrimaryLevelData.shifuSetWorld)が入れる。
-    // vanilla(既定)のとき、主世界の PrimaryLevelData では null のまま。
+    // world-data = vanilla(既定)のときも、主世界には ServerLevel.shifuAttachWorldData が入れる。
     // Paper の欄 world(ServerLevel の構築子の setWorld で入る)にあたる。
     // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:12
     public net.minecraft.server.level.ServerLevel shifuWorld;
@@ -32,9 +32,9 @@
 // PrimaryLevelData.shifuStoreBukkitValues
     // この世界データを使う世界の World の PDC を、level.dat の Data に BukkitValues として入れる。Paper は setTagData の終わりで
     // this.world.getWorld().storeBukkitValues(…) を呼ぶ。CraftWorld.storeBukkitValues は PDC が空なら何も入れない。
-    // 世界に渡す前の PDC(shifuPdc。per-world のときだけ入る)があれば、それをそのまま書き戻す。vanilla の Main は世界を作る前に
+    // 世界に渡す前の PDC(shifuPdc)があれば、それをそのまま書き戻す。vanilla の Main は世界を作る前に
     // 主世界の level.dat を書き直すので、書き戻さないと主世界の BukkitValues がそこで消える。
-    // vanilla(既定)のとき、主世界では shifuWorld も shifuPdc も null で何もせず、level.dat は vanilla と同じ中身のまま。
+    // PDC が空で、書き戻す PDC も無ければ何も入れず、level.dat は vanilla と同じ中身のまま。world-data = vanilla(既定)の主世界も同じ。
     // 呼ぶ所は patches/wire/net-minecraft-world-level-storage-PrimaryLevelData-pdc.rules(vanilla の setTagData の頭)。
     // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:39
     //           Paper HEAD 39203a65e0 paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:2386
@@ -47,7 +47,7 @@
     }
 
 // PrimaryLevelData.shifuPdc
-    // level.dat から読んだ World の PDC(Data.BukkitValues)のうち、まだ世界に渡していないもの。per-world のときだけ入る。
+    // level.dat から読んだ World の PDC(Data.BukkitValues)のうち、まだ世界に渡していないもの。
     // 主世界は vanilla の Main が読んだ level.dat から(dev.shifu.event.ShifuBootstrap.keepWorldPdc)、地獄と果ては次元のフォルダの
     // level.dat から(PrimaryLevelData.shifuLoadDimensionData)入れ、ServerLevel の構築子で世界に渡して null に戻す
     // (PrimaryLevelData.shifuSetWorld)。Paper の欄 pdc にあたる。
@@ -85,7 +85,7 @@
         final net.minecraft.server.WorldLoader.DataLoadContext context = dev.shifu.event.ShifuBootstrap.worldLoader;
         final net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> stems =
                 context.datapackDimensions().lookupOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM);
-        final Dynamic<?> levelData = shifuReadLevelData(access, new LevelStorageSource.LevelDirectory(folder), server.getFixerUpper());
+        final Dynamic<?> levelData = shifuReadLevelData(access, new LevelStorageSource.LevelDirectory(shifuDataFolder(folder)), server.getFixerUpper());
         final PrimaryLevelData data;
 
         if (levelData == null) {
@@ -199,4 +199,23 @@
         } catch (Exception exception) {
             LOGGER.error("Failed to save level {}", folder, exception);
         }
+    }
+
+// PrimaryLevelData.shifuDataFolder
+    // per-world の地獄・果ての世界データを読むフォルダ。次元のフォルダ(world/DIM-1、world/DIM1)に level.dat も level.dat_old も
+    // 無く、次元のフォルダと主世界の level.dat があるときは、主世界のフォルダ(次元のフォルダの親)を返す。それ以外は次元のフォルダ。
+    // vanilla の世界を per-world に切り替えたときがこれに当たる。サーバーの設定から作ると、level-seed が空なら起動ごとに変わる
+    // 種になり、主世界の種で作ってあったチャンクと、新しく作るチャンクの種がずれる。Paper も同じとき(world_nether が無く、
+    // world/DIM-1 と world/level.dat がある)は、主世界の level.dat を世界のフォルダへ写して読む。
+    // 読んだ世界データは次元のフォルダの level.dat に書く(ServerLevel.shifuSaveLevelDat)ので、次からはそちらを読む。
+    // 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/server/MinecraftServer.java:486-516
+    public static java.nio.file.Path shifuDataFolder(final java.nio.file.Path folder) {
+        if (java.nio.file.Files.isDirectory(folder)
+                && !java.nio.file.Files.exists(folder.resolve("level.dat"))
+                && !java.nio.file.Files.exists(folder.resolve("level.dat_old"))
+                && java.nio.file.Files.isRegularFile(folder.getParent().resolve("level.dat"))) {
+            return folder.getParent();
+        }
+
+        return folder;
     }

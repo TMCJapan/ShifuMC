@@ -955,7 +955,7 @@ public final class PlayerEvents {
         }
     }
 
-    // PlayerCodeOfConductSendEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
+    // PlayerCodeOfConductSendEvent は 26.x で入った Paper のイベントで、1.21.5 の API には無い。
 
     // ------------------------------------------------------------ プレイヤーの packet
 
@@ -1345,7 +1345,7 @@ public final class PlayerEvents {
         return shieldDisableGoesOn;
     }
 
-    // EntityLungeEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
+    // EntityLungeEvent は 26.x で入った Paper のイベントで、1.21.5 の API には無い。
 
     /**
      * EntityCombustByEntityEvent / EntityCombustEvent(火属性のエンチャント)。燃やす前。
@@ -2132,11 +2132,80 @@ public final class PlayerEvents {
     private static final java.util.Map<java.util.UUID, net.kyori.adventure.text.Component> KICK_LEAVE =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * login-event = paper の loginKickDuplicate で PlayerKickEvent が取り消された人と、そのときの tick。
+     * Paper はログインの段で 1 回だけ切る。vanilla は同じログインのあとで同じ UUID の人をもう一度切り
+     * (disconnectAllPlayersWithProfile)、proxy-login = paper の kickSameName も同じ名前の人を切る。
+     * その 2 か所だけが同じ tick の印を見て切り直さない。ほかの道から来た切断は、いつも通り PlayerKickEvent を出して切る。
+     * main の上だけで読み書きする。
+     */
+    private static final java.util.Map<ServerPlayer, Integer> LOGIN_SPARED = new java.util.IdentityHashMap<>();
+
+    static void spareLogin(final ServerPlayer player, final int tick) {
+        // 前の tick の印(切り直しまで行かなかったログインの分)はここで消す
+        if (!LOGIN_SPARED.isEmpty() && !LOGIN_SPARED.containsValue(tick)) {
+            LOGIN_SPARED.clear();
+        }
+
+        LOGIN_SPARED.put(player, tick);
+    }
+
+    /** loginKickDuplicate で取り消された人に、この tick の印があるか(読んでも消さない)。 */
+    static boolean spared(final ServerPlayer player, final int tick) {
+        if (LOGIN_SPARED.isEmpty()) {
+            return false;
+        }
+
+        final Integer at = LOGIN_SPARED.get(player);
+
+        return at != null && at == tick;
+    }
+
+    /**
+     * vanilla の同じ UUID の切断(PlayerList.disconnectAllPlayersWithProfile)で、この人を切るか。印が無ければいつも true(vanilla のまま)。
+     * 同じログインで取り消された人は、Paper と同じく切り直さない(Paper はここで切らない)。
+     * 読んだ位置(Paper 1.21.5): Paper@39203a65e paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:609
+     */
+    public static boolean dupeKick(final ServerPlayer player) {
+        return LOGIN_SPARED.isEmpty() || !spared(player, player.level().getServer().getTickCount());
+    }
+
+    /**
+     * disconnectAllPlayersWithProfile のあとで、切った人が抜けるのを待つか(vanilla の戻り値)。印が無ければ vanilla の値のまま。
+     * 残っている同じ UUID の人がみな同じログインで取り消された人なら、Paper と同じく待たない
+     * (Paper の disconnectAllPlayersWithProfile は切らずに false を返す)。
+     * 読んだ位置(Paper 1.21.5): Paper@39203a65e paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:609
+     */
+    public static boolean dupeWait(final net.minecraft.server.players.PlayerList list,
+                                   final com.mojang.authlib.GameProfile profile, final boolean vanilla) {
+        if (!vanilla || LOGIN_SPARED.isEmpty()) {
+            return vanilla;
+        }
+
+        final int tick = list.getServer().getTickCount();
+
+        for (final ServerPlayer player : list.getPlayers()) {
+            if (player.getUUID().equals(profile.getId()) && !spared(player, tick)) {
+                return true;
+            }
+        }
+
+        final ServerPlayer byId = list.getPlayer(profile.getId());
+
+        return byId != null && !spared(byId, tick);
+    }
+
     /** キックで抜けたプレイヤー(PlayerQuitEvent の QuitReason.KICKED に使う)。 */
     private static final java.util.Set<java.util.UUID> KICKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** kickHandled が切ると決めた(PlayerKickEvent で取り消されていない)か。login-event = paper の loginKickDuplicate が数える。 */
+    static boolean kickPending(final ServerPlayer player) {
+        return KICKED.contains(player.getUUID());
+    }
+
     /**
-     * PlayerKickEvent。ゲーム中のプレイヤーを切る直前(main の上だけ)。
+     * PlayerKickEvent。ゲーム中のプレイヤーを切る直前。main の外から切るときは、登録があれば Paper と同じく
+     * main へ渡して、main の上で出す。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
      *   (disconnect(DisconnectionDetails))
@@ -2161,8 +2230,24 @@ public final class PlayerEvents {
         final ServerPlayer player = game.player;
         final MinecraftServer server = player.level().getServer();
 
-        if (!server.isSameThread() || !server.isRunning()) {
+        if (!server.isRunning()) {
             return false;
+        }
+
+        // main の外から切るとき。登録があれば Paper と同じく main へ渡して済むまで待つ(main の上で呼び直されて、
+        // ここを通って出す)。登録が無ければ vanilla の続きで切る
+        // 読んだ位置(Paper 1.21.5): Paper@39203a65e paper-server/patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:285
+        if (!server.isSameThread()) {
+            if (!listening(org.bukkit.event.player.PlayerKickEvent.getHandlerList())) {
+                return false;
+            }
+
+            server.executeBlocking(() -> {
+                kickCause = cause;
+                listener.disconnect(details);
+            });
+
+            return true;
         }
 
         KICKED.add(player.getUUID());
@@ -2171,9 +2256,13 @@ public final class PlayerEvents {
             return false;
         }
 
-        final net.kyori.adventure.text.Component leave = PaperAdventure.asAdventure(
-                Component.translatable("multiplayer.player.left", player.getDisplayName())
-                        .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        // 退出の文は Paper と同じ形
+        // 読んだ位置(Paper 1.21.5): Paper@39203a65e paper-server/patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:306
+        final net.kyori.adventure.text.Component leave = net.kyori.adventure.text.Component.translatable(
+                "multiplayer.player.left", net.kyori.adventure.text.format.NamedTextColor.YELLOW,
+                io.papermc.paper.configuration.GlobalConfiguration.get().messages.useDisplayNameInQuitMessage
+                        ? player.getBukkitEntity().displayName()
+                        : net.kyori.adventure.text.Component.text(player.getScoreboardName()));
         final org.bukkit.event.player.PlayerKickEvent event = new org.bukkit.event.player.PlayerKickEvent(
                 player.getBukkitEntity(), PaperAdventure.asAdventure(details.reason()), leave, cause);
         event.callEvent();
