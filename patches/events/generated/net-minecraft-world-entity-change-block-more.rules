@@ -59,3 +59,49 @@ insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(Bee.this, belowPos, growState)) {
 insert-after:
     }
+
+# 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.3)
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    if (getServerLevel(this.level).getGameRules().get(GameRules.MOB_GRIEFING)) {
+    this.level.destroyBlock(pos, false);
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.griefEatPlant(this.mob, this.level, pos);
+
+# 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.3)
+file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
+anchor:
+    if (getServerLevel(this.level).getGameRules().get(GameRules.MOB_GRIEFING)) {
+    this.level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock(below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.griefEatGrass(this.mob, this.level, below);
+
+# ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# vanilla の if の前に置く(true なら vanilla の if、false ならこちらが動くので、順は変わらない)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/CropBlock.java.patch(Paper 26.3)
+file: net/minecraft/world/level/block/CropBlock.java
+anchor:
+    if (level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().get(GameRules.MOB_GRIEFING)) {
+    serverLevel.destroyBlock(pos, true, entity);
+    }
+insert:
+    dev.shifu.event.BlockEvents.griefCrop(entity, level, pos);
+
+# 燃えている mob が粉雪を溶かす。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
+# vanilla の if の前に置く(true なら vanilla の if、false ならこちらが動くので、順は変わらない)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/PowderSnowBlock.java.patch(Paper 26.3)
+file: net/minecraft/world/level/block/PowderSnowBlock.java
+anchor:
+    if (level instanceof ServerLevel serverLevel
+    && e.isOnFire()
+    && (serverLevel.getGameRules().get(GameRules.MOB_GRIEFING) || e instanceof Player)
+    && e.mayInteract(serverLevel, position)) {
+    level.destroyBlock(position, false);
+    }
+insert:
+    dev.shifu.event.BlockEvents.griefSnow(e, level, position);

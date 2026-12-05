@@ -1,0 +1,21 @@
+# EntityDeathEvent(ゾンビが村人を殺した死亡)。Paper 26.3 は落とし物を作ってから EntityDeathEvent を出し、
+# 取り消されたら reviveHealth で生き返らせる。awardKillScore・stopSleeping・名前付きの死亡のログ・戦闘の記録の確かめ・
+# killedEntity(村人をゾンビ村人に変える所)は、取り消されなかったときだけ走る。
+# vanilla の die の頭で、変身を試す死亡だけ、ShifuEvents.infectionDeath が装備を控えて落とし物を捕まえ始め、
+# dropAllDeathLoot のあと ShifuEvents.infectionDeathEvent が出す。取り消されたら die を抜ける。
+# 登録が無ければ infectionDeath が false で、中は走らない。
+#
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:808,811,813
+# 落とし物を遅らせる所(Paper 26.3): paper-server@e415f5e03 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:993、paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:823、装備を外すのも遅らせる: paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/Mob.java.patch:332,345,361
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    if (!this.isRemoved() && !this.dead) {
+    Entity sourceEntity = source.getEntity();
+    LivingEntity killer = this.getKillCredit();
+insert-after:
+    if (dev.shifu.event.ShifuEvents.infectionDeath(this, sourceEntity)) {
+        this.dropAllDeathLoot((ServerLevel) this.level(), source);
+        if (dev.shifu.event.ShifuEvents.infectionDeathEvent((ServerLevel) this.level(), this, source)) {
+            return;
+        }
+    }

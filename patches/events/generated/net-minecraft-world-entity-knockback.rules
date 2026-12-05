@@ -1,7 +1,8 @@
 # EntityKnockbackEvent / EntityKnockbackByEntityEvent(Paper の knockback events)。Paper は knockback に攻撃者と理由を足した版を
 # 作り、各所からそれを呼ぶ。Shifu は vanilla の引数のまま、呼ぶ直前に相手と理由を控え(EntityEvents.knockbackBy)、knockback の
 # 頭で受け取って、速度を書き換える直前に出す。爆発(ServerExplosion)と押し出し(Entity.push)は別の規則で出している。
-# 力が 0 以下でも出す Paper の形と、hurtServer の前で向きを丸める Paper の追加は、Paper の動作の変更なので写さない。
+# hurtServer の前で向きを丸める Paper の追加は、Paper の動作の変更なので写さない。
+# 力が 0 以下でも出す Paper の形は、登録があるときだけ写す(EntityEvents.knockbackNonPositive)。
 #
 # 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(knockback、
 # dealDefaultKnockback、blockedByItem、causeExtraKnockback)、player/Player.java.patch(attack)、ai/behavior/RamTarget.java.patch
@@ -78,3 +79,11 @@ anchor:
     blockingFactor * speedFactor * this.getKnockbackForce.applyAsDouble(body), this.ramDirection.x(), this.ramDirection.z(), source, damage
 insert:
     dev.shifu.event.EntityEvents.knockbackBy(ramTarget, body, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
+
+# 力が 0 以下でも EntityKnockbackEvent を出す(Paper は力を見る if を true || にしている)。登録が無ければ何もしない
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(Paper 26.3)(knockback)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    if (!(power <= 0.0)) {
+insert:
+    dev.shifu.event.EntityEvents.knockbackNonPositive(this, power, xd, zd);

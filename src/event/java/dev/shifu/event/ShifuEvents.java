@@ -566,6 +566,17 @@ public final class ShifuEvents {
      * vanilla の {@code die} は既に走り終えているので戻せない。取り消されたときは
      * 落とし物と経験値を vanilla のとおり世界に出す。
      *
+     * <p>ゾンビが村人をゾンビ村人に変えた死亡({@link #killedEntity} から呼ぶ)も蘇生しない。ここに来たときは
+     * vanilla の {@code killedEntity} が変身を済ませている。Paper は取り消されると {@code killedEntity} を呼ばないので、
+     * 村人は変身せずに生き返る。変身のあとでは、出し済みの EntityTransformEvent と湧きのイベント、感染の音、
+     * 変身を決めた乱数を戻せない。
+     * 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:813
+     *
+     * <p>ただし登録があれば、ゾンビが村人を殺した死亡(村人がゾンビ村人に変わりうるもの)は {@link #infectionDeathEvent} が
+     * die の頭で出し、取り消されたら村人を生き返らせる(Paper と同じく変身しない)。取り消されなかったその死亡が
+     * このあとここに来たときは、イベントを出さない。変身していなければイベントの落とし物と経験値をここで出し、ここで捕まえた分は捨てる。変身していれば(村人が世界から外れている)出さない。
+     * 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:808,811,813
+     *
      * <p>落ちる経験値({@code setDroppedExp})は、vanilla が
      * {@code dropAllDeathLoot} の中で出したオーブを控えて、イベントの値と
      * 突き合わせてから出す。
@@ -587,6 +598,30 @@ public final class ShifuEvents {
         }
 
         final int experience = current.experience();
+        if (infectionFired == victim) {
+            final org.bukkit.event.entity.EntityDeathEvent later = infectionEvent;
+            final List<Entity.DefaultDrop> laterDrops = infectionDrops;
+            final DeathCapture laterCapture = infectionCapture;
+            final java.util.List<net.minecraft.world.entity.EquipmentSlot> laterCleared = infectionCleared;
+            infectionFired = null;
+            infectionEvent = null;
+            infectionDrops = null;
+            infectionCapture = null;
+            infectionCleared = null;
+
+            if (!victim.isRemoved()) {
+                for (final net.minecraft.world.entity.EquipmentSlot slot : laterCleared) {
+                    victim.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+                }
+
+                victim.expToDrop = later.getDroppedExp();
+                CraftEventFactory.dropAllItems(laterDrops, item -> victim.spawnAtLocation(level, item));
+                releaseExperience(victim, laterCapture, later.getDroppedExp());
+            }
+
+            return;
+        }
+
         org.bukkit.event.entity.EntityDeathEvent event = new org.bukkit.event.entity.EntityDeathEvent(
                 (org.bukkit.entity.LivingEntity) victim.getBukkitEntity(),
                 new org.bukkit.craftbukkit.damage.CraftDamageSource(source),
@@ -595,6 +630,13 @@ public final class ShifuEvents {
                 experience);
         CraftEventFactory.populateFields(victim, event);
         event.callEvent();
+
+        if (infectionVictim == victim) {
+            infectionEvent = event;
+            infectionCapture = current;
+
+            return;
+        }
 
         if (event.isCancelled()) {
             CraftEventFactory.dropAllItems(drops, item -> victim.spawnAtLocation(level, item));
@@ -606,6 +648,159 @@ public final class ShifuEvents {
         victim.expToDrop = event.getDroppedExp();
         CraftEventFactory.dropAllItems(drops, item -> victim.spawnAtLocation(level, item));
         releaseExperience(victim, current, event.getDroppedExp());
+    }
+
+    /** {@link #infectionDeath} が控えた村人、捕まえている落とし物、死ぬ前の装備。{@link #infectionDeathEvent} が使う。 */
+    private static LivingEntity infectionVictim;
+    private static List<Entity.DefaultDrop> infectionDrops;
+    private static net.minecraft.world.item.ItemStack[] infectionEquipment;
+
+    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返す欄。取り消されなかったときは、あとで出す落とし物の控えにもなる。 */
+    private static org.bukkit.event.entity.EntityDeathEvent infectionEvent;
+    private static DeathCapture infectionCapture;
+
+    /** 取り消されなかったときに戻した装備の場所。変身しなかったら {@link #entityDeath} が外す(Paper の postDeathEventTasks)。 */
+    private static java.util.List<net.minecraft.world.entity.EquipmentSlot> infectionCleared;
+
+    /**
+     * 死ぬ前の村人の Mob.lootTable。vanilla の dropFromLootTable が空にするが、Paper はこの版では、死亡のイベントが
+     * 取り消されたら空にしない。{@link #infectionDeathEvent} が取り消されたときに戻す。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/Mob.java.patch:122,123、paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:812,827
+     */
+    private static java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> infectionLootTable;
+
+    /** {@link #infectionDeathEvent} が出し終えた村人。このあと vanilla の道で {@link #entityDeath} に来ても、もう出さない。 */
+    private static LivingEntity infectionFired;
+
+    /**
+     * EntityDeathEvent(ゾンビが村人を殺した死亡)の 1 段目。vanilla の {@code die} の頭。
+     * ゾンビの {@code killedEntity} は村人をゾンビ村人に変えることがある。Paper はイベントを {@code killedEntity} と
+     * die の頭の処理(awardKillScore、stopSleeping、名前付きの死亡のログなど)より前に出し、取り消されたらどれもしない。
+     * 同じ順にするため、変身を試す死亡(殺した側がゾンビ、死んだのが村人、難易度がノーマルかハード)だけ、
+     * ここで装備を控えて落とし物を捕まえ始める。呼び手はこのあと {@code dropAllDeathLoot} を呼んで
+     * {@link #infectionDeathEvent} を呼ぶ。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:808,811,813
+     *
+     * @return 捕まえ始めたか。登録が無ければ false
+     */
+    public static boolean infectionDeath(final LivingEntity victim, final net.minecraft.world.entity.Entity killer) {
+        if (!listening(org.bukkit.event.entity.EntityDeathEvent.getHandlerList())) {
+            return false;
+        }
+
+        if (!(killer instanceof net.minecraft.world.entity.monster.zombie.Zombie) || !(victim instanceof net.minecraft.world.entity.npc.villager.Villager)
+                || victim.level().getDifficulty() != net.minecraft.world.Difficulty.NORMAL
+                && victim.level().getDifficulty() != net.minecraft.world.Difficulty.HARD) {
+            return false;
+        }
+
+        final net.minecraft.world.entity.EquipmentSlot[] slots = net.minecraft.world.entity.EquipmentSlot.values();
+        infectionEquipment = new net.minecraft.world.item.ItemStack[slots.length];
+
+        for (int i = 0; i < slots.length; i++) {
+            infectionEquipment[i] = victim.getItemBySlot(slots[i]);
+        }
+
+        infectionVictim = victim;
+        infectionDrops = beginDeathDrops();
+        infectionLootTable = ((net.minecraft.world.entity.Mob) victim).lootTable;
+
+        return true;
+    }
+
+    /**
+     * EntityDeathEvent(ゾンビが村人を殺した死亡)の 2 段目。{@link #infectionDeath} のあと、呼び手が
+     * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
+     * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
+     * (Paper は取り消されたら装備を外さない)。
+     * 取り消されなければ、装備を戻し、落とし物と経験値は控えておく。vanilla の {@code dropAllDeathLoot} が来たとき
+     * (変身しなかったとき)に {@link #entityDeath} が出す(Paper はこの版では変身したら出さず、装備も外さない)。
+     *
+     * <p>落とし物を遅らせる所(Paper 26.3): paper-server@e415f5e03 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:993、paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:823、装備を外すのも遅らせる: paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/Mob.java.patch:332,345,361
+     *
+     * @return 取り消されたか。true なら呼び手は die を抜ける
+     */
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
+        if (infectionVictim != victim) {
+            return false;
+        }
+
+        final net.minecraft.world.item.ItemStack[] equipment = infectionEquipment;
+        infectionEquipment = null;
+        infectionEvent = null;
+        infectionCapture = null;
+        entityDeath(level, victim, source, infectionDrops);
+        infectionVictim = null;
+        final java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> lootTable = infectionLootTable;
+        infectionLootTable = null;
+
+        final net.minecraft.world.entity.EquipmentSlot[] slots = net.minecraft.world.entity.EquipmentSlot.values();
+        final java.util.List<net.minecraft.world.entity.EquipmentSlot> cleared = new java.util.ArrayList<>();
+
+        for (int i = 0; i < slots.length; i++) {
+            if (!equipment[i].isEmpty() && victim.getItemBySlot(slots[i]).isEmpty()) {
+                victim.setItemSlot(slots[i], equipment[i], true);
+                cleared.add(slots[i]);
+            }
+        }
+
+        final org.bukkit.event.entity.EntityDeathEvent event = infectionEvent;
+
+        if (!event.isCancelled()) {
+            infectionFired = victim;
+            infectionCleared = cleared;
+
+            return false;
+        }
+
+        infectionEvent = null;
+        infectionDrops = null;
+        infectionCapture = null;
+        ((net.minecraft.world.entity.Mob) victim).lootTable = lootTable;
+        victim.setHealth((float) event.getReviveHealth());
+
+        return true;
+    }
+
+    /**
+     * 取り消されなかった死亡で、vanilla の die が {@code dropAllDeathLoot} をもう一度呼ぶ直前(変身しなかったとき)。
+     * {@link #infectionDeathEvent} が出し終えた村人なら true を返し、呼び手(entity.rules の規則)に飛ばさせる。
+     * Paper は {@code dropAllDeathLoot} をイベントの前に 1 回だけ呼ぶ。2 回目の落とし物と経験値は捕まえて捨てていたが、
+     * 装備を落とすかの乱数と戦利品の表の乱数(データパックで村人の表に中身を足したとき)をもう一度引き、
+     * 2 回目に当たった装備を外していた。登録が無ければ {@link #infectionFired} は null で false。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:807,822,823
+     */
+    public static boolean infectionDropped(final LivingEntity victim) {
+        return infectionFired == victim;
+    }
+
+    /**
+     * EntityDeathEvent(殺した側の {@code killedEntity} が false を返した死亡。ゾンビが村人をゾンビ村人に変えたとき)。
+     * vanilla の {@code die} は {@code killedEntity} が true のときだけ {@code dropAllDeathLoot} を呼ぶので、
+     * {@link #entityDeath} の差し込みを通らない。Paper は EntityDeathEvent を {@code killedEntity} より前に出すので出る。
+     * 落とし物は vanilla が出さないので空で出す。
+     * 取り消しによる蘇生はしない({@link #entityDeath} と同じ)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:808
+     *
+     * @return {@code killedEntity} の値をそのまま
+     */
+    public static boolean killedEntity(final boolean killed,
+                                       final ServerLevel level,
+                                       final LivingEntity victim,
+                                       final net.minecraft.world.damagesource.DamageSource source) {
+        if (killed || !listening(org.bukkit.event.entity.EntityDeathEvent.getHandlerList())) {
+            return killed;
+        }
+
+        entityDeath(level, victim, source, beginDeathDrops());
+
+        return killed;
     }
 
     /** {@link #entityDamageBefore} が発火して、まだ {@code actuallyHurt} に渡していないイベントと、その相手。 */
@@ -1006,6 +1201,113 @@ public final class ShifuEvents {
 
     /** 次に {@code connection.teleport} を通る相手のうち、発火しないもの。 */
     private static ServerPlayer silentTeleport;
+
+    // ------------------------------------------------------------ randomTeleport とコーラスフルーツ
+
+    /** {@link #chorusAttempt} が置いた、試している相手と理由。{@link #chorusStop} が取り消しの印を立てる。 */
+    private static java.lang.ref.WeakReference<Entity> chorusEntity;
+
+    private static TeleportCause chorusReason;
+
+    private static boolean chorusBroken;
+
+    /**
+     * コーラスフルーツが randomTeleport を呼ぶ直前。試す相手と理由を置く。
+     * Paper は randomTeleport に理由を渡し、プレイヤーなら PlayerTeleportEvent の理由にする。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java.patch:11
+     */
+    public static void chorusAttempt(final Entity user, final TeleportCause reason) {
+        if (!listening(PlayerTeleportEvent.getHandlerList())
+                && !listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return;
+        }
+
+        chorusEntity = new java.lang.ref.WeakReference<>(user);
+        chorusReason = reason;
+    }
+
+    /**
+     * コーラスフルーツの繰り返しの頭。前の回の EntityTeleportEvent か PlayerTeleportEvent が取り消されていたら true。
+     * Paper はそのとき、もう試さずに繰り返しを抜ける。最初の回は、前に食べたときの控えを消すだけ。
+     *
+     * @return 抜けるか。登録が無ければ控えが無く false
+     */
+    public static boolean chorusCancelled(final Entity user, final int attempt) {
+        if (chorusEntity == null) {
+            return false;
+        }
+
+        final boolean stop = chorusBroken && attempt > 0 && chorusEntity.get() == user;
+        chorusEntity = null;
+        chorusReason = null;
+        chorusBroken = false;
+        return stop;
+    }
+
+    /** randomTeleport のイベントが取り消された。{@link #chorusAttempt} が置いた相手なら、繰り返しを抜ける印を立てる。 */
+    static void chorusStop(final Entity entity) {
+        if (chorusEntity == null || chorusEntity.get() != entity) {
+            return;
+        }
+
+        chorusBroken = true;
+    }
+
+    /**
+     * randomTeleport の中で、vanilla がプレイヤーを動かす connection.teleport では発火しない印を置く。
+     * Paper は行き先を確かめるあいだ setPos で動かすだけで、PlayerTeleportEvent は確かめが通ったあと 1 回だけ出す
+     * ({@link #randomTeleportPlayer})。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:1875
+     */
+    public static void randomTeleportSilent(final net.minecraft.world.entity.LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer) || !listening(PlayerTeleportEvent.getHandlerList())) {
+            return;
+        }
+
+        silentTeleport = (ServerPlayer) entity;
+    }
+
+    /**
+     * PlayerTeleportEvent(randomTeleport のプレイヤー。コーラスフルーツなど)。行き先を確かめたあと。
+     * Paper は元の位置にいる状態で connection.teleport(..., 理由) から出し、取り消されたら移さない。
+     * 通ればイベントの行き先へ internalTeleport で移す(Paper の connection.teleport も同じ)。
+     * 取り消されたとき、back が true なら元の位置(getFrom)へ internalTeleport して、元の位置の packet を送る
+     * (Paper の connection.teleport も同じ)。26.3 で使う。26.2 以下は呼び手の vanilla が元の位置へ teleportTo するので false。
+     * 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:994
+     * 理由は {@link #chorusAttempt} が置いたもの。置かれていなければ UNKNOWN(Paper の 4 引数の randomTeleport と同じ)。
+     * 取り消されたら {@link #chorusStop} で、コーラスフルーツの繰り返しを抜ける印を立てる。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:1875
+     *
+     * @return 0 は登録が無い(呼び手は vanilla のまま)、1 は取り消された(元の位置にいる)、2 はイベントの行き先へ移した
+     */
+    public static int randomTeleportPlayer(final ServerPlayer player, final double fromX, final double fromY, final double fromZ,
+                                           final double x, final double y, final double z, final boolean back) {
+        if (!listening(PlayerTeleportEvent.getHandlerList())) {
+            return 0;
+        }
+
+        player.setPos(fromX, fromY, fromZ);
+        final Location from = player.getBukkitEntity().getLocation();
+        final TeleportCause reason = chorusEntity != null && chorusEntity.get() == player ? chorusReason : TeleportCause.UNKNOWN;
+        final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), from,
+                new Location(from.getWorld(), x, y, z, from.getYaw(), from.getPitch()), reason);
+
+        if (!event.callEvent() || event.getTo() == null) {
+            chorusStop(player);
+
+            if (back) {
+                player.connection.internalTeleport(event.getFrom());
+            }
+
+            return 1;
+        }
+
+        player.connection.internalTeleport(event.getTo());
+        return 2;
+    }
 
     /** 行き先を変えられた {@code teleport(transition)} の、入れ子の呼び出しの相手。 */
     private static ServerPlayer suppressTransition;
@@ -2007,13 +2309,34 @@ public final class ShifuEvents {
      * @return 続けてよいか
      */
     public static boolean interactBlockLeft(final ServerPlayer player, final BlockPos pos, final net.minecraft.core.Direction direction) {
+        leftItemDenied = false;
+
         if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
             return true;
         }
 
-        return !CraftEventFactory.callPlayerInteractEvent(
+        final org.bukkit.event.player.PlayerInteractEvent event = CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction,
-                player.getInventory().getSelectedItem(), net.minecraft.world.InteractionHand.MAIN_HAND).isCancelled();
+                player.getInventory().getSelectedItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        leftItemDenied = event.useItemInHand() == org.bukkit.event.Event.Result.DENY;
+
+        return !event.isCancelled();
+    }
+
+    /** {@link #interactBlockLeft} が出したイベントで、手の物の使用が DENY にされたか。出さなければ false。 */
+    private static boolean leftItemDenied;
+
+    /**
+     * 左クリックで壊し始めるとき、ブロックを叩いたあと(BlockDamageEvent の前)。{@link #interactBlockLeft} の
+     * イベントで手の物の使用が DENY なら、Paper と同じくそこで抜ける。
+     *
+     * @return 抜けるか
+     */
+    public static boolean leftItemDenied() {
+        final boolean denied = leftItemDenied;
+        leftItemDenied = false;
+
+        return denied;
     }
 
     // ------------------------------------------------------------ ログイン
@@ -2037,6 +2360,12 @@ public final class ShifuEvents {
         if (!listening(org.bukkit.event.player.AsyncPlayerPreLoginEvent.getHandlerList())
                 && !listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             return true;
+        }
+
+        // オンライン認証の道(vanilla の認証のスレッド)。Paper と同じく、認証のあいだに切れた接続には出さない
+        // 読んだ位置(Paper 26.3): Paper@e415f5e03 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:201
+        if (!listener.shifuConnection().channel.eventLoop().inEventLoop() && !listener.shifuConnection().isConnected()) {
+            return false;
         }
 
         final Thread thread = new Thread("Shifu pre-login #" + PRE_LOGIN_THREADS.incrementAndGet()) {
@@ -2856,16 +3185,24 @@ public final class ShifuEvents {
     }
 
     /**
-     * BlockFormEvent(銅などが時間で変わる)。vanilla はラムダの中で置くので、置いたかどうかを控えと比べて見る。
-     * 変わっていなければ出さない。
+     * BlockFormEvent(銅などが時間で変わる)。vanilla の置く行の前で呼ぶ。登録があれば次の状態をここで求め、
+     * Paper と同じく置く前に出して、取り消されなければ置く(CraftEventFactory.handleBlockFormEvent)。
+     * 次の状態を求めるのはここか vanilla の行のどちらか 1 度だけ。
+     *
+     * @return ここで済ませたか(true なら vanilla の行を走らせない)。登録が無ければ false
      */
-    public static void blockFormChanged(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
-                                        final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags) {
-        if (before == null || before.getHandle() == level.getBlockState(pos)) {
-            return;
+    public static boolean blockFormOverTime(final net.minecraft.world.level.block.ChangeOverTimeBlock<?> block,
+                                            final net.minecraft.world.level.block.state.BlockState state,
+                                            final net.minecraft.server.level.ServerLevel level, final BlockPos pos,
+                                            final net.minecraft.util.RandomSource random) {
+        if (!listening(org.bukkit.event.block.BlockFormEvent.getHandlerList())) {
+            return false;
         }
 
-        blockForm(level, pos, before, flags, null);
+        block.getNextState(state, level, pos, random).ifPresent(next ->
+                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(level, pos, next, 3));
+
+        return true;
     }
 
     /**
@@ -2946,6 +3283,13 @@ public final class ShifuEvents {
     public static net.minecraft.world.damagesource.DamageSource lavaSource(final net.minecraft.world.damagesource.DamageSource source,
                                                                            final net.minecraft.world.entity.Entity entity) {
         return entity.shifuLastLavaContact == null ? source : blockSource(source, entity.level(), entity.shifuLastLavaContact);
+    }
+
+    /** WorldInitEvent。起動時の世界を作った直後(Paper は initWorld で出す)。 */
+    public static void worldInit(final net.minecraft.server.level.ServerLevel level) {
+        if (listening(org.bukkit.event.world.WorldInitEvent.getHandlerList())) {
+            new org.bukkit.event.world.WorldInitEvent(level.getWorld()).callEvent();
+        }
     }
 
     /** WorldLoadEvent。起動時の世界を読み終えた直後(Paper は loadLevel で世界ごとに出す)。 */

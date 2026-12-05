@@ -306,10 +306,13 @@
     // その世界のスポーンを決める。vanilla の createLevels は主世界でしかしない。中身は hand の initWorld の同じ所と同じで、
     // 生成の設定がおまけの箱を作るなら、Paper と同じくその世界のスポーンにも置く。スポーンを決めると読み込みの聞き手の注目が
     // その世界へ移るので、Paper の initWorld と同じく最後にサーバーのスポーンへ戻す(vanilla はこの繰り返しの前に一度だけ向ける)。
-    // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules(vanilla の levels.put のすぐあと)。
+    // WorldInitEvent: スポーンを決める前に出す(Paper の initWorld と同じ)。初めてでなくても出す。
+    // 呼ぶ所は dev.shifu.event.ShifuBootstrap.orderStartupWorlds(createLevels から戻ったあと、LEVEL_STEM の登録の順)。
     // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:410-467
     public void shifuInitOwnDataLevel(final ServerLevel level) {
         final ServerLevelData levelData = level.serverLevelData;
+
+        dev.shifu.event.ShifuEvents.worldInit(level);
 
         if (levelData.isInitialized()) {
             return;

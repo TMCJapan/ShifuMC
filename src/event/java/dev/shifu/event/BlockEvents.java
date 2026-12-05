@@ -221,9 +221,14 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、登録が無くても入れる。
+     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
+        if (org.bukkit.Bukkit.getPluginManager().getPlugins().length == 0) {
+            return;
+        }
+
         projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(source.blockEntity());
     }
 
@@ -356,6 +361,75 @@ public final class BlockEvents {
         }
 
         return CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState);
+    }
+
+    /**
+     * 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.3)
+     */
+    public static void griefEatPlant(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, level.getBlockState(pos).getFluidState().createLegacyBlock(), true)) {
+            level.destroyBlock(pos, false);
+        }
+    }
+
+    /**
+     * 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.3)
+     */
+    public static void griefEatGrass(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), true)) {
+            level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, pos, net.minecraft.world.level.block.Block.getId(net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState()));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /**
+     * ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/CropBlock.java.patch(Paper 26.3)
+     */
+    public static void griefCrop(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING) || !(entity instanceof net.minecraft.world.entity.monster.Ravager)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, true, entity);
+        }
+    }
+
+    /**
+     * 燃えている mob が粉雪を溶かす。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/PowderSnowBlock.java.patch(Paper 26.3)
+     */
+    public static void griefSnow(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || !(level instanceof net.minecraft.server.level.ServerLevel) || ((net.minecraft.server.level.ServerLevel) level).getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING) || entity instanceof net.minecraft.world.entity.player.Player || !entity.isOnFire() || !entity.mayInteract((net.minecraft.server.level.ServerLevel) level, pos)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, false);
+        }
     }
 
     public static boolean listeningEntityChangeBlock() {
@@ -539,45 +613,70 @@ public final class BlockEvents {
     }
 
     /**
-     * EntityConstructEvent(カボチャでゴーレムを作る)。vanilla は模様のブロックを消してから
-     * 生き物を足すので、消す前に控えを取り、足す直前に発火して、取り消されたら控えに戻す。
+     * EntityConstructEvent(カボチャでゴーレムを組む)。vanilla が型のブロックを消す前。
+     * Paper はゴーレムの位置を決めたあと、ブロックを消す前に出し、取り消されたら何も消さずに抜ける。
+     * vanilla は位置をブロックを消したあとで決めるので、vanilla と同じ式の位置を先に入れてから出す
+     * (ゴーレムはまだ世界にいない。vanilla があとで同じ値を入れ直す)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch:20,35
+     *
+     * @return 取り消されたか。true なら呼び手は何も消さずに抜ける。登録が無ければ false
      */
-    private static List<CraftBlockState> golemPattern;
-
-    public static void golemBefore(final Level level, final net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch match) {
+    public static boolean construct(final Entity golem, final Level level,
+                                    final net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch match,
+                                    final BlockPos spawnPos) {
         if (!listening(io.papermc.paper.event.entity.EntityConstructEvent.getHandlerList())) {
-            return;
+            return false;
         }
 
-        final List<CraftBlockState> before = new ArrayList<>();
+        golem.snapTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.05, spawnPos.getZ() + 0.5, 0.0F, 0.0F);
 
-        for (final org.bukkit.block.Block block : CraftBlock.getMatchingBlocks(level, match)) {
-            before.add((CraftBlockState) block.getState());
-        }
-
-        golemPattern = before;
+        return !new io.papermc.paper.event.entity.EntityConstructEvent(golem.getBukkitEntity(), CraftBlock.getMatchingBlocks(level, match)).callEvent();
     }
 
     /**
-     * @return 足してよいか。取り消されたら模様のブロックを戻す
+     * EntityConstructEvent(ウィザー)。vanilla が型のブロックを消す前。
+     * Paper は位置と向きを決めて makeInvulnerable を呼んだあと、ブロックを消す前に出し、取り消されたら何も消さずに抜ける。
+     * vanilla はそれらをブロックを消したあとで行うので、vanilla と同じ行を先に行ってから出す
+     * (ウィザーはまだ世界にいない。vanilla があとで同じ値を入れ直す)。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/level/block/WitherSkullBlock.java.patch:26,34
+     *
+     * @return 取り消されたか。true なら呼び手は何も消さずに抜ける。登録が無ければ false
      */
-    public static boolean construct(final Entity golem, final Level level, final net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch match) {
-        final List<CraftBlockState> before = golemPattern;
-        golemPattern = null;
-
-        if (before == null || !listening(io.papermc.paper.event.entity.EntityConstructEvent.getHandlerList())) {
-            return true;
+    public static boolean witherConstruct(final net.minecraft.world.entity.boss.wither.WitherBoss witherBoss, final Level level,
+                                          final net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch match) {
+        if (!listening(io.papermc.paper.event.entity.EntityConstructEvent.getHandlerList())) {
+            return false;
         }
 
-        if (new io.papermc.paper.event.entity.EntityConstructEvent(golem.getBukkitEntity(), CraftBlock.getMatchingBlocks(level, match)).callEvent()) {
-            return true;
+        final BlockPos spawnPos = match.getBlock(1, 2, 0).getPos();
+        witherBoss.snapTo(
+            spawnPos.getX() + 0.5,
+            spawnPos.getY() + 0.55,
+            spawnPos.getZ() + 0.5,
+            match.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F,
+            0.0F
+        );
+        witherBoss.yBodyRot = match.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F;
+        witherBoss.makeInvulnerable();
+
+        return !new io.papermc.paper.event.entity.EntityConstructEvent(witherBoss.getBukkitEntity(), CraftBlock.getMatchingBlocks(level, match)).callEvent();
+    }
+
+    /**
+     * 銅のゴーレムが世界に足されなかったか(EntityConstructEvent か CreatureSpawnEvent で取り消された)。
+     * 呼び手は true なら抜けて、銅のブロックの箱への置き換えと spawn を飛ばす。
+     * Paper は spawnGolemInWorld のあと {@code !copperGolem.valid} で抜ける。登録が無ければ false で vanilla のまま。
+     *
+     * <p>読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch:7
+     */
+    public static boolean golemNotAdded(final Entity golem) {
+        if (!listening(io.papermc.paper.event.entity.EntityConstructEvent.getHandlerList())) {
+            return false;
         }
 
-        for (final CraftBlockState state : before) {
-            state.place(Block.UPDATE_ALL);
-        }
-
-        return false;
+        return !golem.valid;
     }
 
     // ------------------------------------------------------------ コンポスター

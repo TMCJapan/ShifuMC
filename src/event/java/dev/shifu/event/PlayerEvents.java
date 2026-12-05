@@ -2283,7 +2283,8 @@ public final class PlayerEvents {
     private static final java.util.Set<java.util.UUID> KICKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * PlayerKickEvent。ゲーム中のプレイヤーを切る直前(main の上だけ)。
+     * PlayerKickEvent。ゲーム中のプレイヤーを切る直前。main の外から切るときは、登録があれば Paper と同じく
+     * main へ渡して、main の上で出す。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
      *   (disconnect(DisconnectionDetails))
@@ -2308,8 +2309,24 @@ public final class PlayerEvents {
         final ServerPlayer player = game.player;
         final MinecraftServer server = player.level().getServer();
 
-        if (!server.isSameThread() || !server.isRunning()) {
+        if (!server.isRunning()) {
             return false;
+        }
+
+        // main の外から切るとき。登録があれば Paper と同じく main へ渡して済むまで待つ(main の上で呼び直されて、
+        // ここを通って出す)。登録が無ければ vanilla の続きで切る
+        // 読んだ位置(Paper 26.3): Paper@e415f5e03 paper-server/patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:242
+        if (!server.isSameThread()) {
+            if (!listening(org.bukkit.event.player.PlayerKickEvent.getHandlerList())) {
+                return false;
+            }
+
+            server.executeBlocking(() -> {
+                kickCause = cause;
+                listener.disconnect(details);
+            });
+
+            return true;
         }
 
         KICKED.add(player.getUUID());
@@ -2318,9 +2335,13 @@ public final class PlayerEvents {
             return false;
         }
 
-        final net.kyori.adventure.text.Component leave = PaperAdventure.asAdventure(
-                Component.translatable("multiplayer.player.left", player.getDisplayName())
-                        .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        // 退出の文は Paper と同じ形
+        // 読んだ位置(Paper 26.3): Paper@e415f5e03 paper-server/patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:266
+        final net.kyori.adventure.text.Component leave = net.kyori.adventure.text.Component.translatable(
+                "multiplayer.player.left", net.kyori.adventure.text.format.NamedTextColor.YELLOW,
+                io.papermc.paper.configuration.GlobalConfiguration.get().messages.useDisplayNameInQuitMessage
+                        ? player.getBukkitEntity().displayName()
+                        : net.kyori.adventure.text.Component.text(player.getScoreboardName()));
         final org.bukkit.event.player.PlayerKickEvent event = new org.bukkit.event.player.PlayerKickEvent(
                 player.getBukkitEntity(), PaperAdventure.asAdventure(details.reason()), leave, cause);
         event.callEvent();

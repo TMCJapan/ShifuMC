@@ -572,19 +572,34 @@ insert:
         return InteractionResult.PASS;
     }
 
-# EntityConstructEvent(ゴーレムを組む)
+# EntityConstructEvent(ゴーレムを組む)。Paper はゴーレムの位置を決めたあと、型のブロックを消す前に出し、
+# 取り消されたら何も消さずに spawnGolemInWorld を抜ける(足さず、進捗と updatePatternBlocks にも進まない)。
+# vanilla の clearPatternBlocks の前で BlockEvents.construct が出す。登録が無ければ false で、vanilla のまま進む。
+# 続けて、CreatureSpawnEvent の登録があれば型のブロックを消すのを追加のあとへ回す(EntityEvents.patternDefer が true なら
+# clearPatternBlocks を飛ばし、spawn-cancel.rules の EntityEvents.golemCancelled が消す)。Paper は足してから消す。
+#
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch:20,35
 file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
 anchor:
     clearPatternBlocks(level, match);
 insert:
-    dev.shifu.event.BlockEvents.golemBefore(level, match);
+    if (dev.shifu.event.BlockEvents.construct(golem, level, match, spawnPos)) {
+        return;
+    }
+    if (!dev.shifu.event.EntityEvents.patternDefer(match)) {
+insert-after:
+    }
 
+# 銅のゴーレム。足されていなければ、銅のブロックを箱に替えるのと copperGolem.spawn を飛ばす
+# (Paper は spawnGolemInWorld のあと !copperGolem.valid で抜ける)。
+#
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch:7
 file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
 anchor:
-    level.addFreshEntity(golem);
+    this.replaceCopperBlockWithChest(level, copperGolemMatch);
 insert:
-    if (dev.shifu.event.BlockEvents.construct(golem, level, match)) {
-insert-after:
+    if (dev.shifu.event.BlockEvents.golemNotAdded(copperGolem)) {
+        return;
     }
 
 # CompostItemEvent / EntityCompostItemEvent / EntityChangeBlockEvent(コンポスター)
