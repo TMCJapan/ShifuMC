@@ -39,14 +39,16 @@ insert-after:
     }
 
 # EntityTeleportEvent(EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。プレイヤー以外の
-# テレポート(門・コマンド)の直前。行き先が変われば作り直した行き先で teleport を呼び直す(中では出さない)。
+# テレポート(門・コマンド)の直前。行き先が変われば teleportTarget を入れ直す。teleport を呼び直すと
+# Fabric API の AFTER_ENTITY_CHANGE_WORLD(teleport の RETURN に当たる)が 2 回出る。
 file: net/minecraft/world/entity/Entity.java
 anchor:
     ServerLevel serverLevel3 = teleportTarget.newLevel();
     boolean bl = serverLevel3.dimension() != serverLevel.dimension();
 insert:
-    if (dev.shifu.event.EntityEvents.entityTeleport(this, teleportTarget) != teleportTarget) {
-        return dev.shifu.event.EntityEvents.entityTeleportRedirected(this);
+    teleportTarget = dev.shifu.event.EntityEvents.entityTeleport(this, teleportTarget);
+    if (teleportTarget == null) {
+        return null;
     }
 
 # PlayerUntrackEntityEvent。プレイヤーから見えなくなったとき(どの経路でもここを通る)。

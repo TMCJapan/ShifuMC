@@ -159,11 +159,19 @@ Bukkit が自分で登録するコマンド。`SimpleCommandMap` は構築子と
 `setFallbackCommands()` で、プラグインの数に関係なく `help` と `timings` を `<名前>` と `bukkit:<名前>` の両方で登録する。
 vanilla にもある名前(`/help`)は、プラグインを 1 つも入れていなくても Bukkit 版に置き換わっていた。
 `patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules` で `bukkit:` の付いた名前だけにしている。
+`knownCommands` は `BukkitBrigForwardingMap` で、dispatcher の根そのもの。入れた名前はクライアントへ送る木に入る。
+既定の `bukkit-commands = vanilla` でプラグインが無いときは、`setFallbackCommands()` のあとで `bukkit:` の付いた名前も外し、
+`commands.yml` の別名も足さない。打てるコマンドとクライアントへ送る木は vanilla と同じになる。
 Paper は `minecraft:<名前>` を残す別名の登録(modern alias registration)を入れているが、
 `Commands` の構築子の書き換えなので入れていない。
 プラグインの API(`Bukkit.dispatchCommand`、`CommandMap.getCommand`、`CommandMap.tabComplete`、`getKnownCommands()`)から引く分だけ、
 Paper と同じ形の別名を根に持つ dispatcher を別に作って引かせている(`patches/adapter/minecraft-namespace.rules`)。
 プレイヤーやコンソールが打つ `/minecraft:list`、`/help` の一覧、クライアントへ送る木は vanilla のまま。
+
+Paper 独自のコマンドの `/paper`、`/mspt`、`/callback` と `/plugins`。`PaperCommands.registerCommands` が、プラグインを読む前に `knownCommands` へ登録し、そのまま根に入る。
+Shifu も `dev.shifu.command.PaperOwnCommands` で、プラグインを読む前に登録する。
+既定の `bukkit-commands = vanilla` でプラグインが無いときは、`enablePlugins(POSTWORLD)` のあとで外す。クライアントへ送る木は vanilla と同じになる。
+プラグインがあるときと `bukkit-commands = paper` のときは、Paper と同じく打てる。
 
 データパックの読み直し。Paper は読み直しのあとで `CraftServer.syncCommands` を呼び、全員へコマンドの木を
 送り直す。vanilla は読み直しで送り直さない(`sendCommands` の呼び手は参加時と op の変更だけ)ので、

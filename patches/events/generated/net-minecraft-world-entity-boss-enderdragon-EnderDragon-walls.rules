@@ -1,15 +1,11 @@
-# EntityExplodeEvent。ドラゴンが壁を壊すとき。登録があれば壊す場所を集めて、ループのあとでまとめて出す(Paper 1.21.3 の checkWalls)。
+# EntityExplodeEvent。ドラゴンが壁を壊すとき。登録があれば、発火層が vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、
+# Paper と同じく blockList の順で壊して、vanilla のループの前で戻る(戻り値は壁に当たったか)。登録が無ければ vanilla のループを通る
+# 読んだ位置: Paper-Server@5e54507af7 src/main/java/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java(Paper 1.21.3)(checkWalls)
 file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
 anchor:
-    bl2 = world.removeBlock(blockPos, false) || bl2;
-insert:
-    if (dev.shifu.event.EntityEvents.dragonWall(this, blockPos)) {
+    boolean bl = false;
+    boolean bl2 = false;
 insert-after:
+    if (dev.shifu.event.EntityEvents.dragonWallsPaper(this, box)) {
+        return dev.shifu.event.EntityEvents.dragonHit();
     }
-
-file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
-anchor:
-    if (bl2) {
-    BlockPos blockPos2 = new BlockPos(i + this.random.nextInt(l - i + 1), j + this.random.nextInt(m - j + 1), k + this.random.nextInt(n - k + 1));
-insert:
-    bl2 = dev.shifu.event.EntityEvents.dragonWallsEnd(this, bl2);

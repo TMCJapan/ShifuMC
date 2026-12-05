@@ -109,7 +109,7 @@ file: net/minecraft/world/entity/monster/Zombie.java
 anchor:
     world.addFreshEntity(chicken2);
 insert:
-    dev.shifu.event.EntityEvents.spawnReason(chicken2, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT);
+    dev.shifu.event.EntityEvents.spawnReasonSelf(chicken2, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT);
 
 # Zombie(REINFORCEMENTS)
 file: net/minecraft/world/entity/monster/Zombie.java
@@ -124,6 +124,16 @@ anchor:
     ((ServerLevel)this.level()).addWithUUID(entity);
 insert:
     dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SHOULDER_ENTITY);
+insert-after:
+    dev.shifu.event.EntityEvents.shoulderSpawned(entity);
+
+# ServerLevel(LIGHTNING。雷で湧く罠のスケルトンホース)
+# 読んだ位置(Paper 1.21.3): Paper-Server@5e54507af src/main/java/net/minecraft/server/level/ServerLevel.java:947
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.addFreshEntity(skeletonHorse);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(skeletonHorse, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING);
 
 # DragonFireball(EXPLOSION)
 file: net/minecraft/world/entity/projectile/DragonFireball.java
@@ -183,12 +193,12 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.spawnReason(mob, dev.shifu.event.EntityEvents.naturalReason(mob));
 
-# CarvedPumpkinBlock(BUILD_IRONGOLEM)
+# CarvedPumpkinBlock(BUILD_SNOWMAN / BUILD_IRONGOLEM)
 file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
 anchor:
     world.addFreshEntity(entity);
 insert:
-    dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUILD_IRONGOLEM);
+    dev.shifu.event.EntityEvents.spawnReason(entity, dev.shifu.event.EntityEvents.golemReason(entity));
 
 # FrogspawnBlock(EGG)
 file: net/minecraft/world/level/block/FrogspawnBlock.java

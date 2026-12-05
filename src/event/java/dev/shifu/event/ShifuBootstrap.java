@@ -65,6 +65,26 @@ public final class ShifuBootstrap {
     public static final boolean paperLoginEvent = "paper".equals(System.getProperty("shifu.loginEvent"));
 
     /**
+     * Bukkit が自分で登録するコマンド(help、reload、version、plugins、timings)の名前。launcher が子プロセスへ
+     * {@code -Dshifu.bukkitCommands=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の bukkit-commands)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は {@code bukkit:<名前>} だけで登録する。プラグインがあるときは、
+     * vanilla に無い名前を接頭辞なしでも足す。/help と /reload は vanilla のもの。
+     * paper は Paper と同じく接頭辞なしでも登録し、/help と /reload は Bukkit のものになる。
+     * 切り替える所は patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules。
+     */
+    public static final boolean paperBukkitCommands = "paper".equals(System.getProperty("shifu.bukkitCommands"));
+
+    /**
+     * Paper がプロキシを前提に login へ足している処理を入れるか。launcher が子プロセスへ
+     * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理を入れる
+     * (規則は patches/events/proxy-login.rules)。
+     */
+    public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
+
+    /**
      * per-world のとき、この次元が自分の世界データを持つか。地獄と果てだけで、データパックの次元は vanilla のまま
      * (launcher が Paper の並びから移すのも地獄と果てだけ)。
      */
@@ -74,7 +94,8 @@ public final class ShifuBootstrap {
     }
 
     /**
-     * per-world のとき、主世界の level.dat の {@code Data.BukkitValues}(World の PDC)を世界データに控える。
+     * 主世界の level.dat の {@code Data.BukkitValues}(World の PDC)を世界データに控える。world-data の設定によらず控える
+     * (主世界の PDC は Paper と同じく level.dat に置く)。BukkitValues が無ければ null のままで、level.dat は vanilla と同じ中身のまま。
      * vanilla の Main は世界を作る前に level.dat を書き直すので、ここで控えないと主世界の PDC が読む前に消える。
      * 控えたものは主世界の ServerLevel の構築子で World に渡す(hand の {@code PrimaryLevelData.shifuSetWorld})。
      * Paper はこの書き直しをせず、level.dat を読む所で世界データに持たせる。
@@ -85,7 +106,7 @@ public final class ShifuBootstrap {
      */
     public static void keepWorldPdc(final net.minecraft.world.level.storage.WorldData worldData,
                                     final com.mojang.serialization.Dynamic<?> levelData) {
-        if (perWorldData && levelData != null
+        if (levelData != null
                 && worldData instanceof net.minecraft.world.level.storage.PrimaryLevelData primaryLevelData) {
             primaryLevelData.shifuPdc = (net.minecraft.nbt.Tag) levelData.getElement("BukkitValues", null);
         }
@@ -300,6 +321,49 @@ public final class ShifuBootstrap {
         }
 
         ((org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer()).shifuOrderWorlds(order);
+
+        // 起動時の地獄と果て(とデータパックの次元)の WorldInitEvent を、LEVEL_STEM の登録の順に出す。
+        // vanilla の createLevels は作る順が決まらないので、作った所では出さない(主世界だけは作った所で出す。
+        // patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules)。per-world の地獄と果ては、
+        // スポーンを探す前に出すため、初期化(hand の MinecraftServer.shifuInitOwnDataLevel)ごとここで行う。
+        // Paper は LEVEL_STEM を登録の順に回し、世界を作るたびに initWorld で出す。
+        // 読んだ位置(Paper 1.21.3): Paper-Server@5e54507af src/main/java/net/minecraft/server/MinecraftServer.java:554、737-738、787
+        // Paper は世界を作るたびに出すので、ネザーの WorldInitEvent の時点でジ・エンドはまだ無い。登録があるときだけ、
+        // 出すあいだ、まだ出していない世界を getWorld と getWorlds() から外し、出す直前に戻す
+        // (CraftServer.shifuHideWorlds、patches/adapter/org-bukkit-craftbukkit-CraftServer-worldorder.rules)。
+        // 読んだ位置(Paper 1.21.3): Paper-Server@5e54507af src/main/java/org/bukkit/craftbukkit/CraftServer.java:975、1512、1530、src/main/java/net/minecraft/server/level/ServerLevel.java:678
+        final boolean hide = ShifuEvents.listening(org.bukkit.event.world.WorldInitEvent.getHandlerList());
+        final org.bukkit.craftbukkit.CraftServer craft = (org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer();
+
+        if (hide) {
+            final java.util.List<org.bukkit.World> hidden = new java.util.ArrayList<>(order);
+            hidden.remove(server.overworld().getWorld());
+            craft.shifuHideWorlds(hidden);
+        }
+
+        for (final net.minecraft.world.level.dimension.LevelStem stem : stems) {
+            final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension = net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION, stems.getResourceKey(stem).orElseThrow().location());
+            final net.minecraft.server.level.ServerLevel level = server.getLevel(dimension);
+
+            if (level == null || dimension == net.minecraft.world.level.Level.OVERWORLD) {
+                continue;
+            }
+
+            if (hide) {
+                craft.shifuShowWorld(level.getWorld());
+            }
+
+            if (ownWorldData(dimension)) {
+                server.shifuInitOwnDataLevel(dimension);
+            } else {
+                ShifuEvents.worldInit(level);
+            }
+        }
+
+        if (hide) {
+            craft.shifuOrderWorlds(order);
+        }
     }
 
     /**
