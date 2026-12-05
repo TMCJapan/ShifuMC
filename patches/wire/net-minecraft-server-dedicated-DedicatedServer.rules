@@ -4,12 +4,14 @@
 # 読んでからプラグインを読む(patches/sources/.../DedicatedServer.java.patch:100-107)。
 # SpigotConfig.init は CraftServer.loadPlugins でも呼ばれるが、Paper の設定の既定値が
 # SpigotWorldConfig を先に要求するので、ここでも先に読む。
+# Paper 独自のコマンド(/paper など)も、Paper と同じくプラグインを読む前に登録する。
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor:
     this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
 insert-after:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
+    dev.shifu.command.PaperOwnCommands.beforePlugins(this, this.getCommands().getDispatcher());
     this.server.loadPlugins();
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
 
@@ -25,6 +27,7 @@ anchor:
     LOGGER.info("Done ({})! For help, type \"help\"", string3);
 insert:
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
+    dev.shifu.command.PaperOwnCommands.afterPlugins(this.getCommands().getDispatcher());
     io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid();
     io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
     this.server.getCommandMap().registerServerAliases();

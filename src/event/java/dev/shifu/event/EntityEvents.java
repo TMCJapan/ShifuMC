@@ -1047,6 +1047,8 @@ public final class EntityEvents {
             targetReason = null;
         }
 
+        targetSame = false;
+
         if (settingTarget || !listening(EntityTargetEvent.getHandlerList())) {
             return true;
         }
@@ -1054,6 +1056,7 @@ public final class EntityEvents {
         final LivingEntity current = mob.getTarget();
 
         if (Objects.equals(current, target)) {
+            targetSame = true;
             return true;
         }
 
@@ -1169,6 +1172,26 @@ public final class EntityEvents {
         }
 
         return CraftEventFactory.handleBatToggleSleepEvent(bat, awake);
+    }
+
+    /**
+     * エンダーパールの落下の 5 ダメージの EntityDamageByEntityEvent。
+     *
+     * <p>vanilla は {@code enderPearl()} をそのまま渡すので、イベントの damager が
+     * 空になる。Paper は {@code eventEntityDamager} でパール自身を入れる。
+     * 聞き手がいなければ渡された damage source をそのまま返す。
+     *
+     * <p>読んだ位置(Paper 1.21.11):
+     *   Paper@c5eb0790f paper-server/patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java.patch:47
+     */
+    public static net.minecraft.world.damagesource.DamageSource pearlDamage(
+            final net.minecraft.world.damagesource.DamageSource source,
+            final net.minecraft.world.entity.Entity pearl) {
+        if (!listening(org.bukkit.event.entity.EntityDamageByEntityEvent.getHandlerList())) {
+            return source;
+        }
+
+        return source.eventEntityDamager(pearl);
     }
 
     // ------------------------------------------------------------ 生き物でないものの被害・爆発
@@ -2623,11 +2646,99 @@ public final class EntityEvents {
     }
 
     /**
+     * 力が 0 以下のノックバック。vanilla は何もしないが、Paper は力が 0 以下でも速度を計算して EntityKnockbackEvent を出し、
+     * 取り消されなければその速度にする。登録があるときだけ Paper と同じことをする。knockback の、力を見る if の前で呼ぶ。
+     *
+     * <p>読んだ位置: paper-server@c5eb0790f1 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(Paper 1.21.11)(knockback)
+     */
+    public static void knockbackNonPositive(final LivingEntity entity, final double strength, double x, double z) {
+        if (strength > 0.0 || (!listening(io.papermc.paper.event.entity.EntityKnockbackEvent.getHandlerList())
+                    && !listening(org.bukkit.event.entity.EntityKnockbackEvent.getHandlerList()))) {
+            return;
+        }
+
+        final net.minecraft.world.phys.Vec3 current = entity.getDeltaMovement();
+        while (x * x + z * z < 1.0E-5F) {
+            x = (entity.getRandom().nextDouble() - entity.getRandom().nextDouble()) * 0.01;
+            z = (entity.getRandom().nextDouble() - entity.getRandom().nextDouble()) * 0.01;
+        }
+
+        final net.minecraft.world.phys.Vec3 push = new net.minecraft.world.phys.Vec3(x, 0.0, z).normalize().scale(strength);
+        final double fx = current.x / 2.0 - push.x;
+        final double fy = entity.onGround() ? Math.min(0.4, current.y / 2.0 + strength) : current.y;
+        final double fz = current.z / 2.0 - push.z;
+        final int result = knockback(entity, strength, fx - current.x, fy - current.y, fz - current.z);
+        if (result == KNOCK_KEEP) {
+            return;
+        }
+
+        entity.needsSync = true;
+        entity.setDeltaMovement(result == KNOCK_REPLACE ? current.add(knockbackReplacement()) : new net.minecraft.world.phys.Vec3(fx, fy, fz));
+    }
+
+    /**
+     * ExplosionPrimeEvent(TNT 付きトロッコ)。登録が無ければ乱数を引かずに null を返す(vanilla が explode の引数で引く)。
+     * 登録があれば Paper と同じく、半径を vanilla と同じ式で 1 度だけ引いて決め、火は isIncendiary で出す。
+     * 呼ぶ側は vanilla の行を通らずにイベントの半径と火で爆発させるので、乱数を引くのは 1 度だけ。
+     *
+     * <p>読んだ位置(Paper 1.21.11): paper-server@c5eb0790f patches/sources/net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java.patch:29(イベントを作る)、:48(イベントの半径と火で爆発させる)
+     */
+    public static ExplosionPrimeEvent minecartPrime(final net.minecraft.world.entity.vehicle.minecart.MinecartTNT cart, final double speed) {
+        if (!listening(ExplosionPrimeEvent.getHandlerList())) {
+            return null;
+        }
+
+        final ExplosionPrimeEvent event = new ExplosionPrimeEvent(cart.getBukkitEntity(),
+                (float)(cart.explosionPowerBase + cart.explosionSpeedFactor * cart.getRandom().nextDouble() * 1.5 * speed), cart.isIncendiary);
+        event.callEvent();
+        return event;
+    }
+
+    /**
      * {@link #explosionPrime} の結果から、vanilla の爆発をそのまま呼ぶか(登録が無くイベントを出さなかったか)。
      * 規則の条件を発火の呼び出しだけで組むためのもの。
      */
     public static boolean primeVanilla(final ExplosionPrimeEvent event) {
         return event == null;
+    }
+
+    /** {@link #tntPrime} が出したイベントと、それを出した TNT。{@link #takeTntPrime} が受け取って空にする。 */
+    private static ExplosionPrimeEvent tntPrimeEvent;
+    private static net.minecraft.world.entity.Entity tntPrimeEntity;
+
+    /**
+     * ExplosionPrimeEvent(TNT)。{@code PrimedTnt.tick} の、導火線が尽きて TNT を消す行の前で呼ぶ。
+     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書く欄)で出す。
+     * Shifu は vanilla の順(消してから explode)を変えないので、イベントだけ消す前に出して控え、
+     * {@code PrimedTnt.explode} が {@link #takeTntPrime} で受け取る。vanilla が爆発させない(サーバー側でない、または tntExplodes が false)ときは出さない。
+     *
+     * <p>読んだ位置(Paper 1.21.11): paper-server@c5eb0790f patches/sources/net/minecraft/world/entity/item/PrimedTnt.java.patch:61(tick で explode の後ろへ動かした discard)、:80(explode の callExplosionPrimeEvent)
+     */
+    public static void tntPrime(final net.minecraft.world.entity.Entity tnt) {
+        if (!listening(ExplosionPrimeEvent.getHandlerList())) {
+            return;
+        }
+
+        if (!(tnt.level() instanceof net.minecraft.server.level.ServerLevel shifuLevel && shifuLevel.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.TNT_EXPLODES))) {
+            return;
+        }
+
+        final ExplosionPrimeEvent event = new ExplosionPrimeEvent((org.bukkit.entity.Explosive) tnt.getBukkitEntity());
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        tntPrimeEvent = event;
+        tntPrimeEntity = tnt;
+    }
+
+    /** {@link #tntPrime} がこの TNT で控えたイベント。控えが無ければ null(vanilla の explode がそのまま走る)。 */
+    public static ExplosionPrimeEvent takeTntPrime(final net.minecraft.world.entity.Entity tnt) {
+        if (tntPrimeEntity != tnt) {
+            return null;
+        }
+
+        final ExplosionPrimeEvent event = tntPrimeEvent;
+        tntPrimeEvent = null;
+        tntPrimeEntity = null;
+        return event;
     }
 
     public static boolean listeningTarget() {
@@ -2657,12 +2768,22 @@ public final class EntityEvents {
         return target instanceof net.minecraft.world.entity.player.Player ? (net.minecraft.world.entity.player.Player) target : player;
     }
 
+    /** {@link #mobTarget} が、登録があって前と同じ相手を入れ直すのを見たか。次の {@link #targetNotSet} が受け取って消す。 */
+    private static boolean targetSame;
+
     /**
      * エンダーマンの setTarget で、super.setTarget のあと。入った相手が引数と違えば true(本体を走らせない)。
      * EntityTargetEvent が取り消されたときと、相手が替えられたとき(替えた相手での本体は {@link #mobTarget} の中の
      * setTarget で済んでいる)。登録が無ければ引数のまま入るので false。
+     * 登録があって前と同じ相手を入れ直したときも true(Paper の Mob.setTarget は同じ相手なら false を返し、
+     * エンダーマンは本体を走らせない)。
      */
     public static boolean targetNotSet(final net.minecraft.world.entity.Mob mob, final net.minecraft.world.entity.LivingEntity target) {
+        if (targetSame) {
+            targetSame = false;
+            return true;
+        }
+
         return mob.getTarget() != target;
     }
 
@@ -2699,32 +2820,50 @@ public final class EntityEvents {
     }
 
     /**
-     * EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。vanilla が行き先へ移して、
-     * ぶつからないと確かめた直後。プレイヤーは PlayerTeleportEvent の側で出す。プラグインが行き先を変えたらそこへ移す。
+     * EntityTeleportEvent と PlayerTeleportEvent(randomTeleport。エンダーマン、コーラスフルーツを食べた生き物とプレイヤーなど)。
+     * vanilla が行き先へ移して、ぶつからないと確かめた直後。
+     * Paper は行き先を確かめたあと元の位置へ戻し、元の位置にいる状態で出す。
+     * 行き先(今の位置)を控えて元の位置へ戻してから出し、通ればイベントの行き先へ移す。
+     * プレイヤーは {@link ShifuEvents#randomTeleportPlayer} が PlayerTeleportEvent を出す。
+     * 取り消されたら {@link ShifuEvents#chorusStop} で、コーラスフルーツの繰り返しを抜ける印を立てる。
      *
-     * @return 移ったままでよいか。取り消されたら false(vanilla が元の位置に戻して false を返す)
+     * <p>読んだ位置(Paper 1.21.11): paper-server@c5eb0790f patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:1910
+     *
+     * @return 移ってよいか。取り消されたら false(元の位置にいる。vanilla が元の位置へ teleportTo して false を返す)
      */
     public static boolean randomTeleportMoved(final net.minecraft.world.entity.LivingEntity entity,
                                               final double fromX, final double fromY, final double fromZ) {
-        if (entity instanceof net.minecraft.server.level.ServerPlayer
-                || !listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+        if (!listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())
+                && !listening(org.bukkit.event.player.PlayerTeleportEvent.getHandlerList())) {
             return true;
         }
 
-        final org.bukkit.Location here = entity.getBukkitEntity().getLocation();
+        if (entity instanceof net.minecraft.server.level.ServerPlayer) {
+            return ShifuEvents.randomTeleportPlayer((net.minecraft.server.level.ServerPlayer) entity, fromX, fromY, fromZ,
+                    entity.getX(), entity.getY(), entity.getZ(), false) != 1;
+        }
+
+        if (!listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return true;
+        }
+
+        final double toX = entity.getX();
+        final double toY = entity.getY();
+        final double toZ = entity.getZ();
+        entity.setPos(fromX, fromY, fromZ);
+
+        final org.bukkit.World world = entity.getBukkitEntity().getWorld();
         final org.bukkit.event.entity.EntityTeleportEvent event = new org.bukkit.event.entity.EntityTeleportEvent(
-                entity.getBukkitEntity(), new org.bukkit.Location(here.getWorld(), fromX, fromY, fromZ),
-                new org.bukkit.Location(here.getWorld(), here.getX(), here.getY(), here.getZ()));
+                entity.getBukkitEntity(), new org.bukkit.Location(world, fromX, fromY, fromZ),
+                new org.bukkit.Location(world, toX, toY, toZ));
 
         if (!event.callEvent() || event.getTo() == null) {
+            ShifuEvents.chorusStop(entity);
             return false;
         }
 
         final org.bukkit.Location to = event.getTo();
-
-        if (to.getX() != here.getX() || to.getY() != here.getY() || to.getZ() != here.getZ()) {
-            entity.teleportTo(to.getX(), to.getY(), to.getZ());
-        }
+        entity.teleportTo(to.getX(), to.getY(), to.getZ());
 
         return true;
     }
@@ -2743,13 +2882,170 @@ public final class EntityEvents {
         }
     }
 
-    /** 自然湧きの理由。Paper と同じく、子のヤマネコだけ OCELOT_BABY。 */
+    /**
+     * 世界に足す実体 1 つだけに湧きの理由を置く(乗っている実体には置かない)。Paper が addFreshEntity(実体, 理由) で渡す所。
+     * チキンジョッキーはゾンビが鶏に乗ってから鶏を足すので、{@link #spawnReason} では乗っているゾンビにも MOUNT が付いていた。
+     */
+    public static void spawnReasonSelf(final net.minecraft.world.entity.Entity entity,
+                                       final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+        entity.spawnReason = reason;
+    }
+
+    /**
+     * 参加したプレイヤーの乗り物に湧きの理由 MOUNT を置いて、そのまま返す。Paper は addWithUUID(実体, MOUNT) で渡す。
+     * vanilla の addWithUUID の引数をこれで包む(patches/expr/shoulder-mount.rules)。
+     */
+    public static net.minecraft.world.entity.Entity mountReason(final net.minecraft.world.entity.Entity vehicle) {
+        vehicle.spawnReason = org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT;
+        return vehicle;
+    }
+
+    // ------------------------------------------------------------ 肩のオウム
+
+    /** 肩から降ろした実体が CreatureSpawnEvent の取り消しで世界に入らなかったか。{@link #shoulderTag} が受け取って消す。 */
+    private static boolean shoulderKept;
+
+    /** 肩から降ろした実体を世界に足した直後。取り消されて消えていれば印を立てる(登録が無ければ立てない)。 */
+    public static void shoulderSpawned(final net.minecraft.world.entity.Entity entity) {
+        if (spawnCancelled(entity)) {
+            shoulderKept = true;
+        }
+    }
+
+    /**
+     * 肩に入れ直す中身。vanilla の {@code new CompoundTag()} を包む。直前に降ろした実体が取り消されていれば
+     * 今の肩の中身を返す(同じ値を入れ直すので肩は空にならない。Paper は respawnEntityOnShoulder の成否を見て空にする)。
+     * 印が無ければ vanilla の値をそのまま返す。
+     */
+    public static net.minecraft.nbt.CompoundTag shoulderTag(final net.minecraft.nbt.CompoundTag empty,
+                                                            final net.minecraft.nbt.CompoundTag current) {
+        if (!shoulderKept) {
+            return empty;
+        }
+
+        shoulderKept = false;
+        return current;
+    }
+
+    /**
+     * 自然湧きの理由。Paper と同じく、子のヤマネコだけ OCELOT_BABY。型は vanilla のクラスで見る
+     * (Paper の NaturalSpawner も同じ。getBukkitEntity は Bukkit の実体を作るので呼ばない)。
+     */
     public static org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason naturalReason(final net.minecraft.world.entity.Entity entity) {
-        return entity instanceof net.minecraft.world.entity.LivingEntity
-                && ((net.minecraft.world.entity.LivingEntity) entity).isBaby()
-                && entity.getBukkitEntity() instanceof org.bukkit.entity.Ocelot
+        return entity instanceof net.minecraft.world.entity.animal.feline.Ocelot
+                && ((net.minecraft.world.entity.animal.feline.Ocelot) entity).isBaby()
                 ? org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.OCELOT_BABY
                 : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL;
+    }
+
+    // ------------------------------------------------------------ 組んだ生き物と巣を出るハチの湧きの取り消し
+
+    /**
+     * 登録があって、型のブロックを消すのを追加のあとへ回した照合。{@link #golemCancelled}・{@link #witherBuilt} が受け取って外す。
+     * 照合ごとに控えるので、CreatureSpawnEvent の中でプラグインが別のゴーレムやウィザーを組ませても、外側の控えは残る。
+     */
+    private static final java.util.Set<net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch> patternDeferred =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * カボチャで組んだゴーレムとウィザーの型のブロックを消すのを、追加のあとへ回すか。vanilla は消してから足すが、Paper は
+     * 足してから消す(CreatureSpawnEvent のときに型のブロックが残っていて、取り消されたら何も消さない)。登録があれば照合を
+     * 控えて true を返し、vanilla の消す所(ウィザーは進捗の for 文も)を飛ばさせる。ウィザーは 2 か所で呼び、どちらも同じ値を返す。
+     *
+     * <p>読んだ位置(Paper 1.21.11): paper-server@c5eb0790f1 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch
+     * <p>読んだ位置(Paper 1.21.11): paper-server@c5eb0790f1 patches/sources/net/minecraft/world/level/block/WitherSkullBlock.java.patch
+     */
+    public static boolean patternDefer(final net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch match) {
+        if (!ShifuEvents.entityAddListening()) {
+            return false;
+        }
+
+        patternDeferred.add(match);
+        return true;
+    }
+
+    /**
+     * カボチャで組んだゴーレムを足したあと。{@link #patternDefer} でこの照合を回していなければ何もしない(false。vanilla のまま)。
+     * 回していて、湧きが CreatureSpawnEvent で取り消されていれば、何も消さずに true(呼び手は進捗と updatePatternBlocks を
+     * 飛ばして抜ける。Paper は追加に失敗したら、ブロックを消す前に抜ける)。通っていれば vanilla と同じく型のブロックを消して false。
+     */
+    public static boolean golemCancelled(final net.minecraft.world.level.Level level,
+                                         final net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch match,
+                                         final net.minecraft.world.entity.Entity golem) {
+        if (!patternDeferred.remove(match)) {
+            return false;
+        }
+
+        if (spawnCancelled(golem)) {
+            return true;
+        }
+
+        net.minecraft.world.level.block.CarvedPumpkinBlock.clearPatternBlocks(level, match);
+        return false;
+    }
+
+    /**
+     * ウィザーを足したあと。{@link #patternDefer} でこの照合を回していなければ何もしない(false。vanilla のまま)。
+     * 回していて、湧きが CreatureSpawnEvent で取り消されていれば、何も消さずに true(呼び手は updatePatternBlocks を
+     * 飛ばして抜ける)。通っていれば vanilla と同じく型のブロックを消し、進捗を付けて false。
+     */
+    public static boolean witherBuilt(final net.minecraft.world.level.Level level,
+                                      final net.minecraft.world.level.block.state.pattern.BlockPattern.BlockPatternMatch match,
+                                      final net.minecraft.world.entity.Entity wither) {
+        if (!patternDeferred.remove(match)) {
+            return false;
+        }
+
+        if (spawnCancelled(wither)) {
+            return true;
+        }
+
+        net.minecraft.world.level.block.CarvedPumpkinBlock.clearPatternBlocks(level, match);
+
+        for (final net.minecraft.server.level.ServerPlayer player
+                : level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, wither.getBoundingBox().inflate(50.0))) {
+            net.minecraft.advancements.CriteriaTriggers.SUMMONED_ENTITY.trigger(player, wither);
+        }
+
+        return false;
+    }
+
+    /** 巣に蜂蜜を足す前の状態。{@link #hiveReleased} が受け取って消す。 */
+    private static net.minecraft.world.level.block.state.BlockState hiveBefore;
+
+    /** 巣を出るハチが蜂蜜を渡す前に、巣の今の状態を控える(登録があるときだけ)。 */
+    public static void hiveHoney(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos) {
+        if (ShifuEvents.entityAddListening()) {
+            hiveBefore = level.getBlockState(pos);
+        }
+    }
+
+    /**
+     * 巣を出るハチを足したあと。湧きが CreatureSpawnEvent で取り消されていれば、vanilla が追加の前に足した蜂蜜を
+     * 控えた状態に戻し(今の状態と違うときだけ)、呼び手に返す list から外す。Paper は追加を前に出し、失敗したら
+     * 蜂蜜も list も触らずに false を返す。ハチは巣に残る(追加の値 false で、vanilla の呼び手が巣から外さない)。
+     * 鳴らした音と出した game event は戻せない。値はそのまま返す。
+     */
+    public static boolean hiveReleased(final boolean added, final net.minecraft.world.level.Level level,
+                                       final net.minecraft.core.BlockPos pos, final net.minecraft.world.entity.Entity entity,
+                                       final java.util.List<net.minecraft.world.entity.Entity> entities) {
+        if (added || !spawnCancelled(entity)) {
+            hiveBefore = null;
+            return added;
+        }
+
+        final net.minecraft.world.level.block.state.BlockState before = hiveBefore;
+        hiveBefore = null;
+
+        if (before != null && level.getBlockState(pos) != before) {
+            level.setBlock(pos, before, 3);
+        }
+
+        if (entities != null) {
+            entities.remove(entity);
+        }
+
+        return added;
     }
 
     // ------------------------------------------------------------ EntityType.spawn の湧きの理由
@@ -2931,42 +3227,54 @@ public final class EntityEvents {
 
     // ------------------------------------------------------------ ドラゴンの壁壊し
 
-    private static java.util.List<org.bukkit.block.Block> dragonBlocks;
+    /** {@link #dragonWallsPaper} が済ませたときの、checkWalls の戻り値(壁に当たったか)。 */
+    private static boolean dragonHit;
 
     /**
-     * {@code EnderDragon.checkWalls} の壊す行を囲む。登録があれば壊す場所を集めるだけにして、ループのあとで {@link #dragonWallsEnd} が出す。
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
+     * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
-     * @return vanilla の行で壊してよいか
+     * <p>読んだ位置: paper-server@c5eb0790f1 patches/sources/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java.patch(Paper 1.21.11)(checkWalls)
+     *
+     * @return 済ませたか(済ませたら checkWalls は {@link #dragonHit} を返して戻る)
      */
-    public static boolean dragonWall(final Entity dragon, final net.minecraft.core.BlockPos pos) {
+    public static boolean dragonWallsPaper(final net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon,
+                                           final net.minecraft.world.phys.AABB box) {
         if (!listening(org.bukkit.event.entity.EntityExplodeEvent.getHandlerList())) {
+            return false;
+        }
+
+        final net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) dragon.level();
+        final java.util.List<org.bukkit.block.Block> blocks = new java.util.ArrayList<>();
+        boolean flag = false;
+        int floor = net.minecraft.util.Mth.floor(box.minX);
+        int floor1 = net.minecraft.util.Mth.floor(box.minY);
+        int floor2 = net.minecraft.util.Mth.floor(box.minZ);
+        int floor3 = net.minecraft.util.Mth.floor(box.maxX);
+        int floor4 = net.minecraft.util.Mth.floor(box.maxY);
+        int floor5 = net.minecraft.util.Mth.floor(box.maxZ);
+
+        for (int i = floor; i <= floor3; i++) {
+            for (int i1 = floor1; i1 <= floor4; i1++) {
+                for (int i2 = floor2; i2 <= floor5; i2++) {
+                    net.minecraft.core.BlockPos blockPos = new net.minecraft.core.BlockPos(i, i1, i2);
+                    net.minecraft.world.level.block.state.BlockState blockState = level.getBlockState(blockPos);
+                    if (!blockState.isAir() && !blockState.is(net.minecraft.tags.BlockTags.DRAGON_TRANSPARENT)) {
+                        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING) && !blockState.is(net.minecraft.tags.BlockTags.DRAGON_IMMUNE)) {
+                            blocks.add(org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPos));
+                        } else {
+                            flag = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        dragonHit = flag;
+
+        if (blocks.isEmpty()) {
             return true;
-        }
-
-        if (dragonBlocks == null) {
-            dragonBlocks = new java.util.ArrayList<>();
-        }
-
-        dragonBlocks.add(dragon.getBukkitEntity().getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()));
-
-        return false;
-    }
-
-    /**
-     * EntityExplodeEvent。ドラゴンが壊す場所が出そろったところ(何も無ければ出さない)。Paper と同じく、取り消されたら壊さず、
-     * 収率が 0 なら落とさず、0 でなければ落としながら壊す。Paper の収率つきの壊し方は確率で落とすルートテーブルだが、ここでは
-     * {@code breakNaturally} で必ず落とす。
-     *
-     * <p>読んだ位置(Paper 1.21.11): paper-server/patches/sources/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java.patch(checkWalls)
-     *
-     * @return 壊したか(vanilla の粒子を出すかの変数へ戻す)
-     */
-    public static boolean dragonWallsEnd(final Entity dragon, final boolean destroyed) {
-        final java.util.List<org.bukkit.block.Block> blocks = dragonBlocks;
-        dragonBlocks = null;
-
-        if (blocks == null) {
-            return destroyed;
         }
 
         final org.bukkit.entity.Entity bukkit = dragon.getBukkitEntity();
@@ -2974,18 +3282,73 @@ public final class EntityEvents {
                 net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
 
         if (event.isCancelled()) {
+            return true;
+        }
+
+        if (event.getYield() == 0F) {
+            for (final org.bukkit.block.Block block : event.blockList()) {
+                level.removeBlock(new net.minecraft.core.BlockPos(block.getX(), block.getY(), block.getZ()), false);
+            }
+        } else {
+            final net.minecraft.world.level.ServerExplosion explosion = new net.minecraft.world.level.ServerExplosion((net.minecraft.server.level.ServerLevel) level, dragon, null, null, new net.minecraft.world.phys.Vec3(Double.NaN, Double.NaN, Double.NaN), Float.NaN, true, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+
+            for (final org.bukkit.block.Block block : event.blockList()) {
+                if (dragonExplodeBlock(dragon, event, explosion, block)) {
+                    level.removeBlock(new net.minecraft.core.BlockPos(block.getX(), block.getY(), block.getZ()), false);
+                }
+            }
+        }
+
+        net.minecraft.core.BlockPos blockPos1 = new net.minecraft.core.BlockPos(
+            floor + dragon.getRandom().nextInt(floor3 - floor + 1),
+            floor1 + dragon.getRandom().nextInt(floor4 - floor1 + 1),
+            floor2 + dragon.getRandom().nextInt(floor5 - floor2 + 1)
+        );
+        level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DRAGON_BLOCK_BREAK, blockPos1, 0);
+
+        return true;
+    }
+
+    /** {@link #dragonWallsPaper} が済ませたときの、checkWalls の戻り値(壁に当たったか)。 */
+    public static boolean dragonHit() {
+        return dragonHit;
+    }
+
+    /**
+     * 収率が 0 でないときの 1 ブロックの壊し方。Paper の checkWalls の、removeBlock の前までを写したもの。空気なら壊さない。
+     * 爆発で落ちるブロックならルートテーブルを収率で引いて落とす。TNTPrimeEvent が取り消されたら壊さない。そのあと wasExploded。
+     *
+     * <p>読んだ位置: paper-server@c5eb0790f1 patches/sources/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java.patch(Paper 1.21.11)(checkWalls)
+     *
+     * @return 壊してよいか
+     */
+    private static boolean dragonExplodeBlock(final Entity dragon, final org.bukkit.event.entity.EntityExplodeEvent event,
+                                              final net.minecraft.world.level.ServerExplosion explosion, final org.bukkit.block.Block block) {
+        final net.minecraft.world.level.Level level = dragon.level();
+        org.bukkit.Material blockType = block.getType();
+        if (blockType.isAir()) {
             return false;
         }
-
-        final net.minecraft.server.level.ServerLevel level = ((org.bukkit.craftbukkit.CraftWorld) bukkit.getWorld()).getHandle();
-
-        for (final org.bukkit.block.Block block : event.blockList()) {
-            if (event.getYield() != 0F) {
-                block.breakNaturally();
-            }
-
-            level.removeBlock(new net.minecraft.core.BlockPos(block.getX(), block.getY(), block.getZ()), false);
+        org.bukkit.craftbukkit.block.CraftBlock craftBlock = ((org.bukkit.craftbukkit.block.CraftBlock) block);
+        net.minecraft.core.BlockPos pos = craftBlock.getPosition();
+        net.minecraft.world.level.block.Block nmsBlock = craftBlock.getNMS().getBlock();
+        if (nmsBlock.dropFromExplosion(explosion)) {
+            net.minecraft.world.level.block.entity.BlockEntity blockEntity = craftBlock.getNMS().hasBlockEntity() ? level.getBlockEntity(pos) : null;
+            net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder((net.minecraft.server.level.ServerLevel) level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(pos))
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, 1.0F / event.getYield())
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, blockEntity);
+            craftBlock.getNMS().getDrops(builder).forEach((stack) -> {
+                net.minecraft.world.level.block.Block.popResource(level, pos, stack);
+            });
+            craftBlock.getNMS().spawnAfterBreak((net.minecraft.server.level.ServerLevel) level, pos, net.minecraft.world.item.ItemStack.EMPTY, false);
         }
+        org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION, explosion.getIndirectSourceEntity().getBukkitEntity()).callEvent()) {
+            return false;
+        }
+        nmsBlock.wasExploded((net.minecraft.server.level.ServerLevel) level, pos, explosion);
 
         return true;
     }

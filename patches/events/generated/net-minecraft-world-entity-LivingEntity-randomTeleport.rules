@@ -14,3 +14,21 @@ insert-after:
     if (!dev.shifu.event.EntityEvents.randomTeleportMoved(this, x1, y1, z1)) {
         flag = false;
     }
+
+# PlayerTeleportEvent(randomTeleport のプレイヤー。コーラスフルーツなど)。Paper 1.21.11 は行き先を確かめて元の位置へ戻したあと、
+# connection.teleport(..., 理由) で 1 回だけ出す。vanilla はプレイヤーも connection.teleport で行き先へ移してから確かめ、
+# だめなら元の位置へ戻すので、その 2 つの移動の前で発火しない印を置く(randomTeleportSilent。登録が無ければ何もしない)。
+# 確かめが通ったら、上の randomTeleportMoved が元の位置へ戻して出す。
+#
+# 読んだ位置(Paper 1.21.11): paper-server@c5eb0790f patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:1910
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(x, d, z);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
+
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(x1, y1, z1);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
