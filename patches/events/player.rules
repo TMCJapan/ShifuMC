@@ -110,11 +110,26 @@ anchor:
 insert:
     dev.shifu.event.ShifuEvents.teleportCause(serverPlayer, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL);
 
+# コーラスフルーツ(1.21.3 からは teleport_randomly の食べた効果)。Paper 1.21.4 は randomTeleport に理由 CHORUS_FRUIT を渡し、
+# 行き先を確かめたあと、プレイヤーなら PlayerTeleportEvent、ほかの生き物なら EntityTeleportEvent を元の位置で出す。
+# どちらかが取り消されたら、もう試さずに繰り返しを抜ける(音も鳴らさない)。
+# 繰り返しの頭で、前の回が取り消されたかを見て抜ける。登録が無ければ chorusCancelled は false。
+#
+# 読んだ位置(Paper 1.21.4): paper-server@12d8fe0be patches/sources/net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java.patch:11
+file: net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java
+anchor:
+    for (int i = 0; i < 16; i++) {
+insert-after:
+    if (dev.shifu.event.ShifuEvents.chorusCancelled(entity, i)) {
+        break;
+    }
+
+# 試す相手と理由を置く(randomTeleport の中で読む)。登録が無ければ何もしない。
 file: net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect.java
 anchor:
     if (entity.randomTeleport(d, d1, d2, true)) {
 insert:
-    dev.shifu.event.ShifuEvents.teleportCause(entity, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT);
+    dev.shifu.event.ShifuEvents.chorusAttempt(entity, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT);
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
@@ -282,7 +297,6 @@ anchor:
     this.destroyAndAck(pos, sequence, "creative destroy");
 insert:
     if (!dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, pos, face)) {
-        this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
         return;
     }
 
@@ -396,4 +410,27 @@ anchor:
 insert:
     if (dev.shifu.event.PlayerEvents.sendSuggestions(this, packet, suggestions1)) {
 insert-after:
+    }
+
+# 叩いたあと、BlockDamageEvent の前。左クリックの PlayerInteractEvent で手の物の使用が DENY なら抜ける
+# (Paper と同じ。読んだ位置: paper-server@12d8fe0beb patches/sources/net/minecraft/server/level/ServerPlayerGameMode.java.patch(Paper 1.21.4))
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+anchor:
+    if (!blockState.isAir()) {
+    EnchantmentHelper.onHitBlock(
+    this.level,
+    this.player.getMainHandItem(),
+    this.player,
+    this.player,
+    EquipmentSlot.MAINHAND,
+    Vec3.atCenterOf(pos),
+    blockState,
+    item -> this.player.onEquippedItemBroken(item, EquipmentSlot.MAINHAND)
+    );
+    blockState.attack(this.level, pos, this.player);
+    f = blockState.getDestroyProgress(this.player, this.player.level(), pos);
+    }
+insert-after:
+    if (dev.shifu.event.ShifuEvents.leftItemDenied()) {
+        return;
     }

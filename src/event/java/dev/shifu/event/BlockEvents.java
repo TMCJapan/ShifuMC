@@ -254,9 +254,14 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、登録が無くても入れる。
+     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
+        if (org.bukkit.Bukkit.getPluginManager().getPlugins().length == 0) {
+            return;
+        }
+
         projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(source.blockEntity());
     }
 
@@ -414,6 +419,106 @@ public final class BlockEvents {
         }
 
         return CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState);
+    }
+
+    /**
+     * 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@12d8fe0beb patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 1.21.4)
+     */
+    public static void griefEatPlant(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, level.getBlockState(pos).getFluidState().createLegacyBlock(), true)) {
+            level.destroyBlock(pos, false);
+        }
+    }
+
+    /**
+     * 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@12d8fe0beb patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 1.21.4)
+     */
+    public static void griefEatGrass(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), true)) {
+            level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState()));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+        }
+    }
+
+    /**
+     * ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: paper-server@12d8fe0beb patches/sources/net/minecraft/world/level/block/CropBlock.java.patch(Paper 1.21.4)
+     */
+    public static void griefCrop(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || ((net.minecraft.server.level.ServerLevel) level).getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING) || !(entity instanceof net.minecraft.world.entity.monster.Ravager)) {
+            return;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, true, entity);
+        }
+    }
+
+    /**
+     * 燃えている mob が粉雪を溶かす。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     * 取り消されたままなら、Paper と同じく火を消す前に戻らせる。
+     *
+     * @return vanilla を続けるか
+     *
+     * <p>読んだ位置: paper-server@12d8fe0beb patches/sources/net/minecraft/world/level/block/PowderSnowBlock.java.patch(Paper 1.21.4)
+     */
+    public static boolean griefSnow(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || !(level instanceof net.minecraft.server.level.ServerLevel) || ((net.minecraft.server.level.ServerLevel) level).getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING) || entity instanceof net.minecraft.world.entity.player.Player || !entity.isOnFire() || !entity.mayInteract((net.minecraft.server.level.ServerLevel) level, pos)) {
+            return true;
+        }
+
+        if (CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true)) {
+            level.destroyBlock(pos, false);
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * シャベルで道を作るとき(EntityChangeBlockEvent)。音の前で出す。Paper は音をイベントのあとへ回すので、
+     * 取り消されたら鳴らない。クライアント側では出さない(Paper も !level.isClientSide の中)。
+     *
+     * <p>読んだ位置: paper-server@12d8fe0beb patches/sources/net/minecraft/world/item/ShovelItem.java.patch(Paper 1.21.4)(useOn)
+     *
+     * @return 進んでよいか
+     */
+    public static boolean shovelChange(final net.minecraft.world.level.Level level, final Entity player,
+                                       final BlockPos pos, final BlockState newState) {
+        return level.isClientSide() || entityChangeBlock(player, pos, newState);
+    }
+
+    /**
+     * シャベルで焚き火を消すとき(EntityChangeBlockEvent)。火消しの音と dowse の前で出す。変わったあとの状態は
+     * vanilla と同じく LIT を false にしたもの。
+     *
+     * @return 進んでよいか
+     */
+    public static boolean shovelDowse(final net.minecraft.world.level.Level level, final Entity player,
+                                      final BlockPos pos, final BlockState state) {
+        return level.isClientSide()
+                || entityChangeBlock(player, pos, state.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false));
     }
 
     public static boolean listeningEntityChangeBlock() {
@@ -614,7 +719,7 @@ public final class BlockEvents {
         return ShifuEvents.tntPrime(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, fireSource);
     }
 
-    // EntityConstructEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
+    // EntityConstructEvent は 26.x で入った Paper のイベントで、1.21.4 の API には無い。
 
     // ------------------------------------------------------------ コンポスター
 
@@ -2519,15 +2624,19 @@ public final class BlockEvents {
     }
 
     /**
-     * BlockRedstoneEvent(扉)。CraftBukkit と同じく、上下のどちらかの受ける強さの大きい方を新しい強さ、
-     * 電源が入っていれば 15 を古い強さにして、0 かどうかが変わるときだけ出す。
+     * BlockRedstoneEvent(扉)。Paper と同じく、上下のどちらかの受ける強さの大きい方を新しい強さ、電源が入っていれば 15 を
+     * 古い強さにして、0 かどうかが変わるときだけ出し、プラグインが決めた強さが 0 より大きいかで開け閉めする
+     * (音・ゲームイベント・置き直しは vanilla の neighborChanged と同じ)。vanilla の条件(隣が扉でない・電源の有無が
+     * 変わった)は見ない。登録が無ければ何もしない。
      *
-     * @return 開けるか(プラグインが決めた強さが 0 より大きいか)。出さなければ vanilla の値
+     * <p>読んだ位置: paper-server@12d8fe0beb patches/sources/net/minecraft/world/level/block/DoorBlock.java.patch(Paper 1.21.4)(neighborChanged)
+     *
+     * @return vanilla を続けてよいか(登録が無いときだけ true)
      */
-    public static boolean doorRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
-                                       final net.minecraft.world.level.block.state.BlockState state, final boolean signal) {
-        if (org.bukkit.event.block.BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length == 0) {
-            return signal;
+    public static boolean doorPower(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                    final net.minecraft.world.level.block.state.BlockState state) {
+        if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
+            return true;
         }
 
         final net.minecraft.core.BlockPos other = pos.relative(
@@ -2541,10 +2650,16 @@ public final class BlockEvents {
         if (oldPower == 0 ^ power == 0) {
             final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(block, oldPower, power);
             org.bukkit.Bukkit.getPluginManager().callEvent(event);
-            return event.getNewCurrent() > 0;
+            final boolean open = event.getNewCurrent() > 0;
+            if (open != state.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) {
+                level.playSound(null, pos, open ? ((net.minecraft.world.level.block.DoorBlock) state.getBlock()).type().doorOpen() : ((net.minecraft.world.level.block.DoorBlock) state.getBlock()).type().doorClose(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
+                level.gameEvent(null, open ? net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN : net.minecraft.world.level.gameevent.GameEvent.BLOCK_CLOSE, pos);
+            }
+
+            level.setBlock(pos, state.setValue(net.minecraft.world.level.block.DoorBlock.POWERED, Boolean.valueOf(open)).setValue(net.minecraft.world.level.block.DoorBlock.OPEN, Boolean.valueOf(open)), 2);
         }
 
-        return signal;
+        return false;
     }
 
     /**
@@ -2566,14 +2681,6 @@ public final class BlockEvents {
                                     final int oldCount, final int newCount) {
         if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.TRAPPED_CHEST)) {
             redstoneCount(level, pos, oldCount, newCount);
-        }
-    }
-
-    /** 罠付きチェスト(1.16.5 以下の ChestBlockEntity)。世界に置かれた罠付きチェストのときだけ出す。 */
-    public static void trappedChestEntity(final net.minecraft.world.level.block.entity.BlockEntity chest,
-                                          final int oldCount, final int newCount) {
-        if (chest.getLevel() != null && chest.getBlockState().getBlock() == net.minecraft.world.level.block.Blocks.TRAPPED_CHEST) {
-            redstoneCount(chest.getLevel(), chest.getBlockPos(), oldCount, newCount);
         }
     }
 
