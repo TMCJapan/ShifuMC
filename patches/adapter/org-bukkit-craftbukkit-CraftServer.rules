@@ -13,7 +13,7 @@ with:
 # CraftServer 自身が init するので置き換えは要らない。
 
 # データパックの読み直しのあとに MinecraftServer が syncCommands を呼ぶ(patches/wire)。
-# dispatcher の組み直しはプラグインが無くても要る(Bukkit の bukkit: のコマンドが消える)が、
+# dispatcher の組み直しは bukkit-commands = paper ならプラグインが無くても要る(Bukkit の bukkit: のコマンドが消える)が、
 # vanilla は読み直しでコマンドの木を送り直さない(sendCommands の呼び手は参加時と op の変更だけ)ので、
 # 送るところはプラグインが 1 つも無いときは飛ばす。
 replace:
@@ -36,3 +36,16 @@ replace:
         return false;
 with:
         return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - vanilla の表は書き換えられない
+
+# 既定(bukkit-commands = vanilla)でプラグインが無いときは、dispatcher を組み直さない。
+# syncCommands は knownCommands の全部(bukkit:<名前>、minecraft:<名前> を含む)から dispatcher を組み直し、
+# それがクライアントへ送る木と、プレイヤーとコンソールが打つ先になる。組み直さなければ vanilla の dispatcher のまま。
+# paper のときと、プラグインがあるときは Paper と同じく組み直す。
+#
+# 読んだ位置(Paper 1.17.1): Paper-Server@267054901 src/main/java/org/bukkit/craftbukkit/CraftServer.java:516
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+        // Clear existing commands
+with:
+        if (!dev.shifu.event.ShifuBootstrap.paperBukkitCommands && this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - プラグインが無ければ木は vanilla のまま
+        // Clear existing commands

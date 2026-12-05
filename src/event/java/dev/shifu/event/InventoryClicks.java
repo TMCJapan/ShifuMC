@@ -233,7 +233,7 @@ final class InventoryClicks {
                     : new SmithItemEvent(view, type, slotIndex, click, action);
         }
 
-        // Paper-API 1.18.2 に CartographyItemEvent は無い
+        // Paper-API 1.17.1 に CartographyItemEvent は無い
 
         return event;
     }

@@ -12,12 +12,17 @@
 
 ### Paper と違う動きが残っている所
 
+- 巣を出るハチの湧きを `CreatureSpawnEvent` で取り消すと、vanilla が先に足した蜂蜜は戻すが、鳴らした音と game event は戻らない。Paper はハチを湧かせてから蜂蜜を足し、取り消されたら何もしない。
 - 死んだ位置から 10 ブロックより離れた所に復活すると、`<名前> moved too quickly!` と出て、復活した位置へ戻す teleport が走ることがある。vanilla も同じで、復活のあと次の tick まで移動の判定の基準が死んだ位置のまま残る(vanilla は 1.21.2 で直した)。Paper は復活の中で基準を置き直すので出ない。Shifu はこの戻しのとき `PlayerTeleportEvent`(`UNKNOWN`)を出す。
 - `PlayerLoginEvent` を出す段。Paper はログインの段(成功のパケットの前)で出す。Shifu は既定(`login-event = vanilla`)では vanilla がプレイヤーを作ったあとに出すので、断ったときも成功のパケットを先に送る。理由はクライアントへ届くが、画面の見出しが違う。`shifu.properties` の `login-event = paper` で Paper と同じ段に移る。
-- `login-event = paper` のとき、ホワイトリストと満員で切る文は vanilla の文(翻訳の鍵)のまま。Paper は `spigot.yml` の `messages` の文を送る。同じ UUID の人がすでに入っているときは、`PlayerLoginEvent` を vanilla の段で出す。
+- `login-event = paper` のとき、ホワイトリストと満員で切る文は vanilla の文(翻訳の鍵)のまま。Paper は `spigot.yml` の `messages` の文を送る。同じ UUID の人がすでに入っているときは、Paper と同じく `PlayerLoginEvent` を出す前にその人を保存して切り、満員の判定にその人を数えない(`PlayerKickEvent` で取り消されたら、入ったまま数えて出す)。切った人がサーバーの一覧から抜けるのは vanilla と同じく少しあとなので、`PlayerLoginEvent` のあいだは `Bukkit.getPlayer` で見える(Paper は見えない)。proxy-login も paper で online-mode なら、Paper と同じく名前が同じで UUID の違う人も、同じように出す前に保存して切り、満員の判定に数えない。`PlayerKickEvent` で取り消された人は、そのログインでは vanilla も切り直さないので、`PlayerKickEvent` は Paper と同じく 1 回だけ出る。このとき新しい接続は Paper と同じく、その人が抜けるまで待つ。`PlayerLoginEvent` に登録が無いときは、`login-event = paper` でも出す前に切る処理を通らず、vanilla の段で切る。
 - Paper の `log-player-ip-addresses` を false にしても、記録の住所を伏せない。
 - `world/datapacks/bukkit` は、プラグインが `UnsafeValues.loadAdvancement` で進捗を書くときに作る。Paper は起動のたびに作る。起動で作ると、プラグインが無いときの世界の `level.dat` が vanilla と変わるため。
 - この版の Paper は World の PersistentDataContainer を持たないので、Shifu も保存しない。
+- `world-data = per-world` のとき、起動時にネザーとジ・エンドのスポーンのチャンクを読まない。Paper は `paper.yml` の `keep-spawn-loaded`(既定は読む)に従って、どの世界でも読んで残す。この版の Shifu には、地獄と果てに Paper の待ち方で札を付ける所を入れていない。
+- Paper 独自の `/paper` と `/mspt`。既定の `bukkit-commands = vanilla` でプラグインが無いときは打てず、クライアントへ送る木にも入らない。木を vanilla と同じにするため。プラグインがあるときと `bukkit-commands = paper` のときは、Paper と同じ名前で打てる。
+- C2ME を入れているとき、`Bukkit.unloadWorld` で閉じた世界の読みを止める直しは効かない。C2ME が chunk、POI、実体の読み書きを自分の仕組みに差し替えるため。閉じたあとの読みは C2ME の動きになり、試していない。
+- Bukkit が自分で登録するコマンド(`help`、`reload`、`version`、`plugins`、`timings`)。Shifu は既定(`bukkit-commands = vanilla`)では `bukkit:` の付いた名前だけで登録し、`/help` と `/reload` は vanilla のもの。プラグインがあるときは vanilla に無い名前を接頭辞なしでも足す。プラグインが無いときは `bukkit:` の付いた名前もクライアントへ送る木に入れず、木は vanilla と同じ。`shifu.properties` の `bukkit-commands = paper` で Paper と同じ登録になり、vanilla の `/help` と `/reload` を打つ名前は無くなる。
 
 試していない所: 作ったジ・エンドの世界にプレイヤーが入って竜が出る所、プレログインとログインで断る道、`login-event = paper`(試しの道具の対象が 1.18.2 以降)、実クライアントでの確認。
 <!-- /paper-compare-2026-12-01 -->
@@ -406,7 +411,7 @@ vanilla の行を書き換えてよいのは 4 種類で、`tools/verify_additiv
 | `PlayerToggleFlightEvent` | 届く。取り消すと `flying` は false のまま。2 回目(許可)で true |
 | `PlayerGameModeChangeEvent` | `/gamemode` で `COMMAND`、`Player.setGameMode` で `PLUGIN` |
 | `TNTPrimeEvent` | レッドストーンブロックで点火して `REDSTONE` |
-| `PlayerItemConsumeEvent` | パンを食べ終えて届く(`hand=HAND`) |
+| `PlayerItemConsumeEvent` | パンを食べ終えて届く。この版の Paper-API には `getHand()` が無い。Paper-API に入ったのは 1.19.2 から |
 | プラグインメッセージ | クライアントの名乗り(`minecraft:brand`)が `Player.getClientBrandName()` に入る |
 | `FoodLevelChangeEvent` | 食べ終えて届く(`getItem()` は `BREAD`) |
 | `WorldBorderBoundsChangeEvent` | `WorldBorder.setSize` で届く。取り消すと大きさが変わらない |
@@ -435,11 +440,13 @@ LuckPerms 5.5.71、Vault 1.7.3、ProtocolLib 5.5.0)を入れ、bot を繋いで�
 EssentialsX は起動時に「You are running an unsupported server version!」と出す。
 EssentialsX が知っているバージョンの一覧に 26.2 が無いため。
 
-`plugins` と `version` は通らない。この 2 つは Bukkit ではなく Paper 独自のコマンド
-(`io.papermc.paper.command.PaperCommands.registerCommands`)で、vanilla に無いので
-入れていない。Bukkit が自分で登録するコマンド(`SimpleCommandMap` の構築子と `setFallbackCommands` が
+`plugins` と `version` は Bukkit が自分で登録するコマンド。
+プラグインがあるときと `bukkit-commands = paper` のときは、接頭辞なしの `/plugins` と `/version` も登録する。
+Bukkit が自分で登録するコマンド(`SimpleCommandMap` の構築子と `setFallbackCommands` が
 登録するもの)は、`patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules` で
-`bukkit:` の付いた名前(`/bukkit:help` など)だけにしている。`/help` と `/reload` は vanilla のもの。
+既定(`bukkit-commands = vanilla`)では `bukkit:` の付いた名前(`/bukkit:help` など)だけにしている。
+`/help` と `/reload` は vanilla のもの。`bukkit-commands = paper` で Paper と同じく接頭辞なしでも登録する。
+プラグインが無いときは、`bukkit:` の付いた名前もクライアントへ送る木に入れない。
 
 ## MOD とプラグインを同時に(実測、2026-09-04)
 

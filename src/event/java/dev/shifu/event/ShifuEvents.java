@@ -1019,6 +1019,112 @@ public final class ShifuEvents {
     /** 次に {@code connection.teleport} を通る相手のうち、発火しないもの。 */
     private static ServerPlayer silentTeleport;
 
+    // ------------------------------------------------------------ randomTeleport とコーラスフルーツ
+
+    /** {@link #chorusAttempt} が置いた、試している相手と理由。{@link #chorusStop} が取り消しの印を立てる。 */
+    private static java.lang.ref.WeakReference<Entity> chorusEntity;
+
+    private static TeleportCause chorusReason;
+
+    private static boolean chorusBroken;
+
+    /**
+     * コーラスフルーツが randomTeleport を呼ぶ直前。試す相手と理由を置く。
+     * Paper は randomTeleport に理由を渡し、プレイヤーなら PlayerTeleportEvent の理由にする。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置(Paper 1.17.1): Paper-Server@267054901 src/main/java/net/minecraft/world/item/ChorusFruitItem.java:41
+     */
+    public static void chorusAttempt(final Entity user, final TeleportCause reason) {
+        if (!listening(PlayerTeleportEvent.getHandlerList())
+                && !listening(org.bukkit.event.entity.EntityTeleportEvent.getHandlerList())) {
+            return;
+        }
+
+        chorusEntity = new java.lang.ref.WeakReference<>(user);
+        chorusReason = reason;
+    }
+
+    /**
+     * コーラスフルーツの繰り返しの頭。前の回の EntityTeleportEvent か PlayerTeleportEvent が取り消されていたら true。
+     * Paper はそのとき、もう試さずに繰り返しを抜ける。最初の回は、前に食べたときの控えを消すだけ。
+     *
+     * @return 抜けるか。登録が無ければ控えが無く false
+     */
+    public static boolean chorusCancelled(final Entity user, final int attempt) {
+        if (chorusEntity == null) {
+            return false;
+        }
+
+        final boolean stop = chorusBroken && attempt > 0 && chorusEntity.get() == user;
+        chorusEntity = null;
+        chorusReason = null;
+        chorusBroken = false;
+        return stop;
+    }
+
+    /** randomTeleport のイベントが取り消された。{@link #chorusAttempt} が置いた相手なら、繰り返しを抜ける印を立てる。 */
+    static void chorusStop(final Entity entity) {
+        if (chorusEntity == null || chorusEntity.get() != entity) {
+            return;
+        }
+
+        chorusBroken = true;
+    }
+
+    /**
+     * randomTeleport の中で、vanilla がプレイヤーを動かす connection.teleport では発火しない印を置く。
+     * Paper は行き先を確かめるあいだ setPos で動かすだけで、PlayerTeleportEvent は確かめが通ったあと 1 回だけ出す
+     * ({@link #randomTeleportPlayer})。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置(Paper 1.17.1): Paper-Server@267054901 src/main/java/net/minecraft/world/entity/LivingEntity.java:3952
+     */
+    public static void randomTeleportSilent(final net.minecraft.world.entity.LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer) || !listening(PlayerTeleportEvent.getHandlerList())) {
+            return;
+        }
+
+        silentTeleport = (ServerPlayer) entity;
+    }
+
+    /**
+     * PlayerTeleportEvent(randomTeleport のプレイヤー。コーラスフルーツなど)。行き先を確かめたあと。
+     * Paper は元の位置にいる状態で connection.teleport(..., 理由) から出し、取り消されたら移さない。
+     * 通ればイベントの行き先へ internalTeleport で移す(Paper の connection.teleport も同じ)。
+     * 取り消されたとき、back が true なら元の位置(getFrom)へ internalTeleport して、元の位置の packet を送る
+     * (Paper の connection.teleport も同じ)。26.3 で使う。26.2 以下は呼び手の vanilla が元の位置へ teleportTo するので false。
+     * 理由は {@link #chorusAttempt} が置いたもの。置かれていなければ UNKNOWN(Paper の 4 引数の randomTeleport と同じ)。
+     * 取り消されたら {@link #chorusStop} で、コーラスフルーツの繰り返しを抜ける印を立てる。
+     *
+     * <p>読んだ位置(Paper 1.17.1): Paper-Server@267054901 src/main/java/net/minecraft/world/entity/LivingEntity.java:3952
+     *
+     * @return 0 は登録が無い(呼び手は vanilla のまま)、1 は取り消された(元の位置にいる)、2 はイベントの行き先へ移した
+     */
+    public static int randomTeleportPlayer(final ServerPlayer player, final double fromX, final double fromY, final double fromZ,
+                                           final double x, final double y, final double z, final boolean back) {
+        if (!listening(PlayerTeleportEvent.getHandlerList())) {
+            return 0;
+        }
+
+        player.setPos(fromX, fromY, fromZ);
+        final Location from = player.getBukkitEntity().getLocation();
+        final TeleportCause reason = chorusEntity != null && chorusEntity.get() == player ? chorusReason : TeleportCause.UNKNOWN;
+        final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), from,
+                new Location(from.getWorld(), x, y, z, from.getYaw(), from.getPitch()), reason);
+
+        if (!event.callEvent() || event.getTo() == null) {
+            chorusStop(player);
+
+            if (back) {
+                player.connection.internalTeleport(event.getFrom());
+            }
+
+            return 1;
+        }
+
+        player.connection.internalTeleport(event.getTo());
+        return 2;
+    }
+
     /** 行き先を変えられた {@code teleportTo(ServerLevel, ...)} の、入れ子の呼び出しの相手。 */
     private static ServerPlayer suppressTransition;
 
@@ -1113,7 +1219,7 @@ public final class ShifuEvents {
      * 行き先が変えられていなければ true を返し、呼ぶ側は vanilla の転移へ進む。変えられていたら、その場所へ出さずに動かして
      * false を返し、呼ぶ側は vanilla の転移の文を飛ばす(Paper と同じく 1 回で動かす)。
      * 乗っていたら、Paper と同じく先に stopRiding で降ろす(vanilla の dismountTo は飛ばす)。
-     * 別の世界を指されたらその世界へ移す(Paper 1.17.1 は世界を見ずに、今の世界の同じ座標へ動かす)。
+     * 別の世界を指されても、Paper 1.17.1 と同じく世界を見ずに今の世界の同じ座標へ動かす。
      *
      * <p>読んだ位置(Paper 1.17.1): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)、
      * HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(Location))
@@ -1137,12 +1243,7 @@ public final class ShifuEvents {
             silentTeleport = player;
         }
 
-        if (to.getWorld() == player.getBukkitEntity().getWorld()) {
-            player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
-        } else {
-            suppressTransition = player;
-            player.teleportTo(((CraftWorld) to.getWorld()).getHandle(), to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
-        }
+        player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
 
         return false;
     }
@@ -2129,8 +2230,11 @@ public final class ShifuEvents {
 
         final net.minecraft.commands.CommandSourceStack source = context.getSource();
         // Value は自分の鍵を知らないので、持ち主の表から引く。聞き手がいるときだけ通る
+        // per-world の /gamerule は実行した世界の表の Value を変える(hand の Commands.shifuPerWorldGameRule)
         final net.minecraft.world.level.GameRules.Key<?> key =
-                source.getServer().getGameRules().shifuKeyOf(value);
+                dev.shifu.event.ShifuBootstrap.perWorldData
+                        ? source.getLevel().getGameRules().shifuKeyOf(value)
+                        : source.getServer().getGameRules().shifuKeyOf(value);
 
         if (key == null) {
             return true;
@@ -2569,16 +2673,23 @@ public final class ShifuEvents {
     }
 
     /**
-     * BlockFormEvent(銅などが時間で変わる)。vanilla はラムダの中で置くので、置いたかどうかを控えと比べて見る。
-     * 変わっていなければ出さない。
+     * BlockFormEvent(銅などが時間で変わる)。vanilla の置く行の前で呼ぶ。登録があれば次の状態をここで求め、
+     * Paper と同じく置く前に出して、取り消されなければ置く(CraftEventFactory.handleBlockFormEvent)。
+     * 次の状態を求めるのはここか vanilla の行のどちらか 1 度だけ。
+     *
+     * @return ここで済ませたか(true なら vanilla の行を走らせない)。登録が無ければ false
      */
-    public static void blockFormChanged(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos,
-                                        final org.bukkit.craftbukkit.block.CraftBlockState before, final int flags) {
-        if (before == null || before.getHandle() == level.getBlockState(pos)) {
-            return;
+    public static boolean blockFormOverTime(final net.minecraft.world.level.block.ChangeOverTimeBlock<?> block,
+                                            final net.minecraft.world.level.block.state.BlockState state,
+                                            final net.minecraft.server.level.ServerLevel level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.block.BlockFormEvent.getHandlerList())) {
+            return false;
         }
 
-        blockForm(level, pos, before, flags, null);
+        block.getNext(state).ifPresent(next ->
+                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(level, pos, next, 3));
+
+        return true;
     }
 
     /**
@@ -2687,12 +2798,54 @@ public final class ShifuEvents {
      * @return 続けてよいか
      */
     public static boolean interactBlockLeft(final ServerPlayer player, final BlockPos pos, final net.minecraft.core.Direction direction) {
+        leftItemDenied = false;
+
         if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
             return true;
         }
 
-        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(
+        final org.bukkit.event.player.PlayerInteractEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction,
-                player.getInventory().getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND).isCancelled();
+                player.getInventory().getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        leftItemDenied = event.useItemInHand() == org.bukkit.event.Event.Result.DENY;
+
+        return !event.isCancelled();
+    }
+
+    /** {@link #interactBlockLeft} が出したイベントで、手の物の使用が DENY にされたか。出さなければ false。 */
+    private static boolean leftItemDenied;
+
+    /**
+     * 左クリックで壊し始めるとき、ブロックを叩いたあと(BlockDamageEvent の前)。{@link #interactBlockLeft} の
+     * イベントで手の物の使用が DENY なら、Paper と同じくそこで抜ける(即時に壊れる強さだったときはブロックを送り直す)。
+     *
+     * @return 抜けるか
+     */
+    public static boolean leftItemDenied(final ServerPlayer player, final BlockPos pos, final float progress) {
+        if (!leftItemDenied) {
+            return false;
+        }
+
+        leftItemDenied = false;
+
+        if (progress > 1.0F) {
+            final net.minecraft.world.level.Level level = player.level;
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
+        }
+
+        return true;
+    }
+
+    /**
+     * 左クリックの PlayerInteractEvent が取り消されたとき。Paper と同じく、そのブロックと 6 方向の隣を送り直す。
+     */
+    public static void leftClickResync(final ServerPlayer player, final BlockPos pos) {
+        final net.minecraft.world.level.Level level = player.level;
+
+        for (final net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos.relative(dir)));
+        }
+
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
     }
 }
