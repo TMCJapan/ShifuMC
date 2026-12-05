@@ -1,0 +1,15 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world のとき、クライアントから難易度を変えるパケットでは何も変えない。Paper はこの行を消している。
+# vanilla の行のままだと、地獄にいる OP がクライアントの画面で難易度を変えると、主世界の難易度が変わる。
+# vanilla(既定)のときは vanilla の行がそのまま走る。
+#
+# 読んだ位置: Paper-Server@83ffe88a0 src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3569(Paper 1.20)
+# 読んだ位置: vanilla 1.20 net/minecraft/server/network/ServerGamePacketListenerImpl.java:1740
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.server.setDifficulty(packet.getDifficulty(), false);
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        return;
+    }

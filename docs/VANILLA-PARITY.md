@@ -219,8 +219,18 @@ Bukkit が自分で登録するコマンド。`SimpleCommandMap` は構築子と
 `setFallbackCommands()` で、プラグインの数に関係なく `help`・`reload`・`version`・`timings` を `<名前>` と `bukkit:<名前>` の両方で登録する。
 vanilla にもある名前(`/help` と `/reload`)は、プラグインを 1 つも入れていなくても Bukkit 版に置き換わっていた。
 `patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules` で `bukkit:` の付いた名前だけにしている。
+`CraftServer.syncCommands` は `knownCommands` の全部から dispatcher を組み直す。
+`bukkit:<名前>` と `minecraft:<名前>` も、クライアントへ送る木に入る。
+既定の `bukkit-commands = vanilla` でプラグインが無いときは組み直さず、vanilla の dispatcher をそのまま使う。
+この分岐は `patches/adapter/org-bukkit-craftbukkit-CraftServer.rules` にある。
+打てるコマンドとクライアントへ送る木は vanilla と同じになる。
 Paper は `minecraft:<名前>` を残す別名の登録(modern alias registration)を入れているが、
 `Commands` の構築子の書き換えなので入れていない。
+
+Paper 独自のコマンドの `/paper`、`/mspt` と `/plugins`。`PaperCommands.registerCommands` が、プラグインを読む前に `commandMap` へ登録する。
+Shifu も `patches/wire/net-minecraft-server-dedicated-DedicatedServer.rules` で、プラグインを読む前に呼ぶ。
+既定の `bukkit-commands = vanilla` でプラグインが無いときは `syncCommands` で組み直さないので、クライアントへ送る木に入らず、打てない。
+プラグインがあるときと `bukkit-commands = paper` のときは、Paper と同じく打てる。
 
 データパックの読み直し。Paper は読み直しのあとで `CraftServer.syncCommands` を呼び、全員へコマンドの木を
 送り直す。vanilla は読み直しで送り直さない(`sendCommands` の呼び手は参加時と op の変更だけ)ので、

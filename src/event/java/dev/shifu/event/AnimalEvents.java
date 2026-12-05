@@ -606,7 +606,7 @@ public final class AnimalEvents {
         return event.callEvent() ? event.getNewYaw() : null;
     }
 
-    // ShulkerDuplicateEvent は 1.20.2 の Paper API に無い(規則も外した)
+    // ShulkerDuplicateEvent は 1.20 の Paper API に無い(規則も外した)
 
 
     /** TurtleGoHomeEvent。canUse() の式の末尾から。 */

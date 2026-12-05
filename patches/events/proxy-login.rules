@@ -1,0 +1,33 @@
+# shifu.properties の proxy-login(-Dshifu.proxyLogin)。Paper がプロキシを前提に vanilla の login へ足している処理。
+# 既定の vanilla(ShifuBootstrap.paperProxyLogin が false)では、どの呼び出しも何もせずに vanilla の行へ進む。
+# 中身は dev.shifu.event.ProxyForwarding。転送の形のホスト名を切る処理は proxy.rules の handshake の中にある。
+#
+# 読んだ位置(Paper 1.20): Paper-Server@83ffe88a0 src/main/java/net/minecraft/server/players/GameProfileCache.java:109(名前から UUID を問い合わせる)
+# 読んだ位置(Paper 1.20): Paper-Server@83ffe88a0 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:242(名前の字の検査)
+# 読んだ位置(Paper 1.20): Paper-Server@83ffe88a0 src/main/java/net/minecraft/server/players/PlayerList.java:692(同じ名前の人を切る)
+
+# 名前の字の検査。Paper はこの版では vanilla の検査のあとに自分の検査を足している
+# (online-mode のとき、英数字と _ と . の 16 字までに収まらない名前を "Failed to verify username!" で切る)
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    Validate.validState(isValidUsername(packet.name()), "Invalid characters in username");
+insert-after:
+    if (!dev.shifu.event.ProxyForwarding.helloName(this, packet)) {
+        return;
+    }
+
+# 同じ名前で UUID の違うプレイヤーを切る。vanilla が同じ UUID の人を切る前(getPlayerForLogin の頭)
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    public ServerPlayer getPlayerForLogin(GameProfile profile) {
+insert-after:
+    dev.shifu.event.ProxyForwarding.kickSameName(this, profile);
+
+# 名前から UUID を問い合わせる所。問い合わせなければ、見つからなかったときと同じ道へ進む
+file: net/minecraft/server/players/GameProfileCache.java
+anchor:
+    repository.findProfilesByNames(new String[]{name}, Agent.MINECRAFT, profileLookupCallback);
+insert:
+    if (dev.shifu.event.ProxyForwarding.nameLookup(name)) {
+insert-after:
+    }
