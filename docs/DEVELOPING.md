@@ -60,7 +60,7 @@ java -Xmx4G -jar vineflower-1.11.1.jar -dgs=1 -hdc=0 -asc=1 -udv=0 -rsy=1 -aoa=1
 classic のコンパイルループは `tools/closure.ps1`(MSYS を通らない)。
 
 ```
-powershell -File tools\closure.ps1 -Paper D:\.pw182 -JavaHome "C:\Program Files\Java\jdk-17" -Rounds 10 -TouchedOnly
+powershell -File tools\closure.ps1 -Paper <Paper の作業場> -JavaHome "C:\Program Files\Java\jdk-17" -Rounds 10 -TouchedOnly
 ```
 
 `-TouchedOnly` は Shifu が触ったファイルだけを vanilla の木から写す。Paper が持つだけのファイルは
