@@ -3,7 +3,9 @@
 file: org/bukkit/craftbukkit/command/CraftCommandMap.java
 
 # Bukkit が自分で登録するコマンド(help / reload / version / timings / plugins)は、
-# 接頭辞の付いた名前だけにする。
+# shifu.properties の bukkit-commands で切り替える(launcher が -Dshifu.bukkitCommands で渡す。
+# ShifuBootstrap.paperBukkitCommands)。vanilla(既定)は接頭辞の付いた名前だけにする。
+# paper は Paper と同じく SimpleCommandMap.register に任せ、接頭辞なしでも登録する。
 #
 # SimpleCommandMap は構築子で setDefaultCommands()、CraftServer.enablePlugins(POSTWORLD) で
 # setFallbackCommands() を呼ぶ。どちらもプラグインの数に関係なく走り、register は
@@ -15,6 +17,17 @@ file: org/bukkit/craftbukkit/command/CraftCommandMap.java
 # 残しているが、それは vanilla の行の書き換えなので Shifu には入っていない。
 # 入れないまま plain な名前を渡すと、プラグインを 1 つも入れていなくても
 # /help と /reload が vanilla と変わり、戻す手段も無くなる。
+#
+# vanilla のときも、プラグインが 1 つ以上あれば、vanilla に無い名前は setFallbackCommands のあとで
+# 接頭辞なしでも足す。この版では version(別名 ver、about)、plugins(別名 pl)、timings。
+# プラグインのコマンドはクライアントへ送る木に入る(1.20.5 までは CraftServer.syncCommands が
+# knownCommands から dispatcher を組み直し、1.20.6 からは knownCommands が dispatcher そのもの)ので、
+# プラグインがあるときは木が既に vanilla と違う。プラグインが無いときは足さない。
+# help と reload(別名 ? と rl)は vanilla の名前と重なるので足さない。
+# 既にある名前(プラグインや MOD のコマンド)は上書きしない。
+#
+# 読んだ位置(Paper 1.14.2): Paper-API@edf2b8fe8 src/main/java/org/bukkit/command/SimpleCommandMap.java:37(setDefaultCommands)、
+#   Paper-Server@85437d8ee src/main/java/org/bukkit/craftbukkit/CraftServer.java:384(enablePlugins の POSTWORLD)
 replace:
     public Map<String, Command> getKnownCommands() {
 with:
@@ -23,7 +36,8 @@ with:
     public boolean register(String label, String fallbackPrefix, Command command) {
         String owner = command.getClass().getName();
 
-        if (!owner.startsWith("org.bukkit.command.defaults.") && !owner.startsWith("co.aikar.timings.")) {
+        if (dev.shifu.event.ShifuBootstrap.paperBukkitCommands
+                || !owner.startsWith("org.bukkit.command.defaults.") && !owner.startsWith("co.aikar.timings.")) {
             return super.register(label, fallbackPrefix, command);
         }
 
@@ -38,6 +52,40 @@ with:
         command.setLabel(prefix + ":" + name);
         command.register(this);
         return false;
+    }
+
+    // Shifu - vanilla でもプラグインがあれば、vanilla に無い名前は接頭辞なしでも足す
+    @Override
+    public void setFallbackCommands() {
+        super.setFallbackCommands();
+
+        if (dev.shifu.event.ShifuBootstrap.paperBukkitCommands || org.bukkit.Bukkit.getPluginManager().getPlugins().length == 0) {
+            return;
+        }
+
+        // 1.20.6 からの knownCommands(BukkitBrigForwardingMap)は、keySet() を回すと Command.getName()(接頭辞なし)が返る。
+        // entrySet() は根の子の名前を返すので、そちらで回す
+        for (java.util.Map.Entry<String, Command> entry : new java.util.ArrayList<>(this.knownCommands.entrySet())) {
+            String key = entry.getKey();
+
+            if (!key.startsWith("bukkit:")) {
+                continue;
+            }
+
+            Command command = entry.getValue();
+            String owner = command.getClass().getName();
+
+            if (command.getName().equals("help") || command.getName().equals("reload")
+                    || !owner.startsWith("org.bukkit.command.defaults.") && !owner.startsWith("co.aikar.timings.")) {
+                continue;
+            }
+
+            String name = key.substring("bukkit:".length());
+
+            if (!this.knownCommands.containsKey(name)) {
+                this.knownCommands.put(name, command);
+            }
+        }
     }
 
     public Map<String, Command> getKnownCommands() {

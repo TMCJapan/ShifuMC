@@ -1126,7 +1126,7 @@ public final class ShifuEvents {
      * 行き先が変えられていなければ true を返し、呼ぶ側は vanilla の転移へ進む。変えられていたら、その場所へ出さずに動かして
      * false を返し、呼ぶ側は vanilla の転移の文を飛ばす(Paper と同じく 1 回で動かす)。
      * 乗っていると vanilla の stopRiding の転移が {@link #pearlLanding} の印を先に使うので、ここで付け直す。
-     * 別の世界を指されたらその世界へ移す(Paper 1.14.2 は世界を見ずに、今の世界の同じ座標へ動かす)。
+     * 別の世界を指されても、Paper 1.14.2 と同じく世界を見ずに今の世界の同じ座標へ動かす。
      *
      * <p>読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)、
      * HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(Location))
@@ -1145,12 +1145,7 @@ public final class ShifuEvents {
 
         final Location to = pearlTo;
         pearlTo = null;
-        if (to.getWorld() == player.getBukkitEntity().getWorld()) {
-            player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
-        } else {
-            suppressTransition = player;
-            player.teleportTo(((CraftWorld) to.getWorld()).getHandle(), to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
-        }
+        player.connection.teleport(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
 
         return false;
     }
@@ -2192,7 +2187,7 @@ public final class ShifuEvents {
         }
     }
 
-    // 1.17.1 の BlockBreakBlockEvent(ピストンと液体が壊したブロックの落とし物)は 1.16.5 の API に無い
+    // 1.17.1 の BlockBreakBlockEvent(ピストンと液体が壊したブロックの落とし物)は 1.14.2 の API に無い
 
 
     // 1.17.1 の EntitiesLoadEvent / EntitiesUnloadEvent(entity を chunk と別に読み書きする仕組み)は 1.16.5 に無い
@@ -2488,12 +2483,54 @@ public final class ShifuEvents {
      * @return 続けてよいか
      */
     public static boolean interactBlockLeft(final ServerPlayer player, final BlockPos pos, final net.minecraft.core.Direction direction) {
+        leftItemDenied = false;
+
         if (!listening(org.bukkit.event.player.PlayerInteractEvent.getHandlerList())) {
             return true;
         }
 
-        return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(
+        final org.bukkit.event.player.PlayerInteractEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(
                 player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction,
-                player.inventory.getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND).isCancelled();
+                player.inventory.getSelected(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        leftItemDenied = event.useItemInHand() == org.bukkit.event.Event.Result.DENY;
+
+        return !event.isCancelled();
+    }
+
+    /** {@link #interactBlockLeft} が出したイベントで、手の物の使用が DENY にされたか。出さなければ false。 */
+    private static boolean leftItemDenied;
+
+    /**
+     * 左クリックで壊し始めるとき、ブロックを叩いたあと(BlockDamageEvent の前)。{@link #interactBlockLeft} の
+     * イベントで手の物の使用が DENY なら、Paper と同じくそこで抜ける(即時に壊れる強さだったときはブロックを送り直す)。
+     *
+     * @return 抜けるか
+     */
+    public static boolean leftItemDenied(final ServerPlayer player, final BlockPos pos, final float progress) {
+        if (!leftItemDenied) {
+            return false;
+        }
+
+        leftItemDenied = false;
+
+        if (progress > 1.0F) {
+            final net.minecraft.world.level.Level level = player.level;
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
+        }
+
+        return true;
+    }
+
+    /**
+     * 左クリックの PlayerInteractEvent が取り消されたとき。Paper と同じく、そのブロックと 6 方向の隣を送り直す。
+     */
+    public static void leftClickResync(final ServerPlayer player, final BlockPos pos) {
+        final net.minecraft.world.level.Level level = player.level;
+
+        for (final net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos.relative(dir)));
+        }
+
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
     }
 }

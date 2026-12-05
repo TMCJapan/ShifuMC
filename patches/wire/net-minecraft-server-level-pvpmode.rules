@@ -16,12 +16,14 @@ anchor:
 insert:
     this.pvpMode = minecraftServer.isPvpAllowed();
 
-# PvP の判定。世界の pvpMode を返す。vanilla の行は変えられないので、サーバーの設定と違うときだけ先に返す。
-# 同じときは vanilla の行が同じ値を返す。
+# PvP の判定。プラグインが World.setPVP を呼んだ世界(Level.shifuPvpSet。立てるのは patches/adapter の CraftWorld.setPVP)
+# だけ、世界の pvpMode を先に返す。呼ばれていない世界は vanilla の行がサーバーの pvp を返す。
+# サーバーの pvp は起動のあとでも変わる(CraftServer.reload、MOD の MinecraftServer.setPvpAllowed)。pvpMode と
+# 比べていたころは、変わったあとも構築子で入れた古い値が勝っていた。
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     return this.server.isPvpAllowed();
 insert:
-    if (this.level.pvpMode != this.server.isPvpAllowed()) {
+    if (this.level.shifuPvpSet) {
         return this.level.pvpMode;
     }
