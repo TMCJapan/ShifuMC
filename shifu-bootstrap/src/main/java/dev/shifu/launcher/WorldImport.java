@@ -75,10 +75,10 @@ final class WorldImport {
 
 		try (var out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
 			record.store(out, (separateFolders ? "Paths Shifu moved" : "Files Shifu copied")
-					+ " from Paper's world layout to the vanilla one (key = from, value = to)");
+					+ " from Paper's world layout to the vanilla one (key = from, value = to)"
+					+ "; world-data.before is world-data in shifu.properties before the import");
 		}
 
-		LauncherConfig.usePerWorldData(serverDir);
 		Log.info("imported the Paper world (recorded in %s) - world-data is now per-world",
 				relative(serverDir, file));
 		return true;
@@ -104,6 +104,10 @@ final class WorldImport {
 			}
 
 			found.add(dimension);
+		}
+
+		if (!found.isEmpty()) {
+			usePerWorldData(serverDir, record);
 		}
 
 		for (PaperDimension dimension : found) {
@@ -144,6 +148,16 @@ final class WorldImport {
 		Files.copy(paper, shifu);
 		record.setProperty(relative(serverDir, paper), relative(serverDir, shifu));
 		Log.info("copied %s to %s", relative(serverDir, paper), relative(serverDir, shifu));
+	}
+
+	/**
+	 * world-data を per-world に書き換え、書き換える前の値を記録の world-data.before に残す(鍵が無かったときは空)。
+	 * 移す前・写す前に呼ぶ。移したあとで書き換えに失敗すると、次の起動では移すものが無いので、
+	 * 移したフォルダのまま world-data = vanilla で起動してしまう。
+	 */
+	private static void usePerWorldData(Path serverDir, Properties record) throws IOException {
+		String before = LauncherConfig.usePerWorldData(serverDir);
+		record.setProperty("world-data.before", before == null ? "" : before);
 	}
 
 	private static void move(Path serverDir, Path from, Path to, Properties record) throws IOException {

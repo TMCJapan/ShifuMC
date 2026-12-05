@@ -1,20 +1,30 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# 手で直した。tools/make_events.py の HAND_FIXED に入れてあり、make_events.py は上書きしない。
 
-# ExplosionPrimeEvent
+# ExplosionPrimeEvent(TNT 付きトロッコ)。登録が無ければ minecartPrime が乱数を引かずに null を返し、vanilla の行が走る。
+# 登録があれば minecartPrime が半径の乱数を 1 度だけ引いてイベントを出す。取り消されなければイベントの半径と火で爆発させ、取り消されたら fuse を戻して消さない(Paper と同じ)。
+# 今までは vanilla の行のままで、乱数をもう 1 度引き、半径と火がイベントの値でなかった。vanilla も火の引数のある重ね定義を呼ぶので、火の値で呼び分けない。
+# 読んだ位置(Paper 1.21.8): paper-server@29c8822d9 patches/sources/net/minecraft/world/entity/vehicle/MinecartTNT.java.patch:29(イベントを作る)、:48(イベントの半径と火で爆発させる)
 file: net/minecraft/world/entity/vehicle/MinecartTNT.java
 anchor:
     serverLevel.explode(
+    this,
+    damageSource,
+    null,
+    this.getX(),
+    this.getY(),
+    this.getZ(),
+    (float)(this.explosionPowerBase + this.explosionSpeedFactor * this.random.nextDouble() * 1.5 * min),
+    false,
+    Level.ExplosionInteraction.TNT
+    );
 insert:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExplosionPrimeEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // CraftBukkit start
-        org.bukkit.event.entity.ExplosionPrimeEvent event = new org.bukkit.event.entity.ExplosionPrimeEvent(
-            this.getBukkitEntity(),
-            (float) (this.explosionPowerBase + this.explosionSpeedFactor * this.random.nextDouble() * 1.5 * min),
-            this.isIncendiary
-        );
-        if (!event.callEvent()) {
-            this.fuse = -1;
-            return;
-        }
-        // CraftBukkit end
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.minecartPrime(this, min);
+    if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
+insert-after:
+    } else if (!shifuPrime.isCancelled()) {
+        serverLevel.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
+    } else {
+        this.fuse = -1;
+        return;
     }

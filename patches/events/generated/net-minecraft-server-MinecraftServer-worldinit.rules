@@ -1,0 +1,14 @@
+# WorldInitEvent。起動時の主世界は、作った所(levels に入れた直後、スポーンを探す前)で出す。
+# 地獄と果て(とデータパックの次元)は、作った所では出さない。vanilla の createLevels は主世界のあと LEVEL_STEM の
+# entrySet() を回して世界を作り、その順は起動ごとに変わる。createLevels から戻ったところ
+# (dev.shifu.event.ShifuBootstrap.orderStartupWorlds)で、LEVEL_STEM の登録の順に出す。
+# createWorld の世界は hand の MinecraftServer.initWorld が出す。
+# Paper は LEVEL_STEM を登録の順に回し、世界を作るたびに initWorld で出す(境界を入れたあと、スポーンを探す前)。
+# vanilla は主世界の境界(level.dat の値)を createLevels の終わりで当てる。主世界の WorldInitEvent の時点では、境界はまだ当たっていない。
+#
+# 読んだ位置(Paper 1.21.8): paper-server@29c8822d9 paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:204、405-406、456
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.levels.put(Level.OVERWORLD, serverLevel);
+insert-after:
+    dev.shifu.event.ShifuEvents.worldInit(serverLevel);
