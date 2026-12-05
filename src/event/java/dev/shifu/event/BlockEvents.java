@@ -206,9 +206,14 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、登録が無くても入れる。
+     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
+        if (org.bukkit.Bukkit.getPluginManager().getPlugins().length == 0) {
+            return;
+        }
+
         projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource((net.minecraft.world.level.block.entity.DispenserBlockEntity) source.getEntity());
     }
 
@@ -288,6 +293,58 @@ public final class BlockEvents {
         }
 
         return !CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState).isCancelled();
+    }
+
+    /**
+     * 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: Paper-Server@ded1d91612 src/main/java/net/minecraft/world/entity/ai/goal/EatBlockGoal.java(Paper 1.16.2)
+     */
+    public static void griefEatPlant(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            return;
+        }
+
+        if (!CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true).isCancelled()) {
+            level.destroyBlock(pos, false);
+        }
+    }
+
+    /**
+     * 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: Paper-Server@ded1d91612 src/main/java/net/minecraft/world/entity/ai/goal/EatBlockGoal.java(Paper 1.16.2)
+     */
+    public static void griefEatGrass(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) {
+            return;
+        }
+
+        if (!CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), true).isCancelled()) {
+            level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState()));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+        }
+    }
+
+    /**
+     * ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出し、
+     * プラグインが取り消しを外せば mobGriefing が true のときと同じことをする(Paper と同じ)。登録が無ければ何もしない。
+     *
+     * <p>読んだ位置: Paper-Server@ded1d91612 src/main/java/net/minecraft/world/level/block/CropBlock.java(Paper 1.16.2)
+     */
+    public static void griefCrop(final Entity entity, final net.minecraft.world.level.Level level, final BlockPos pos) {
+        if (!listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING) || !(entity instanceof net.minecraft.world.entity.monster.Ravager)) {
+            return;
+        }
+
+        if (!CraftEventFactory.callEntityChangeBlockEvent(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), true).isCancelled()) {
+            level.destroyBlock(pos, true, entity);
+        }
     }
 
     public static boolean listeningEntityChangeBlock() {
@@ -424,7 +481,7 @@ public final class BlockEvents {
         return new org.bukkit.event.block.BlockBurnEvent(bukkit(level, pos), source == null ? null : bukkit(level, source)).callEvent();
     }
 
-    // EntityConstructEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
+    // EntityConstructEvent は 26.x で入った Paper のイベントで、1.16.2 の API には無い。
 
     // ------------------------------------------------------------ コンポスター
 
@@ -444,7 +501,7 @@ public final class BlockEvents {
 
 
 
-    /** Paper-API 1.18.2 に HopperInventorySearchEvent が無いので常に false。 */
+    /** Paper-API 1.16.2 に HopperInventorySearchEvent が無いので常に false。 */
     public static boolean listeningHopperSearch() {
         return false;
     }
@@ -452,7 +509,7 @@ public final class BlockEvents {
     /**
      * HopperInventorySearchEvent。ホッパーが相手の容器を探した結果を差し替える。
      *
-     * <p>Paper-API 1.18.2 に HopperInventorySearchEvent が無いので vanilla の値をそのまま返す。
+     * <p>Paper-API 1.16.2 に HopperInventorySearchEvent が無いので vanilla の値をそのまま返す。
      * 1.19.4 では第 5 引数に {@code ContainerType} を取っていた。
      */
     public static Container hopperSearch(final Level level, final BlockPos hopper, final BlockPos searched,
@@ -714,7 +771,7 @@ public final class BlockEvents {
         return !listening(org.bukkit.event.inventory.FurnaceBurnEvent.getHandlerList()) || furnaceConsumesFuel;
     }
 
-    // 1.17.1 の FurnaceStartSmeltEvent は 1.16.5 の API に無い
+    // 1.17.1 の FurnaceStartSmeltEvent は 1.16.2 の API に無い
 
 
     /**
@@ -917,7 +974,7 @@ public final class BlockEvents {
 
     // ------------------------------------------------------------ 錠
 
-    /** Paper-API 1.18.2 に BlockLockCheckEvent が無いので常に false。 */
+    /** Paper-API 1.16.2 に BlockLockCheckEvent が無いので常に false。 */
     public static boolean listeningLockCheck() {
         return false;
     }
@@ -1192,7 +1249,7 @@ public final class BlockEvents {
                 (org.bukkit.entity.Item) item.getBukkitEntity()).callEvent();
     }
 
-    /** Paper-API 1.18.2 に BrewingStartEvent が無いので常に false。 */
+    /** Paper-API 1.16.2 に BrewingStartEvent が無いので常に false。 */
     public static boolean brewingStartListening() {
         return false;
     }
@@ -1200,7 +1257,7 @@ public final class BlockEvents {
     /**
      * BrewingStartEvent。醸造が始まる直後。
      *
-     * <p>Paper-API 1.18.2 に BrewingStartEvent が無いので vanilla の時間をそのまま返す。
+     * <p>Paper-API 1.16.2 に BrewingStartEvent が無いので vanilla の時間をそのまま返す。
      *
      * @return 醸造にかける時間
      */
@@ -1209,7 +1266,7 @@ public final class BlockEvents {
         return brewTime;
     }
 
-    /** Paper-API 1.18.2 に CampfireStartEvent が無いので常に false。 */
+    /** Paper-API 1.16.2 に CampfireStartEvent が無いので常に false。 */
     public static boolean campfireStartListening() {
         return false;
     }
@@ -1217,7 +1274,7 @@ public final class BlockEvents {
     /**
      * CampfireStartEvent。焚き火に載せた直後。
      *
-     * <p>Paper-API 1.18.2 に CampfireStartEvent が無いので vanilla の時間をそのまま返す。
+     * <p>Paper-API 1.16.2 に CampfireStartEvent が無いので vanilla の時間をそのまま返す。
      *
      * @return 焼くのにかける時間
      */
@@ -1387,7 +1444,7 @@ public final class BlockEvents {
     /**
      * AsyncStructureGenerateEvent。構造物の部品を書き込む直前。
      *
-     * <p>Paper-API 1.18.2 に AsyncStructureGenerateEvent が無いので何もしない。
+     * <p>Paper-API 1.16.2 に AsyncStructureGenerateEvent が無いので何もしない。
      *
      * @return 書き込み先の世界
      */
@@ -1874,54 +1931,51 @@ public final class BlockEvents {
 
     /**
      * EntityPortalEvent。プレイヤー以外の {@code Entity.changeDimension} の入口。行き先や探す半径が変えられたら、
-     * 呼び直した changeDimension の findDimensionEntryPoint がその世界で探す。
+     * 段取りを置いて行き先の世界を返し、呼ぶ側は destination に入れ直す。findDimensionEntryPoint がその世界で探す。
+     * changeDimension は呼び直さない(Fabric API の AFTER_ENTITY_CHANGE_WORLD が RETURN で 2 回出る)。
      *
      * <p>読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Entity.java(findDimensionEntryPoint、callPortalEvent)
      *
-     * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
+     * @return 行き先の世界。取り消されたら null。変えられなければ渡されたもの
      */
-    public static boolean entityPortal(final Entity entity, final ServerLevel destination) {
+    public static ServerLevel entityPortal(final Entity entity, final ServerLevel destination) {
         if (portalPlan != null && portalPlan.owner == entity) {
-            return false;
+            // 前の段取りが使われずに残っている(出口を探す前に changeDimension を抜けた)
+            portalPlan = null;
         }
 
         if (!listening(org.bukkit.event.entity.EntityPortalEvent.getHandlerList()) || !(entity.level instanceof ServerLevel from)) {
-            return false;
+            return destination;
         }
 
         // Paper の Entity.callPortalEvent は出口の向きを付けない
         final PortalTarget target = portalTarget(entity, from, destination, 0.0F, 0.0F);
 
         if (target == null) {
-            return false;
+            return destination;
         }
 
         final org.bukkit.event.entity.EntityPortalEvent event = new org.bukkit.event.entity.EntityPortalEvent(
                 entity.getBukkitEntity(), entity.getBukkitEntity().getLocation(), target.exit().clone(), target.searchRadius());
         event.callEvent();
 
-        final PortalPlan plan = new PortalPlan();
-        plan.owner = entity;
-        plan.world = destination;
-
         if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null || !entity.isAlive()) {
-            plan.cancelled = true;
-            portalPlan = plan;
-
-            return true;
+            return null;
         }
 
         if (event.getTo().equals(target.exit()) && event.getSearchRadius() == target.searchRadius()) {
-            return false;
+            return destination;
         }
 
+        final PortalPlan plan = new PortalPlan();
+        plan.owner = entity;
         planTarget(plan, target, event.getTo(), event.getSearchRadius(), false);
         portalPlan = plan;
 
-        return true;
+        return plan.world;
     }
 
-    /** {@link #playerPortal} / {@link #entityPortal} が true を返したときに呼ぶ。取り消しなら null、そうでなければ呼び直した結果。 */
+    /** {@link #playerPortal} が true を返したときに呼ぶ。取り消しなら null、そうでなければ呼び直した結果。 */
     public static Entity portalRedirected(final Entity entity) {
         final PortalPlan plan = portalPlan;
 
@@ -2407,15 +2461,19 @@ public final class BlockEvents {
     }
 
     /**
-     * BlockRedstoneEvent(扉)。CraftBukkit と同じく、上下のどちらかの受ける強さの大きい方を新しい強さ、
-     * 電源が入っていれば 15 を古い強さにして、0 かどうかが変わるときだけ出す。
+     * BlockRedstoneEvent(扉)。Paper と同じく、上下のどちらかの受ける強さの大きい方を新しい強さ、電源が入っていれば 15 を
+     * 古い強さにして、0 かどうかが変わるときだけ出し、プラグインが決めた強さが 0 より大きいかで開け閉めする
+     * (音・ゲームイベント・置き直しは vanilla の neighborChanged と同じ)。vanilla の条件(隣が扉でない・電源の有無が
+     * 変わった)は見ない。登録が無ければ何もしない。
      *
-     * @return 開けるか(プラグインが決めた強さが 0 より大きいか)。出さなければ vanilla の値
+     * <p>読んだ位置: Paper-Server@ded1d91612 src/main/java/net/minecraft/world/level/block/DoorBlock.java(Paper 1.16.2)(neighborChanged)
+     *
+     * @return vanilla を続けてよいか(登録が無いときだけ true)
      */
-    public static boolean doorRedstone(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
-                                       final net.minecraft.world.level.block.state.BlockState state, final boolean signal) {
-        if (org.bukkit.event.block.BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length == 0) {
-            return signal;
+    public static boolean doorPower(final net.minecraft.world.level.Level level, final net.minecraft.core.BlockPos pos,
+                                    final net.minecraft.world.level.block.state.BlockState state) {
+        if (!listening(org.bukkit.event.block.BlockRedstoneEvent.getHandlerList())) {
+            return true;
         }
 
         final net.minecraft.core.BlockPos other = pos.relative(
@@ -2429,10 +2487,15 @@ public final class BlockEvents {
         if (oldPower == 0 ^ power == 0) {
             final org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(block, oldPower, power);
             org.bukkit.Bukkit.getPluginManager().callEvent(event);
-            return event.getNewCurrent() > 0;
+            final boolean open = event.getNewCurrent() > 0;
+            if (open != state.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) {
+                level.levelEvent(null, open ? (state.getMaterial() == net.minecraft.world.level.material.Material.METAL ? 1005 : 1006) : (state.getMaterial() == net.minecraft.world.level.material.Material.METAL ? 1011 : 1012), pos, 0);
+            }
+
+            level.setBlock(pos, state.setValue(net.minecraft.world.level.block.DoorBlock.POWERED, open).setValue(net.minecraft.world.level.block.DoorBlock.OPEN, open), 2);
         }
 
-        return signal;
+        return false;
     }
 
     /**
