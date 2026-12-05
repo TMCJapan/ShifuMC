@@ -21,12 +21,15 @@ insert-after:
     }
 
 # 登録があれば、半径と火はイベントの値で爆発させる
+# 火が無ければ vanilla と同じ重ね定義(火の引数の無い Level.explode)を呼ぶ。火の引数のある重ね定義を呼ぶと、vanilla の記述子を狙う MOD の mixin を通らない
 file: net/minecraft/world/entity/monster/Creeper.java
 anchor:
     serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, Level.ExplosionInteraction.MOB);
 insert:
     if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
 insert-after:
+    } else if (shifuPrime.getFire()) {
+        serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, Level.ExplosionInteraction.MOB);
     } else {
-        serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.MOB);
+        serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), Level.ExplosionInteraction.MOB);
     }

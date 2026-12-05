@@ -1,16 +1,22 @@
 # BlockRedstoneEvent(レッドストーンの部品の 2 回目)。Paper 1.21.9 は次の部品で出すが、Shifu の規則に無かった。
 #   DoorBlock・ContainerOpenersCounter
-# 扉・トラップドアは vanilla の条件の中で、CraftBukkit の形(ブロックの受ける強さで出し、0 より大きいかで開ける)で
+# トラップドアは vanilla の条件の中で、CraftBukkit の形(ブロックの受ける強さで出し、0 より大きいかで開ける)で
 # 決め直す。罠付きチェストは開ける人の数を 0〜15 に丸めた強さが変わるときに出す。
 #
 # 読んだ位置(Paper 1.21.9): paper-server/patches/sources/net/minecraft/world/level/block/
 #   DoorBlock.java.patch・entity/ContainerOpenersCounter.java.patch
 
+# 扉は Paper と同じく、vanilla の条件(隣が扉でない・電源の有無が変わった)ではなく、上下の受ける強さの大きい方が
+# 0 かどうか変わったときに出し、プラグインが決めた強さで開け閉めする。登録があるときだけ発火層が開け閉めまで済ませて抜ける。
+# 登録が無ければ vanilla のまま
+# 読んだ位置: paper-server@0ff899dae3 patches/sources/net/minecraft/world/level/block/DoorBlock.java.patch(Paper 1.21.9)(neighborChanged)
 file: net/minecraft/world/level/block/DoorBlock.java
 anchor:
-    if (flag != state.getValue(OPEN)) {
+    if (!this.defaultBlockState().is(neighborBlock) && flag != state.getValue(POWERED)) {
 insert:
-    flag = dev.shifu.event.BlockEvents.doorRedstone(level, pos, state, flag);
+    if (!dev.shifu.event.BlockEvents.doorPower(level, pos, state)) {
+        return;
+    }
 
 file: net/minecraft/world/level/block/entity/ContainerOpenersCounter.java
 anchor:

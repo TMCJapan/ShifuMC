@@ -174,9 +174,7 @@
     // 境界: 世界データに古い形の境界(1.21.9 より前の level.dat)があり、次元に境界の保存が無ければ移す。作り方は vanilla の行と
     // 同じ Settings.toWorldBorder。続く vanilla の行は主世界の世界データの古い形を見るが、ここで移したあとは次元に境界の保存が
     // あるので何もしない。
-    // スポーン: 初めて開いた世界データ(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。デバッグの世界の
-    // setupDebugLevel は掛けない(Paper は主世界の世界データに掛け直すだけ)。
-    // ボスバー: 世界データにあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。
+    // スポーン、WorldInitEvent、ボスバーは、createLevels から戻ったあとに hand の MinecraftServer.shifuInitOwnDataSpawn で行う。
     // absoluteMaxSize と境界の listener は、続く vanilla の行が全ての次元に掛ける。
     // 呼ぶ所は patches/wire/net-minecraft-server-MinecraftServer-perworld.rules(vanilla の createLevels の levels.put の直後)。
     // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:340-365、396-422
@@ -201,6 +199,25 @@
 
             data.setLegacyWorldBorderSettings(Optional.empty());
         }
+    }
+
+// MinecraftServer.shifuInitOwnDataSpawn
+    // per-world の地獄と果ての、Paper の initWorld のうち境界のあとのもの。createLevels から戻ったあとに行う。
+    // WorldInitEvent: スポーンを探す前に出す(Paper の initWorld と同じ)。境界の最大と境界の listener は、vanilla の
+    // createLevels が入れたあと。
+    // スポーン: 初めて開いた世界データ(level.dat が無かった)なら、スポーンを探して置き、初期化済みにする。デバッグの世界の
+    // setupDebugLevel は掛けない(Paper は主世界の世界データに掛け直すだけ)。
+    // ボスバー: 世界データにあれば読む。Paper は世界ごとに読み、保存は全ての level.dat に同じものを書く。
+    // 呼ぶ所は dev.shifu.event.ShifuBootstrap.orderStartupWorlds(createLevels から戻ったあと、LEVEL_STEM の登録の順)。
+    // 古い形の境界を移す所(shifuInitOwnDataLevel)は、vanilla の createLevels の境界の行より前に要るので、levels.put の直後に残す。
+    public void shifuInitOwnDataSpawn(final ServerLevel level) {
+        final net.minecraft.world.level.storage.PrimaryLevelData data = level.shifuDimensionData();
+
+        if (data == null) {
+            return;
+        }
+
+        dev.shifu.event.ShifuEvents.worldInit(level);
 
         if (!data.isInitialized()) {
             try {

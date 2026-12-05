@@ -473,13 +473,25 @@
 // ServerLevel.shifuAttachWorldData
     // per-world のとき、世界データにこの世界を入れ、level.dat から読んであった World の PDC を渡す(PrimaryLevelData.shifuSetWorld)。
     // 主世界と per-world の地獄・果てが通る(createWorld の世界も通るが、PDC はあとの shifuLoadWorldPdc が読む)。
-    // データパックの次元は DerivedLevelData のままなので通らない。vanilla(既定)のときは何もせず、主世界の level.dat は
-    // vanilla と同じ中身のまま。
+    // データパックの次元は DerivedLevelData のままなので通らない。world-data = vanilla(既定)のときは主世界だけが通る
+    // (2 つめの if)。
     // Paper は構築子の同じ所で serverLevelData.setWorld(this) を呼ぶ。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules。
     // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:165-168
     private void shifuAttachWorldData() {
         if (dev.shifu.event.ShifuBootstrap.perWorldData
+                && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
+            ((net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData).shifuSetWorld(this);
+        }
+
+        // world-data = vanilla(既定)のときも、主世界の World の PDC は Paper と同じく level.dat の BukkitValues に置く。
+        // 主世界の世界データにこの世界を入れ、level.dat から控えてあった PDC を渡す(控えるのは ShifuBootstrap.keepWorldPdc)。
+        // 書くのは PrimaryLevelData.shifuStoreBukkitValues で、PDC が空なら level.dat に何も足さない。
+        // 地獄・果ては主世界の世界データを共有する(DerivedLevelData)ので通らず、PDC は残らない(docs/STATUS.md)。
+        // 読んだ位置(Paper 1.21.9): paper@0ff899dae paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:168、
+        //   paper-server/patches/sources/net/minecraft/world/level/storage/PrimaryLevelData.java.patch:26、76、
+        //   paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:7
+        if (!dev.shifu.event.ShifuBootstrap.perWorldData && this.dimension() == Level.OVERWORLD
                 && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
             ((net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData).shifuSetWorld(this);
         }
@@ -499,8 +511,8 @@
     }
 
 // ServerLevel.shifuStoreDragonFight
-    // per-world の果ての竜の戦いを、果ての世界データにも入れる。vanilla の行はサーバーの WorldData(主世界の level.dat)へ入れ、
-    // そちらもそのまま残る。Paper は自分の世界データにだけ入れる。
+    // per-world の果ての竜の戦いを、果ての世界データに入れる。サーバーの WorldData(主世界の level.dat)へ入れる vanilla の行は、
+    // per-world の果てでは同じ規則が囲んで通さない。Paper も自分の世界データにだけ入れる。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(vanilla の saveLevelData の
     // if (this.dragonFight != null) の中)。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
     // 読んだ位置: Paper paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:547-548
