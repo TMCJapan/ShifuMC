@@ -84,7 +84,7 @@ public final class ItemEvents {
     public static int itemDamage(final ItemStack stack, final net.minecraft.server.level.ServerPlayer player,
                                  final int damage) {
         if (player == null) {
-            // 1.17.1 では持ち主が mob のとき EntityDamageItemEvent を出していた。1.16.5 の API に無い
+            // 1.17.1 では持ち主が mob のとき EntityDamageItemEvent を出していた。1.16.4 の API に無い
             return damage;
         }
 

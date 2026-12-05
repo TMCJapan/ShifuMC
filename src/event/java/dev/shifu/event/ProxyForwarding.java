@@ -176,8 +176,8 @@ public final class ProxyForwarding {
         final Connection connection = listener.shifuConnection();
 
         if (velocity()) {
-            listener.velocityLoginMessageId = ThreadLocalRandom.current().nextInt();
-            connection.send(query(listener.velocityLoginMessageId));
+            listener.shifuVelocityLoginMessageId = ThreadLocalRandom.current().nextInt();
+            connection.send(query(listener.shifuVelocityLoginMessageId));
 
             return false;
         }
@@ -232,7 +232,7 @@ public final class ProxyForwarding {
      * @return vanilla の行へ進んでよいか
      */
     public static boolean onlineLogin(final ServerLoginPacketListenerImpl listener) {
-        if (listener.velocityLoginMessageId == -1 && velocity()) {
+        if (listener.shifuVelocityLoginMessageId == -1 && velocity()) {
             kick(listener, NEEDS_VELOCITY);
 
             return false;
@@ -263,7 +263,7 @@ public final class ProxyForwarding {
             throw new IllegalStateException(impossible);
         }
 
-        if (wire.readVarInt() != listener.velocityLoginMessageId) {
+        if (wire.readVarInt() != listener.shifuVelocityLoginMessageId) {
             return true;
         }
 

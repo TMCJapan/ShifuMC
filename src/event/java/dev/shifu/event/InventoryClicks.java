@@ -226,7 +226,7 @@ final class InventoryClicks {
         }
 
         // Paper-API 1.16.4 に SmithItemEvent は無い(鍛冶台は InventoryClickEvent のまま)
-        // Paper-API 1.18.2 に CartographyItemEvent は無い
+        // Paper-API 1.16.4 に CartographyItemEvent は無い
 
         return event;
     }
