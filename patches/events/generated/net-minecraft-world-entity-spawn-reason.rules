@@ -108,7 +108,7 @@ file: net/minecraft/world/entity/monster/Zombie.java
 anchor:
     world.addFreshEntity(chicken1);
 insert:
-    dev.shifu.event.EntityEvents.spawnReason(chicken1, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT);
+    dev.shifu.event.EntityEvents.spawnReasonSelf(chicken1, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.MOUNT);
 
 # Villager(VILLAGE_DEFENSE)
 file: net/minecraft/world/entity/npc/Villager.java
@@ -130,6 +130,16 @@ anchor:
     ((ServerLevel)this.level).addWithUUID(entity);
 insert:
     dev.shifu.event.EntityEvents.spawnReason(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SHOULDER_ENTITY);
+insert-after:
+    dev.shifu.event.EntityEvents.shoulderSpawned(entity);
+
+# ServerLevel(LIGHTNING。雷で湧く罠のスケルトンホース)
+# 読んだ位置(Paper 1.18.1): Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/level/ServerLevel.java:760
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.addFreshEntity(skeletonHorse);
+insert:
+    dev.shifu.event.EntityEvents.spawnReason(skeletonHorse, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING);
 
 # ThrownEgg(EGG)
 file: net/minecraft/world/entity/projectile/ThrownEgg.java

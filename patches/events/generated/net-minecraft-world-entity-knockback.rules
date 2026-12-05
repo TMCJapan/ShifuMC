@@ -67,3 +67,12 @@ anchor:
     livingEntity.knockback(f2 * f1 * this.getKnockbackForce.applyAsDouble(entity), this.ramDirection.x(), this.ramDirection.z());
 insert:
     dev.shifu.event.EntityEvents.knockbackBy(livingEntity, entity);
+
+# Mob の攻撃(ENTITY_ATTACK)。Paper は doHurtTarget の knockback に攻撃者を渡す
+# 読んだ位置: Paper-Server@6ea5bcff59 src/main/java/net/minecraft/world/entity/Mob.java(Paper 1.18.1)(doHurtTarget)
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    ((LivingEntity)target)
+    .knockback(f1 * 0.5F, Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)), -Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)));
+insert:
+    dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this);

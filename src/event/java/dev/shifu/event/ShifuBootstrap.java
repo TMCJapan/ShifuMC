@@ -62,6 +62,26 @@ public final class ShifuBootstrap {
     public static final boolean paperLoginEvent = "paper".equals(System.getProperty("shifu.loginEvent"));
 
     /**
+     * Bukkit が自分で登録するコマンド(help、reload、version、plugins、timings)の名前。launcher が子プロセスへ
+     * {@code -Dshifu.bukkitCommands=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の bukkit-commands)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は {@code bukkit:<名前>} だけで登録する。プラグインがあるときは、
+     * vanilla に無い名前を接頭辞なしでも足す。/help と /reload は vanilla のもの。
+     * paper は Paper と同じく接頭辞なしでも登録し、/help と /reload は Bukkit のものになる。
+     * 切り替える所は patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules。
+     */
+    public static final boolean paperBukkitCommands = "paper".equals(System.getProperty("shifu.bukkitCommands"));
+
+    /**
+     * Paper がプロキシを前提に login へ足している処理を入れるか。launcher が子プロセスへ
+     * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
+     *
+     * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理を入れる
+     * (規則は patches/events/proxy-login.rules)。
+     */
+    public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
+
+    /**
      * per-world のとき、この次元が自分の世界データを持つか。地獄と果てだけで、データパックの次元は vanilla のまま
      * (launcher が Paper の並びから移すのも地獄と果てだけ)。
      */
@@ -71,7 +91,8 @@ public final class ShifuBootstrap {
     }
 
     /**
-     * per-world のとき、主世界の level.dat の {@code Data.BukkitValues}(World の PDC)を世界データに控える。
+     * 主世界の level.dat の {@code Data.BukkitValues}(World の PDC)を世界データに控える。world-data の設定によらず控える
+     * (主世界の PDC は Paper と同じく level.dat に置く)。BukkitValues が無ければ null のままで、level.dat は vanilla と同じ中身のまま。
      * vanilla の Main は世界を作る前に level.dat を書き直すので、ここで控えないと主世界の PDC が読む前に消える。
      * 控えたものは主世界の ServerLevel の構築子で World に渡す(hand の {@code PrimaryLevelData.shifuSetWorld})。
      * Paper はこの書き直しをせず、level.dat を読む所で世界データに持たせる。
@@ -89,7 +110,7 @@ public final class ShifuBootstrap {
      */
     public static void keepWorldPdc(final net.minecraft.world.level.storage.WorldData worldData,
                                     final net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access) {
-        if (!perWorldData || !(worldData instanceof net.minecraft.world.level.storage.PrimaryLevelData primaryLevelData)) {
+        if (!(worldData instanceof net.minecraft.world.level.storage.PrimaryLevelData primaryLevelData)) {
             return;
         }
 
