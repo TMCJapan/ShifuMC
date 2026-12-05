@@ -16,7 +16,9 @@ import java.util.Set;
  * PreLookupProfileEvent と LookupProfileEvent。名前からプロフィールを引くとき(GameProfileCache や Bukkit.getOfflinePlayer など)。
  * Paper の PaperGameProfileRepository を、vanilla の照会({@code createProfileRepository} が返したもの)に委ねる形に写した。
  * Paper は認証サービスごと子クラスに替えるが、vanilla の構築を包むと公開鍵の取得が 2 回走るので、照会だけを包む。
- * イベントの出し方は Paper のクラスのまま(登録が無くても組み立てる)。
+ * イベントの中身は Paper のクラスのままで、組み立てるのは登録があるときだけ。登録が無いときと、Bukkit のサーバーができる前
+ * (online-mode で旧形式の ops.txt などを変換する DedicatedServer.convertOldUsers。PreLookupProfileEvent の構築子が
+ * Bukkit.isPrimaryThread を呼ぶ)は、vanilla の照会へそのまま委ねる。
  *
  * <p>読んだ位置(Paper 1.19): Paper-Server の HEAD:src/main/java/com/destroystokyo/paper/profile/PaperGameProfileRepository.java
  */
@@ -34,6 +36,11 @@ public final class ProfileLookups implements GameProfileRepository {
 
     @Override
     public void findProfilesByNames(String[] names, Agent agent, ProfileLookupCallback callback) {
+        if (org.bukkit.Bukkit.getServer() == null || !EventGuard.listening(PreLookupProfileEvent.class)) {
+            this.delegate.findProfilesByNames(names, agent, afterLookup(callback));
+            return;
+        }
+
         Set<String> unfoundNames = Sets.newHashSet();
         for (String name : names) {
             PreLookupProfileEvent event = new PreLookupProfileEvent(name);
@@ -57,8 +64,17 @@ public final class ProfileLookups implements GameProfileRepository {
         // Some things were not found.... Proceed to look up.
         if (!unfoundNames.isEmpty()) {
             String[] namesArr = unfoundNames.toArray(new String[unfoundNames.size()]);
-            this.delegate.findProfilesByNames(namesArr, agent, new PreProfileLookupCallback(callback));
+            this.delegate.findProfilesByNames(namesArr, agent, afterLookup(callback));
         }
+    }
+
+    /** 照会が済んだあとの LookupProfileEvent。サーバーができる前と登録が無いときは、渡された callback をそのまま返す。 */
+    private static ProfileLookupCallback afterLookup(final ProfileLookupCallback callback) {
+        if (org.bukkit.Bukkit.getServer() == null || !EventGuard.listening(LookupProfileEvent.class)) {
+            return callback;
+        }
+
+        return new PreProfileLookupCallback(callback);
     }
 
     private static class PreProfileLookupCallback implements ProfileLookupCallback {

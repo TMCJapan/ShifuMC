@@ -108,3 +108,17 @@ replace:
         return chunk.bukkitChunk;
 with:
         return chunk.getBukkitChunk(); // Shifu - 欄は構築子で入らない
+
+# World.setPVP を呼んだ世界に印を付ける(hand の Level.shifuPvpSet)。印のある世界だけ ServerPlayer.isPvpAllowed が
+# pvpMode を返し、無い世界は vanilla の行(サーバーの pvp)に任せる(patches/wire/net-minecraft-server-level-pvpmode.rules)。
+replace:
+        world.pvpMode = pvp;
+with:
+        world.pvpMode = pvp;
+        world.shifuPvpSet = true; // Shifu - 印
+
+# getPVP も同じ見方にする。印の無い世界はサーバーの pvp(ServerPlayer.isPvpAllowed が返す値)を返す。
+replace:
+        return world.pvpMode;
+with:
+        return world.shifuPvpSet ? world.pvpMode : world.getServer().isPvpAllowed(); // Shifu - 印の無い世界はサーバーの pvp

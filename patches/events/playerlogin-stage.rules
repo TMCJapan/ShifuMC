@@ -1,7 +1,8 @@
 # PlayerLoginEvent(ログインの段)。login-event = paper(-Dshifu.loginEvent=paper)のとき
 #
-# Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットと、
-# 同じ UUID の既存のプレイヤーを切るより前に出す。発火層が vanilla の断る文を受け取り、イベントの結果で
+# Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットより前に出す。
+# 同じ UUID で入っている人は、Paper と同じく出す前に切る(発火層の loginKickDuplicate)。
+# 発火層が vanilla の断る文を受け取り、イベントの結果で
 # 置き換えて返す(通すなら null)。placeNewPlayer の頭の発火(PlayerEvents.playerLogin / ShifuEvents.playerLogin)は、
 # ここを通らなかったものだけの口として残る。
 #
@@ -26,4 +27,17 @@ anchor:
 insert-after:
     if (dev.shifu.event.PlayerEvents.hasLoginPlayer(profile)) {
         return dev.shifu.event.PlayerEvents.takeLoginPlayer(this, profile);
+    }
+
+# login-event = paper で、ログインの段の loginKickDuplicate が PlayerKickEvent を取り消された人は、同じログインの vanilla の
+# 同じ UUID の切断で切り直さない(Paper はログインの段で 1 回だけ切り、ここでは切らない)。印が無ければ vanilla の行へ進む
+# 読んだ位置(Paper 1.19): Paper-Server@bb5013d4e src/main/java/net/minecraft/server/players/PlayerList.java:790
+# 取り消された人が残っているとき新しい接続が待つのは、この版の Paper も同じ(DELAY_ACCEPT)
+# 読んだ位置(Paper 1.19): Paper-Server@bb5013d4e src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:202
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    serverPlayer2.connection.disconnect(Component.translatable("multiplayer.disconnect.duplicate_login"));
+insert:
+    if (!dev.shifu.event.PlayerEvents.dupeKick(serverPlayer2)) {
+        continue;
     }
