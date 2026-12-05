@@ -384,7 +384,7 @@ public final class PlayerEvents {
 
 
 
-    // PlayerCodeOfConductSendEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
+    // PlayerCodeOfConductSendEvent は 26.x で入った Paper のイベントで、1.15.1 の API には無い。
 
     // ------------------------------------------------------------ プレイヤーの packet
 
@@ -412,7 +412,7 @@ public final class PlayerEvents {
     }
 
 
-    // 1.17.1 の PlayerSetSpawnEvent(スポーン地点を決める前)は 1.16.5 の Paper の API に無い
+    // 1.17.1 の PlayerSetSpawnEvent(スポーン地点を決める前)は 1.15.1 の Paper の API に無い
 
 
     // ------------------------------------------------------------ ブロックを壊す
@@ -485,7 +485,7 @@ public final class PlayerEvents {
 
     // PlayerShieldDisableEvent は 1.15.1 の Paper API に無い(規則も外した)
 
-    // EntityLungeEvent は 26.x で入った Paper のイベントで、1.21.11 の API には無い。
+    // EntityLungeEvent は 26.x で入った Paper のイベントで、1.15.1 の API には無い。
 
 
     // ------------------------------------------------------------ GS4 query
@@ -925,7 +925,7 @@ public final class PlayerEvents {
      * <p>Paper は消された名前を根から抜く。抜く口({@code removeCommand})が
      * 1.18.2 の木に無いので、<b>出しているだけで反映はしていない。</b>
      *
-     * <p>AsyncPlayerSendCommandsEvent は Paper-API 1.18.2 に無いので出さない。
+     * <p>AsyncPlayerSendCommandsEvent は Paper-API 1.15.1 に無いので出さない。
      */
     public static void commandSend(final ServerPlayer player,
                                    final com.mojang.brigadier.tree.RootCommandNode<
@@ -1121,7 +1121,7 @@ public final class PlayerEvents {
     /**
      * PlayerLoginEvent(login-event = paper のとき)。ログインの段(handleAcceptedLogin)で、vanilla の禁止・
      * ホワイトリスト・満員の判定({@code canPlayerLogin})の直後に出す。Paper と同じく、圧縮と成功のパケットを
-     * 送る前、同じ UUID の既存のプレイヤーを切る(getPlayerForLogin)前。
+     * 送る前。同じ UUID で入っている人は、Paper と同じく出す前に切る({@link #loginKickDuplicate})。
      *
      * <p>login-event = vanilla(既定。{@link ShifuBootstrap#paperLoginEvent} が false)のときと、登録が無いときは、
      * vanilla の判定をそのまま返し、{@link #LOGIN_STAGE} に何も入れない。このときは持ち回りの入口
@@ -1145,13 +1145,24 @@ public final class PlayerEvents {
     public static net.minecraft.network.chat.Component playerLoginCheck(
             final net.minecraft.server.MinecraftServer server, final net.minecraft.network.Connection connection,
             final com.mojang.authlib.GameProfile profile,
-            final net.minecraft.network.chat.Component vanilla) {
+            net.minecraft.network.chat.Component vanilla) {
         // login-event = vanilla(既定)では出さない。PlayerLoginEvent は placeNewPlayer の頭の playerLogin が出す
         if (!ShifuBootstrap.paperLoginEvent || !ShifuEvents.listening(org.bukkit.event.player.PlayerLoginEvent.getHandlerList())) {
             return vanilla;
         }
 
         final net.minecraft.server.players.PlayerList list = server.getPlayerList();
+        // Paper と同じく、出す前に同じ UUID で入っている人を保存して切る(Paper は canPlayerLogin の頭で切る)
+        final int kicked = loginKickDuplicate(list, profile);
+
+        // Paper は切った人をその場で一覧から抜くので、満員の判定にその人を数えない。vanilla の切断では一覧から抜けるのが
+        // あとの tick になる。vanilla の判定が満員で、切った人を除けば空きがあるなら、満員で断らない
+        // 読んだ位置(Paper 1.15.1): Paper-Server@90de801e5 src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:418
+        if (kicked > 0 && vanilla != null
+                && loginKind(vanilla) == org.bukkit.event.player.PlayerLoginEvent.Result.KICK_FULL
+                && list.getPlayerCount() - kicked < list.getMaxPlayers()) {
+            vanilla = null;
+        }
         // 同じ UUID で入っている人(vanilla が通したときだけ、このあと切る)
         final ServerPlayer online = loginOnline(list, profile);
         // 入っている人がいなければ vanilla の getPlayerForLogin で作る(切る相手がいないので、作るだけになる)。
@@ -1199,6 +1210,42 @@ public final class PlayerEvents {
         }
 
         return new net.minecraft.network.chat.TextComponent(event.getKickMessage());
+    }
+
+    /**
+     * login-event = paper で PlayerLoginEvent を出す前に、同じ UUID で入っている人を切る。Paper はログインの段の
+     * canPlayerLogin の頭で、保存してから切り、そのあと PlayerLoginEvent を出す。PlayerKickEvent で取り消されたら
+     * 入ったままになり、このログインでは vanilla も proxy-login の kickSameName も切り直さない
+     * (Paper と同じく PlayerKickEvent は 1 回。PlayerEvents.spareLogin)。
+     * 読んだ位置(Paper 1.15.1): Paper-Server@90de801e5 src/main/java/net/minecraft/server/players/PlayerList.java:562
+     * 読んだ位置(Paper 1.15.1): Paper-Server@90de801e5 src/main/java/net/minecraft/server/players/PlayerList.java:561(保存)
+     *
+     * @return 切った人の数(PlayerKickEvent で取り消された人は数えない)
+     */
+    private static int loginKickDuplicate(final net.minecraft.server.players.PlayerList list,
+                                          final com.mojang.authlib.GameProfile profile) {
+        final java.util.List<ServerPlayer> same = new java.util.ArrayList<>();
+
+        for (final ServerPlayer player : list.getPlayers()) {
+            if (player.getUUID().equals(profile.getId())) {
+                same.add(player);
+            }
+        }
+
+        int kicked = 0;
+
+        for (final ServerPlayer player : same) {
+            list.shifuSave(player);
+            player.connection.disconnect(new net.minecraft.network.chat.TranslatableComponent("multiplayer.disconnect.duplicate_login"));
+
+            if (kickPending(player)) {
+                kicked++;
+            } else {
+                spareLogin(player, list.getServer().getTickCount());
+            }
+        }
+
+        return kicked;
     }
 
     /** 同じ UUID で入っているプレイヤー(vanilla がログインで切る相手)。 */
@@ -1415,8 +1462,8 @@ public final class PlayerEvents {
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
      * PlayerPreLoginEvent にもその名前と UUID を渡す。
-     * 変えていなければ vanilla のプロフィールのまま進む。Paper は変えていなくても {@code complete(true)} と取り出しを
-     * 通すが、登録があるだけで vanilla の値を別物にしないため、変えられたときだけにした。
+     * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
+     * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.15.1):
      *   Spigot-Server-Patches/0205-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
      *   Spigot-Server-Patches/0206-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
@@ -1445,13 +1492,11 @@ public final class PlayerEvents {
                 com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitMirror(profile));
         event.callEvent();
 
-        // 読み戻し。プラグインが変えていたら Paper と同じく欠けを埋め、その値で login を進める
+        // 読み戻し。Paper と同じくいつも欠けを埋め、値が変わっていたらその値で login を進める
         final com.destroystokyo.paper.profile.PlayerProfile after = event.getPlayerProfile();
-        final boolean changed = !preLoginSameProfile(before, after);
+        after.complete(true);
 
-        if (changed) {
-            after.complete(true);
-        }
+        final boolean changed = !preLoginSameProfile(before, after);
 
         final com.mojang.authlib.GameProfile accepted =
                 changed ? com.destroystokyo.paper.profile.CraftPlayerProfile.asAuthlib(after) : profile;
@@ -1869,7 +1914,7 @@ public final class PlayerEvents {
         }
     }
 
-    // PlayerChunkUnloadEvent は 1.15.2 の Paper に無い(1.16.4 から)
+    // PlayerChunkUnloadEvent は 1.15.1 の Paper に無い(1.16.4 から)
 
     /** {@link #disconnectAgain} で disconnect を呼び直している最中の listener。呼び直しでは出さない。 */
     private static ServerGamePacketListenerImpl disconnectAgain;
@@ -1885,8 +1930,51 @@ public final class PlayerEvents {
     private static final java.util.Map<java.util.UUID, String> KICK_LEAVE =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * login-event = paper の loginKickDuplicate で PlayerKickEvent が取り消された人と、そのときの tick。
+     * Paper はログインの段で 1 回だけ切る。vanilla は同じログインのあとで同じ UUID の人をもう一度切り
+     * (getPlayerForLogin)、proxy-login = paper の kickSameName も同じ名前の人を切る。
+     * その 2 か所だけが同じ tick の印を見て切り直さない。ほかの道から来た切断は、いつも通り PlayerKickEvent を出して切る。
+     * main の上だけで読み書きする。
+     */
+    private static final java.util.Map<ServerPlayer, Integer> LOGIN_SPARED = new java.util.IdentityHashMap<>();
+
+    static void spareLogin(final ServerPlayer player, final int tick) {
+        // 前の tick の印(切り直しまで行かなかったログインの分)はここで消す
+        if (!LOGIN_SPARED.isEmpty() && !LOGIN_SPARED.containsValue(tick)) {
+            LOGIN_SPARED.clear();
+        }
+
+        LOGIN_SPARED.put(player, tick);
+    }
+
+    /** loginKickDuplicate で取り消された人に、この tick の印があるか(読んでも消さない)。 */
+    static boolean spared(final ServerPlayer player, final int tick) {
+        if (LOGIN_SPARED.isEmpty()) {
+            return false;
+        }
+
+        final Integer at = LOGIN_SPARED.get(player);
+
+        return at != null && at == tick;
+    }
+
+    /**
+     * vanilla の同じ UUID の切断(PlayerList.getPlayerForLogin)で、この人を切るか。印が無ければいつも true(vanilla のまま)。
+     * 同じログインで取り消された人は、Paper と同じく切り直さない(Paper はここで切らない)。
+     * 読んだ位置(Paper 1.15.1): Paper-Server@90de801e5 src/main/java/net/minecraft/server/players/PlayerList.java:615
+     */
+    public static boolean dupeKick(final ServerPlayer player) {
+        return LOGIN_SPARED.isEmpty() || !spared(player, player.getLevel().getServer().getTickCount());
+    }
+
     /** キックで抜けたプレイヤー(PlayerQuitEvent の QuitReason.KICKED に使う)。 */
     private static final java.util.Set<java.util.UUID> KICKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** kickHandled が切ると決めた(PlayerKickEvent で取り消されていない)か。login-event = paper の loginKickDuplicate が数える。 */
+    static boolean kickPending(final ServerPlayer player) {
+        return KICKED.contains(player.getUUID());
+    }
 
     /**
      * PlayerKickEvent。ゲーム中のプレイヤーを切る直前(main の上だけ)。

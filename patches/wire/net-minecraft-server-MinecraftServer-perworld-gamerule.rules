@@ -1,0 +1,15 @@
+# Bukkit 層の配線。vanilla の行は変えていない。
+
+# per-world の /gamerule を実行している間、最初の 1 度だけ、実行した世界のゲームルールを返す(hand の MinecraftServer.shifuTakeGameRules)。
+# 置くのは hand の Commands.shifuWrapGameRule。vanilla の GameRuleCommand.setRule と queryRule が最初に引く
+# getServer().getGameRules() がここに当たる。vanilla(既定)のときは何もしない。
+#
+# 読んだ位置: Paper-Server@90de801e5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.15.1)
+# 読んだ位置: vanilla 1.15.1 net/minecraft/server/MinecraftServer.java:1475
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    return this.getLevel(DimensionType.OVERWORLD).getGameRules();
+insert:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData && this.shifuGameRuleLevel != null) {
+        return this.shifuTakeGameRules();
+    }

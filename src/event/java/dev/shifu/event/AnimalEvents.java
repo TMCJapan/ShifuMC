@@ -594,7 +594,7 @@ public final class AnimalEvents {
     /**
      * TameableDeathMessageEvent に登録があるか。
      *
-     * <p>Paper-API 1.17.1 に TameableDeathMessageEvent が無いので常に false(呼ぶ側は vanilla の行を通す)。
+     * <p>Paper-API 1.15.1 に TameableDeathMessageEvent が無いので常に false(呼ぶ側は vanilla の行を通す)。
      */
     public static boolean tameableDeathListening() {
         return false;

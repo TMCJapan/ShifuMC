@@ -1,5 +1,29 @@
 // 自前で書いた追加。
 
+// LevelData.shifuDataFolder
+    // per-world の地獄・果ての LevelData を読むフォルダ。次元のフォルダ(world/DIM-1、world/DIM1)に level.dat も level.dat_old も
+    // 無く、次元のフォルダと主世界の level.dat があるときは、主世界のフォルダ(次元のフォルダの親)を返す。それ以外は次元のフォルダ。
+    // vanilla の世界を per-world に切り替えた最初の起動がこれに当たる。新しく作ると、果ての竜の戦い(DimensionData の DragonFight)が
+    // 空になり、戦いを新しく始める。level-seed が空なら種も主世界と変わる。vanilla の地獄と果ては主世界の LevelData を包んで読む
+    // (DerivedLevelData)。Paper も同じとき(world_the_end が無く、world/DIM1 と world/level.dat がある)は、主世界の level.dat を
+    // 世界のフォルダへ写して読む。
+    // 読んだ LevelData は次元のフォルダの level.dat に書く(ServerLevel.shifuSaveLevelDat)ので、次からはそちらを読む。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    // 読んだ位置: Paper-Server@90de801e5 src/main/java/net/minecraft/server/MinecraftServer.java:492(Paper 1.15.1)
+    //           Paper-Server@90de801e5 src/main/java/net/minecraft/server/MinecraftServer.java:506(Paper 1.15.1)
+    //           vanilla 1.15.1 net/minecraft/world/level/dimension/end/TheEndDimension.java:24
+    //           vanilla 1.15.1 net/minecraft/world/level/storage/DerivedLevelData.java:165
+    public static java.io.File shifuDataFolder(final java.io.File folder) {
+        if (folder.isDirectory()
+                && !new java.io.File(folder, "level.dat").exists()
+                && !new java.io.File(folder, "level.dat_old").exists()
+                && new java.io.File(folder.getParentFile(), "level.dat").isFile()) {
+            return folder.getParentFile();
+        }
+
+        return folder;
+    }
+
 // LevelData.shifuReadLevelData
     // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
     // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。

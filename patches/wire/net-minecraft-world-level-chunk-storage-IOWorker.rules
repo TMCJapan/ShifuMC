@@ -16,7 +16,13 @@
 #
 # POI の IOWorker を閉じるのは ChunkMap.close だけで、ChunkMap.close を呼ぶのは ServerChunkCache.close だけ。
 # 閉じたあとの読みは、vanilla のままでは戻らない。ここで変わるのは、閉じたあとに読みにきたときだけ。
-# load は chunk の読み込み(ChunkStorage.read)も通る。
+# vanilla では、load は chunk の読み込み(ChunkStorage.read)も通る。
+# C2ME の chunkio を入れたときは、この規則を通らない。C2ME は chunk、POI、実体の IOWorker を自分の子クラス
+# (C2MEStorageVanillaInterface)に差し替え、その子クラスが load を上書きする。閉じたあとの読みは C2ME の動きになる。
+# 読んだのは c2me-fabric 0.2.0+alpha.7.40+1.18.2、0.2.0+alpha.10.66+1.19.4、0.2.0+alpha.11.100+1.20.6 の class(javap)。
+# rewrites-chunkio の MixinVersionedChunkStorage と、1.18.2 と 1.19.4 は MixinSerializingRegionBasedStorage と
+# MixinEntityChunkDataAccess、1.20.6 は MixinChunkPosKeyedStorage が、new IOWorker を C2MEStorageVanillaInterface に替える。
+# ほかの版の C2ME は読んでいない。
 # 閉じたあとに積んだ書き込みも取る糸がいないのでファイルに出ず、この規則は書き込みに触れない。
 # 読みの答えを「無い」にしても、ファイルに書くものは変わらない。閉じた世界の表に入った更新は保存されない。
 #
