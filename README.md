@@ -4,57 +4,54 @@ Fabric の MOD と Bukkit / Paper のプラグインを同時に動かす Minecr
 
 名前は「紙(Paper)」と「布(Fabric)」から。
 
-Lithium や Carpet のような Fabric MOD と、WorldEdit や EssentialsX のような Bukkit
+Lithium や Carpet のような Fabric MOD と、CoreProtect や EssentialsX のような Bukkit
 プラグインを、1 つのサーバーに入れて同時に使える。ゲームの中身は逆コンパイルした
-vanilla そのままで、プラグインを入れていなければ処理順まで vanilla と同じになる。
+vanilla そのままで、プラグインを入れていなければ処理順まで vanilla と一致する。
 
 ## ブランチ
 
-`main` には説明だけを置いている。コードは版ごとのブランチ `ver/<版>` にある。
+`main` には説明だけを置いている。コードはバージョンごとのブランチ `ver/<バージョン番号>` にある。
 
-検証段階。Paper の正式版がある 44 の版(1.14〜26.3)に、版ごとのブランチがある。
-Paper の無い 1.16、1.20.3、1.21.2、26.1 は対象にしていない。
+検証段階。Paper の正式版があるバージョンに、それぞれのブランチがある。
+Paper の無い 1.16、1.20.3、1.21.2、26.1 は対象外。
 
-| Minecraft | ブランチ | 試した Java | MOD の名前空間 |
-|---|---|---|---|
-| 26.1.1、26.1.2、26.2、26.3 | `ver/<版>` | 25 | mojmap(26.1 で難読化が無くなった) |
-| 1.21.3〜1.21.11 の 9 版 | `ver/<版>` | 25 | intermediary |
-| 1.14〜1.21.1 の 31 版 | `ver/<版>` | 22 | intermediary |
+| MCバージョン | 検証に使った Java | MOD の名前空間 |
+|---|---|---|
+| 26.1.1、26.1.2、26.2、26.3 | 25 | mojmap(26.1 で難読化が無くなった) |
+| 1.21.3〜1.21.11 の 9 バージョン | 25 | intermediary |
+| 1.14〜1.21.1 の 31 バージョン | 22 | intermediary |
 
-動かし方、設定、版ごとの結果は、各ブランチの次の文書にある。設定の項目と既定値は版によって違う。
+使い方、設定、バージョンごとの結果は、各ブランチの次の文書にある。設定の項目と既定値はバージョンごとに違う。
 
 | | |
 |---|---|
-| `README.md` | 動かし方と設定 |
-| `CONTRIBUTING.md` | 開発に参加する。環境、守ること、PR の前に通すもの |
-| `docs/ARCHITECTURE.md` | なぜこの作りなのか、層の分け方 |
-| `docs/DEVELOPING.md` | ビルドの回し方、追加の書き方、道具 |
-| `docs/STATUS.md` | 測った数字と、Paper と違う動きが残っている所 |
-| `docs/VANILLA-PARITY.md` | vanilla との差と、戻している設定 |
-| `docs/FOUNDATION-OPTIONS.md` | 土台の選択肢と、捨てた案の記録 |
+| `README.md` | 使い方と設定 |
+| `CONTRIBUTING.md` | 開発に参加する。環境、ルール |
+| `docs/ARCHITECTURE.md` | 現在のアーキテクチャと選定理由 |
+| `docs/DEVELOPING.md` | ビルド方法、ツール |
+| `docs/STATUS.md` | 検証結果、Paper と差異がある箇所 |
+| `docs/VANILLA-PARITY.md` | vanilla との差 |
+| `docs/FOUNDATION-OPTIONS.md` | 土台の選択肢と選定理由 |
 
 例: [ver/26.3 の README](https://github.com/TMCJapan/ShifuMC/blob/ver/26.3/README.md)
 
-PR は対象の版のブランチに出す。
+PR は対象のバージョンのブランチに出す。
 
 ## 配布物
 
-[Releases](https://github.com/TMCJapan/ShifuMC/releases) に、44 バージョンすべての分を 1 つのリリースにまとめて置いている。
-使う版の `shifu-<版>.jar`(起動側)と `shifu-server-<版>.jar`(サーバー本体)を落として、空のフォルダに置く。
+[Releases](https://github.com/TMCJapan/ShifuMC/releases) に、すべてのバージョンの分を 1 つのリリースにまとめて置いている。
+使うバージョンの `shifu-<バージョン>.jar`(起動側)と `shifu-server-<バージョン>.jar`(サーバー本体)を落として、空のフォルダに置く。
 
 ```
-java -jar shifu-<版>.jar nogui
+java -jar shifu-<バージョン>.jar nogui
 ```
 
 起動側(`shifu.jar`)は Java 21 向けに組んでいる。サーバーは `shifu.jar` を動かした Java で
-動くので、古い版も Java 21 以上で動かす。
+動くので、古いバージョンでも Java 21 以上で動かす。
 
-Minecraft のサーバー本体は入っていない。初回の起動時に Mojang の公式 server.jar を
-取ってきて、手元で組み立てる。
+Minecraft のサーバー本体は入っていない。
+初回の起動時に Mojang の公式 server.jar をDLして、ローカルで合成する。
 
 ## ライセンス
 
 GPLv3。Paper (Bukkit / CraftBukkit / Spigot 由来) のライセンスを継承する。
-
-Minecraft のバイナリは配布物に含まない。実行時に Mojang の公式 server.jar を取得して、
-ユーザーのマシン上で合成する。Paper 由来のコードはサーバーの jar に入る(GPLv3)。
