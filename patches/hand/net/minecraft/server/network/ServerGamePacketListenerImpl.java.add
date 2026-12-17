@@ -1,0 +1,463 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// ServerGamePacketListenerImpl.handleContainerClose
+    public void handleContainerClose(final ServerboundContainerClosePacket packet,
+                                     final org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        this.handleContainerClose(packet);
+    }
+
+// ServerGamePacketListenerImpl.internalTeleport @1.21.3..
+    // Paper は vanilla の teleport(PositionMoveRotation, Set<Relative>) を
+    // internalTeleport に改名して、teleport の側に PlayerTeleportEvent を入れている。
+    // Shifu は vanilla の teleport をそのまま残し、その中に発火を差し込んでいるので、
+    // 発火しない印を付けてから vanilla の版へ渡す。
+    // justTeleported は Paper の internalTeleport が立てる旗で、PlayerMoveEvent の中で
+    // プラグインがテレポートさせたかの判定に使う(Paper と同じ)。
+    public void internalTeleport(final PositionMoveRotation destination, final Set<Relative> relatives) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.justTeleported = true;
+        this.teleport(destination, relatives);
+    }
+
+    // Paper が足している 2 つの短縮形。同じ目印の下に置く(別々に書くと後の方だけが残る)。
+    public void internalTeleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch());
+    }
+
+    public void internalTeleport(final double x, final double y, final double z, final float yRot, final float xRot) {
+        this.internalTeleport(new PositionMoveRotation(new Vec3(x, y, z), Vec3.ZERO, yRot, xRot), java.util.Collections.emptySet());
+    }
+
+// ServerGamePacketListenerImpl.disconnect @1.16.5..
+    // cause は PlayerKickEvent の理由として置き、vanilla の disconnect へ渡す(イベントはそこで出る)。
+    public void disconnect(final Component reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        dev.shifu.event.PlayerEvents.kickCause(cause);
+        this.disconnect(reason);
+    }
+
+    public void disconnect(final net.kyori.adventure.text.Component reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        this.disconnect(io.papermc.paper.adventure.PaperAdventure.asVanilla(reason), cause);
+    }
+
+// ServerGamePacketListenerImpl.hasMoved @1.19..
+    // Paper が PlayerMoveEvent のために持つ欄。直前に発火した to を控え、次の from にする。
+    // 生成した規則(PlayerJumpEvent)もここを読む。
+    private boolean hasMoved = false;
+
+// ServerGamePacketListenerImpl.hasMoved @..1.18.2
+    // Paper が PlayerMoveEvent のために持つ欄。直前に発火した to を控え、次の from にする。
+    // 生成した規則(PlayerJumpEvent)もここを読む。
+    // Paper 1.18.2 は lastYaw / lastPitch という名前だが、読むのはこのファイルと発火層だけなので
+    // 1.19.4 の Shifu と同じ名前のままにしてある。
+    private boolean hasMoved = false;
+
+// ServerGamePacketListenerImpl.lastPosX
+    private double lastPosX = Double.MAX_VALUE;
+
+// ServerGamePacketListenerImpl.lastPosY
+    private double lastPosY = Double.MAX_VALUE;
+
+// ServerGamePacketListenerImpl.lastPosZ
+    private double lastPosZ = Double.MAX_VALUE;
+
+// ServerGamePacketListenerImpl.lastYRot
+    private float lastYRot = Float.MAX_VALUE;
+
+// ServerGamePacketListenerImpl.lastXRot
+    private float lastXRot = Float.MAX_VALUE;
+
+// ServerGamePacketListenerImpl.justTeleported
+    private boolean justTeleported = false;
+
+// ServerGamePacketListenerImpl.shifuMoveFrom @1.21.3..
+    // PlayerMoveEvent の from。まだ 1 度も発火していなければ、この packet を受ける前の位置。
+    // Paper の handleMovePlayer の「if (!this.hasMoved) { ... }」と同じ。
+    public org.bukkit.Location shifuMoveFrom(final double startX, final double startY, final double startZ,
+                                             final float startYRot, final float startXRot) {
+        if (!this.hasMoved) {
+            this.lastPosX = startX;
+            this.lastPosY = startY;
+            this.lastPosZ = startZ;
+            this.lastYRot = startYRot;
+            this.lastXRot = startXRot;
+            this.hasMoved = true;
+        }
+
+        return new org.bukkit.Location(this.player.level().getWorld(),
+                this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot);
+    }
+
+// ServerGamePacketListenerImpl.shifuRememberMove
+    // 発火した to を控える。
+    public void shifuRememberMove(final org.bukkit.Location to) {
+        this.lastPosX = to.getX();
+        this.lastPosY = to.getY();
+        this.lastPosZ = to.getZ();
+        this.lastYRot = to.getYaw();
+        this.lastXRot = to.getPitch();
+    }
+
+// ServerGamePacketListenerImpl.shifuRememberTeleport @1.20.1..
+    // テレポートの行き先を控える。Paper の internalTeleport の「update last location」と同じ。hasMoved は変えない。
+    public void shifuRememberTeleport(final double x, final double y, final double z, final float yRot, final float xRot) {
+        this.lastPosX = x;
+        this.lastPosY = y;
+        this.lastPosZ = z;
+        this.lastYRot = yRot;
+        this.lastXRot = xRot;
+    }
+
+// ServerGamePacketListenerImpl.shifuLastMove @1.20.1..
+    // PlayerFailMoveEvent の from。Paper の fireFailMove と同じく、控えた位置をそのまま返す(hasMoved は変えない)。
+    public org.bukkit.Location shifuLastMove() {
+        return new org.bukkit.Location(this.player.level().getWorld(),
+                this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot);
+    }
+
+// ServerGamePacketListenerImpl.shifuTakeJustTeleported
+    // イベントの中でテレポートしたかの旗を読んで消す。
+    public boolean shifuTakeJustTeleported() {
+        final boolean teleported = this.justTeleported;
+        this.justTeleported = false;
+
+        return teleported;
+    }
+
+// ServerGamePacketListenerImpl.shifuPerformUnsignedChatCommand @1.20.5..
+    // PlayerCommandPreprocessEvent で文が差し替えられたとき、差し替えた文を vanilla の
+    // 私有メソッドへ通す(発火層からは private を呼べない)。
+    public void shifuPerformUnsignedChatCommand(final String command) {
+        this.performUnsignedChatCommand(command);
+    }
+
+// ServerGamePacketListenerImpl.shifuPerformUnsignedChatCommand @1.20..1.20.4
+    // PlayerCommandPreprocessEvent で文が差し替えられたとき、差し替えた文を vanilla の
+    // 私有メソッドへ通す(発火層からは private を呼べない)。1.20.4 は署名無しの経路
+    // (performUnsignedChatCommand は 1.20.5 から)が無いので、performChatCommand と同じ 2 行
+    // (解析 -> 実行)で走らせる(1.19.4 と同じ形)
+    public void shifuPerformUnsignedChatCommand(final String command) {
+        final ParseResults<CommandSourceStack> parseResults = this.parseCommand(command);
+        this.server.getCommands().performCommand(parseResults, command);
+    }
+
+// ServerGamePacketListenerImpl.removePlayerFromWorld @1.19.3..1.21.3
+    // Paper は文言が無いときだけ remove(ServerPlayer) を呼んで戻り値を使う。
+    // vanilla のその版は void なので、いつも 2 引数の版へ渡す(中で null を見ている)。
+    private void removePlayerFromWorld(@Nullable net.kyori.adventure.text.Component quitMessage) {
+        this.chatMessageChain.close();
+        // CraftBukkit start - Replace vanilla quit message handling with our own.
+        this.player.disconnect();
+        quitMessage = this.server.getPlayerList().remove(this.player, quitMessage);
+        if ((quitMessage != null) && !quitMessage.equals(net.kyori.adventure.text.Component.empty())) {
+            this.server.getPlayerList().broadcastSystemMessage(io.papermc.paper.adventure.PaperAdventure.asVanilla(quitMessage), false);
+        }
+        // CraftBukkit end
+        this.player.getTextFilter().leave();
+    }
+
+// ServerGamePacketListenerImpl.internalTeleport @1.19.4..1.21.1
+    // Paper は vanilla の teleport を internalTeleport に改名して、teleport の側に
+    // PlayerTeleportEvent を入れている。Shifu は vanilla の teleport をそのまま残し、
+    // その中に発火を差し込んでいるので、発火しない印を付けてから vanilla の版へ渡す。
+    // justTeleported は PlayerMoveEvent の中でプラグインがテレポートさせたかの判定に使う。
+    public void internalTeleport(final double x, final double y, final double z,
+                                 final float yRot, final float xRot,
+                                 final java.util.Set<net.minecraft.world.entity.RelativeMovement> relatives) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.justTeleported = true;
+        this.teleport(x, y, z, yRot, xRot, relatives);
+    }
+
+    // アダプタ層が呼ぶ短縮形。同じ目印の下に置く(別々に書くと後の方だけが残る)。
+    public void internalTeleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
+                java.util.Collections.emptySet());
+    }
+
+// ServerGamePacketListenerImpl.internalTeleport @1.19..1.19.3
+    // Paper は vanilla の teleport を internalTeleport に改名して、teleport の側に
+    // PlayerTeleportEvent を入れている。Shifu は vanilla の teleport をそのまま残し、
+    // その中に発火を差し込んでいるので、発火しない印を付けてから vanilla の版へ渡す。
+    // justTeleported は PlayerMoveEvent の中でプラグインがテレポートさせたかの判定に使う。
+    // 1.19.3 の相対移動の旗は ClientboundPlayerPositionPacket.RelativeArgument
+    // (net.minecraft.world.entity.RelativeMovement は 1.19.4 から)。
+    public void internalTeleport(final double x, final double y, final double z,
+                                 final float yRot, final float xRot,
+                                 final java.util.Set<ClientboundPlayerPositionPacket.RelativeArgument> relatives) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.justTeleported = true;
+        this.teleport(x, y, z, yRot, xRot, relatives);
+    }
+
+    // Paper は「乗り物から降ろすか」(ClientboundPlayerPositionPacket の最後の引数)も取る。
+    // vanilla の teleport にも同じ旗の版があるので、そこへ渡す。
+    public void internalTeleport(final double x, final double y, final double z,
+                                 final float yRot, final float xRot,
+                                 final java.util.Set<ClientboundPlayerPositionPacket.RelativeArgument> relatives,
+                                 final boolean shouldDismount) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.justTeleported = true;
+        this.teleport(x, y, z, yRot, xRot, relatives, shouldDismount);
+    }
+
+    // アダプタ層と発火層が呼ぶ短縮形。同じ目印の下に置く(別々に書くと後の方だけが残る)。
+    public void internalTeleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
+                java.util.Collections.emptySet());
+    }
+
+// ServerGamePacketListenerImpl.shifuMoveFrom @1.20..1.21.1
+    // PlayerMoveEvent の from。まだ 1 度も発火していなければ、この packet を受ける前の位置。
+    // Paper の handleMovePlayer の「if (!this.hasMoved) { ... }」と同じ。
+    public org.bukkit.Location shifuMoveFrom(final double startX, final double startY, final double startZ,
+                                             final float startYRot, final float startXRot) {
+        if (!this.hasMoved) {
+            this.lastPosX = startX;
+            this.lastPosY = startY;
+            this.lastPosZ = startZ;
+            this.lastYRot = startYRot;
+            this.lastXRot = startXRot;
+            this.hasMoved = true;
+        }
+
+        return new org.bukkit.Location(this.player.level().getWorld(),
+                this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot);
+    }
+
+// ServerGamePacketListenerImpl.disconnect @1.20..1.20.1
+    // Paper は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。legacy の書式で読む。
+    // 1.20.2 からは ServerCommonPacketListenerImpl にあり、1.20.1 は 1.19.4 と同じくここに置く
+    // (読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:475-477)
+    public void disconnect(final String reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        this.disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(reason), cause);
+    }
+
+// ServerGamePacketListenerImpl.teleport @1.17..1.17.1
+    // CraftBukkit の teleport(Location)。CraftPlayer.teleport(同じ世界の中)と Paper の PlayerList が呼ぶ。
+    // vanilla にも teleport があるので shim は拾わない。Paper の版は発火せずに internalTeleport で動かし、
+    // 乗り物から降ろす(最後の旗が true)。
+    public void teleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
+                java.util.Collections.emptySet(), true);
+    }
+
+// ServerGamePacketListenerImpl.teleport @..1.16.5
+    // CraftBukkit の teleport(Location)。CraftPlayer.teleport(同じ世界の中)と Paper の PlayerList が呼ぶ。
+    // vanilla にも teleport があるので shim は拾わない。Paper の版は発火せずに internalTeleport で動かし、
+    // 乗り物から降ろす(最後の旗が true)。
+    public void teleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
+                java.util.Collections.emptySet());
+    }
+
+// ServerGamePacketListenerImpl.a @1.17..1.17.1
+    // CraftBukkit 1.17.1 の理由付きのテレポート(1.18.2 からは teleport と呼ぶ)。PlayerTeleportEvent を
+    // 出してから internalTeleport で動かす。shim はこの名前を写さないので、Paper と同じ本体をここに書く。
+    // Paper はイベントを cserver(構築子で入れる欄)から出すが、Shifu の構築子は vanilla のままでその欄は
+    // 空なので Bukkit.getPluginManager() から出す。
+    // 呼ぶのは ShifuEvents.playerTeleport だけ(vanilla の teleport の先頭で、登録があるとき)。
+    public boolean a(double d0, double d1, double d2, float f, float f1, Set<ClientboundPlayerPositionPacket.RelativeArgument> set,
+                     boolean flag, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) { // CraftBukkit - Return event status
+        org.bukkit.entity.Player player = this.getCraftPlayer();
+        org.bukkit.Location from = player.getLocation();
+
+        double x = d0;
+        double y = d1;
+        double z = d2;
+        float yaw = f;
+        float pitch = f1;
+
+        org.bukkit.Location to = new org.bukkit.Location(this.getCraftPlayer().getWorld(), x, y, z, yaw, pitch);
+        // SPIGOT-5171: Triggered on join
+        if (from.equals(to)) {
+            this.internalTeleport(d0, d1, d2, f, f1, set, flag);
+            return false; // CraftBukkit - Return event status
+        }
+
+        org.bukkit.event.player.PlayerTeleportEvent event = new org.bukkit.event.player.PlayerTeleportEvent(player, from.clone(), to.clone(), cause);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+
+        if (event.isCancelled() || !to.equals(event.getTo())) {
+            set.clear(); // Can't relative teleport
+            to = event.isCancelled() ? event.getFrom() : event.getTo();
+            d0 = to.getX();
+            d1 = to.getY();
+            d2 = to.getZ();
+            f = to.getYaw();
+            f1 = to.getPitch();
+        }
+
+        this.internalTeleport(d0, d1, d2, f, f1, set, flag);
+        return event.isCancelled(); // CraftBukkit - Return event status
+    }
+// ServerGamePacketListenerImpl.a @..1.16.5
+    // CraftBukkit 1.16.5 / 1.17.1 の理由付きのテレポート(1.18.2 からは teleport と呼ぶ。1.16.5 は降ろすかの旗を取らない)。PlayerTeleportEvent を
+    // 出してから internalTeleport で動かす。shim はこの名前を写さないので、Paper と同じ本体をここに書く。
+    // Paper はイベントを cserver(構築子で入れる欄)から出すが、Shifu の構築子は vanilla のままでその欄は
+    // 空なので Bukkit.getPluginManager() から出す。
+    // 呼ぶのは ShifuEvents.playerTeleport だけ(vanilla の teleport の先頭で、登録があるとき)。
+    public boolean a(double d0, double d1, double d2, float f, float f1, Set<ClientboundPlayerPositionPacket.RelativeArgument> set,
+                     org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) { // CraftBukkit - Return event status
+        org.bukkit.entity.Player player = this.getCraftPlayer();
+        org.bukkit.Location from = player.getLocation();
+
+        double x = d0;
+        double y = d1;
+        double z = d2;
+        float yaw = f;
+        float pitch = f1;
+
+        org.bukkit.Location to = new org.bukkit.Location(this.getCraftPlayer().getWorld(), x, y, z, yaw, pitch);
+        // SPIGOT-5171: Triggered on join
+        if (from.equals(to)) {
+            this.internalTeleport(d0, d1, d2, f, f1, set);
+            return false; // CraftBukkit - Return event status
+        }
+
+        org.bukkit.event.player.PlayerTeleportEvent event = new org.bukkit.event.player.PlayerTeleportEvent(player, from.clone(), to.clone(), cause);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+
+        if (event.isCancelled() || !to.equals(event.getTo())) {
+            set.clear(); // Can't relative teleport
+            to = event.isCancelled() ? event.getFrom() : event.getTo();
+            d0 = to.getX();
+            d1 = to.getY();
+            d2 = to.getZ();
+            f = to.getYaw();
+            f1 = to.getPitch();
+        }
+
+        this.internalTeleport(d0, d1, d2, f, f1, set);
+        return event.isCancelled(); // CraftBukkit - Return event status
+    }
+// ServerGamePacketListenerImpl.internalTeleport @1.17..1.18.2
+    // Paper は vanilla の teleport を internalTeleport に改名して、teleport の側に
+    // PlayerTeleportEvent を入れている。Shifu は vanilla の teleport をそのまま残し、
+    // その中に発火を差し込んでいるので、発火しない印を付けてから vanilla の版へ渡す。
+    // justTeleported は PlayerMoveEvent の中でプラグインがテレポートさせたかの判定に使う。
+    // 1.18.2 の相対移動の旗は ClientboundPlayerPositionPacket.RelativeArgument
+    // (net.minecraft.world.entity.RelativeMovement は 1.19.4 から)。
+    public void internalTeleport(final double x, final double y, final double z,
+                                 final float yRot, final float xRot,
+                                 final java.util.Set<ClientboundPlayerPositionPacket.RelativeArgument> relatives) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.justTeleported = true;
+        this.teleport(x, y, z, yRot, xRot, relatives);
+    }
+
+    // Paper は「乗り物から降ろすか」(ClientboundPlayerPositionPacket の最後の引数)も取る。
+    // vanilla の teleport にも同じ旗の版があるので、そこへ渡す。
+    public void internalTeleport(final double x, final double y, final double z,
+                                 final float yRot, final float xRot,
+                                 final java.util.Set<ClientboundPlayerPositionPacket.RelativeArgument> relatives,
+                                 final boolean shouldDismount) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.justTeleported = true;
+        this.teleport(x, y, z, yRot, xRot, relatives, shouldDismount);
+    }
+
+    // アダプタ層と発火層が呼ぶ短縮形。同じ目印の下に置く(別々に書くと後の方だけが残る)。
+    public void internalTeleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
+                java.util.Collections.emptySet());
+    }
+
+// ServerGamePacketListenerImpl.internalTeleport @..1.16.5
+    // Paper は vanilla の teleport を internalTeleport に改名して、teleport の側に
+    // PlayerTeleportEvent を入れている。Shifu は vanilla の teleport をそのまま残し、
+    // その中に発火を差し込んでいるので、発火しない印を付けてから vanilla の版へ渡す。
+    // justTeleported は PlayerMoveEvent の中でプラグインがテレポートさせたかの判定に使う。
+    // 1.18.2 の相対移動の旗は ClientboundPlayerPositionPacket.RelativeArgument
+    // (net.minecraft.world.entity.RelativeMovement は 1.19.4 から)。
+    public void internalTeleport(final double x, final double y, final double z,
+                                 final float yRot, final float xRot,
+                                 final java.util.Set<ClientboundPlayerPositionPacket.RelativeArgument> relatives) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.justTeleported = true;
+        this.teleport(x, y, z, yRot, xRot, relatives);
+    }
+
+    // アダプタ層と発火層が呼ぶ短縮形。同じ目印の下に置く(別々に書くと後の方だけが残る)。
+    public void internalTeleport(final org.bukkit.Location dest) {
+        this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
+                java.util.Collections.emptySet());
+    }
+
+// ServerGamePacketListenerImpl.getCraftPlayer @..1.16.5
+    // CraftBukkit 1.16.5 の getPlayer()(CraftPlayer を返す)。Paper 1.17 からの名前で足す(規則がこの名前で呼ぶ)
+    public org.bukkit.craftbukkit.entity.CraftPlayer getCraftPlayer() {
+        return this.player.getBukkitEntity();
+    }
+
+
+// ServerGamePacketListenerImpl.shifuMoveFrom @..1.19.4
+    // PlayerMoveEvent の from。まだ 1 度も発火していなければ、この packet を受ける前の位置。
+    // Paper の handleMovePlayer の「if (!this.hasMoved) { ... }」と同じ。
+    public org.bukkit.Location shifuMoveFrom(final double startX, final double startY, final double startZ,
+                                             final float startYRot, final float startXRot) {
+        if (!this.hasMoved) {
+            this.lastPosX = startX;
+            this.lastPosY = startY;
+            this.lastPosZ = startZ;
+            this.lastYRot = startYRot;
+            this.lastXRot = startXRot;
+            this.hasMoved = true;
+        }
+
+        return new org.bukkit.Location(this.player.level.getWorld(),
+                this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot);
+    }
+
+// ServerGamePacketListenerImpl.disconnect @1.16.5..1.19.4
+    // Paper は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。legacy の書式で読む
+    public void disconnect(final String reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        this.disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(reason), cause);
+    }
+
+// ServerGamePacketListenerImpl.disconnect @1.16.1..1.16.4
+    // Paper 1.16.4 は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
+    // CraftChatMessage.fromString で包み、vanilla の disconnect(Component) へ渡す。PlayerKickEvent はそちらで出る
+    public void disconnect(final String reason) {
+        this.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(reason, true)[0]);
+    }
+
+// ServerGamePacketListenerImpl.shifuPerformUnsignedChatCommand @1.19.1..1.19.4
+    // PlayerCommandPreprocessEvent で文が差し替えられたとき、差し替えた文を vanilla の
+    // 私有メソッドへ通す(発火層からは private を呼べない)。1.19.4 は署名無しの経路が無いので、
+    // performChatCommand と同じ 2 行(解析 -> 実行)で走らせる
+    public void shifuPerformUnsignedChatCommand(final String command) {
+        final ParseResults<CommandSourceStack> parseResults = this.parseCommand(command);
+        this.server.getCommands().performCommand(parseResults, command);
+    }
+
+// ServerGamePacketListenerImpl.shifuPerformUnsignedChatCommand @1.19..1.19
+    // PlayerCommandPreprocessEvent で文が差し替えられたとき、差し替えた文を vanilla の
+    // 私有メソッドへ通す(発火層からは private を呼べない)。1.19 の handleChatCommand は
+    // Commands.performCommand(CommandSourceStack, String) を呼ぶので、署名の文脈を付けずに同じ 1 行で走らせる
+    // (1.18.2 の枝と同じ)。
+    public void shifuPerformUnsignedChatCommand(final String command) {
+        this.server.getCommands().performCommand(this.player.createCommandSourceStack(), command);
+    }
+
+// ServerGamePacketListenerImpl.shifuPerformUnsignedChatCommand @..1.18.2
+    // PlayerCommandPreprocessEvent で文が差し替えられたとき、差し替えた文を vanilla の
+    // 私有メソッドへ通す(発火層からは private を呼べない)。1.18.2 の handleCommand(String) は
+    // Commands.performCommand(CommandSourceStack, String) を呼ぶだけなので、同じ 1 行で走らせる。
+    // 渡る文に先頭の「/」は無いが、vanilla の performCommand は有っても無くても同じに読む。
+    public void shifuPerformUnsignedChatCommand(final String command) {
+        this.server.getCommands().performCommand(this.player.createCommandSourceStack(), command);
+    }
+
+// ServerGamePacketListenerImpl.shifuClientBrandName @1.16.1..1.20.1
+    // クライアントの名乗り(minecraft:brand)を Paper の欄 clientBrandName へ入れる。欄は private なので、
+    // 発火層(dev.shifu.event.PluginMessages.handle)が書くための口。
+    public void shifuClientBrandName(final String brand) {
+        this.clientBrandName = brand;
+    }
+
+// ServerGamePacketListenerImpl.disconnect @..1.15.2
+    // Paper 1.15.2 は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
+    // TextComponent に包み、vanilla の disconnect(Component) へ渡す。PlayerKickEvent はそちらで出る
+    public void disconnect(final String reason) {
+        this.disconnect(new net.minecraft.network.chat.TextComponent(reason));
+    }

@@ -3,10 +3,11 @@
     python tools/rules/migrate.py <出力の patches> <版>... [--stages <段>,...] [--tree [<段>:]<版>=<木>]...
 
 <版> は古い順。ブランチ ver/<版> の patches を git から読む。--stages を省くと書式 A の段
-(anon、wire、events)。書式 B の段(adapter、decompile、expr)は --stages adapter,decompile,expr で選ぶ。
+(anon、wire、events)。書式 B の段(adapter、decompile、expr、narrow)は --stages adapter,decompile,expr や
+--stages narrow で選ぶ。
 --tree はその版でその段の規則を照合する木。<段>: を省くと書式 A の段の木(書式 A の前の段の木)。
 書式 B の段の木は、adapter が Paper の src/main/java、decompile が events まで当てた木、expr が
-decompile まで当てた木。木は次の 3 つに使う。
+decompile まで当てた木、narrow が access まで当てた木。木は次の 3 つに使う。
   - placeholder にしようとした名前がフィールドでないか(木に this.<名前> が無いか)
   - placeholder にした anchor が木で 1 つの名前の組に定まるか。複数か所になるものは placeholder にしない
   - 同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わらないか。
@@ -47,7 +48,7 @@ import anchors  # noqa: E402
 import rulefile  # noqa: E402
 
 STAGES = ("anon", "wire", "events")
-STAGES_B = ("adapter", "decompile", "expr")
+STAGES_B = ("adapter", "decompile", "expr", "narrow")
 KEYWORDS = set("""abstract assert boolean break byte case catch char class const continue default do double else
 enum extends final finally float for goto if implements import instanceof int interface long native new package
 private protected public return short static strictfp super switch synchronized this throw throws transient try

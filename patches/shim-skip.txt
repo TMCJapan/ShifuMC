@@ -1,0 +1,271 @@
+# make_classic_shim が足してはいけない宣言。
+#
+# Paper が vanilla の宣言を**書き換えている**ものは、足すと二重になる。
+# 生成器は「vanilla に無い鍵」で見るので、引数の型が変わっただけの書き換えを
+# 追加と読んでしまう。そこはここに書いて外す。
+#
+#     <相対パス> <所有クラス>.<名前>
+
+# 世界ごとの gamerule。Paper は BiConsumer<MinecraftServer, T> を
+# BiConsumer<ServerLevel, T> に**替えて**いる。消去後の署名が同じなので name clash になる
+net/minecraft/world/level/GameRules.java GameRules.create @..1.21.3
+net/minecraft/world/level/GameRules.java Type.create @..1.21.3
+net/minecraft/world/level/GameRules.java BooleanValue.create @..1.21.3
+net/minecraft/world/level/GameRules.java IntegerValue.create @..1.21.3
+
+# Paper は SectionStorage を RegionFileStorage の下に付け替えている(チャンク系の書き直し)。
+# vanilla の SectionStorage は IOWorker を使うので、read/write の上書きは載らない
+net/minecraft/world/entity/ai/village/poi/PoiManager.java PoiManager.read @..1.21.3
+net/minecraft/world/entity/ai/village/poi/PoiManager.java PoiManager.write @..1.21.3
+
+# Paper は tryDropExperience を「経験値を出さずに量を返す」形に**書き換えて**いる
+# (CraftBukkit が BlockExpEvent を出してから落とすため)。vanilla はその場で出すので、
+# その形を前提にした getExpDrop は載らない。
+net/minecraft/world/level/block/DropExperienceBlock.java DropExperienceBlock.getExpDrop @1.19..1.21.3
+net/minecraft/world/level/block/SculkSensorBlock.java SculkSensorBlock.getExpDrop @1.19..1.21.3
+net/minecraft/world/level/block/SculkShriekerBlock.java SculkShriekerBlock.getExpDrop @1.19..1.21.3
+net/minecraft/world/level/block/SculkCatalystBlock.java SculkCatalystBlock.getExpDrop @1.19..1.21.3
+# Paper は経験値を spawnAfterBreak から getExpDrop へ移している(CraftBukkit が
+# BlockExpEvent を出してから落とすため)。vanilla の spawnAfterBreak はその場で出すので、
+# 移した先の getExpDrop を足すと二重に出る。ここに書いて外し、ファイル自体は
+# vanilla のまま使う(patches/vanilla-files.txt)。
+# 1.19.4 では DropExperienceBlock と SculkShriekerBlock と SculkCatalystBlock だった。
+# 1.18.2 にその 3 つは無く、同じことをしているのは次の 3 つ。
+# Block.getExpDrop(既定の 0 を返す版)は Paper の追加そのものなので外さない。
+net/minecraft/world/level/block/OreBlock.java OreBlock.getExpDrop @..1.18.2
+net/minecraft/world/level/block/RedStoneOreBlock.java RedStoneOreBlock.getExpDrop @..1.18.2
+net/minecraft/world/level/block/RedStoneOreBlock.java RedStoneOreBlock.getExpDrop @1.21..1.21.3
+net/minecraft/world/level/block/SpawnerBlock.java SpawnerBlock.getExpDrop @..1.18.2
+
+# 1.17.1 の Paper の getFile は 2 引数と 3 引数(ファイルの鎖を取る)の 2 つ。2 引数は手書きの追加
+# (patches/hand)が vanilla の getRegionFile へ渡す。3 引数は Paper の read/write だけが呼び、
+# isChunkData 付きの RegionFile を作るので写さない
+net/minecraft/world/level/chunk/storage/RegionFileStorage.java RegionFileStorage.getFile @..1.17.1
+
+# 可視性を広げるだけの構築子。patches/access で広げるので、Paper の宣言は足さない
+net/minecraft/world/phys/shapes/ArrayVoxelShape.java ArrayVoxelShape.ArrayVoxelShape @..1.21.3
+# 1.20.4 の Paper は ListTag(List<Tag>, byte) を public にしている(「PAIL: package-private -> public」)。
+# 足すと vanilla の構築子と二重になった
+net/minecraft/nbt/ListTag.java ListTag.ListTag @1.20..1.20.4
+
+# POI の読み書きを Paper のチャンク系に渡す欄。Paper は SectionStorage を
+# RegionFileStorage の下に付け替えているので、getPoiManager() をそのまま返せる。
+# vanilla の SectionStorage は IOWorker を使うので載らない。patches/hand に置き換えを書いた
+net/minecraft/server/level/ServerLevel.java ServerLevel.poiDataControllerNew @1.19..1.20.6
+net/minecraft/server/level/ServerLevel.java ServerLevel.poiDataControllerNew @1.21.3..1.21.3
+# 1.19.4 では ServerLevel.poiDataControllerNew を外していた。1.18.2 の Paper は
+# 書き直したチャンク系(io.papermc.paper.chunk.system)を持たないので、その欄自体が無い。
+
+# 抜けたときの文言。vanilla の remove(ServerPlayer) は何も返さないので、
+# Paper の三項演算子が載らない。patches/hand に 2 引数の版だけを呼ぶ形で書いた
+net/minecraft/server/network/ServerGamePacketListenerImpl.java ServerGamePacketListenerImpl.removePlayerFromWorld @1.19..1.21.3
+# 1.19.4 では ServerGamePacketListenerImpl.removePlayerFromWorld を外していた。
+# 1.18.2 の Paper はその名前を持たず、onDisconnect(Component, kyori Component) を足している。
+
+# Paper は hurtAndBreak の 3 つめを LivingEntity に替えている。vanilla は ServerPlayer なので、
+# 同じ本体のうち渡す実体だけを変えた版を patches/hand に置いた
+net/minecraft/world/item/ItemStack.java ItemStack.hurtAndBreakWithoutChecks @1.19..1.19.4
+net/minecraft/world/item/ItemStack.java ItemStack.hurtAndBreakWithoutChecks @1.20.5..1.20.6
+net/minecraft/world/item/ItemStack.java ItemStack.hurtAndBreakWithoutChecks @1.21.3..1.21.3
+# Paper は hurtAndBreak の 3 つめを LivingEntity に替え、force 付きの版を足している。vanilla は ServerPlayer なので、
+# アダプタ層が呼ぶ force 付きの版を patches/hand に置いた
+net/minecraft/world/item/ItemStack.java ItemStack.hurtAndBreak @1.21..1.21.1
+# 1.20.1 の Paper は同じ三項演算子を onDisconnect(Component, Component) に持つ。呼ぶ所が無いので足さない
+# (1.20.2 の要求の ServerCommonPacketListenerImpl.onDisconnect が名前で当たって写っていた。
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:2159-2178)
+net/minecraft/server/network/ServerGamePacketListenerImpl.java ServerGamePacketListenerImpl.onDisconnect @1.20..1.20.1
+# 1.19.4 では ItemStack.hurtAndBreakWithoutChecks を外していた。1.18.2 の Paper に
+# その名前は無い。
+
+# Paper 1.19.4 が同梱する Alternate Current の入口。Shifu はその実装ごと外す(env.sh)ので、
+# Paper が同梱する Alternate Current の入口(1.18.2 にもある)。Shifu はその実装ごと外す(env.sh)ので、
+# 参照先の alternate.current.wire が無い
+net/minecraft/server/level/ServerLevel.java ServerLevel.getWireHandler @..1.19.4
+net/minecraft/world/level/Level.java Level.getWireHandler @..1.19.4
+
+# Paper 1.19.4 のエンティティ保存(EntityRegionFileStorage)。patches/hand の entityDataControllerNew が
+# 止める形で置き換えるので、それが使う 3 つは足さない
+net/minecraft/server/level/ServerLevel.java ServerLevel.entityStorage @1.19..1.19.4
+net/minecraft/server/level/ServerLevel.java ServerLevel.writeEntityChunk @1.19..1.19.4
+net/minecraft/server/level/ServerLevel.java ServerLevel.readEntityChunk @1.19..1.19.4
+# 1.19.4 ではエンティティ保存(EntityRegionFileStorage)の 3 件を外していた。
+# 1.18.2 の Paper は vanilla の EntityStorage のままで、その 3 つを持たない。
+
+# vanilla の enum に定数は足さない(順序が変わる)。MobGoalHelper(patches/adapter)で null にする
+net/minecraft/world/entity/ai/goal/Goal.java Flag.UNKNOWN_BEHAVIOR @..1.19.4
+
+# Paper の ItemStack(CompoundTag) 構築子の補助。vanilla の of(CompoundTag) を使うので要らない
+
+# Paper の PlayerList.respawn が使う。vanilla の respawn は新しい ServerPlayer を作るので要らない
+
+# record の成分(paperConfigurations)は足せない。vanilla の create(YggdrasilAuthenticationService, File) を使う
+net/minecraft/server/Services.java Services.Services @1.19..1.19.4
+net/minecraft/server/Services.java Services.create @1.19..1.19.4
+
+# 次元の鍵の型が違う。patches/hand の upgradeChunkTag が vanilla の版へ渡す
+net/minecraft/world/level/chunk/storage/ChunkStorage.java ChunkStorage.getLegacyStructureHandler @1.19..1.19.4
+# 1.19.4 では Services の record の成分を外していた。1.18.2 に net.minecraft.server.Services は無い。
+
+# Paper の playerGeneralAreaMap(近くのプレイヤーの表)。vanilla は EntityGetter の版で探す
+net/minecraft/world/level/Level.java Level.getNearbyPlayers @..1.19.4
+net/minecraft/server/level/ServerLevel.java ServerLevel.getNearbyPlayers @..1.19.4
+
+# patches/hand に vanilla の版へ渡す形で書いた
+net/minecraft/server/MinecraftServer.java MinecraftServer.addLevel @1.19..1.19.4
+net/minecraft/server/MinecraftServer.java MinecraftServer.removeLevel @1.19..1.19.4
+net/minecraft/commands/Commands.java Commands.performPrefixedCommand @1.19..1.19.4
+net/minecraft/server/dedicated/DedicatedServerProperties.java DedicatedServerProperties.fromFile @..1.19.4
+net/minecraft/world/entity/projectile/ThrownPotion.java ThrownPotion.splash @1.19..1.19.4
+net/minecraft/world/level/chunk/storage/ChunkStorage.java ChunkStorage.upgradeChunkTag @..1.19.4
+# 1.18.2 の Paper が持たないので外した: MinecraftServer.addLevel / removeLevel
+# (CraftServer は console.levels を直に触る)、Commands.performPrefixedCommand、
+# ThrownPotion.splash、ChunkStorage.getLegacyStructureHandler
+
+# vanilla のまま使うファイルに、Paper の書き換えの残りが載らないようにする
+net/minecraft/world/entity/ai/goal/GoalSelector.java GoalSelector.inactiveTick @..1.19.4
+net/minecraft/world/level/block/RedStoneWireBlock.java RedStoneWireBlock.calculateCurrentChanges @..1.19.4
+net/minecraft/world/level/block/RedStoneWireBlock.java RedStoneWireBlock.getPower @..1.19.4
+net/minecraft/world/level/block/RedStoneWireBlock.java RedStoneWireBlock.turbo @..1.19.4
+net/minecraft/server/dedicated/DedicatedPlayerList.java DedicatedPlayerList.loadAndSaveFiles @..1.19.4
+
+# Paper の entity activation range(inactiveTick)。GoalSelector は vanilla のまま
+net/minecraft/world/entity/Mob.java Mob.inactiveTick @..1.19.4
+
+# Paper のチャンク系(chunkTaskScheduler)へ POI を向ける上書き。vanilla の SectionStorage.get を使う
+net/minecraft/world/entity/ai/village/poi/PoiManager.java PoiManager.get @..1.19.4
+
+# CraftBukkit は RecipeManager の欄の型を Object2ObjectLinkedOpenHashMap に**替えて**いる。
+# vanilla の欄は ImmutableMap なので、patches/hand に写して足す形で書いた
+net/minecraft/world/item/crafting/RecipeManager.java RecipeManager.addRecipe @..1.19.4
+net/minecraft/world/item/crafting/RecipeManager.java RecipeManager.removeRecipe @..1.19.4
+net/minecraft/world/item/crafting/RecipeManager.java RecipeManager.clearRecipes @..1.19.4
+
+# Paper のチャンク系(NewChunkHolder)に聞く版。vanilla の holder の値で答える版を patches/hand に置いた
+# Paper は読み込み段階を自前の欄に控えて答える(1.19.4 は NewChunkHolder に聞く版だった)。
+# vanilla の holder の値で答える版を patches/hand に置いた
+net/minecraft/server/level/ChunkHolder.java ChunkHolder.isFullChunkReady @..1.19.4
+net/minecraft/server/level/ChunkHolder.java ChunkHolder.getSendingChunk @..1.19.4
+
+# Paper は createPath に「狙う実体」を通す多重定義を足している。子(vanilla-files.txt で vanilla のまま)に
+# その版を写すと、vanilla の PathNavigation に無い super.createPath(pos, entity, distance) を呼ぶ
+net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java FlyingPathNavigation.createPath @..1.19.4
+net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java GroundPathNavigation.createPath @..1.19.4
+net/minecraft/world/entity/ai/navigation/WallClimberNavigation.java WallClimberNavigation.createPath @..1.19.4
+
+# Paper が「文を null にした packet を作り、この欄に入れて write に読ませる」ための欄。
+# Shifu の write は vanilla なので読まれない。patches/hand で構築子を足し、
+# patches/adapter で CraftPlayer をそちらへ向けたので、参照するものはもう無い
+net/minecraft/network/protocol/game/ClientboundChatPacket.java ClientboundChatPacket.adventure$message @..1.18.2
+net/minecraft/network/protocol/game/ClientboundChatPacket.java ClientboundChatPacket.components @..1.18.2
+net/minecraft/network/protocol/game/ClientboundSetActionBarTextPacket.java ClientboundSetActionBarTextPacket.adventure$text @..1.18.2
+net/minecraft/network/protocol/game/ClientboundSetActionBarTextPacket.java ClientboundSetActionBarTextPacket.components @..1.18.2
+net/minecraft/network/protocol/game/ClientboundSetSubtitleTextPacket.java ClientboundSetSubtitleTextPacket.adventure$text @..1.18.2
+net/minecraft/network/protocol/game/ClientboundSetSubtitleTextPacket.java ClientboundSetSubtitleTextPacket.components @..1.18.2
+net/minecraft/network/protocol/game/ClientboundSetTitleTextPacket.java ClientboundSetTitleTextPacket.adventure$text @..1.18.2
+net/minecraft/network/protocol/game/ClientboundSetTitleTextPacket.java ClientboundSetTitleTextPacket.components @..1.18.2
+net/minecraft/network/protocol/game/ClientboundTabListPacket.java ClientboundTabListPacket.adventure$header @..1.18.2
+net/minecraft/network/protocol/game/ClientboundTabListPacket.java ClientboundTabListPacket.adventure$footer @..1.18.2
+
+# 同じ形。Paper は BossEvent の getter でこの欄を先に見るが、Shifu の getter は vanilla。
+# 代入する HackyBossBarPlatformBridge を patches/adapter で直したので参照は無い。
+# 足すと BossEvent が vanilla の木の版(欄が protected)で組まれ、CraftBossBar が
+# handle.name / handle.color / handle.overlay を読めなくなる
+net/minecraft/world/BossEvent.java BossEvent.adventure @..1.18.2
+
+# CraftBukkit は看板と書見台に CommandSource を実装させて、コマンドの実行元にする。
+# Shifu は vanilla のクラス宣言に interface を足さない(docs/DEVELOPING.md の「宣言に interface を足す」)。
+# vanilla の看板と書見台は CommandSource.NULL で CommandSourceStack を作るので、この 5 つは呼ばれない。
+# @Override が付いているので、足すと上書き先が無くてコンパイルが通らない
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.sendSystemMessage @1.19..1.21.3
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.sendMessage @..1.18.2
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.getBukkitSender @..1.21.3
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.acceptsSuccess @..1.21.3
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.acceptsFailure @..1.21.3
+net/minecraft/world/level/block/entity/SignBlockEntity.java SignBlockEntity.shouldInformAdmins @..1.21.3
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.sendSystemMessage @1.19..1.21.3
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.sendMessage @..1.18.2
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.getBukkitSender @..1.21.3
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.acceptsSuccess @..1.21.3
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.acceptsFailure @..1.21.3
+net/minecraft/world/level/block/entity/LecternBlockEntity.java LecternBlockEntity.shouldInformAdmins @..1.21.3
+net/minecraft/world/level/storage/DimensionDataStorage.java DimensionDataStorage.save @1.20..1.20.5
+net/minecraft/world/level/storage/DimensionDataStorage.java DimensionDataStorage.ioExecutor @1.20..1.20.5
+
+# 1.21.3 の Paper は PalettedContainer.Data を record から final class(moonrise の FastPaletteData)に替えている。
+# vanilla の record には同じ名前の成分と読み出しがあるので、Paper の欄と読み出しは足さない(足すと record に欄が入って組めない)
+net/minecraft/world/level/chunk/PalettedContainer.java Data.configuration @1.21.3..1.21.3
+net/minecraft/world/level/chunk/PalettedContainer.java Data.storage @1.21.3..1.21.3
+net/minecraft/world/level/chunk/PalettedContainer.java Data.palette @1.21.3..1.21.3
+# Paper は CommandSourceStack に BukkitBrigadierCommandSource を実装させている。Shifu は実装させず、
+# CommandRegisteredEvent に渡すときだけ dev.shifu.command.LegacySource で包む。これは
+# その interface の上書き(@Override)なので、足すとコンパイルが通らない。包みの側に同じ本体を書いた
+# (getBukkitWorld は NMS の source に直に呼ばれるので patches/hand に @Override の無い形で置いた)
+net/minecraft/commands/CommandSourceStack.java CommandSourceStack.getBukkitLocation @1.15.2..1.19.4
+# CommandSourceStack.getBukkitLocation の行は外した。1.15.2 の Paper の BukkitBrigadierCommandSource の上書きで、
+# 1.15.1 の Paper の CommandSourceStack には無い
+# 1.14.4 の Paper の CommandSourceStack には無い
+
+# 1.21.3 の Paper は TeleportTransition の record に理由(cause)の成分を足し、vanilla の正規の構築子を
+# 1.21.1 の Paper は DimensionTransition の record に理由(cause)の成分を足し、vanilla の正規の構築子を
+# 理由を足して呼び直す構築子に**書き換えて**いる。vanilla の record には成分が無いので、Paper の構築子は
+# 全部足さない。理由は adapter の規則で発火層に置く(patches/adapter/org-bukkit-craftbukkit-entity-CraftEntity.rules)
+net/minecraft/world/level/portal/TeleportTransition.java TeleportTransition.TeleportTransition @1.21.3..1.21.3
+net/minecraft/world/level/portal/DimensionTransition.java DimensionTransition.DimensionTransition @1.21..1.21.1
+# Paper は Component に Iterable<Component> を実装させて iterator() を足している。
+# Shifu は vanilla の interface の宣言を変えないので、この上書き(@Override)は足さない
+net/minecraft/network/chat/Component.java Component.iterator @..1.19.4
+
+# 1.21.3 の Paper の Entity.teleportTo(..., TeleportCause) は理由つきの TeleportTransition を作る(上の TeleportTransition と同じ理由で組めない)。
+# アダプタ層に呼び手は無い(1.20.6 の要求の一覧から入った)。ServerPlayer の版はこれを上書きする
+net/minecraft/world/entity/Entity.java Entity.teleportTo @1.21.3..1.21.3
+net/minecraft/server/level/ServerPlayer.java ServerPlayer.teleportTo @1.21.3..1.21.3
+# Paper 1.19.1 は ChatPreviewCache.Result の中身を ChatDecorator.Result に替えている。vanilla の record のままでは
+# 入らない。要求の一覧は名前だけで突き合わせるので、ありふれた set に引かれて写っていた
+net/minecraft/network/chat/ChatPreviewCache.java ChatPreviewCache.set @1.19.1..1.19.2
+# 1.16.5: patches/hand に vanilla の版へ渡す形で書いた、または Shifu が使わないので写さないもの
+# Goal の別名。setTypes は vanilla に無い Flag.UNKNOWN_BEHAVIOR を入れる(PaperCustomGoal は vanilla の setFlags を呼ぶ。patches/adapter)
+net/minecraft/world/entity/ai/goal/Goal.java Goal.setTypes @..1.16.5
+# Anti-Xray の構築子(世界を受ける 2 つ)。patches/hand が vanilla の構築子へ渡す
+net/minecraft/world/level/chunk/ProtoChunk.java ProtoChunk.ProtoChunk @..1.16.5
+# BaseComponent[] の構築子は vanilla の構築子の this(..., null, ...) を曖昧にする。patches/hand の shifuOf で作る
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket.java ClientboundSetTitlesPacket.ClientboundSetTitlesPacket @..1.16.5
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket.java ClientboundSetTitlesPacket.components @..1.16.5
+net/minecraft/network/protocol/game/ClientboundSetTitlesPacket.java ClientboundSetTitlesPacket.adventure$text @..1.16.5
+net/minecraft/world/level/chunk/LevelChunk.java LevelChunk.EMPTY_CHUNK_SECTION @..1.16.5
+net/minecraft/world/entity/monster/Vindicator.java Vindicator.isJohnny @..1.16.5
+net/minecraft/world/entity/monster/Vindicator.java Vindicator.setJohnny @..1.16.5
+net/minecraft/util/worldupdate/WorldUpgrader.java WorldUpgrader.getRegionfileRegex @..1.16.5
+net/minecraft/server/level/ChunkMap.java ChunkMap.setNoTickViewDistance @..1.16.5
+# 1.16.5 の Paper は Goal に別名 onTaskReset(vanilla の stop)を足して、MoveToBlockGoal でそれを上書きする。
+# Shifu の Goal は vanilla のままなので、上書き先が無い
+net/minecraft/world/entity/ai/goal/MoveToBlockGoal.java MoveToBlockGoal.onTaskReset @..1.16.5
+# Paper は createTimeComparator の型を Comparator<Object> に替えていて、別名 comparator はそれをそのまま返す。
+# vanilla の createTimeComparator では型が合わないので、patches/hand で型を外して返す
+net/minecraft/world/level/TickNextTickData.java TickNextTickData.comparator @..1.16.5
+# Paper 1.15.2 の RangedAttackMob.q(boolean) は Mob の setAggressive の spigot の名前で、mojang の名前に写すと
+# 実装の無い抽象メソッドになる。setChargingAttack は patches/hand が setAggressive へ渡す
+net/minecraft/world/entity/monster/RangedAttackMob.java RangedAttackMob.q @..1.15.2
+net/minecraft/world/entity/monster/RangedAttackMob.java RangedAttackMob.setChargingAttack @..1.15.2
+
+# 1.21.3 の Paper が足した PalettedContainer の構築子(Anti-Xray の presetValues)は moonrise の updateData を呼ぶ。
+# アダプタ層の呼び手(CraftChunk.emptyBlockIDs)は、1.21.4 の機能パッチ前と同じく FeatureHooks で作る
+# (patches/adapter/moonrise-prefeature.rules)
+net/minecraft/world/level/chunk/PalettedContainer.java PalettedContainer.PalettedContainer @1.21.3..1.21.3
+# 同じく presetValues を運ぶ codec と読み出しと、それを使う生物群系の codec。アダプタ層の呼び手は無い
+net/minecraft/world/level/chunk/PalettedContainer.java PalettedContainer.codecRW @1.21.3..1.21.3
+net/minecraft/world/level/chunk/PalettedContainer.java PalettedContainer.unpack @1.21.3..1.21.3
+net/minecraft/world/level/chunk/storage/SerializableChunkData.java SerializableChunkData.makeBiomeCodecRW @1.21.3..1.21.3
+# Anti-Xray の世界と位置を受ける LevelChunkSection の構築子。呼び手の OldCraftChunkData は 1.21.4 の
+# 機能パッチ前と同じく FeatureHooks.createSection で作る(patches/adapter/moonrise-prefeature.rules)
+net/minecraft/world/level/chunk/LevelChunkSection.java LevelChunkSection.LevelChunkSection @1.21.3..1.21.3
+# 1.14.4 の Paper の region file の取り出し(getRegionFile(ChunkPos, boolean) と、その本体 a、
+# 雛形の世界から写す copyIfNeeded とその欄)。入口は patches/hand の getRegionFile が vanilla の版へ渡す
+net/minecraft/world/level/chunk/storage/RegionFileStorage.java RegionFileStorage.a @..1.14.4
+net/minecraft/world/level/chunk/storage/RegionFileStorage.java RegionFileStorage.copyIfNeeded @..1.14.4
+net/minecraft/world/level/chunk/storage/RegionFileStorage.java RegionFileStorage.templateWorld @..1.14.4
+net/minecraft/world/level/chunk/storage/RegionFileStorage.java RegionFileStorage.actualWorld @..1.14.4
+net/minecraft/world/level/chunk/storage/RegionFileStorage.java RegionFileStorage.useAltWorld @..1.14.4
+
+# BlockEntity.persistentDataContainer は 1.14.2 の Paper では宣言で作る final の欄。Shifu は要るときに作る
+# (patches/hand の shifuPersistentData、patches/wire の load / save)ので、写さずに patches/hand で final でない欄を置く
+net/minecraft/world/level/block/entity/BlockEntity.java BlockEntity.persistentDataContainer @..1.14.2

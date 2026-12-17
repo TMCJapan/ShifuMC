@@ -1,0 +1,246 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// RecipeManager.finalizeRecipeLoading @1.21.3..1.21.11
+    // Paper は finalizeRecipeLoading(FeatureFlagSet) の中で受け取った旗を欄に控え、
+    // 引数無しの版でそれを使い直す(RecipeManager.java.patch:14,24)。控えるのは
+    // vanilla のメソッドの中なので、追加では届かない。同じ値をサーバーから取る。
+    public void finalizeRecipeLoading() {
+        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+
+        if (server == null) {
+            return;
+        }
+
+        this.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
+        server.getPlayerList().reloadResources();
+    }
+
+// RecipeManager.addRecipe @1.21.3..
+    public void addRecipe(RecipeHolder<?> holder) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        this.recipes = this.recipes.shifuAdded(holder);
+        this.finalizeRecipeLoading();
+    }
+
+// RecipeManager.addRecipe @1.20.5..1.21.1
+    // Paper は apply で表を書き換えられる形にする。Shifu の apply は vanilla のままで不変なので、足すときに写しへ置き換える。
+    // vanilla の getRecipeFor は先頭を返すので、足した物を先頭に置く(Paper は同じ入力であとから足した物を優先する。SPIGOT-4638)。
+    public void addRecipe(RecipeHolder<?> irecipe) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        if (this.byName.containsKey(irecipe.id())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.id());
+        }
+
+        final com.google.common.collect.Multimap<RecipeType<?>, RecipeHolder<?>> types = com.google.common.collect.LinkedHashMultimap.create();
+        types.put(irecipe.value().getType(), irecipe);
+        types.putAll(this.byType);
+        final Map<ResourceLocation, RecipeHolder<?>> names = com.google.common.collect.Maps.newHashMap(this.byName);
+        names.put(irecipe.id(), irecipe);
+        this.byType = types;
+        this.byName = names;
+    }
+
+// RecipeManager.addRecipe @1.20.2..1.20.4
+    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
+    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)。
+    // 1.19.4 の枝と同じ形で、1.20.4 の中身は RecipeHolder
+    public void addRecipe(RecipeHolder<?> irecipe) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        if (this.byName.containsKey(irecipe.id())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.id());
+        }
+        Map<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> outer = Maps.newHashMap(this.recipes);
+        it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, RecipeHolder<?>> inner =
+            new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(outer.getOrDefault(irecipe.value().getType(), Collections.emptyMap()));
+        inner.putAndMoveToFirst(irecipe.id(), irecipe);
+        outer.put(irecipe.value().getType(), inner);
+        Map<ResourceLocation, RecipeHolder<?>> names = Maps.newHashMap(this.byName);
+        names.put(irecipe.id(), irecipe);
+        this.recipes = outer;
+        this.byName = names;
+    }
+
+// RecipeManager.addRecipe @1.20..1.20.1
+    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
+    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)。
+    // 1.19.4 の枝と同じ形で、1.20.1 の中身は Recipe(RecipeHolder は 1.20.2 から)
+    public void addRecipe(Recipe<?> irecipe) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        if (this.byName.containsKey(irecipe.getId())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.getId());
+        }
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap(this.recipes);
+        it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, Recipe<?>> inner =
+            new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(outer.getOrDefault(irecipe.getType(), Collections.emptyMap()));
+        inner.putAndMoveToFirst(irecipe.getId(), irecipe);
+        outer.put(irecipe.getType(), inner);
+        Map<ResourceLocation, Recipe<?>> names = Maps.newHashMap(this.byName);
+        names.put(irecipe.getId(), irecipe);
+        this.recipes = outer;
+        this.byName = names;
+    }
+
+// RecipeManager.addRecipe @1.18..1.19.4
+    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
+    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)
+    public void addRecipe(Recipe<?> irecipe) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        if (this.byName.containsKey(irecipe.getId())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.getId());
+        }
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap(this.recipes);
+        it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, Recipe<?>> inner =
+            new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(outer.getOrDefault(irecipe.getType(), Collections.emptyMap()));
+        inner.putAndMoveToFirst(irecipe.getId(), irecipe);
+        outer.put(irecipe.getType(), inner);
+        Map<ResourceLocation, Recipe<?>> names = Maps.newHashMap(this.byName);
+        names.put(irecipe.getId(), irecipe);
+        this.recipes = outer;
+        this.byName = names;
+    }
+
+// RecipeManager.addRecipe @1.14.3..1.17.1
+    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
+    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)。
+    // 重なりの判定は Paper と同じく同じ種類の表の中で見る
+    public void addRecipe(Recipe<?> irecipe) {
+        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap(this.recipes);
+        it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, Recipe<?>> inner =
+            new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(outer.getOrDefault(irecipe.getType(), Collections.emptyMap()));
+        if (inner.containsKey(irecipe.getId())) {
+            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.getId());
+        }
+        inner.putAndMoveToFirst(irecipe.getId(), irecipe);
+        outer.put(irecipe.getType(), inner);
+        this.recipes = outer;
+    }
+
+// RecipeManager.removeRecipe @1.21.3..
+    public boolean removeRecipe(ResourceKey<Recipe<?>> mcKey) {
+        final RecipeMap after = this.recipes.shifuRemoved(mcKey);
+
+        if (after == null) {
+            return false;
+        }
+
+        this.recipes = after;
+        this.finalizeRecipeLoading();
+
+        return true;
+    }
+
+// RecipeManager.removeRecipe @1.20.5..1.21.1
+    public boolean removeRecipe(ResourceLocation mcKey) {
+        final RecipeHolder<?> holder = this.byName.get(mcKey);
+
+        if (holder == null) {
+            return false;
+        }
+
+        final com.google.common.collect.Multimap<RecipeType<?>, RecipeHolder<?>> types = com.google.common.collect.LinkedHashMultimap.create(this.byType);
+        types.remove(holder.value().getType(), holder);
+        final Map<ResourceLocation, RecipeHolder<?>> names = com.google.common.collect.Maps.newHashMap(this.byName);
+        names.remove(mcKey);
+        this.byType = types;
+        this.byName = names;
+
+        return true;
+    }
+
+// RecipeManager.removeRecipe @1.20.2..1.20.4
+    public boolean removeRecipe(ResourceLocation mcKey) {
+        Map<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> outer = Maps.newHashMap();
+        for (Map.Entry<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> entry : this.recipes.entrySet()) {
+            it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, RecipeHolder<?>> inner =
+                new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(entry.getValue());
+            inner.remove(mcKey);
+            outer.put(entry.getKey(), inner);
+        }
+        Map<ResourceLocation, RecipeHolder<?>> names = Maps.newHashMap(this.byName);
+        boolean removed = names.remove(mcKey) != null;
+        this.recipes = outer;
+        this.byName = names;
+        return removed;
+    }
+
+// RecipeManager.removeRecipe @1.18..1.20.1
+    public boolean removeRecipe(ResourceLocation mcKey) {
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap();
+        for (Map.Entry<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> entry : this.recipes.entrySet()) {
+            it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, Recipe<?>> inner =
+                new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(entry.getValue());
+            inner.remove(mcKey);
+            outer.put(entry.getKey(), inner);
+        }
+        Map<ResourceLocation, Recipe<?>> names = Maps.newHashMap(this.byName);
+        boolean removed = names.remove(mcKey) != null;
+        this.recipes = outer;
+        this.byName = names;
+        return removed;
+    }
+
+// RecipeManager.removeRecipe @1.14.3..1.17.1
+    // 1.17.1 の Paper には無い。CraftServer.removeRecipe は recipes の中の表から直に消すが、
+    // vanilla の表は書き換えられないので、patches/adapter でここへ向ける(1.18.2 の Paper と同じ名前)
+    public boolean removeRecipe(ResourceLocation mcKey) {
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap();
+        boolean removed = false;
+        for (Map.Entry<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> entry : this.recipes.entrySet()) {
+            it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, Recipe<?>> inner =
+                new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(entry.getValue());
+            removed |= inner.remove(mcKey) != null;
+            outer.put(entry.getKey(), inner);
+        }
+        this.recipes = outer;
+        return removed;
+    }
+
+// RecipeManager.clearRecipes @1.20.2..1.20.4
+    public void clearRecipes() {
+        Map<RecipeType<?>, Map<ResourceLocation, RecipeHolder<?>>> outer = Maps.newHashMap();
+        for (RecipeType<?> recipeType : net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE) {
+            outer.put(recipeType, new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>());
+        }
+        this.recipes = outer;
+        this.byName = Maps.newHashMap();
+    }
+
+// RecipeManager.clearRecipes @1.19.3..1.20.1
+    public void clearRecipes() {
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap();
+        for (RecipeType<?> recipeType : net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE) {
+            outer.put(recipeType, new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>());
+        }
+        this.recipes = outer;
+        this.byName = Maps.newHashMap();
+    }
+
+// RecipeManager.clearRecipes @1.19..1.19.2
+    public void clearRecipes() {
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap();
+        for (RecipeType<?> recipeType : net.minecraft.core.Registry.RECIPE_TYPE) {
+            outer.put(recipeType, new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>());
+        }
+        this.recipes = outer;
+        this.byName = Maps.newHashMap();
+    }
+
+// RecipeManager.clearRecipes @1.18..1.18.2
+    public void clearRecipes() {
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap();
+        for (RecipeType<?> recipeType : Registry.RECIPE_TYPE) { // 1.18.2 は net.minecraft.core.Registry
+            outer.put(recipeType, new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>());
+        }
+        this.recipes = outer;
+        this.byName = Maps.newHashMap();
+    }
+
+// RecipeManager.clearRecipes @1.14.3..1.17.1
+    public void clearRecipes() {
+        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap();
+        for (RecipeType<?> recipeType : Registry.RECIPE_TYPE) { // 1.17.1 は net.minecraft.core.Registry
+            outer.put(recipeType, new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>());
+        }
+        this.recipes = outer;
+    }

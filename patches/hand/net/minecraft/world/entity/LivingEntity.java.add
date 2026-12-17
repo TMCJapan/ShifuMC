@@ -1,0 +1,222 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// LivingEntity.heal
+    // Paper のパッチは EntityRegainHealthEvent を略名で書いていて、その import は
+    // vanilla に無い。型を完全修飾にした形をここで書く。
+    // EntityRegainHealthEvent を発火しないので、理由も旗も使わない。
+    public void heal(final float heal,
+                     final org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason regainReason) {
+        this.heal(heal, regainReason, false);
+    }
+
+    public void heal(final float heal,
+                     final org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason regainReason,
+                     final boolean isFastRegen) {
+        this.heal(heal);
+    }
+
+// LivingEntity.removeAllEffects
+    // 理由を発火層に置いてから vanilla へ渡す。EntityPotionEffectEvent は vanilla の中で出る。
+    public boolean removeAllEffects(final org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        dev.shifu.event.EntityEvents.effectCause(cause);
+        return this.removeAllEffects();
+    }
+
+// LivingEntity.removeEffect @1.20.5..
+    public boolean removeEffect(final Holder<MobEffect> effect,
+                                final org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        dev.shifu.event.EntityEvents.effectCause(cause);
+        return this.removeEffect(effect);
+    }
+
+// LivingEntity.removeEffect @1.20..1.20.4
+    public boolean removeEffect(final MobEffect effect,
+                                final org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        dev.shifu.event.EntityEvents.effectCause(cause);
+        return this.removeEffect(effect);
+    }
+
+// LivingEntity.removeEffect @..1.18.2
+    // removeAllEffects と同じ形。CraftBukkit の版は本体を c(MobEffect, Cause) に切り出しているが、
+    // 生成器は 1 文字の名前を写さないので、理由を置いて vanilla の版へ渡す形で書く。
+    public boolean removeEffect(final MobEffect type, final org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+        dev.shifu.event.EntityEvents.effectCause(cause);
+        return this.removeEffect(type);
+    }
+
+// LivingEntity.setItemSlot
+    // silent は装備音を出さないための旗。vanilla の setItemSlot は音を出さないので渡さない。
+    public void setItemSlot(final EquipmentSlot slot, final ItemStack itemStack, final boolean silent) {
+        this.setItemSlot(slot, itemStack);
+    }
+
+// LivingEntity.getExpReward @1.21.11..
+    // Paper は dropExperience を「量を返す」形に書き換えているが、こちらは足すだけ。
+    // 条件は vanilla の dropExperience(LivingEntity.java:1524) と同じものを読むだけで、
+    // 経験値の生成はしない。vanilla の drop 経路は触らない。
+    public int getExpReward(final ServerLevel level, final @Nullable Entity killer) {
+        if (!this.wasExperienceConsumed()
+            && (
+                this.isAlwaysExperienceDropper()
+                    || this.lastHurtByPlayerMemoryTime > 0 && this.shouldDropExperience() && level.getGameRules().get(GameRules.MOB_DROPS)
+            )) {
+            return this.getExperienceReward(level, killer);
+        }
+
+        return 0;
+    }
+
+// LivingEntity.getExpReward @1.21.5..1.21.10
+    // Paper は dropExperience を「量を返す」形に書き換えているが、こちらは足すだけ。
+    // 条件は vanilla の dropExperience(LivingEntity.java:1524) と同じものを読むだけで、
+    // 経験値の生成はしない。vanilla の drop 経路は触らない。
+    public int getExpReward(final ServerLevel level, final @Nullable Entity killer) {
+        if (!this.wasExperienceConsumed()
+            && (
+                this.isAlwaysExperienceDropper()
+                    || this.lastHurtByPlayerMemoryTime > 0 && this.shouldDropExperience() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)
+            )) {
+            return this.getExperienceReward(level, killer);
+        }
+
+        return 0;
+    }
+
+// LivingEntity.getExpReward @1.21.3..1.21.4
+    // Paper は dropExperience を「量を返す」形に書き換えているが、こちらは足すだけ。
+    // 条件は vanilla の dropExperience(LivingEntity.java:1430) と同じものを読むだけで、
+    // 経験値の生成はしない。vanilla の drop 経路は触らない。
+    public int getExpReward(final ServerLevel level, final @Nullable Entity killer) {
+        if (!this.wasExperienceConsumed()
+            && (
+                this.isAlwaysExperienceDropper()
+                    || this.lastHurtByPlayerTime > 0 && this.shouldDropExperience() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)
+            )) {
+            return this.getExperienceReward(level, killer);
+        }
+
+        return 0;
+    }
+
+// LivingEntity.drop @26.3..
+    // Paper の Extend dropItem API。callEvent は PlayerDropItemEvent を出すための旗で、
+    // vanilla の drop はイベントを持たないので使わない。
+    // entityOperation は落ちた ItemEntity に対する手続き。Paper は addFreshEntity の前に呼ぶが、
+    // vanilla の drop を二重に書かないため、こちらは vanilla の drop が返した後に呼ぶ。
+    // 26.3 の vanilla の drop はばらまく旗を取らず(常に false で作る)、投げたかの次に Prediction を取る。
+    public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean thrownFromHand, final Prediction prediction,
+                                     final boolean callEvent,
+                                     final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
+        return this.drop(itemStack, thrownFromHand, prediction, false, callEvent, entityOperation);
+    }
+
+    // 同上。randomly はばらまくかの旗。立っていないときは vanilla の drop をそのまま呼び、
+    // 立っているときは vanilla の drop と同じ手順で、作るところだけ旗を立てる(Paper 26.3 と同じ)。
+    public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean thrownFromHand, final Prediction prediction,
+                                     final boolean randomly, final boolean callEvent,
+                                     final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
+        final ItemEntity entity;
+
+        if (!randomly) {
+            entity = this.drop(itemStack, thrownFromHand, prediction);
+        } else {
+            if (itemStack.isEmpty()) {
+                return null;
+            }
+
+            this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, prediction != Prediction.PREDICTED);
+            if (this.level().isClientSide()) {
+                return null;
+            }
+
+            entity = this.createItemStackToDrop(itemStack, true, thrownFromHand);
+            if (entity != null) {
+                // vanilla の drop の PlayerDropItemEvent(patches/events/player.rules)と同じ発火。
+                // その規則のアンカーと同じ行にしないため、世界は局所変数で受ける
+                if (callEvent && !dev.shifu.event.ShifuEvents.playerDropItem(this, entity, thrownFromHand)) {
+                    return null;
+                }
+
+                final net.minecraft.world.level.Level level = this.level();
+                level.addFreshEntity(entity);
+            }
+        }
+
+        if (entity != null && entityOperation != null) {
+            entityOperation.accept((org.bukkit.entity.Item) entity.getBukkitEntity());
+        }
+
+        return entity;
+    }
+
+// LivingEntity.drop @1.21.9..26.2
+    // Paper の Extend dropItem API。callEvent は PlayerDropItemEvent を出すための旗で、
+    // vanilla の drop はイベントを持たないので使わない。
+    // entityOperation は落ちた ItemEntity に対する手続き。Paper は addFreshEntity の前に呼ぶが、
+    // vanilla の drop を二重に書かないため、こちらは vanilla の drop が返した後に呼ぶ。
+    public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean randomly, final boolean thrownFromHand,
+                                     final boolean callEvent,
+                                     final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
+        final ItemEntity entity = this.drop(itemStack, randomly, thrownFromHand);
+
+        if (entity != null && entityOperation != null) {
+            entityOperation.accept((org.bukkit.entity.Item) entity.getBukkitEntity());
+        }
+
+        return entity;
+    }
+
+// LivingEntity.drop @1.21.5..1.21.8
+    // Paper の Extend dropItem API。callEvent は PlayerDropItemEvent を出すための旗で、
+    // vanilla の drop はイベントを持たないので使わない。
+    // entityOperation は落ちた ItemEntity に対する手続き。Paper は addFreshEntity の前に呼ぶが、
+    // vanilla の drop を二重に書かないため、こちらは vanilla の drop が返した後に呼ぶ。
+    public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean randomly, final boolean thrownFromHand,
+                                     final boolean callEvent,
+                                     final @Nullable java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {
+        final ItemEntity entity = this.drop(itemStack, randomly, thrownFromHand);
+
+        if (entity != null && entityOperation != null) {
+            entityOperation.accept((org.bukkit.entity.Item) entity.getBukkitEntity());
+        }
+
+        return entity;
+    }
+
+// LivingEntity.craftAttributes
+    // Paper は構築子の中で this.attributes の次にこれを作るが、vanilla の構築子は触らない。
+    // 欄の初期化子は構築子の本体より先に走るので、そこで作ると this.attributes がまだ null。
+    // 空のままにして、初めて読まれたときに作る。読むのはアダプタ層の 2 箇所だけで、
+    // どちらもエンティティが出来上がった後に呼ばれる。
+    public org.bukkit.craftbukkit.attribute.CraftAttributeMap craftAttributes;
+
+    public org.bukkit.craftbukkit.attribute.CraftAttributeMap shifuCraftAttributes() {
+        if (this.craftAttributes == null) {
+            this.craftAttributes = new org.bukkit.craftbukkit.attribute.CraftAttributeMap(this.getAttributes());
+        }
+
+        return this.craftAttributes;
+    }
+
+// LivingEntity.startUsingItem @1.19..1.19.4
+    // FancyNpcs の版一致アダプタが呼ぶ。forceUpdate が偽なら vanilla の版と同じなので渡す。
+    // 真のときは、手の品が空でも使用中でも使い始める(Paper の条件は `!empty && !using || forceUpdate`)。
+    // その本体は vanilla の版の中身と同じ。Paper が足した食事の時間の補正(totalEatTimeTicks /
+    // eatStartTime)は vanilla の tick が読まないので入れない。
+    // 引数の数が違うので、vanilla の呼び出しがこちらへ来ることは無い。
+    public void startUsingItem(InteractionHand hand, boolean forceUpdate) {
+        if (!forceUpdate) {
+            this.startUsingItem(hand);
+            return;
+        }
+
+        ItemStack itemInHand = this.getItemInHand(hand);
+        this.useItem = itemInHand;
+        this.useItemRemaining = itemInHand.getUseDuration();
+
+        if (!this.level.isClientSide) {
+            this.setLivingEntityFlag(1, true);
+            this.setLivingEntityFlag(2, hand == InteractionHand.OFF_HAND);
+            this.gameEvent(GameEvent.ITEM_INTERACT_START);
+        }
+    }

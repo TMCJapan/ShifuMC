@@ -1,4 +1,4 @@
-"""全バージョン共通の規則を読む。書式 A(差し込み)と書式 B(書き換え)の両方。
+"""全バージョン共通の規則を読む。書式 A(差し込み)、書式 B(書き換え)、書式 C(可視性)、書式 D(.add)。
 
 書式 A は tools/apply_events.py の書式、書式 B は tools/patch_adapter.py の書式に、次の 3 つを
 足したもの。書式 B の規則は replace: で始まり、with: が本体、count: は with: の後に書く。
@@ -25,17 +25,35 @@ placeholder。バージョンで名前が変わる局所変数を規則ごとに
 placeholder は anchor / replace にも要る。Paper のコードには `$this` という引数がある。vars に宣言して
 いない予約語の `$this` などは Java の識別子として扱い、Linter も宣言漏れとしない。
 
-規則の区切り。anchor か replace の欄が来ると新しい規則が始まる。ただし直前の欄も同じ欄なら、同じ規則の
+書式 C(patches/access)は tools/widen_access.py の書式に version range を足したもの。line: か unfinal: で
+始まり、本体は宣言の行 1 行。字下げも照合に使うので、宣言の行の字下げに 4 つ足して書く(本体は 4 つ落として
+読む)。count: と implements: は line: の後に書く。implements: は足す interface を 1 行で書く。
+
+    file: net/minecraft/server/level/ServerPlayer.java
+    line @..1.20.6:
+            private int containerCounter;
+    unfinal:
+            private final RecipeBookMenu<?> menu;
+
+書式 D(patches/shim、patches/hand の .add)は tools/apply_shim_adds.py の書式。`// <所有クラス>.<名前>` の
+目印から次の目印までが 1 つの塊。目印の後に ` @<下限>..<上限>` を書くと、その塊は範囲の版にだけある。
+同じ目印の塊を範囲を分けて並べると variant になる。範囲の無い塊は全部の版にある。
+1 文字目から `//` で始まる行は塊に入らない(説明)。parse_add が読む。
+
+規則の区切り。anchor、replace、line、unfinal の欄が来ると新しい規則が始まる。ただし直前の欄も同じ欄なら、同じ規則の
 variant になる。file は次に file が来るまで後の規則に引き継がれる。
 続けて書いた file の欄は 1 つの variant の並びになる。versions、vars、method は次の規則に付く。
 """
 
 import re
 
-KEYS = ("versions", "file", "vars", "method", "anchor", "insert", "insert-after", "replace", "with", "count")
-BODY_KEYS = ("anchor", "insert", "insert-after", "replace", "with")
+KEYS = ("versions", "file", "vars", "method", "anchor", "insert", "insert-after", "replace", "with", "count",
+        "line", "unfinal", "implements")
+BODY_KEYS = ("anchor", "insert", "insert-after", "replace", "with", "line", "unfinal", "implements")
 # 書式ごとの規則の頭(照合する欄)と本体の欄
-FORMS = {"anchor": ("insert", "insert-after"), "replace": ("with",)}
+FORMS = {"anchor": ("insert", "insert-after"), "replace": ("with",), "line": ("implements",), "unfinal": ()}
+# 書式 C の欄。どれも 1 行
+ACCESS = ("line", "unfinal", "implements")
 NAME = re.compile(r"[A-Za-z_][\w]*")
 IDENT = r"[A-Za-z_$][\w$]*"
 JAVA_KEYWORDS = set("""abstract assert boolean break byte case catch char class const continue default do double
@@ -165,6 +183,8 @@ class Rule:
 
         if self.head == "replace":
             before, after = self.pick("with", version) or [], []
+        elif self.head in ACCESS:
+            before, after = self.pick("implements", version) or [], []
         else:
             before, after = self.pick("insert", version) or [], self.pick("insert-after", version) or []
 
@@ -181,6 +201,7 @@ class Selected:
     """ある版で使う規則の中身。anchor と本体は placeholder を含んだまま。
 
     書式 B では anchor が replace、before が with。after は空。
+    書式 C では anchor が宣言の行(line / unfinal)、before が implements。after は空。
     """
 
     def __init__(self, rule, version, target, anchor, before, after, count):
@@ -381,6 +402,11 @@ def lint(rules):
     problems = []
 
     for rule in rules:
+        for key in ACCESS:
+            for variant in rule.fields[key]:
+                if len(variant.value) != 1:
+                    problems.append(f"{variant.where}: {key} は 1 行で書く({len(variant.value)} 行ある)")
+
         declared = set(rule.vars)
         head = rule.head
         anchor_variants = rule.fields[head]
@@ -411,3 +437,74 @@ def lint(rules):
                         problems.append(f"{rule.where}: ${match.group(1)} を使っているが vars に宣言が無い")
 
     return problems
+
+
+ADD_MARK = re.compile(r"^// (\S+)\.([\w$]+)(?: @(\S+))?$")
+
+
+class Block:
+    """書式 D の塊 1 つ。lines は目印の次の行から次の目印の前までのうち、塊に入る行。"""
+
+    def __init__(self, source, owner, name, range_, where):
+        # source は patches からの相対パス(hand/net/.../Foo.java.add)
+        self.source = source
+        self.owner = owner
+        self.name = name
+        self.range = range_
+        self.where = where
+        self.lines = []
+        # 同じファイルに同じ目印が 2 つ以上あるときの何番目か(1 始まり)。1 つだけなら None
+        self.index = None
+
+    @property
+    def target(self):
+        return self.source.split("/", 1)[1][:-len(".add")]
+
+    @property
+    def id(self):
+        return f"{self.source}#{self.owner}.{self.name}" + (f"#{self.index}" if self.index else "")
+
+    def covers(self, version):
+        return self.range is None or version in self.range
+
+    def __repr__(self):
+        return f"Block({self.id})"
+
+
+def parse_add(text, source="<add>"):
+    """.add の塊の並び。tools/apply_shim_adds.py の parse と同じ読み方に、目印の範囲を足したもの。
+
+    目印は前後の空白を落とした行で見る。最初の目印より前の行と、1 文字目から `//` で始まる行は塊に入らない。
+    """
+    blocks = []
+    block = None
+
+    for number, line in enumerate(text.split("\n"), 1):
+        mark = ADD_MARK.match(line.strip())
+
+        if mark:
+            range_ = Range.parse(mark.group(3)) if mark.group(3) else None
+            block = Block(source, mark.group(1), mark.group(2), range_, f"{source}:{number}")
+            blocks.append(block)
+            continue
+
+        if block is None or line.startswith("//"):
+            continue
+
+        block.lines.append(line)
+
+    counts = {}
+
+    for one in blocks:
+        counts[(one.owner, one.name)] = counts.get((one.owner, one.name), 0) + 1
+
+    seen = {}
+
+    for one in blocks:
+        key = (one.owner, one.name)
+
+        if counts[key] > 1:
+            seen[key] = seen.get(key, 0) + 1
+            one.index = seen[key]
+
+    return blocks

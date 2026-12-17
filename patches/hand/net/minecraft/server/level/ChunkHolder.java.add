@@ -1,0 +1,152 @@
+// 自前で書いた追加。Paper の宣言だけを写す。
+
+// ChunkHolder.getFullChunkNow @1.21.3..1.21.3
+    // 1.21.3 の Paper は moonrise の NewChunkHolder に聞く。1.21.4 の機能パッチ前の Paper と同じく、
+    // vanilla のチケットの段(oldTicketLevel)で見る。
+    public LevelChunk getFullChunkNow() {
+        // Note: We use the oldTicketLevel for isLoaded checks.
+        if (!ChunkLevel.fullStatus(this.oldTicketLevel).isOrAfter(FullChunkStatus.FULL)) return null;
+        return this.getFullChunkNowUnchecked();
+    }
+
+// ChunkHolder.broadcast @1.21..1.21.1
+    // Paper は「見ている人を自分で引いて送る」版を足している。vanilla の版は一覧を受け取る
+    public void broadcast(net.minecraft.network.protocol.Packet<?> packet, boolean onlyOnWatchDistanceEdge) {
+        this.broadcast(this.playerProvider.getPlayers(this.pos, onlyOnWatchDistanceEdge), packet);
+    }
+
+// Paper の書き直したチャンク系(NewChunkHolder)を使う版の置き換え。
+// Shifu は vanilla のチャンク系のままなので、vanilla の holder が持つ値で答える。
+
+// ChunkHolder.broadcast @1.20..1.20.6
+    // Paper は「見ている人を自分で引いて送る」版を足している。vanilla の版は一覧を受け取る
+    public void broadcast(net.minecraft.network.protocol.Packet<?> packet, boolean onlyOnWatchDistanceEdge) {
+        this.broadcast(this.playerProvider.getPlayers(this.pos, onlyOnWatchDistanceEdge), packet);
+    }
+
+// ChunkHolder.getAvailableChunkNow @1.21..1.21.1
+    public @Nullable ChunkAccess getAvailableChunkNow() {
+        return this.getLatestChunk(); // 1.21 から GenerationChunkHolder.getLatestChunk
+    }
+
+// ChunkHolder.getChunkHolderStatus @1.21..1.21.1
+    public @Nullable ChunkStatus getChunkHolderStatus() {
+        return this.getLatestStatus(); // 1.21 から GenerationChunkHolder.getLatestStatus
+    }
+
+// ChunkHolder.ChunkHolder @1.20..1.20.6
+    // Paper のチャンク系が作る版。vanilla は読み込み段階を int で持つので、
+    // 何も読めていない値(ChunkLevel.MAX_LEVEL)で渡す。newChunkHolder は使わない
+    public ChunkHolder(ChunkPos pos, LevelHeightAccessor world, LevelLightEngine lightingProvider,
+                       ChunkHolder.PlayerProvider playersWatchingChunkProvider,
+                       io.papermc.paper.chunk.system.scheduling.NewChunkHolder newChunkHolder) {
+        this(pos, net.minecraft.server.level.ChunkLevel.MAX_LEVEL, world, lightingProvider, null, playersWatchingChunkProvider);
+    }
+
+// Paper の書き直したチャンク系(NewChunkHolder)を使う版の置き換え。
+// Shifu は vanilla のチャンク系のままなので、vanilla の holder が持つ値で答える。
+
+// ChunkHolder.isFullChunkReady @1.17..1.19.4
+    public final boolean isFullChunkReady() {
+        return this.getFullStatus().isOrAfter(ChunkHolder.FullChunkStatus.BORDER);
+    }
+
+// ChunkHolder.isFullChunkReady @..1.16.5
+    public final boolean isFullChunkReady() {
+        // 1.16.5 に getFullStatus() は無い(1.17 から)。同じく ticket の段から引く
+        return ChunkHolder.getFullChunkStatus(this.getTicketLevel()).isOrAfter(ChunkHolder.FullChunkStatus.BORDER);
+    }
+
+// ChunkHolder.getAvailableChunkNow @1.14.4..1.20.6
+    public @Nullable ChunkAccess getAvailableChunkNow() {
+        return this.getLastAvailable();
+    }
+
+// ChunkHolder.getAvailableChunkNow @..1.14.3
+    public @Nullable ChunkAccess getAvailableChunkNow() {
+        // 1.14.3 に getLastAvailable() は無い(1.14.4 から)。1.14.4 の getLastAvailable と同じく、
+        // 済んだ future のうち一番進んだ段のチャンクを返す
+        for (int i = CHUNK_STATUSES.size() - 1; i >= 0; i--) {
+            final CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future =
+                    this.getFutureIfPresentUnchecked(CHUNK_STATUSES.get(i));
+
+            if (!future.isCompletedExceptionally()) {
+                final java.util.Optional<ChunkAccess> chunk = future.getNow(UNLOADED_CHUNK).left();
+
+                if (chunk.isPresent()) {
+                    return chunk.get();
+                }
+            }
+        }
+
+        return null;
+    }
+
+// ChunkHolder.getChunkHolderStatus @1.17..1.20.6
+    public @Nullable ChunkStatus getChunkHolderStatus() {
+        return this.getLastAvailableStatus();
+    }
+
+// ChunkHolder.getChunkHolderStatus @..1.16.5
+    public @Nullable ChunkStatus getChunkHolderStatus() {
+        // 1.16.5 に getLastAvailableStatus() は無い(1.17 から)。vanilla の getLastAvailable と同じ順で、
+        // 済んだ future のうち一番進んだ段を返す
+        for (int i = CHUNK_STATUSES.size() - 1; i >= 0; i--) {
+            final ChunkStatus status = CHUNK_STATUSES.get(i);
+            final CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future = this.getFutureIfPresentUnchecked(status);
+
+            if (!future.isCompletedExceptionally() && future.getNow(UNLOADED_CHUNK).left().isPresent()) {
+                return status;
+            }
+        }
+
+        return null;
+    }
+
+// ChunkHolder.isFullChunkReady @1.20..1.21.1
+    public final boolean isFullChunkReady() {
+        return this.getFullStatus().isOrAfter(FullChunkStatus.FULL);
+    }
+
+// ChunkHolder.getFullChunkNow @..1.21.1
+    public LevelChunk getFullChunkNow() {
+        if (!this.isFullChunkReady() || !(this.getAvailableChunkNow() instanceof LevelChunk chunk)) {
+            return null;
+        }
+
+        return chunk;
+    }
+
+// ChunkHolder.getFullChunkNowUnchecked @..1.21.1
+    public LevelChunk getFullChunkNowUnchecked() {
+        return this.getAvailableChunkNow() instanceof LevelChunk chunk ? chunk : null;
+    }
+
+// ChunkHolder.ChunkHolder @1.19.2..1.19.4
+    // Paper のチャンク系(NewChunkHolder)が作る版。vanilla は読み込み段階を int で持つので、
+    // 何も読めていない値(MAX_CHUNK_DISTANCE + 1)で渡す。newChunkHolder は使わない
+    public ChunkHolder(final ChunkPos pos, final LevelHeightAccessor world, final LevelLightEngine lightingProvider,
+                       final ChunkHolder.PlayerProvider playersWatchingChunkProvider,
+                       final io.papermc.paper.chunk.system.scheduling.NewChunkHolder newChunkHolder) {
+        this(pos, ChunkMap.MAX_CHUNK_DISTANCE + 1, world, lightingProvider, null, playersWatchingChunkProvider);
+    }
+
+// ChunkHolder.getSendingChunk @1.15.2..1.19.4
+    // Paper は自分の chunkMap 欄(Paper のチャンク系が入れる)から辿る。vanilla の holder は
+    // ChunkMap を PlayerProvider として持っているので、そこから辿る
+    public final LevelChunk getSendingChunk() {
+        LevelChunk ret = ((ChunkMap) this.playerProvider).level.getChunkSource().getChunkAtIfLoadedImmediately(this.pos.x, this.pos.z);
+        if (ret != null && ret.areNeighboursLoaded(1)) {
+            return ret;
+        }
+        return null;
+    }
+
+// ChunkHolder.getFullChunk @..1.14
+    // 1.14 の CraftBukkit に無い(1.14.1 から)。ServerChunkCache.getChunkAtIfLoadedImmediately が呼ぶので、
+    // 1.14.1 の CraftBukkit と同じく FULL の future が済んでいればその LevelChunk を返す
+    public LevelChunk getFullChunk() {
+        CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> statusFuture = this.method_13997(ChunkStatus.FULL);
+        Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure> either = statusFuture.getNow(null);
+        return either == null ? null : (LevelChunk) either.left().orElse(null);
+    }

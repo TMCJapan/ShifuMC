@@ -1,0 +1,469 @@
+// 自前で書いた追加。
+
+// LevelData.shifuDataFolder @..1.15.2
+    // per-world の地獄・果ての LevelData を読むフォルダ。次元のフォルダ(world/DIM-1、world/DIM1)に level.dat も level.dat_old も
+    // 無く、次元のフォルダと主世界の level.dat があるときは、主世界のフォルダ(次元のフォルダの親)を返す。それ以外は次元のフォルダ。
+    // vanilla の世界を per-world に切り替えた最初の起動がこれに当たる。新しく作ると、果ての竜の戦い(DimensionData の DragonFight)が
+    // 空になり、戦いを新しく始める。level-seed が空なら種も主世界と変わる。vanilla の地獄と果ては主世界の LevelData を包んで読む
+    // (DerivedLevelData)。Paper も同じとき(world_the_end が無く、world/DIM1 と world/level.dat がある)は、主世界の level.dat を
+    // 世界のフォルダへ写して読む。
+    // 読んだ LevelData は次元のフォルダの level.dat に書く(ServerLevel.shifuSaveLevelDat)ので、次からはそちらを読む。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static java.io.File shifuDataFolder(final java.io.File folder) {
+        if (folder.isDirectory()
+                && !new java.io.File(folder, "level.dat").exists()
+                && !new java.io.File(folder, "level.dat_old").exists()
+                && new java.io.File(folder.getParentFile(), "level.dat").isFile()) {
+            return folder.getParentFile();
+        }
+
+        return folder;
+    }
+
+// LevelData.shifuReadLevelData @1.15.2..1.15.2
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.15.2 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuReadLevelData @1.15.1..1.15.1
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.15.1 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuReadLevelData @1.15..1.15
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.15 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuReadLevelData @1.14.4..1.14.4
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.14.4 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuReadLevelData @1.14.3..1.14.3
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.14.3 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuReadLevelData @1.14.2..1.14.2
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.14.2 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuReadLevelData @1.14.1..1.14.1
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.14.1 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuReadLevelData @..1.14
+    // folder の LevelData。vanilla の LevelStorage.prepareLevel と同じく level.dat、level.dat_old の順に、vanilla の読み手
+    // (LevelStorageSource.getLevelData。読めなければ ERROR を出して null を返す)で読み、先に読めたほうを返す。
+    // どちらも無いか読めなければ null。Paper 1.14 も世界ごとの LevelStorage の prepareLevel で読み、読めなければ新しく作る
+    // (起動は止まらない)。forceUpgrade はしない。vanilla の Main が world の下を次元ごと上げる。
+    // 呼ぶ所は hand の MinecraftServer.shifuCreateOwnDataLevel(per-world の地獄・果て)。
+    public static LevelData shifuReadLevelData(final java.io.File folder, final DataFixer fixer) {
+        for (final String fileName : new String[] {"level.dat", "level.dat_old"}) {
+            final java.io.File file = new java.io.File(folder, fileName);
+            final LevelData data = file.exists() ? LevelStorageSource.getLevelData(file, fixer) : null;
+
+            if (data != null) {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+// LevelData.shifuSaveTo @1.15.2..1.15.2
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.15.2 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
+
+// LevelData.shifuSaveTo @1.15.1..1.15.1
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.15.1 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
+
+// LevelData.shifuSaveTo @1.15..1.15
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.15 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
+
+// LevelData.shifuSaveTo @1.14.4..1.14.4
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.14.4 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
+
+// LevelData.shifuSaveTo @1.14.3..1.14.3
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.14.3 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
+
+// LevelData.shifuSaveTo @1.14.2..1.14.2
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.14.2 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
+
+// LevelData.shifuSaveTo @1.14.1..1.14.1
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.14.1 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }
+
+// LevelData.shifuSaveTo @..1.14
+    // この LevelData を folder の level.dat に書く。vanilla の LevelStorage.saveLevelData と同じ書き方で、書く先だけが違う
+    // (版を 19133 にし、level.dat_new に書いてから、前の level.dat を level.dat_old に回して置き換える。失敗はスタックトレースを出して進む)。
+    // フォルダが無ければ作る。1.14 の NbtIo.writeCompressed は OutputStream を受けて閉じる。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    public void shifuSaveTo(final java.io.File folder, final @Nullable CompoundTag playerTag) {
+        this.setVersion(19133);
+        final CompoundTag root = new CompoundTag();
+        root.put("Data", this.createTag(playerTag));
+
+        try {
+            folder.mkdirs();
+            final java.io.File temp = new java.io.File(folder, "level.dat_new");
+            final java.io.File old = new java.io.File(folder, "level.dat_old");
+            final java.io.File file = new java.io.File(folder, "level.dat");
+            net.minecraft.nbt.NbtIo.writeCompressed(root, new java.io.FileOutputStream(temp));
+
+            if (old.exists()) {
+                old.delete();
+            }
+
+            file.renameTo(old);
+
+            if (file.exists()) {
+                file.delete();
+            }
+
+            temp.renameTo(file);
+
+            if (temp.exists()) {
+                temp.delete();
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+        }
+    }

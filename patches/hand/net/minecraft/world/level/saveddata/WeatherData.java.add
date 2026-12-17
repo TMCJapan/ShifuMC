@@ -1,0 +1,24 @@
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+
+// WeatherData.setRaining @26.1.1..
+    // cause は WeatherChangeEvent の理由として置き、vanilla の setRaining へ渡す(イベントはそこで出る)。
+    public void setRaining(final boolean raining, final org.bukkit.event.weather.WeatherChangeEvent.Cause cause) {
+        dev.shifu.event.ShifuEvents.weatherCause(cause);
+        this.setRaining(raining);
+    }
+
+// WeatherData.setThundering @26.1.1..
+    // cause は ThunderChangeEvent の理由として置き、vanilla の setThundering へ渡す(イベントはそこで出る)。
+    public void setThundering(final boolean thundering, final org.bukkit.event.weather.ThunderChangeEvent.Cause cause) {
+        dev.shifu.event.ShifuEvents.thunderCause(cause);
+        this.setThundering(thundering);
+    }
+
+// WeatherData.setLevel @26.1.1..
+    // この天気を持つ世界を覚える。WeatherChangeEvent と ThunderChangeEvent の世界になる
+    // (patches/events/generated/net-minecraft-world-level-saveddata-WeatherData.rules が欄 level を渡す)。
+    // 入れるのは createWorld で作った世界の天気だけ(hand の ServerLevel.shifuLoadOwnData)。サーバーの天気は null のままで、
+    // イベントの世界は今と同じく主世界。
+    public void setLevel(final net.minecraft.server.level.ServerLevel level) {
+        this.level = level;
+    }

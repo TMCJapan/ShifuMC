@@ -1,0 +1,52 @@
+// Paper のパッチから宣言だけを取ったもの。追加のみで、元の行は触らない。
+
+// LivingEntity.getExpReward @1.21.11..1.21.11
+    public int getExpReward(ServerLevel level, Entity entity) {
+        if (!level.getGameRules().get(GameRules.MOB_DROPS)) {
+            return 0;
+        }
+        return this.getDefaultExpToDrop();
+    }
+
+// LivingEntity.getExpReward @26.2..
+    public int getExpReward(ServerLevel level, Entity entity) {
+        if (!level.getGameRules().get(GameRules.MOB_DROPS)) {
+            return 0;
+        }
+        return this.getDefaultExpToDrop();
+    }
+
+// LivingEntity.getExpReward @1.21.9..1.21.10
+    public int getExpReward(ServerLevel level, Entity entity) {
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+            return 0;
+        }
+        return this.getDefaultExpToDrop();
+    }
+
+// LivingEntity.getExpReward @1.21.5..1.21.8
+    public int getExpReward(ServerLevel level, Entity entity) {
+        // CraftBukkit - Moved from #tickDeath method
+        boolean flag = level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT);
+        int i = 500;
+
+        if (this.dragonFight != null && !this.dragonFight.hasPreviouslyKilledDragon()) {
+            i = 12000;
+        }
+
+        return flag ? i : 0;
+    }
+
+// LivingEntity.getExpReward @1.21.3..1.21.4
+        // CraftBukkit - Moved from #tickDeath method
+    public int getExpReward(ServerLevel worldserver, Entity entity) {
+        // CraftBukkit - Moved from #tickDeath method
+        boolean flag = worldserver.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT);
+        int i = 500;
+
+        if (this.dragonFight != null && !this.dragonFight.hasPreviouslyKilledDragon()) {
+            i = 12000;
+        }
+
+        return flag ? i : 0;
+    }

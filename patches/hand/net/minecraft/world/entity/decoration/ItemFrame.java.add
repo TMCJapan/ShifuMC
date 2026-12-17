@@ -1,0 +1,81 @@
+// 自前で書いた追加。vanilla の本体には触らず、同じ計算を static で持つ。
+
+// ItemFrame.createBoundingBoxStatic @1.19..1.21.1
+    // vanilla の createBoundingBox(ItemFrame.java:114) と同じ式。インスタンスの状態を
+    // 読まないので、そのまま static にできる。vanilla の版は触らない。
+    public static AABB createBoundingBoxStatic(final BlockPos blockPos, final Direction direction, final boolean hasFramedMap) {
+        Vec3 position = Vec3.atCenterOf(blockPos).relative(direction, -0.46875);
+        float width = hasFramedMap ? 1.0F : 0.75F;
+        float height = hasFramedMap ? 1.0F : 0.75F;
+        Direction.Axis axis = direction.getAxis();
+        double xSize = axis == Direction.Axis.X ? 0.0625 : width;
+        double ySize = axis == Direction.Axis.Y ? 0.0625 : height;
+        double zSize = axis == Direction.Axis.Z ? 0.0625 : width;
+        return AABB.ofSize(position, xSize, ySize, zSize);
+    }
+
+// ItemFrame.createBoundingBoxStatic @1.21.11..
+    // vanilla の createBoundingBox(ItemFrame.java:114) と同じ式。インスタンスの状態を
+    // 読まないので、そのまま static にできる。vanilla の版は触らない。
+    public static AABB createBoundingBoxStatic(final BlockPos blockPos, final Direction direction, final boolean hasFramedMap) {
+        Vec3 position = Vec3.atCenterOf(blockPos).relative(direction, -0.46875);
+        float width = hasFramedMap ? 1.0F : 0.75F;
+        float height = hasFramedMap ? 1.0F : 0.75F;
+        Direction.Axis axis = direction.getAxis();
+        double xSize = axis == Direction.Axis.X ? 0.0625 : width;
+        double ySize = axis == Direction.Axis.Y ? 0.0625 : height;
+        double zSize = axis == Direction.Axis.Z ? 0.0625 : width;
+        return AABB.ofSize(position, xSize, ySize, zSize);
+    }
+
+// ItemFrame.createBoundingBoxStatic @1.17..1.18.2
+    // vanilla の createBoundingBox(ItemFrame.java:114) と同じ式。インスタンスの状態を
+    // 読まないので、そのまま static にできる。vanilla の版は触らない。
+    public static AABB createBoundingBoxStatic(final BlockPos blockPos, final Direction direction, final boolean hasFramedMap) {
+        // 1.18.2 の Vec3 に relative(Direction, double) は無いので add で同じ点を作る
+        Vec3 position = Vec3.atCenterOf(blockPos).add(
+                direction.getStepX() * -0.46875, direction.getStepY() * -0.46875, direction.getStepZ() * -0.46875);
+        float width = hasFramedMap ? 1.0F : 0.75F;
+        float height = hasFramedMap ? 1.0F : 0.75F;
+        Direction.Axis axis = direction.getAxis();
+        double xSize = axis == Direction.Axis.X ? 0.0625 : width;
+        double ySize = axis == Direction.Axis.Y ? 0.0625 : height;
+        double zSize = axis == Direction.Axis.Z ? 0.0625 : width;
+        return AABB.ofSize(position, xSize, ySize, zSize);
+    }
+
+// ItemFrame.calculateBoundingBoxStatic @1.21.9..1.21.10
+    // vanilla の createBoundingBox(ItemFrame.java:113) と同じ式。インスタンスの状態を
+    // 読まないので、そのまま static にできる。vanilla の版は触らない。
+    // 1.21.10 の Paper はこの名前(1.21.11 で createBoundingBoxStatic に改名された)。CraftEntityTypes が呼ぶ
+    public static AABB calculateBoundingBoxStatic(final BlockPos pos, final Direction direction, final boolean hasFramedMap) {
+        Vec3 vec3 = Vec3.atCenterOf(pos).relative(direction, -0.46875);
+        float f1 = hasFramedMap ? 1.0F : 0.75F;
+        float f2 = hasFramedMap ? 1.0F : 0.75F;
+        Direction.Axis axis = direction.getAxis();
+        double d = axis == Direction.Axis.X ? 0.0625 : f1;
+        double d1 = axis == Direction.Axis.Y ? 0.0625 : f2;
+        double d2 = axis == Direction.Axis.Z ? 0.0625 : f1;
+        return AABB.ofSize(vec3, d, d1, d2);
+    }
+
+// ItemFrame.calculateBoundingBoxStatic @1.21.3..1.21.8
+    // vanilla の calculateBoundingBox(ItemFrame.java:104) と同じ式。インスタンスの状態を
+    // 読まないので、そのまま static にできる。vanilla の版は触らない。
+    // 1.21.8 の Paper は (pos, direction) の 2 引数(地図の大きさは 1.21.9 から)。CraftEntityTypes が呼ぶ
+    public static AABB calculateBoundingBoxStatic(final BlockPos pos, final Direction direction) {
+        Vec3 vec3 = Vec3.atCenterOf(pos).relative(direction, -0.46875);
+        Direction.Axis axis = direction.getAxis();
+        double d = axis == Direction.Axis.X ? 0.0625 : 0.75;
+        double d1 = axis == Direction.Axis.Y ? 0.0625 : 0.75;
+        double d2 = axis == Direction.Axis.Z ? 0.0625 : 0.75;
+        return AABB.ofSize(vec3, d, d1, d2);
+    }
+
+// ItemFrame.setItem
+    // Paper の追加引数。playSound=false は額縁に入れる音を止めるためだけのもので、
+    // Paper は音の条件を !isEmpty() から !isEmpty() && updateNeighbours && playSound に
+    // 書き換えている。vanilla の条件は触らないので playSound は渡さない。
+    public void setItem(final ItemStack itemStack, final boolean updateNeighbours, final boolean playSound) {
+        this.setItem(itemStack, updateNeighbours);
+    }

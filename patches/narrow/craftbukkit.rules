@@ -1,0 +1,243 @@
+# CraftBukkit が vanilla の宣言の**型を狭める**もの。
+#
+# 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
+# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 可視性を広げる patches/access と同じ扱いにする。
+#
+# 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
+
+# LevelChunk.level は vanilla のまま Level 型で残す。CraftBukkit はここを ServerLevel に
+# 狭めているが、狭めると Fabric の MOD の @Shadow が署名で当たらなくなる
+# (carpet の LevelChunk_movableBEMixin が field_12858 = level を狙う)。
+#
+# 代わりに、Paper から写した本体の側で絞る。入る値は同じ(サーバー側の世界)で、
+# vanilla の行は 1 行も触らない。
+versions: 1.19..1.19.4
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    ServerChunkCache chunkProvider = this.level.getChunkSource();
+with:
+    ServerChunkCache chunkProvider = ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource();
+count: 2
+
+# CraftBukkit が vanilla の宣言の**型を狭める**もの。
+#
+# 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
+# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 可視性を広げる patches/access と同じ扱いにする。
+#
+# 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
+
+# LevelChunk.level は vanilla のまま Level 型で残す。CraftBukkit はここを ServerLevel に
+# 狭めているが、狭めると Fabric の MOD の @Shadow が署名で当たらなくなる
+# (carpet の LevelChunk_movableBEMixin が field_12858 = level を狙う)。
+#
+# 代わりに、Paper から写した本体の側で絞る。入る値は同じ(サーバー側の世界)で、
+# vanilla の行は 1 行も触らない。
+versions: 1.20..1.20.6
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    net.minecraft.server.level.ServerChunkCache chunkProvider = this.level.getChunkSource();
+with:
+    net.minecraft.server.level.ServerChunkCache chunkProvider = ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource();
+count: 2
+
+versions: 1.19..1.20.6
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    this.level.getChunkSource().addLoadedChunk(this);
+with:
+    ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().addLoadedChunk(this);
+
+versions: 1.19..1.20.6
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    this.level.getChunkSource().removeLoadedChunk(this); // Paper
+with:
+    ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().removeLoadedChunk(this); // Paper
+
+versions: 1.19.2..1.20.6
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    this.level.startTickingChunk(this);
+with:
+    ((net.minecraft.server.level.ServerLevel) this.level).startTickingChunk(this);
+
+versions: 1.19..1.20.6
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    this.level.getSeed()
+with:
+    ((net.minecraft.server.level.ServerLevel) this.level).getSeed()
+count: 2
+
+# CraftBukkit が vanilla の宣言の**型を狭める**もの。
+#
+# 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
+# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 可視性を広げる patches/access と同じ扱いにする。
+#
+# 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
+
+# LevelChunk.level は vanilla のまま Level 型で残す(CraftBukkit は ServerLevel に狭める)。1.20.6 の枝は Paper から
+# 写した loadCallback / unloadCallback の側で絞っていたが、1.21.1 の Paper のそれは moonrise を呼ぶので
+# shim が足さない(tools/make_classic_shim.py の MOONRISE_GONE)。ここに LevelChunk の規則は無い。
+
+# 抽象宣言を public にしたので、上書きしている 2 つも合わせる。
+# 可視性だけで、行そのものは同じなので patches/access では 1 つに定まらない
+versions: 1.14.3..1.21.1
+file: net/minecraft/world/level/GameRules.java
+replace:
+    protected void deserialize(String value) {
+        this.value = Boolean.parseBoolean(value);
+    }
+with:
+    public void deserialize(String value) {
+        this.value = Boolean.parseBoolean(value);
+    }
+
+versions: 1.14.3..1.21.1
+file: net/minecraft/world/level/GameRules.java
+replace:
+    protected void deserialize(String value) {
+        this.value = safeParse(value);
+    }
+with:
+    public void deserialize(String value) {
+        this.value = safeParse(value);
+    }
+
+# HangingEntity.offs は vanilla の instance のメソッドのまま残す。Paper は static にして、
+# 型の側から呼ぶ calculateBoundingBox(shim で写したもの)を足している。static にすると
+# vanilla の this.offs(…) の呼び出しが invokestatic に変わる。写した本体の側で、
+# offs の本体と同じ式に置き換える
+versions: ..1.20.6
+file: net/minecraft/world/entity/decoration/HangingEntity.java
+replace:
+    double d4 = HangingEntity.offs(width);
+    double d5 = HangingEntity.offs(height);
+with:
+    double d4 = width % 32 == 0 ? 0.5D : 0.0D; // Shifu - vanilla の offs(int) と同じ式
+    double d5 = height % 32 == 0 ? 0.5D : 0.0D; // Shifu - vanilla の offs(int) と同じ式
+
+# 親の pollTask を public に広げたので、上書きも合わせる。可視性だけ
+versions: 1.17..1.21.1
+file: net/minecraft/server/level/ServerChunkCache.java
+replace:
+    protected boolean pollTask() {
+with:
+    public boolean pollTask() {
+
+# PlayerList.respawn(Paper から写した本体)。CraftBukkit の respawn は新しい ServerPlayer を作らず
+# 同じオブジェクトを使い回す(entityplayer1 = entityplayer)。vanilla の restoreFrom(自分) は
+# recipeBook.copyOverData(自分) で states を clear してから読んで NPE になる(CraftBukkit は
+# ServerPlayer.restoreFrom のその 1 行をコメントアウトしている。Shifu の ServerPlayer は vanilla)。
+# 別の世界へのテレポート(CraftPlayer.teleport → respawn)が "Failed to teleport entity" で止まっていた。
+# 同じオブジェクトなら欄の写しは no-op なので、効果のある分だけ ShifuEvents.restoreSelf で行う。
+versions: ..1.21.1
+file: net/minecraft/server/players/PlayerList.java
+replace:
+    entityplayer1.restoreFrom(entityplayer, flag);
+with:
+    if (entityplayer1 != entityplayer) { entityplayer1.restoreFrom(entityplayer, flag); } else { dev.shifu.event.ShifuEvents.restoreSelf(entityplayer); } // Shifu
+
+# 同じ PlayerList.respawn(Paper から写した本体)。クライアントへ送る既定スポーン。
+# vanilla の nether / end の getSharedSpawnPos は主世界のものを返すので、
+# プラグインが地獄のスポーンを動かしても、地獄で死に戻ったときに送る位置は主世界のままになる。
+# CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
+# プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
+# 1.15.2 の Paper は送る位置を局所変数に置いてから ClientboundSetSpawnPositionPacket(向きを持たない)で送る
+versions: ..1.15.2
+file: net/minecraft/server/players/PlayerList.java
+replace:
+    BlockPos blockposition1 = worldserver.getSharedSpawnPos();
+with:
+    BlockPos blockposition1 = worldserver.shifuGetSpawn() != null ? worldserver.shifuGetSpawn() : worldserver.getSharedSpawnPos(); // Shifu
+
+# 同じ PlayerList.respawn(Paper から写した本体)。クライアントへ送る既定スポーン。
+# vanilla の nether / end の getSharedSpawnPos は主世界のものを返すので、
+# プラグインが地獄のスポーンを動かしても、地獄で死に戻ったときに送る位置は主世界のままになる。
+# CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
+# プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
+# 1.16.5 の Paper は OBFHELPER の getSpawn(vanilla の getSharedSpawnPos)を呼ぶ。1.16.1 の packet は向きを取らない
+versions: 1.16.1..1.16.1
+file: net/minecraft/server/players/PlayerList.java
+replace:
+    entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.getSpawn()));
+with:
+    entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.shifuGetSpawn() != null ? worldserver1.shifuGetSpawn() : worldserver1.getSharedSpawnPos())); // Shifu
+
+# 同じ PlayerList.respawn(Paper から写した本体)。クライアントへ送る既定スポーン。
+# vanilla の nether / end の getSharedSpawnPos は主世界のものを返すので、
+# プラグインが地獄のスポーンを動かしても、地獄で死に戻ったときに送る位置は主世界のままになる。
+# CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
+# プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
+# 1.21.1 の Paper は行き先の世界を worldserver(dimensiontransition.newLevel())に持つ
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/players/PlayerList.java:888)
+versions: 1.16.2..1.21.1
+file: net/minecraft/server/players/PlayerList.java
+vars: worldserver
+replace @1.16.2..1.16.5:
+    entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket($worldserver.getSpawn(), $worldserver.getSharedSpawnAngle()));
+replace @1.17..1.21.1:
+    entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket($worldserver.getSharedSpawnPos(), $worldserver.getSharedSpawnAngle()));
+with:
+    entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket($worldserver.shifuGetSpawn() != null ? $worldserver.shifuGetSpawn() : $worldserver.getSharedSpawnPos(), $worldserver.shifuGetSpawn() != null ? $worldserver.shifuGetSpawnAngle() : $worldserver.getSharedSpawnAngle())); // Shifu
+
+# 試練のスポナーの設定の欄。CraftTrialSpawner と CraftTrialSpawnerConfiguration が直に書く。
+# 1.21.1 の Paper は AT で広げる(1.21.1 の classic の木は当てたあと)が、1.21 の Paper はソースで public にして final を外す。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java:60-69
+versions: 1.21..1.21
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+replace:
+    private final TrialSpawnerConfig normalConfig;
+with:
+    public TrialSpawnerConfig normalConfig;
+
+versions: 1.21..1.21
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+replace:
+    private final TrialSpawnerConfig ominousConfig;
+with:
+    public TrialSpawnerConfig ominousConfig;
+
+versions: 1.21..1.21
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+replace:
+    private final int requiredPlayerRange;
+with:
+    public int requiredPlayerRange;
+
+versions: 1.21..1.21
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+replace:
+    private final int targetCooldownLength;
+with:
+    public int targetCooldownLength;
+
+versions: 1.21..1.21
+file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
+replace:
+    private boolean isOminous;
+with:
+    public boolean isOminous;
+
+# CraftBukkit が vanilla の宣言の**型を狭める**もの。
+#
+# 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
+# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 可視性を広げる patches/access と同じ扱いにする。
+#
+# 1.20.6 の枝から写した規則は、1.21.3 の木(shim を足したあと)にはどれも当たらない。
+# 最後まで当たっていた LevelChunk の getSeed は Paper の loadCallback の中にあり、loadCallback は
+# moonrise を呼ぶので shim が足さなくなった(tools/make_classic_shim.py の MOONRISE_GONE)。
+
+# final を外す欄。CraftServer.setPauseWhenEmptyTime がこの欄に書く。1.21.4 以降の Paper は AT(public-f)で final を外し、
+# 1.21.3 の Paper はソースで外している(既定値も -1 に替えているが、Shifu は vanilla の 60 のまま)。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServerProperties.java:108
+versions: 1.21.3..1.21.3
+file: net/minecraft/server/dedicated/DedicatedServerProperties.java
+replace:
+    public final int pauseWhenEmptySeconds = this.get("pause-when-empty-seconds", 60);
+with:
+    public int pauseWhenEmptySeconds = this.get("pause-when-empty-seconds", 60);

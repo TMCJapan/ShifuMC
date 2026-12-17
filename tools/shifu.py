@@ -1,13 +1,15 @@
 """全バージョン共通の規則を版ごとに当てる。
 
-    python tools/shifu.py resolve <版> [--tree <木>] [--adapter-tree <木>] [--check]
+    python tools/shifu.py resolve <版> [--tree <木>] [--adapter-tree <木>] [--base-tree <木>] [--check]
     python tools/shifu.py apply <版> <木> [--adapter <木>]
     python tools/shifu.py lint
-    python tools/shifu.py pretree <版> <出力の木> [--old <木>] [--work <作業場所>]
+    python tools/shifu.py pretree <版> <出力の木> [--base] [--work <作業場所>]
 
-resolve は <木> で anchor を照合して versions/<版>/anchors.lock を書く。--check は書かずに
-差だけ出し、違えば 1 で終わる。<木> は書式 A の前の段(access、shim、hand)まで当てた木。
+resolve は <木> で anchor を照合して versions/<版>/anchors.lock を書き、--base-tree の木で前の段
+(patches/access、narrow、shim、hand)を照合して versions/<版>/pretree.lock を書く。--check は書かずに
+差だけ出し、違えば 1 で終わる。<木> は書式 A の前の段(access、narrow、shim、hand)まで当てた木。
 --tree を省くと versions/<版>/local.toml(git 管理外)の input_tree を使う。
+--base-tree は pretree --base で作る木で、省くと local.toml の base_tree を使う。
 patches/adapter の replace は --adapter-tree(省くと local.toml の adapter_tree)で照合する。
 アダプタ層の木は Paper の src/main/java(HEAD。classic は alternate を除く)。
 
@@ -16,6 +18,7 @@ apply は lock の anchor で規則を当てる。<木> には patches/anon、wi
 <木> は resolve に渡したのと同じ段の木。
 
 pretree は書式 A の前の段まで当てた木を作る(tools/rules/pretree.py)。
+lint は patches の規則の書き方と、versions/<版>/sources.lock が塊に戻せるかを見る。
 """
 
 import difflib
@@ -27,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "rules"))
 
 import anchors  # noqa: E402
+import prestage  # noqa: E402
 import pretree  # noqa: E402
 import rulefile  # noqa: E402
 
@@ -87,13 +91,67 @@ def load():
     return rules
 
 
+def load_pre():
+    """前の段の規則(patches/access、narrow、shim、hand)と、全部の版の sources.lock を読めるか見る。"""
+    rules = prestage.load_rules(PATCHES)
+    problems = rulefile.lint(rules["access"] + rules["narrow"])
+
+    for version in sorted(os.listdir(os.path.join(ROOT, "versions")), key=rulefile.version_key):
+        try:
+            pretree.load(version)
+        except ValueError as problem:
+            problems.append(f"versions/{version}/sources.lock: {problem}")
+
+    if problems:
+        for line in problems:
+            print(line, file=sys.stderr)
+
+        raise SystemExit(f"前の段の規則の誤り {len(problems)} 件")
+
+    return rules
+
+
+def save(text, path, name, version, count, check):
+    """lock を書く。check なら書かずに比べ、違えば差を出して 1。"""
+    old = ""
+
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as handle:
+            old = handle.read()
+
+    if check:
+        if old == text:
+            print(f"{name} {version}: 変わらない({count} 件)")
+            return 0
+
+        sys.stdout.writelines(difflib.unified_diff(old.splitlines(True), text.splitlines(True), name, "resolve"))
+        return 1
+
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+    print(f"{name} {version}: {count} 件")
+    return 0
+
+
 def cmd_resolve(args):
     check = "--check" in args
     args = [arg for arg in args if arg != "--check"]
     tree = take(args, "--tree")
     adapter = take(args, "--adapter-tree")
+    base = take(args, "--base-tree")
     (version,) = args
+    load_pre()
     rules = load()
+
+    try:
+        found, _ = prestage.run(input_tree(version, base, "base_tree", "--base-tree"), pretree.load(version))
+    except LookupError as problem:
+        print(problem, file=sys.stderr)
+        return 1
+
+    code = save(prestage.format_lock(version, found), pretree.lock_path(version), "pretree.lock", version,
+                len(found), check)
     entries, problems = anchors.resolve(input_tree(version, tree), rules, version,
                                         input_tree(version, adapter, "adapter_tree", "--adapter-tree"))
 
@@ -104,28 +162,8 @@ def cmd_resolve(args):
         print(f"止まった: {len(problems)} 件", file=sys.stderr)
         return 1
 
-    text = anchors.format_lock(version, entries)
-    path = lock_path(version)
-    old = ""
-
-    if os.path.isfile(path):
-        with open(path, encoding="utf-8") as handle:
-            old = handle.read()
-
-    if check:
-        if old == text:
-            print(f"anchors.lock {version}: 変わらない({len(entries)} 件)")
-            return 0
-
-        sys.stdout.writelines(difflib.unified_diff(
-            old.splitlines(True), text.splitlines(True), "anchors.lock", "resolve"))
-        return 1
-
-    with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text)
-
-    print(f"anchors.lock {version}: {len(entries)} 件")
-    return 0
+    return save(anchors.format_lock(version, entries), lock_path(version), "anchors.lock", version,
+                len(entries), check) or code
 
 
 def cmd_apply(args):
@@ -148,6 +186,7 @@ def cmd_apply(args):
 
 def cmd_lint(args):
     load()
+    load_pre()
     print("誤りなし")
     return 0
 
