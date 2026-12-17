@@ -22,15 +22,11 @@ anchor @..1.20.4:
     this.connection.setListener(new ServerLoginPacketListenerImpl(this.server, this.connection));
 anchor @1.20.5..:
     this.connection.setupInboundProtocol(LoginProtocols.SERVERBOUND, new ServerLoginPacketListenerImpl(this.server, this.connection, $transfer));
-insert-after @..1.14.4:
-    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName, packet.port)) {
-        return;
-    }
 insert-after @1.15..1.15.1:
     if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, clientIntentionPacket.hostName, clientIntentionPacket.port)) {
         return;
     }
-insert-after @1.15.2..1.16.5:
+insert-after @..1.14.4,1.15.2..1.16.5:
     if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName, packet.port)) {
         return;
     }
@@ -65,10 +61,6 @@ anchor @1.19.3..1.20.4:
 anchor @1.20.5..:
     this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic().getEncoded(), this.challenge, true));
     } else {
-insert-after @..1.19.2:
-    if (!dev.shifu.event.ProxyForwarding.offlineLogin(this)) {
-        return;
-    }
 insert-after @1.19.3..1.20.1:
     if (!dev.shifu.event.ProxyForwarding.offlineLogin(this, packet.name())) {
         return;
@@ -77,7 +69,7 @@ insert-after @1.20.2..1.21.1:
     if (!dev.shifu.event.ProxyForwarding.offlineLogin(this, this.requestedUsername)) {
         return;
     }
-insert-after @1.21.3..:
+insert-after @..1.19.2,1.21.3..:
     if (!dev.shifu.event.ProxyForwarding.offlineLogin(this)) {
         return;
     }
@@ -95,15 +87,11 @@ anchor @1.21.9..1.21.10:
     ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameProfile.name(), gameProfile.id());
 anchor @1.21.11..:
     ServerLoginPacketListenerImpl.this.serverActivityMonitor.reportLoginActivity();
-insert-after @..1.20.1:
-    if (!dev.shifu.event.ProxyForwarding.onlineLogin(ServerLoginPacketListenerImpl.this)) {
-        return;
-    }
 insert-after @1.20.2..1.21.1:
     if (!dev.shifu.event.ProxyForwarding.onlineLogin(this)) {
         return;
     }
-insert-after @1.21.3..:
+insert-after @..1.20.1,1.21.3..:
     if (!dev.shifu.event.ProxyForwarding.onlineLogin(ServerLoginPacketListenerImpl.this)) {
         return;
     }

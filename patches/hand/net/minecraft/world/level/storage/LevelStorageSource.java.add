@@ -21,14 +21,7 @@
         return savedDataType.codec().parse(RegistryOps.create(NbtOps.INSTANCE, registryAccess), fileContents.getCompoundOrEmpty("data"));
     }
 
-// LevelStorageSource.readExistingSavedData @26.1.2..26.1.2
-    // Paper は次元ごとの data ディレクトリを読むために dimension を足している。
-    // 呼ぶのは CraftServer.createWorld(作った世界の WorldGenSettings を読む)と、Shifu では使わない
-    // PaperWorldLoader.loadWorldGenSettings。Paper と同じく次元のフォルダの data から読む。本体は vanilla の 3 引数の版の写しで、
-    // 読む場所の式だけを Paper の式にした。vanilla の版(world/data を読む)を呼んでいたときは、作った世界でも
-    // 主世界の WorldGenSettings が返り、createWorld が WorldCreator の種・構造物・型を使わなかった。
-    // 宣言は 1 行に畳んである。改行すると先頭行が vanilla の 3 引数版と同じ文字列になり、
-    // apply_shim_adds の二重挿入判定に掛かって入らない。
+// LevelStorageSource.readExistingSavedData @26.1.2
     public static <T extends SavedData> DataResult<T> readExistingSavedData(final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType) {
         Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id()));
 
@@ -42,14 +35,7 @@
         return savedDataType.codec().parse(RegistryOps.create(NbtOps.INSTANCE, registryAccess), fileContents.getCompoundOrEmpty("data"));
     }
 
-// LevelStorageSource.readExistingSavedData @26.1.1..26.1.1
-    // Paper は次元ごとの data ディレクトリを読むために dimension を足している。
-    // 呼ぶのは CraftServer.createWorld(作った世界の WorldGenSettings を読む)と、Shifu では使わない
-    // PaperWorldLoader.loadWorldGenSettings。Paper と同じく次元のフォルダの data から読む。本体は vanilla の 3 引数の版の写しで、
-    // 読む場所の式だけを Paper の式にした。vanilla の版(world/data を読む)を呼んでいたときは、作った世界でも
-    // 主世界の WorldGenSettings が返り、createWorld が WorldCreator の種・構造物・型を使わなかった。
-    // 宣言は 1 行に畳んである。改行すると先頭行が vanilla の 3 引数版と同じ文字列になり、
-    // apply_shim_adds の二重挿入判定に掛かって入らない。
+// LevelStorageSource.readExistingSavedData @26.1.1
     public static <T extends SavedData> DataResult<T> readExistingSavedData(final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType) {
         Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id()));
 
@@ -63,90 +49,18 @@
         return savedDataType.codec().parse(RegistryOps.create(NbtOps.INSTANCE, registryAccess), fileContents.getCompoundOrEmpty("data"));
     }
 
-// LevelStorageSource.getStorageFolder @1.21.8..1.21.8
+// LevelStorageAccess.LevelStorageAccess @1.20..1.21.1
+    // CraftBukkit は次元ごとに別のフォルダを持つ。どの次元かを持たせるだけなので、
+    // vanilla の 2 引数の版へ渡してから入れる
+        LevelStorageAccess(final String directoryName, final Path path, final ResourceKey<LevelStem> dimensionType) throws IOException {
+            this(directoryName, path);
+            this.dimensionType = dimensionType;
+        }
+
+// LevelStorageSource.getStorageFolder @1.20.6..1.21.8
     // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
     // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
     // make_shim はアダプタ層が呼ぶメンバーだけを Paper のパッチから足し、1.21.8 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.getStorageFolder @1.21.7..1.21.7
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_shim はアダプタ層が呼ぶメンバーだけを Paper のパッチから足し、1.21.7 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.getStorageFolder @1.21.6..1.21.6
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_shim はアダプタ層が呼ぶメンバーだけを Paper のパッチから足し、1.21.6 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.getStorageFolder @1.21.5..1.21.5
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_shim はアダプタ層が呼ぶメンバーだけを Paper のパッチから足し、1.21.5 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.getStorageFolder @1.21.4..1.21.4
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_shim はアダプタ層が呼ぶメンバーだけを Paper のパッチから足し、1.21.4 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.getStorageFolder @1.21.3..1.21.3
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_classic_shim はアダプタ層が要るメンバーだけを Paper のクラスから足し、1.21.3 のアダプタ層はこれを呼ばないので、ここで足す。
     public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
         if (dimensionType == LevelStem.OVERWORLD) {
             return path;
@@ -175,63 +89,7 @@
         return access;
     }
 
-// LevelStorageAccess.LevelStorageAccess @1.20..1.21.1
-    // CraftBukkit は次元ごとに別のフォルダを持つ。どの次元かを持たせるだけなので、
-    // vanilla の 2 引数の版へ渡してから入れる
-        LevelStorageAccess(final String directoryName, final Path path, final ResourceKey<LevelStem> dimensionType) throws IOException {
-            this(directoryName, path);
-            this.dimensionType = dimensionType;
-        }
-
-// LevelStorageSource.getStorageFolder @1.21.1..1.21.1
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_classic_shim はアダプタ層が要るメンバーだけを Paper のクラスから足し、1.21.1 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.getStorageFolder @1.21..1.21
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_classic_shim はアダプタ層が要るメンバーだけを Paper のクラスから足し、1.21 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.getStorageFolder @1.20.6..1.20.6
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
-    // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // make_classic_shim はアダプタ層が要るメンバーだけを Paper のクラスから足し、1.20.6 のアダプタ層はこれを呼ばないので、ここで足す。
-    public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
-        if (dimensionType == LevelStem.OVERWORLD) {
-            return path;
-        } else if (dimensionType == LevelStem.NETHER) {
-            return path.resolve("DIM-1");
-        } else if (dimensionType == LevelStem.END) {
-            return path.resolve("DIM1");
-        } else {
-            return path.resolve("dimensions").resolve(dimensionType.location().getNamespace()).resolve(dimensionType.location().getPath());
-        }
-    }
-
-// LevelStorageSource.c @1.17..1.17
+// LevelStorageSource.c @1.17
     // CraftServer.createWorld が呼ぶ CraftBukkit の版(次元を取る)。paperweight 1.1.8 の写しで spigot の名前 c のまま
     // 残っている(1.17.1 からは createAccess)。生成器は 1 文字の名前を写さないので、Paper と同じ本体をここに置く。
     public LevelStorageSource.LevelStorageAccess c(final String s,

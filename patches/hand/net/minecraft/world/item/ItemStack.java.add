@@ -18,9 +18,6 @@
     }
 
 // ItemStack.hurtAndBreak @1.21..1.21.1
-    // Paper の force 付きの版。CraftLivingEntity.damageItemStack が true で呼ぶ。force は創造モードの
-    // 「素材が尽きない」判定を飛ばす。vanilla の版はその判定を中に持つので、判定で弾かれる場合だけ
-    // 判定を除いた同じ手順を書く(差し込んだ発火は vanilla の版にだけある)。
     public void hurtAndBreak(final int amount, final LivingEntity entity, final EquipmentSlot slot, final boolean force) {
         if (!force || !(entity instanceof ServerPlayer player) || !player.hasInfiniteMaterials()) {
             this.hurtAndBreak(amount, entity, slot);
@@ -87,13 +84,6 @@
         });
     }
 
-// ItemStack.fromBukkitCopy @1.20..1.20.4
-    // FancyHolograms の版一致アダプタが呼ぶ。
-    // 1.20.4 の Paper に hurtAndBreakWithoutChecks(1.20.5 の枝が足していた)は無い。
-    public static ItemStack fromBukkitCopy(org.bukkit.inventory.ItemStack itemstack) {
-        return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(itemstack);
-    }
-
 // ItemStack.useOn @..1.19.4
     // WorldEdit の版一致アダプタが呼ぶ。CraftBukkit は vanilla の useOn(UseOnContext) をこの 2 引数版に
     // 置き換え、ブロックの捕獲と BlockPlaceEvent をここで行う。手は UseOnContext にも入っているので使わず、
@@ -103,8 +93,9 @@
         return this.useOn(context);
     }
 
-// ItemStack.fromBukkitCopy @1.19..1.19.4
+// ItemStack.fromBukkitCopy @1.19..1.20.4
     // FancyHolograms の版一致アダプタが呼ぶ。
+    // 1.20.4 の Paper に hurtAndBreakWithoutChecks(1.20.5 の枝が足していた)は無い。
     public static ItemStack fromBukkitCopy(org.bukkit.inventory.ItemStack itemstack) {
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(itemstack);
     }

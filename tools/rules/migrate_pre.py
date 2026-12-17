@@ -1,24 +1,28 @@
 """ver/* ブランチの前の段(access、shim、hand、shim-skip.txt)を、全バージョン共通にまとめる。
 
-    python tools/rules/migrate_pre.py <出力の patches> <出力の versions> <版>...
+    python tools/rules/migrate_pre.py <出力の patches> <出力の versions> <バージョン>...
 
-<版> は古い順。ブランチ ver/<版> の patches を git から読む。narrow は書式 B なので migrate.py で
-まとめる(--stages narrow)。
+<バージョン> は古い順。ブランチ ver/<バージョン> の patches を git から読む。narrow は書式 B なので
+migrate.py でまとめる(--stages narrow)。
 
-まとめ方は書式 A、B と同じで、全部の版で同じものは 1 つ、違うものは version range で並べる。
+まとめ方は書式 A、B と同じで、全部のバージョンで同じものは 1 つ、違うものは version range で並べる。
   - access(書式 C)は、ファイル(members.rules など)ごとに、規則を (対象, 種類, 宣言の行, count) で
-    隣り合う版と対応づける(difflib の対応。並びは元の版と同じに保つ)。続けて、同じ対象・種類・宣言の
-    名前で版が重ならない規則を 1 つにまとめ、違う欄(line、count)を version range の variant にする
-  - shim と hand(書式 D)は、.add のパスごとに、塊を (目印, 本体) で対応づける。本体が違えば
-    別の塊として並べ、目印の後に ` @<範囲>` を付ける。塊の並びは、どの版でも元の並びと同じになる
-  - shim-skip.txt は行ごとに対応づけ、一部の版にしか無い行の後に ` @<範囲>` を付ける
-範囲は、その版の集まりが続いていないときは続いている区間ごとに分ける。範囲の端は、調べた版の
-最古と最新なら開いておく。置き場所は新しい版のファイル。
+    隣り合うバージョンと対応づける(difflib の対応。並びは元のバージョンと同じに保つ)。続けて、同じ対象・
+    種類・宣言の名前でバージョンが重ならない規則を 1 つにまとめ、違う欄(line、count)を version range の
+    variant にする
+  - shim と hand(書式 D)は、.add のパスごとに、塊を (目印, コード, 残した読んだ位置) で対応づける。
+    コードはコメントの行と空行を除いた行。コードが違えば別の塊として並べ、目印の後に ` @<範囲>` を付ける。
+    塊の並びは、どのバージョンでも元の並びと同じになる。説明のコメントは、同じメンバーの variant のうち
+    一番新しいものにそろえる(align_comments)
+  - shim-skip.txt は行ごとに対応づけ、一部のバージョンにしか無い行の後に ` @<範囲>` を付ける
+中身が同じで飛び飛びのバージョンにあるものは、1 つの規則・塊・variant にまとめ、範囲は続いている区間を
+カンマで並べる(`@1.19.4,1.20.4..`)。範囲の端は、調べたバージョンの最古と最新なら開いておく。置き場所は
+新しいバージョンのファイル。
 
 hand の「読んだ位置」のコメント(`// 読んだ位置` で始まる行と、同じ字下げで `//` の後に空白が 2 つ以上
 続く行)は、読んだものを Paper の作業場(version.toml の paper)で確かめられたら本体から外して
-versions/<版>/sources.lock に移す。確かめられないもの(パスが作業場の git に無い、commit が無い、
-読んだ位置以外の説明が混ざっている)は本体に残し、標準出力に並べる。
+versions/<バージョン>/sources.lock に移す(convert)。確かめられないもの(パスが作業場に無い、commit が無い、
+Paper の作業場の外のものを読んだ、など)は本体に残し、理由と一緒に標準出力に並べる。
 """
 
 import difflib
@@ -64,7 +68,7 @@ def read_branch(version):
 
 
 def runs(members, versions):
-    """版の集まりを、versions の並びで続いている区間に分ける。"""
+    """バージョンの集まりを、versions の並びで続いている区間に分ける。"""
     out = []
 
     for version in versions:
@@ -77,22 +81,10 @@ def runs(members, versions):
     return out
 
 
-def range_of(run, versions, within=None):
-    """続いた版の並びの範囲。端が within(既定は versions)の端なら開く。全部なら None。"""
-    within = within or versions
-    low = None if run[0] == within[0] else run[0]
-    high = None if run[-1] == within[-1] else run[-1]
-
-    if low is None and high is None:
-        return None
-
-    return f"{low or ''}..{high or ''}"
-
-
 def merge(sequences):
-    """版ごとの並び [(版, [(鍵, 中身)])] を 1 つの並び [(鍵, {版: 中身})] にまとめる。
+    """バージョンごとの並び [(バージョン, [(鍵, 中身)])] を 1 つの並び [(鍵, {バージョン: 中身})] にまとめる。
 
-    並べる順は新しい版から。どの版でも、その版の要素の並びは元の並びのまま残る。
+    並べる順は新しいバージョンから。どのバージョンでも、そのバージョンの要素の並びは元の並びのまま残る。
     """
     unified = []
 
@@ -196,7 +188,7 @@ def decl_key(rule):
 
 
 def unify_access(per_version, versions):
-    """{ファイル名: (見出し, 規則の並び [{版: Access}], 末尾のコメント)}。"""
+    """{ファイル名: (見出し, 規則の並び [{バージョン: Access}], 末尾のコメント)}。"""
     out = {}
     names = sorted({name for files in per_version.values() for name in files})
 
@@ -204,7 +196,8 @@ def unify_access(per_version, versions):
         sequences = [(v, [(rule.key(), rule) for rule in per_version[v].get(name, ([], [], []))[1]])
                      for v in reversed(versions)]
         unified = [members for _, members in merge(sequences)]
-        # 同じ宣言で版が重ならないものを 1 つにまとめる。間に同じ対象の規則があれば動かさない
+        # 同じ宣言でバージョンが重ならないものを 1 つにまとめる(飛び飛びでもよい)。間に同じ対象の規則があれば
+        # 動かさない
         done = []
 
         for members in unified:
@@ -215,8 +208,7 @@ def unify_access(per_version, versions):
             for earlier in reversed(done):
                 first = next(iter(earlier.values()))
 
-                if ((first.target, first.head, decl_key(first)) == ident and not set(earlier) & set(members)
-                        and len(runs(set(earlier) | set(members), versions)) == 1):
+                if (first.target, first.head, decl_key(first)) == ident and not set(earlier) & set(members):
                     earlier.update(members)
                     absorbed = True
                     break
@@ -227,9 +219,8 @@ def unify_access(per_version, versions):
             if not absorbed:
                 done.append(members)
 
-        rules = [{v: members[v] for v in run} for members in done for run in runs(members, versions)]
         newest = next(per_version[v][name] for v in reversed(versions) if name in per_version[v])
-        out[name] = (newest[0], rules, newest[2])
+        out[name] = (newest[0], done, newest[2])
 
     return out
 
@@ -245,7 +236,7 @@ def write_access(head, rules, tail, versions):
             out.append("")
 
         out.extend(rulefile.trim(list(newest.lead)))
-        whole = range_of(mine, versions)
+        whole = rulefile.covering(mine, versions)
 
         if whole:
             out.append(f"versions: {whole}")
@@ -254,15 +245,16 @@ def write_access(head, rules, tail, versions):
 
         for key, value, default in (("line", lambda r: r.line, object()), ("count", lambda r: r.count, 1),
                                     ("implements", lambda r: r.implements, None)):
-            groups = split_by(mine, lambda v: value(members[v]))
+            groups = group_by(mine, lambda v: value(members[v]))
 
-            for run in groups:
-                got = value(members[run[0]])
+            for group in groups:
+                got = value(members[group[0]])
 
                 if got == default:
                     continue
 
-                at = range_of(run, versions, mine) if len(groups) > 1 else None
+                # 規則の無いバージョンは間に挟まっていても続いているとみなす
+                at = rulefile.covering(group, mine) if len(groups) > 1 else None
                 label = newest.head if key == "line" else key
                 field = f"{label} @{at}:" if at else f"{label}:"
 
@@ -279,23 +271,48 @@ def write_access(head, rules, tail, versions):
     return "\n".join(out) + "\n"
 
 
-def split_by(versions, value):
-    """続いた版のうち、value が同じ区間ごとの並び。"""
-    out = []
+def group_by(versions, value):
+    """value が同じバージョンの並び。並びは最初に出たバージョンの順。"""
+    out = {}
 
     for version in versions:
-        if out and value(out[-1][-1]) == value(version):
-            out[-1].append(version)
-        else:
-            out.append([version])
+        out.setdefault(value(version), []).append(version)
 
-    return out
+    return list(out.values())
 
 
 # 書式 D -------------------------------------------------------------------------------------
 
 READ_HEAD = re.compile(r"^(\s+)// 読んだ位置")
 COMMENT = re.compile(r"^(\s*)//(.*)$")
+
+
+def is_comment(line):
+    """比べるときに落とすコメントの行か。空白を除くと // で始まる行と、/* 〜 */ だけの行。"""
+    text = line.strip()
+
+    return text.startswith("//") or (text.startswith("/*") and text.endswith("*/"))
+
+
+def code_of(lines):
+    """コメントの行と空行を除いた行。"""
+    return tuple(line for line in lines if line.strip() and not is_comment(line))
+
+
+def position(lines, k):
+    """lines の k 番目(0 始まり)のコードの行の位置。k がコードの行の数なら最後のコードの行の次。"""
+    seen = 0
+    last = 0
+
+    for number, line in enumerate(lines):
+        if line.strip() and not is_comment(line):
+            if seen == k:
+                return number
+
+            seen += 1
+            last = number + 1
+
+    return last
 
 
 class Raw:
@@ -305,15 +322,17 @@ class Raw:
         self.owner = owner
         self.name = name
         self.span = span
-        # 外した「読んだ位置」: [(本体での位置, 元の行, 読んだものの並び)]
+        # 外した「読んだ位置」: [(前にあるコードの行の数, 元の行, 読んだものの並び)]
         self.units = []
+        # 外せなかった「読んだ位置」: [(前にあるコードの行の数, 元の行)]。本体に残す
         self.kept = []
 
     def body(self):
         return [line for line in self.span if not line.startswith("//")]
 
     def key(self):
-        return (self.owner, self.name, tuple(self.body()))
+        """塊を対応づける鍵。説明のコメントと空行は入れない(コメントは新しいバージョンのものにそろえる)。"""
+        return (self.owner, self.name, code_of(self.body()), tuple((k, tuple(lines)) for k, lines in self.kept))
 
 
 def read_add(text):
@@ -422,6 +441,10 @@ def parse_unit(lines):
     return out or None
 
 
+# git に無いファイル(作業場の中身をそのまま読んだもの)の commit の欄
+WORKTREE = "worktree"
+
+
 class Workspace:
     """Paper の作業場(読むだけ)。読んだものを (commit, 作業場からのパス) に直す。"""
 
@@ -458,6 +481,25 @@ class Workspace:
         if key not in self.cache:
             got = git(os.path.join(self.root, repo), "cat-file", "-e", f"{commit}:{rel}", check=False)
             self.cache[key] = got.returncode == 0
+
+        return self.cache[key]
+
+    def content(self, repo, commit, rel):
+        """ファイルの行。無ければ None。commit が WORKTREE なら作業場のファイルをそのまま読む。"""
+        key = ("content", repo, commit, rel)
+
+        if key not in self.cache:
+            self.cache[key] = None
+
+            if commit == WORKTREE:
+                path = os.path.join(self.root, repo, rel)
+
+                if os.path.isfile(path):
+                    with open(path, encoding="utf-8", errors="replace") as handle:
+                        self.cache[key] = handle.read().split("\n")
+            elif self.exists(repo, commit, rel):
+                got = git(os.path.join(self.root, repo), "show", f"{commit}:{rel}", check=False)
+                self.cache[key] = got.stdout.decode("utf-8", errors="replace").split("\n")
 
         return self.cache[key]
 
@@ -502,12 +544,344 @@ class Workspace:
 NAMED = re.compile(r"[(（](?:Paper\s+)?(\d+(?:\.\d+)+)[)）]")
 
 
-def convert(raw, workspace, report, where, others):
-    """raw の span から確かめられた「読んだ位置」を外し、raw.units に移す。"""
-    spans = units_in(raw.span)
+# 読んだ位置を、convert の読み方(parse_unit と Workspace.read)より広く読む -------------------------------
+#
+# convert の読み方で外せなかったものを、次の読み方で読み直す。
+#   - 行の中のパス(拡張子 .java、.patch、.java.patch、.java.patch.cb)を全部拾い、パスの前の語から読んだ木
+#     (vanilla、Paper-Server、Paper の作業場そのもの)、commit、HEAD、バージョンを読む。前の語に何も無い
+#     パスは、同じ「読んだ位置」の前のパスのものを引き継ぐ(続きの行)
+#   - パスの無い行は、コードに見える行(日本語を含まず、; { ( = のどれかがある)を書き写したコードとみなす
+# 読んだ場所の決め方。commit があれば、その commit のある作業場。バージョンが書いてあれば(`(Paper 1.21.1)`、
+# `vanilla 26.3`)そのバージョンの作業場。どちらも無ければ自分のバージョンの作業場。そこにパスが無ければ、
+# そのコメントを足した commit の件名の頭のバージョン(`1.21.11: ...`)の作業場。
+# 移す条件(根拠)。パスがその commit にあり、行番号がファイルの中にあり、書き写したコードが書かれた行の
+# 近く(前後 30 行。行番号が無ければファイルのどこか)にあり、注記の識別子(`closeContainer(Reason)` の
+# closeContainer など)がファイルにあること。vanilla の木と Paper-Server の両方に当てはまるものは移さない。
+
+PATH_ANY = re.compile(r"(?<![\w/.$*-])(?P<path>(?:[\w$.-]+/)+[\w$.-]+?\.(?:java\.patch\.cb|java\.patch|java|patch))"
+                      r"(?::(?P<lines>\d+(?:-\d+)?(?:\s*[,、]\s*\d+(?:-\d+)?)*))?")
+HEAD_TEXT = re.compile(r"^\s*//\s*読んだ位置\s*(?:[(（](?P<paren>[^)）]*)[)）])?\s*[:：]?")
+VERSION_IN = re.compile(r"(?:^|[(（\s])(?:(?:Paper|vanilla)\s+)?(\d+\.\d+(?:\.\d+)?)(?=$|[)）、,\s])")
+CJK = re.compile(r"[　-ヿ一-鿿＀-￯]")
+EXTERNAL = re.compile(r"fabric|brigadier|javap|mixin", re.I)
+HEX = re.compile(r"(?<![0-9A-Za-z])([0-9a-f]{7,40})(?![0-9A-Za-z])")
+NEAR = 30
+
+
+class Ref:
+    """読んだもの 1 つ。"""
+
+    def __init__(self, path, lines, note, label, sha, head, named):
+        self.path = path
+        self.lines = lines
+        self.note = note
+        self.label = label
+        self.sha = sha
+        self.head = head
+        self.named = named
+        self.quotes = []
+
+    def numbers(self):
+        out = []
+
+        for piece in re.split(r"\s*[,、]\s*", self.lines or ""):
+            if piece:
+                out.extend(int(n) for n in piece.split("-"))
+
+        return out
+
+
+def balanced(text):
+    """text の頭の括弧の中身(入れ子の括弧も数える)と、括弧の後ろ。括弧で始まらなければ (None, text)。"""
+    if not text or text[0] not in "(（":
+        return None, text
+
+    depth = 0
+
+    for at, char in enumerate(text):
+        if char in "(（":
+            depth += 1
+        elif char in ")）":
+            depth -= 1
+
+            if depth == 0:
+                return text[1:at], text[at + 1:]
+
+    return None, text
+
+
+def context_of(prefix):
+    """パスの前の語から (label, sha, head, named)。label は vanilla、server、paper のどれかか None。"""
+    label = None
+
+    if re.search(r"vanilla-src|paper-server/src/minecraft/java|\bvanilla\b", prefix):
+        label = "vanilla"
+    elif "Paper-Server" in prefix:
+        label = "server"
+    elif re.search(r"\bpaper-server\b|\b[Pp]aper\b|\bHEAD\b", prefix):
+        label = "paper"
+
+    sha = HEX.search(prefix)
+    named = re.search(r"\b(?:vanilla|Paper)\s+(\d+\.\d+(?:\.\d+)?)\b", prefix)
+
+    return label, sha.group(1) if sha else None, bool(re.search(r"\bHEAD\b", prefix)), \
+        named.group(1) if named else None
+
+
+def read_refs(lines):
+    """(Ref の並び, 読めない理由)。"""
+    refs = []
+    paren = None
+    current = (None, None, False, None)
+
+    for number, line in enumerate(lines):
+        text = line.strip()[2:]
+
+        if number == 0:
+            head = HEAD_TEXT.match(line)
+
+            if not head:
+                return None, "読んだ位置の頭が読めない"
+
+            paren = head.group("paren")
+            text = line[head.end():]
+
+        found = list(PATH_ANY.finditer(text))
+
+        if not found:
+            body = text.strip()
+
+            if "/*" in body or re.search(r"/\*|\w/\*", text):
+                return None, "* で複数のファイルを指している"
+
+            if body and refs and not CJK.search(body) and re.search(r"[;{(=]", body):
+                refs[-1].quotes.append(body)
+
+            continue
+
+        end = 0
+
+        for match in found:
+            prefix = text[end:match.start()]
+            label, sha, head, named = context_of(prefix)
+
+            if label or sha or named:
+                current = (label, sha, head, named)
+
+            note, after = balanced(text[match.end():].lstrip())
+            refs.append(Ref(match.group("path"), match.group("lines"), note, *current))
+            end = match.end() + (len(text[match.end():]) - len(after) if note is not None else 0)
+
+        if re.search(r"\w/\*", text):
+            return None, "* で複数のファイルを指している"
+
+    if not refs:
+        return None, "パスが書いていない"
+
+    named = None
+
+    if paren:
+        hit = re.search(r"(\d+\.\d+(?:\.\d+)?)", paren)
+        named = hit.group(1) if hit else None
+
+        if paren.strip().startswith("vanilla"):
+            for ref in refs:
+                ref.label = ref.label or "vanilla"
+
+    for ref in refs:
+        if ref.note:
+            hit = VERSION_IN.search("(" + ref.note)
+
+            if hit and not ref.named:
+                ref.named = hit.group(1)
+
+        ref.named = ref.named or named
+
+    return refs, None
+
+
+def places(workspace, ref):
+    """(repo, repo の中のパス) の候補。repo は作業場からの相対('' は作業場そのもの)。"""
+    classic = workspace.layout == "classic"
+    server = ("Paper-Server", "src/main/java/") if classic else ("", "paper-server/src/main/java/")
+    path = ref.path
+
+    for root in ("vanilla-src/minecraft/java/", "paper-server/src/minecraft/java/"):
+        if path.startswith(root):
+            return [(workspace.tree, path[len(root):])]
+
+    if path.startswith("paper-server/"):
+        return [] if classic else [("", path)]
+
+    if path.startswith("patches/sources/"):
+        return [] if classic else [("", "paper-server/" + path)]
+
+    if path.startswith(("patches/server/", "patches/api/", "Spigot-Server-Patches/", "Spigot-API-Patches/")):
+        return [("", path)]
+
+    if path.startswith("sources/"):
+        return [("", path)] if classic else []
+
+    if path.startswith("src/main/java/"):
+        return [(server[0], server[1] + path[len("src/main/java/"):])]
+
+    if path.startswith(("net/", "com/", "org/", "io/", "ca/")):
+        out = []
+
+        if ref.label in ("vanilla", None):
+            out.append((workspace.tree, path))
+
+        if ref.label in ("server", "paper", None):
+            out.append((server[0], server[1] + path))
+
+        return out
+
+    return []
+
+
+def evidence(content, ref):
+    """content(ファイルの行)が ref の書いたことに合うか。合わなければ理由。"""
+    numbers = ref.numbers()
+
+    if numbers and max(numbers) > len(content):
+        return "行番号がファイルの外"
+
+    flat = [" ".join(line.split()) for line in content]
+    windows = [range(max(0, n - 1 - NEAR), min(len(flat), n + NEAR)) for n in numbers] or [range(len(flat))]
+
+    for quote in ref.quotes:
+        want = " ".join(quote.split())
+
+        if not any(want in flat[at] for window in windows for at in window):
+            return "書き写したコードが書かれた行の近くに無い"
+
+    for word in re.findall(r"([A-Za-z_]\w*)\s*\(", ref.note or "") + re.findall(r"\b[a-z]+[A-Z]\w*\b", ref.note or ""):
+        if not any(word in line for line in content):
+            return "注記の識別子がファイルに無い"
+
+    return None
+
+
+def locate(workspace, ref):
+    """ref を workspace で探す。('<commit> <作業場からのパス>', None) か (None, 理由)。"""
+    found = []
+    reason = "パスが作業場に無い"
+
+    for repo, rel in places(workspace, ref):
+        if repo == "" and rel.startswith("sources/"):
+            commit = WORKTREE
+        elif ref.sha:
+            commit = workspace.commit(repo, ref.sha)
+        elif repo == workspace.tree and not ref.head:
+            commit = workspace.base()
+        else:
+            commit = workspace.commit(repo, "HEAD")
+
+        if commit is None:
+            reason = "commit が作業場に無い"
+            continue
+
+        content = workspace.content(repo, commit, rel)
+
+        if content is None:
+            continue
+
+        problem = evidence(content, ref)
+
+        if problem:
+            reason = problem
+            continue
+
+        found.append(f"{commit} {repo + '/' if repo else ''}{rel}")
+
+    if len(found) > 1:
+        return None, "vanilla の木と Paper-Server の両方に当てはまる"
+
+    return (found[0], None) if found else (None, reason)
+
+
+class History:
+    """コメントの行を足した commit の件名の頭のバージョン(`1.21.11: ...`)。ブランチは読むだけ。"""
+
+    def __init__(self):
+        self.cache = {}
+
+    def version(self, line):
+        text = line.strip()
+
+        if text not in self.cache:
+            log = git(REPO, "log", "--all", "--format=%ct %s", "-S" + text, check=False).stdout.decode("utf-8")
+            first = min((entry.split(" ", 1) for entry in log.splitlines() if " " in entry),
+                        key=lambda pair: int(pair[0]), default=None)
+            hit = re.match(r"^(\d+(?:\.\d+)+)\s*[:：]", first[1]) if first else None
+            self.cache[text] = hit.group(1) if hit else None
+
+        return self.cache[text]
+
+
+def read_wide(lines, workspace, others, history):
+    """広い読み方。(読んだものの並び, None) か (None, 理由)。"""
+    if EXTERNAL.search(" ".join(lines)):
+        return None, "Paper の作業場の外のもの(Fabric API、brigadier など)を読んだ"
+
+    refs, reason = read_refs(lines)
+
+    if refs is None:
+        return None, reason
+
+    reads = []
+
+    for ref in refs:
+        if ref.named:
+            if ref.named != workspace.version and ref.named not in others:
+                return None, "書いてあるバージョンの作業場が無い"
+
+            order = [workspace if ref.named == workspace.version else others[ref.named]]
+        elif ref.sha:
+            order = [workspace] + list(others.values())
+        else:
+            order = [workspace]
+
+        got = None
+
+        for one in order:
+            got, reason = locate(one, ref)
+
+            if got:
+                break
+
+        if got is None and not ref.sha and not ref.named:
+            written = history.version(lines[0])
+
+            if written in others:
+                one = others[written]
+                got, why = locate(one, ref)
+                reason = why if got is None else reason
+            elif written is None:
+                reason += "(コメントを足した commit のバージョンが分からない)"
+
+        if got is None:
+            return None, reason
+
+        elsewhere = f" @{one.version}" if one is not workspace else ""
+        numbers = re.sub(r"\s", "", (ref.lines or "").replace("、", ","))
+        reads.append(got + (f":{numbers}" if numbers else "") + elsewhere + (f" ({ref.note})" if ref.note else ""))
+
+    return reads, None
+
+
+def code_count(lines):
+    return sum(1 for line in lines if line.strip() and not is_comment(line))
+
+
+def convert(raw, workspace, report, where, others, history):
+    """raw の span から確かめられた「読んだ位置」を raw.units に、確かめられないものを raw.kept に移す。
+
+    まず parse_unit と Workspace.read で読み(前からの読み方)、読めなければ read_wide で読み直す。
+    """
     removed = set()
 
-    for start, end in spans:
+    for start, end in units_in(raw.span):
         lines = raw.span[start:end]
         parsed = parse_unit(lines)
         reads = []
@@ -516,7 +890,8 @@ def convert(raw, workspace, report, where, others):
             got = workspace.read(label, sha, path)
             elsewhere = ""
 
-            # ほかの版から写したコメントは、括弧で書いてある版か、commit のある版の作業場で確かめる
+            # ほかのバージョンから写したコメントは、括弧で書いてあるバージョンか、commit のあるバージョンの
+            # 作業場で確かめる
             named = [others[v] for v in NAMED.findall(" ".join(lines)) if v in others]
             rest = [w for v, w in others.items() if sha and w not in named]
 
@@ -535,22 +910,27 @@ def convert(raw, workspace, report, where, others):
                          + elsewhere + (f" ({note})" if note else ""))
 
         if not parsed or reads is None:
-            report.append((where, lines))
-            continue
+            reads, reason = read_wide(lines, workspace, others, history)
 
-        # 本体での位置: span のうち本体に入る行(1 文字目の // でない行)で、外した行を除いて数える
-        at = sum(1 for k, line in enumerate(raw.span[:start])
-                 if not line.startswith("//") and k not in removed)
-        raw.units.append((at, lines, reads))
+            if reads is None:
+                report.append((where, lines, reason))
+                raw.kept.append((code_count(raw.span[:start]), lines))
+                removed.update(range(start, end))
+                continue
+
+        raw.units.append((code_count(raw.span[:start]), lines, reads))
         removed.update(range(start, end))
 
     raw.span = [line for k, line in enumerate(raw.span) if k not in removed]
 
 
-def unify_adds(stage, per_version, versions, workspaces):
-    """{パス: (先頭の行, [(塊の版の並び, {版: Raw})])}、外せなかった読んだ位置の並び。"""
+def unify_adds(stage, per_version, versions, workspaces, history=None):
+    """{パス: (先頭の行, [(塊のバージョンの並び, {バージョン: Raw}, 書く行)])}、外せなかった読んだ位置の並び、
+    コメントをそろえた記録。"""
     report = []
+    notes = defaultdict(list)
     out = {}
+    history = history or History()
     paths = sorted({p for files in per_version.values() for p in files if p.startswith(stage + "/")})
 
     for path in paths:
@@ -567,7 +947,7 @@ def unify_adds(stage, per_version, versions, workspaces):
             if stage == "hand":
                 for raw in blocks:
                     convert(raw, workspaces[version], report, f"{version} {path} {raw.owner}.{raw.name}",
-                            {v: w for v, w in workspaces.items() if v != version})
+                            {v: w for v, w in workspaces.items() if v != version}, history)
 
             sequences.append((version, [(raw.key(), raw) for raw in blocks]))
 
@@ -577,14 +957,15 @@ def unify_adds(stage, per_version, versions, workspaces):
             continue
 
         head = next(read_add(per_version[v][path])[0] for v in reversed(versions) if path in per_version[v])
-        entries = [(run, members) for members in unified for run in runs(members, versions)]
-        out[path] = (head, gather(entries))
+        entries = absorb(gather([([v for v in versions if v in members], members) for members in unified]))
+        out[path] = (head, align_comments(entries, versions, notes, path))
 
-    return out, report
+    return out, report, notes
 
 
 def gather(entries):
-    """同じ目印の塊を寄せる。間にある塊の版が重ならないときだけ動かす(どの版でも並びは変わらない)。"""
+    """同じ目印の塊を寄せる。間にある塊とバージョンが重ならないときだけ動かす(どのバージョンでも並びは
+    変わらない)。"""
     out = []
 
     for run, members in entries:
@@ -607,14 +988,224 @@ def gather(entries):
     return out
 
 
+def absorb(entries):
+    """鍵(目印、コード、残した読んだ位置)が同じでバージョンが重ならない塊を 1 つにまとめる。
+
+    後ろの塊を前へ(間の塊とバージョンが重ならないとき)か、前の塊を後ろへ寄せる。どちらもできなければ
+    まとめない。
+    """
+    out = list(entries)
+    changed = True
+
+    while changed:
+        changed = False
+
+        for i in range(len(out)):
+            for j in range(i + 1, len(out)):
+                (one, first), (two, second) = out[i], out[j]
+
+                if first[one[0]].key() != second[two[0]].key() or set(one) & set(two):
+                    continue
+
+                between = out[i + 1:j]
+                merged = (sorted(set(one) | set(two), key=rulefile.version_key),
+                          {**first, **second})
+
+                if not any(set(other) & set(two) for other, _ in between):
+                    out[i] = merged
+                    del out[j]
+                elif not any(set(other) & set(one) for other, _ in between):
+                    out[j] = merged
+                    del out[i]
+                else:
+                    continue
+
+                changed = True
+                break
+
+            if changed:
+                break
+
+    return out
+
+
+VERSION_SPAN = re.compile(r"(?<![\w.])(\d+\.\d+(?:\.\d+)?)(?:\s*〜\s*(\d+\.\d+(?:\.\d+)?)|\s*(から|以降|より前|まで))?")
+
+
+def mentioned(text, versions):
+    """text に書いてあるバージョン。`1.14〜1.15.2` は間の全部、`1.16.1 から`(以降)はそれから後ろ、
+    `1.21.9 より前` はその前、`1.21.9 まで` はそれまで。"""
+    out = set()
+    key = rulefile.version_key
+
+    for low, high, word in VERSION_SPAN.findall(text):
+        if high:
+            out.update(v for v in versions if key(low) <= key(v) <= key(high))
+        elif word in ("から", "以降"):
+            out.update(v for v in versions if key(v) >= key(low))
+        elif word == "より前":
+            out.update(v for v in versions if key(v) < key(low))
+        elif word == "まで":
+            out.update(v for v in versions if key(v) <= key(low))
+        else:
+            out.add(low)
+
+    return out
+
+
+def split_head(span):
+    """span を、最初のコードの行より前(説明のコメントと空行)と、それから後ろに分ける。"""
+    at = position(span, 0) if code_count(span) else len(span)
+
+    return span[:at], span[at:]
+
+
+def chunks(lines):
+    """コメントの行を文ごとのまとまりに分ける。行末が「。」の行か空行で切る。"""
+    out = [[]]
+
+    for line in lines:
+        if not line.strip():
+            if out[-1]:
+                out.append([])
+
+            continue
+
+        out[-1].append(line)
+
+        if line.rstrip().endswith("。"):
+            out.append([])
+
+    return [one for one in out if one]
+
+
+def chains(entries):
+    """同じ目印の塊を、同じメンバーの variant の組に分ける。{塊の番号: 組の鍵}。
+
+    同じ目印でバージョンが重なる塊があれば(overload)、最初のコードの行が同じものを同じ組にする。
+    """
+    by_name = defaultdict(list)
+
+    for index, (run, members) in enumerate(entries):
+        raw = members[run[0]]
+        by_name[(raw.owner, raw.name)].append(index)
+
+    out = {}
+
+    for name, indexes in by_name.items():
+        overlap = any(set(entries[a][0]) & set(entries[b][0]) for a in indexes for b in indexes if a < b)
+        groups = []
+
+        for index in sorted(indexes, key=lambda i: [-k for k in rulefile.version_key(entries[i][0][-1])]):
+            run, members = entries[index]
+            code = code_of(members[run[-1]].body())
+            sign = (code[0].strip() if code else "") if overlap else None
+
+            for group in groups:
+                if group[0] == sign and not any(set(entries[other][0]) & set(run) for other in group[1]):
+                    group[1].append(index)
+                    break
+            else:
+                groups.append((sign, [index]))
+
+        for number, (_, members) in enumerate(groups):
+            for index in members:
+                out[index] = (name, number)
+
+    return out
+
+
+def align_comments(entries, versions, notes, path):
+    """説明のコメントを、同じメンバーの variant のうち一番新しいものにそろえる。
+
+    同じメンバーの variant が続いて並ぶところは新しい順に並べ替え(バージョンが重ならないので、どの
+    バージョンでも並びは変わらない)、先頭の塊だけに一番新しい variant の説明(最初のコードの行より前の
+    コメント)を書く。ほかの塊の説明は落とす。ただし落とす説明のうち、その塊のバージョンを書いた文は残す。
+    コードの行の間のコメントは、まとめた塊のうち一番新しいバージョンのもの。
+    返すのは [(バージョンの並び, {バージョン: Raw}, 書く行)]。
+    """
+    group = chains(entries)
+    order = list(range(len(entries)))
+    out = []
+    at = 0
+
+    # 続いて並ぶ同じ組の塊を新しい順に並べ替える
+    while at < len(order):
+        end = at + 1
+
+        while end < len(order) and group[order[end]] == group[order[at]]:
+            end += 1
+
+        order[at:end] = sorted(order[at:end], key=lambda i: [-k for k in rulefile.version_key(entries[i][0][-1])])
+        at = end
+
+    newest = {}
+
+    for index in order:
+        key = group[index]
+
+        if key not in newest or rulefile.version_key(entries[index][0][-1]) > rulefile.version_key(
+                entries[newest[key]][0][-1]):
+            newest[key] = index
+
+    previous = None
+
+    for index in order:
+        run, members = entries[index]
+        raw = members[run[-1]]
+        head, rest = split_head(raw.span)
+        top = entries[newest[group[index]]]
+        shared = rulefile.trim(list(split_head(top[1][top[0][-1]].span)[0]))
+        holder = group[index] != previous
+        previous = group[index]
+        mine = set(run)
+        kept = []
+
+        for chunk in chunks(head) if index != newest[group[index]] else ():
+            if all(line in shared for line in chunk):
+                continue
+
+            words = mentioned(" ".join(chunk), versions)
+            note = (path, raw.owner, raw.name, str(rulefile.covering(run, versions)), [line.strip() for line in chunk])
+
+            if words & mine:
+                kept.append(chunk)
+                notes["kept"].append(note)
+            elif words & set(versions):
+                notes["dropped-version"].append(note)
+            else:
+                notes["dropped"].append(note)
+
+        lines = (shared if holder else []) + [line for chunk in kept for line in chunk] + list(rest)
+
+        # まとめた塊のうち新しくないものの、コードの行の間のコメントで落ちるもの
+        for version in run[:-1]:
+            mine_rest = split_head(members[version].span)[1]
+            gone = [line.strip() for line in mine_rest if is_comment(line) and line not in rest]
+
+            if gone:
+                notes["inner"].append((path, raw.owner, raw.name, version, gone))
+
+        while lines and not lines[-1].strip():
+            lines.pop()
+
+        for k, unit in raw.kept:
+            spot = position(lines, k)
+            lines[spot:spot] = list(unit)
+
+        out.append((run, members, lines + [""]))
+
+    return out
+
+
 def write_add(head, entries, versions):
     out = list(head)
 
-    for run, members in entries:
+    for run, members, lines in entries:
         raw = members[run[-1]]
-        at = range_of(run, versions)
+        at = rulefile.covering(run, versions)
         out.append(f"// {raw.owner}.{raw.name}" + (f" @{at}" if at else ""))
-        out.extend(raw.span)
+        out.extend(lines)
 
     return "\n".join(out)
 
@@ -632,9 +1223,8 @@ def unify_skips(per_version, versions):
         text = key.strip()
 
         if text and not text.startswith("#"):
-            for run in runs(members, versions):
-                at = range_of(run, versions)
-                out.append(key + (f" @{at}" if at else ""))
+            at = rulefile.covering(members, versions)
+            out.append(key + (f" @{at}" if at else ""))
         elif not (text == "" and out and out[-1].strip() == ""):
             out.append(key)
 
@@ -678,11 +1268,16 @@ def main():
 
     # shim と hand
     report = []
+    notes = defaultdict(list)
+    history = History()
 
     for stage in prestage.ADDS:
-        unified, missed = unify_adds(stage, per_version, versions, workspaces)
+        unified, missed, aligned = unify_adds(stage, per_version, versions, workspaces, history)
         report.extend(missed)
         sources = defaultdict(list)
+
+        for key, items in aligned.items():
+            notes[key].extend((stage,) + item for item in items)
 
         for path, (head, entries) in unified.items():
             text = write_add(head, entries, versions)
@@ -695,12 +1290,12 @@ def main():
             blocks = rulefile.parse_add(text, path)
             assert len(blocks) == len(entries), path
 
-            for block, (run, members) in zip(blocks, entries):
+            for block, (run, members, _) in zip(blocks, entries):
                 for version in run:
-                    for at, lines, reads in members[version].units:
-                        sources[version].append(prestage.Source(block.id, at, reads, lines))
+                    for k, lines, reads in members[version].units:
+                        sources[version].append(prestage.Source(block.id, position(block.lines, k), reads, lines))
 
-            count(stats, stage, [set(run) for run, _ in entries], versions,
+            count(stats, stage, [set(run) for run, _, _ in entries], versions,
                   [f"{b.source}#{b.owner}.{b.name}" for b in blocks])
 
         stats[f"{stage} 延べ"] = sum(len(read_add(t)[1]) for v in versions
@@ -729,18 +1324,36 @@ def main():
 
     print(f"外せなかった読んだ位置: {len(report)}")
 
-    for where, lines in report:
-        print(f"  {where}")
+    for reason, total in sorted(defaultdict(int, {r: sum(1 for x in report if x[2] == r)
+                                                  for r in {x[2] for x in report}}).items(), key=lambda kv: -kv[1]):
+        print(f"  {total} {reason}")
+
+    for where, lines, reason in report:
+        print(f"  {where}: {reason}")
 
         for line in lines:
             print(f"    {line.strip()}")
 
+    # 説明のコメントをそろえたときに残した文と落とした文
+    for key, title in (("kept", "残した(その塊のバージョンを書いた文)"),
+                       ("dropped-version", "落とした(ほかのバージョンを書いた文)"),
+                       ("dropped", "落とした(バージョンを書いていない文)"),
+                       ("inner", "まとめた塊のコードの間で落としたコメント")):
+        print(f"{title}: {len(notes[key])}")
+
+        for stage, path, *rest in notes[key]:
+            print(f"  {stage} {path} {' '.join(str(x) for x in rest[:-1])}")
+
+            for line in rest[-1]:
+                print(f"    {line}")
+
 
 def count(stats, stage, sets, versions, ids=None):
     stats[f"{stage} 統合後"] += len(sets)
-    stats[f"{stage} 全部の版で同じ"] += sum(1 for s in sets if len(s) == len(versions))
+    stats[f"{stage} 全部のバージョンで同じ"] += sum(1 for s in sets if len(s) == len(versions))
     stats[f"{stage} version range を使った"] += sum(1 for s in sets if len(s) != len(versions))
-    stats[f"{stage} 1 版だけ"] += sum(1 for s in sets if len(s) == 1)
+    stats[f"{stage} 飛び飛びのバージョン"] += sum(1 for s in sets if len(runs(s, versions)) > 1)
+    stats[f"{stage} 1 バージョンだけ"] += sum(1 for s in sets if len(s) == 1)
 
     for one in ids or ():
         stats.setdefault("variants", defaultdict(int))[one] += 1

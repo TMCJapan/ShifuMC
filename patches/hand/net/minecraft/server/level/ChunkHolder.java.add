@@ -1,6 +1,6 @@
 // 自前で書いた追加。Paper の宣言だけを写す。
 
-// ChunkHolder.getFullChunkNow @1.21.3..1.21.3
+// ChunkHolder.getFullChunkNow @1.21.3
     // 1.21.3 の Paper は moonrise の NewChunkHolder に聞く。1.21.4 の機能パッチ前の Paper と同じく、
     // vanilla のチケットの段(oldTicketLevel)で見る。
     public LevelChunk getFullChunkNow() {
@@ -9,7 +9,7 @@
         return this.getFullChunkNowUnchecked();
     }
 
-// ChunkHolder.broadcast @1.21..1.21.1
+// ChunkHolder.broadcast @1.20..1.21.1
     // Paper は「見ている人を自分で引いて送る」版を足している。vanilla の版は一覧を受け取る
     public void broadcast(net.minecraft.network.protocol.Packet<?> packet, boolean onlyOnWatchDistanceEdge) {
         this.broadcast(this.playerProvider.getPlayers(this.pos, onlyOnWatchDistanceEdge), packet);
@@ -17,12 +17,6 @@
 
 // Paper の書き直したチャンク系(NewChunkHolder)を使う版の置き換え。
 // Shifu は vanilla のチャンク系のままなので、vanilla の holder が持つ値で答える。
-
-// ChunkHolder.broadcast @1.20..1.20.6
-    // Paper は「見ている人を自分で引いて送る」版を足している。vanilla の版は一覧を受け取る
-    public void broadcast(net.minecraft.network.protocol.Packet<?> packet, boolean onlyOnWatchDistanceEdge) {
-        this.broadcast(this.playerProvider.getPlayers(this.pos, onlyOnWatchDistanceEdge), packet);
-    }
 
 // ChunkHolder.getAvailableChunkNow @1.21..1.21.1
     public @Nullable ChunkAccess getAvailableChunkNow() {
@@ -109,6 +103,8 @@
     }
 
 // ChunkHolder.getFullChunkNow @..1.21.1
+    // 1.21.3 の Paper は moonrise の NewChunkHolder に聞く。1.21.4 の機能パッチ前の Paper と同じく、
+    // vanilla のチケットの段(oldTicketLevel)で見る。
     public LevelChunk getFullChunkNow() {
         if (!this.isFullChunkReady() || !(this.getAvailableChunkNow() instanceof LevelChunk chunk)) {
             return null;
@@ -123,8 +119,8 @@
     }
 
 // ChunkHolder.ChunkHolder @1.19.2..1.19.4
-    // Paper のチャンク系(NewChunkHolder)が作る版。vanilla は読み込み段階を int で持つので、
-    // 何も読めていない値(MAX_CHUNK_DISTANCE + 1)で渡す。newChunkHolder は使わない
+    // Paper のチャンク系が作る版。vanilla は読み込み段階を int で持つので、
+    // 何も読めていない値(ChunkLevel.MAX_LEVEL)で渡す。newChunkHolder は使わない
     public ChunkHolder(final ChunkPos pos, final LevelHeightAccessor world, final LevelLightEngine lightingProvider,
                        final ChunkHolder.PlayerProvider playersWatchingChunkProvider,
                        final io.papermc.paper.chunk.system.scheduling.NewChunkHolder newChunkHolder) {

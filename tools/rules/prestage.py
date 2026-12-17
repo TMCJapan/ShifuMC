@@ -2,7 +2,7 @@
 
 当てる順は closure.sh と同じで access -> narrow -> shim -> hand。照合する木は、vanilla の基点に
 add_new_files と make_shim(classic は make_classic_shim と、その出力を当てたもの)まで済ませた木
-(tools/rules/pretree.py の base)。各段は前の段を当てた後の木で照合する。lock は versions/<版>/pretree.lock。
+(tools/rules/pretree.py の base)。各段は前の段を当てた後の木で照合する。lock は versions/<バージョン>/pretree.lock。
 
 access(書式 C)の照合と書き換えは tools/widen_access.py と同じ。宣言の行をまず字下げ込みで探し、
 無ければ前後の空白と final を落として探す。見つかった数が count(既定 1)と違えば止める。
@@ -17,7 +17,7 @@ shim と hand は入れた閉じ括弧の行か、入れなかった理由(yield
 no-body = 型の本体が無い、no-file = ファイルが無い)を書く。apply は同じ照合をやり直し、lock と
 一つでも違えば止める。
 
-hand の「読んだ位置」のコメントは .add から外して versions/<版>/sources.lock に置いてある。
+hand の「読んだ位置」のコメントは .add から外して versions/<バージョン>/sources.lock に置いてある。
 読むときに塊の元の位置へ戻す(戻した行は木に入る。.add に書いてあったときと同じ)。
 """
 
@@ -61,7 +61,7 @@ NARROW = re.compile(r"^(\s*)(private|protected)(\s)")
 PUBLIC = re.compile(r"^\s*public\s")
 # 修飾子を足してよいのは宣言の行だけ。文の途中に public は書けない。
 DECL_TAIL = re.compile(r"[;{]\s*$")
-# 引数や局所変数の final は逆コンパイラの版で付いたり付かなかったりする。照合のときだけ落とす。
+# 引数や局所変数の final は逆コンパイラのバージョンで付いたり付かなかったりする。照合のときだけ落とす。
 FINAL = re.compile(r"\bfinal\b\s*")
 DECLARATION = re.compile(r"^\s*(?:public\s+|protected\s+|private\s+)?(?:abstract\s+|final\s+|static\s+)*"
                          r"(?:class|record|enum|interface)\s.*\{\s*$")
@@ -217,7 +217,7 @@ OLD_ADDS = rulefile.Range.parse("26.1.1..")
 def place_adds(lines, blocks, yields, old=False):
     """塊ごとの (入れる閉じ括弧の行 0 始まり, 入れない理由) と、入れた後の行。理由が None なら入れる。
 
-    old は OLD_ADDS の版の見方。
+    old は OLD_ADDS のバージョンの見方。
     """
     out = []
     inserts = {}
@@ -334,7 +334,7 @@ SOURCES_HEADER = """\
 # 何行目(0 始まり)の前にあったか(at)、読んだもの(read: <commit> <Paper の作業場からのパス>[:<行>])、
 # 元のコメントの行(text)。tools/rules/prestage.py が塊を読むときに text を at の位置へ戻す。
 # commit はコメントに書いてあった commit。HEAD としか書いていないものは、移したときの作業場の HEAD
-# (vanilla の木は基点 commit)。ほかの版の作業場で確かめたものは、後ろに @<その版>。
+# (vanilla の木は基点 commit)。ほかのバージョンの作業場で確かめたものは、後ろに @<そのバージョン>。
 """
 
 

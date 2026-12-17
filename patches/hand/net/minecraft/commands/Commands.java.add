@@ -1,33 +1,6 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
-// Commands.shifuPerWorldGameRule @1.21.1..1.21.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.21.1)
-    //           Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.21.1)
-    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
-    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
-    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
-    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @1.21..1.21
+// Commands.shifuPerWorldGameRule @1.21
     // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
     // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
     // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
@@ -54,21 +27,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.20.6..1.20.6
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@17a604cf7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.6)
-    //           Paper-Server@17a604cf7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.6)
+// Commands.shifuPerWorldGameRule @1.21.1
+    // 読んだ位置: Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.21.1)
+    //           Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.21.1)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -81,127 +42,7 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.20.5..1.20.5
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@0d7eef2d7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.5)
-    //           Paper-Server@0d7eef2d7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.5)
-    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
-    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
-    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
-    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @1.20.4..1.20.4
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@2a3a710ac src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.4)
-    //           Paper-Server@2a3a710ac src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.4)
-    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
-    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
-    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
-    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @1.20.2..1.20.2
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@5fcded562 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.2)
-    //           Paper-Server@5fcded562 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.2)
-    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
-    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
-    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
-    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @1.20.1..1.20.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@72ea7217f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.1)
-    //           Paper-Server@72ea7217f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.1)
-    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
-    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
-    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
-    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @1.20..1.20
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.20
     // 読んだ位置: Paper-Server@83ffe88a0 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20)
     //           Paper-Server@83ffe88a0 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -216,21 +57,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.19.4..1.19.4
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@d24de6212 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.4)
-    //           Paper-Server@d24de6212 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.4)
+// Commands.shifuPerWorldGameRule @1.20.6
+    // 読んだ位置: Paper-Server@17a604cf7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.6)
+    //           Paper-Server@17a604cf7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.6)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -243,21 +72,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.19.3..1.19.3
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@42f369ca8 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.3)
-    //           Paper-Server@42f369ca8 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.3)
+// Commands.shifuPerWorldGameRule @1.20.5
+    // 読んだ位置: Paper-Server@0d7eef2d7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.5)
+    //           Paper-Server@0d7eef2d7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.5)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -270,21 +87,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.19.2..1.19.2
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@4d7b9a645 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.2)
-    //           Paper-Server@4d7b9a645 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.2)
+// Commands.shifuPerWorldGameRule @1.20.4
+    // 読んだ位置: Paper-Server@2a3a710ac src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.4)
+    //           Paper-Server@2a3a710ac src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.4)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -297,21 +102,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.19.1..1.19.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@9e796c70a src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.1)
-    //           Paper-Server@9e796c70a src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.1)
+// Commands.shifuPerWorldGameRule @1.20.2
+    // 読んだ位置: Paper-Server@5fcded562 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.2)
+    //           Paper-Server@5fcded562 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.2)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -324,19 +117,22 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.19..1.19
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.20.1
+    // 読んだ位置: Paper-Server@72ea7217f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.20.1)
+    //           Paper-Server@72ea7217f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44(Paper 1.20.1)
+    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
+    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
+    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
+    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @1.19
     // 読んだ位置: Paper-Server@bb5013d4e src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19)
     //           Paper-Server@bb5013d4e src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -351,21 +147,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.18.2..1.18.2
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@9c28dabcf src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.18.2)
-    //           Paper-Server@9c28dabcf src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.18.2)
+// Commands.shifuPerWorldGameRule @1.19.4
+    // 読んだ位置: Paper-Server@d24de6212 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.4)
+    //           Paper-Server@d24de6212 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.4)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -378,21 +162,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.18.1..1.18.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.18.1)
-    //           Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.18.1)
+// Commands.shifuPerWorldGameRule @1.19.3
+    // 読んだ位置: Paper-Server@42f369ca8 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.3)
+    //           Paper-Server@42f369ca8 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.3)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -405,19 +177,37 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.18..1.18
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.19.2
+    // 読んだ位置: Paper-Server@4d7b9a645 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.2)
+    //           Paper-Server@4d7b9a645 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.2)
+    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
+    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
+    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
+    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @1.19.1
+    // 読んだ位置: Paper-Server@9e796c70a src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.19.1)
+    //           Paper-Server@9e796c70a src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.19.1)
+    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
+    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
+    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
+    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @1.18
     // 読んだ位置: Paper-Server@62e1ced1b src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.18)
     //           Paper-Server@62e1ced1b src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.18)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -432,21 +222,9 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.17.1..1.17.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 読んだ位置: Paper-Server@267054901 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.17.1)
-    //           Paper-Server@267054901 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.17.1)
+// Commands.shifuPerWorldGameRule @1.18.2
+    // 読んだ位置: Paper-Server@9c28dabcf src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.18.2)
+    //           Paper-Server@9c28dabcf src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.18.2)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
     //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
     //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
@@ -459,19 +237,22 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.17..1.17
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.18.1
+    // 読んだ位置: Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.18.1)
+    //           Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.18.1)
+    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
+    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
+    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
+    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @1.17
     // 読んだ位置: Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.17)
     //           Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.17)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -486,19 +267,22 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.16.5..1.16.5
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.17.1
+    // 読んだ位置: Paper-Server@267054901 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.17.1)
+    //           Paper-Server@267054901 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.17.1)
+    //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
+    //           net/fabricmc/fabric/mixin/gamerule/GameRuleCommandVisitorMixin.java:31-35、
+    //           net/fabricmc/fabric/impl/gamerule/EnumRuleCommand.java:45(1.0.36〜1.0.53 で同じ)
+    //           brigadier 1.2.9 com/mojang/brigadier/tree/CommandNode.addChild(javap で読んだ)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @1.16.5
     // 読んだ位置: Paper-Server@ce62a217e src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.16.5)
     //           Paper-Server@ce62a217e src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.16.5)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -513,19 +297,7 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.16.4..1.16.4
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.16.4
     // 読んだ位置: Paper-Server@2b4f9f7b6 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.16.4)
     //           Paper-Server@2b4f9f7b6 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.16.4)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -540,19 +312,7 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.16.3..1.16.3
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.16.3
     // 読んだ位置: Paper-Server@ea3fd8a86 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.16.3)
     //           Paper-Server@ea3fd8a86 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.16.3)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -567,19 +327,7 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.16.2..1.16.2
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.16.2
     // 読んだ位置: Paper-Server@ded1d9161 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.16.2)
     //           Paper-Server@ded1d9161 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.16.2)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -594,19 +342,7 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.16.1..1.16.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // GameRuleCommand.java に規則を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+// Commands.shifuPerWorldGameRule @1.16.1
     // 読んだ位置: Paper-Server@ebb4d167c src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.16.1)
     //           Paper-Server@ebb4d167c src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.16.1)
     //           fabric-game-rule-api-v1 1.0.50+80f8cf51b0(Fabric API 0.100.8+1.20.6)
@@ -621,78 +357,11 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.15.2..1.15.2
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
+// Commands.shifuPerWorldGameRule @1.15
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
     // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
     // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
-    // 読んだ位置: Paper-Server@4409c673f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.15.2)
-    //           Paper-Server@4409c673f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.15.2)
-    //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @1.15.1..1.15.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
-    // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
-    // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
-    // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
-    // 読んだ位置: Paper-Server@90de801e5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.15.1)
-    //           Paper-Server@90de801e5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.15.1)
-    //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @1.15..1.15
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
-    // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
-    // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
-    // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置: Paper-Server@a6b110ba0 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.15)
     //           Paper-Server@a6b110ba0 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.15)
@@ -705,22 +374,62 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.14.4..1.14.4
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
+// Commands.shifuPerWorldGameRule @1.15.2
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
     // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
     // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
+    // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
+    // 読んだ位置: Paper-Server@4409c673f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.15.2)
+    //           Paper-Server@4409c673f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.15.2)
+    //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @1.15.1
+    // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
+    // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
+    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // (patches/vanilla-files.txt)。
+    // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
+    // 読んだ位置: Paper-Server@90de801e5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.15.1)
+    //           Paper-Server@90de801e5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.15.1)
+    //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @..1.14
+    // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
+    // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
+    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // (patches/vanilla-files.txt)。
+    // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
+    // 読んだ位置: Paper-Server@0a81a414b src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.14)
+    //           Paper-Server@0a81a414b src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.14)
+    //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
+    private void shifuPerWorldGameRule() {
+        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
+
+        if (gamerule != null) {
+            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
+        }
+    }
+
+// Commands.shifuPerWorldGameRule @1.14.4
+    // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
+    // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
+    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // (patches/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置: Paper-Server@6953e0031 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.14.4)
     //           Paper-Server@6953e0031 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.14.4)
@@ -733,22 +442,11 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.14.3..1.14.3
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
+// Commands.shifuPerWorldGameRule @1.14.3
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
     // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
     // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置: Paper-Server@aebb49a09 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32(Paper 1.14.3)
     //           Paper-Server@aebb49a09 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:40(Paper 1.14.3)
@@ -761,22 +459,11 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.14.2..1.14.2
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
+// Commands.shifuPerWorldGameRule @1.14.2
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
     // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
     // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置: Paper-Server@85437d8ee src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.14.2)
     //           Paper-Server@85437d8ee src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.14.2)
@@ -789,53 +476,14 @@
         }
     }
 
-// Commands.shifuPerWorldGameRule @1.14.1..1.14.1
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
+// Commands.shifuPerWorldGameRule @1.14.1
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
     // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
     // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置: Paper-Server@603035ab5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.14.1)
     //           Paper-Server@603035ab5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.14.1)
-    //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
-    private void shifuPerWorldGameRule() {
-        final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
-
-        if (gamerule != null) {
-            this.dispatcher.getRoot().addChild(shifuWrapGameRule(gamerule));
-        }
-    }
-
-// Commands.shifuPerWorldGameRule @..1.14
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
-    // per-world の地獄と果ては自分の LevelData を持つ(hand の MinecraftServer.shifuCreateOwnDataLevel)ので、
-    // ゲームルールも別の表になる。vanilla のまま地獄で /gamerule を打つと、主世界の表が変わる。
-    // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
-    // 無名クラス(GameRuleCommand$1)を持ち、規則を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
-    // (patches/vanilla-files.txt)。
-    // vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
-    // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
-    // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
-    // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
-    // ゲームルールの callback(reducedDebugInfo など)は、vanilla も Paper も全てのプレイヤーへ送る。
-    // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
-    // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
-    // 読んだ位置: Paper-Server@0a81a414b src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34(Paper 1.14)
-    //           Paper-Server@0a81a414b src/main/java/net/minecraft/server/commands/GameRuleCommand.java:42(Paper 1.14)
     //           brigadier 1.0.17 com/mojang/brigadier/tree/CommandNode.java:69-93(addChild)
     private void shifuPerWorldGameRule() {
         final com.mojang.brigadier.tree.CommandNode<CommandSourceStack> gamerule = this.dispatcher.getRoot().getChild("gamerule");
@@ -887,14 +535,7 @@
         return com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack, T>argument(node.getName(), node.getType());
     }
 
-// Commands.performCommand @1.19.1..1.21.1
-    // throwCommandError は失敗を例外で返すための旗。vanilla の版は返さないので渡さない。
-    public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
-                               final boolean throwCommandError) {
-        this.performCommand(command, commandString);
-    }
-
-// Commands.performCommand @1.21.6..
+// Commands.performCommand @1.19.1..1.21.1,1.21.6..
     // throwCommandError は失敗を例外で返すための旗。vanilla の版は返さないので渡さない。
     public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
                                final boolean throwCommandError) {
@@ -902,8 +543,6 @@
     }
 
 // Commands.performCommand @1.21.3..1.21.5
-    // label は Paper が失敗の表示(打ち直しの候補の文)に使う別名。vanilla の版は command を使うので渡さない。
-    // throwCommandError は失敗を例外で返すための旗。vanilla の版は返さないので渡さない。
     public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
                                final String label) {
         this.performCommand(command, commandString);
@@ -921,20 +560,13 @@
         this.performCommand(command, commandString);
     }
 
-// Commands.performCommand @1.20.4..1.21.1
+// Commands.performCommand @1.19.1..1.21.1
     public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
                                final String label, final boolean throwCommandError) {
         this.performCommand(command, commandString);
     }
 
-
-// Commands.performCommand @1.19.1..1.20.2
-    public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
-                               final String label, final boolean throwCommandError) {
-        this.performCommand(command, commandString);
-    }
-
-// Commands.performCommand @1.19..1.19
+// Commands.performCommand @1.19
     // label は Paper がイベントに渡す元の文字列。vanilla の版は持たないので落とす。
     // 呼ぶのは Paper の Commands.dispatchServerCommand。
     public int performCommand(final CommandSourceStack source, final String command, final String label) {
@@ -955,27 +587,14 @@
         this.performPrefixedCommand(source, command);
     }
 
-// Commands.performPrefixedCommand @1.20..1.20.2
+// Commands.performPrefixedCommand @1.19..1.20.2
     // label は Paper がイベントに渡す元の文字列。vanilla の 2 引数の版へ渡す(1.19.4 と同じ)。
     // Paper 1.20.2 の 3 引数の版は 3 引数の performCommand の int を返すが、ここの performCommand は vanilla へ渡すだけ
     public int performPrefixedCommand(final CommandSourceStack source, final String command, final String label) {
         return this.performPrefixedCommand(source, command);
     }
 
-// Commands.performPrefixedCommand @1.19.1..1.19.4
-    // label は Paper がイベントに渡す元の文字列。vanilla の 2 引数の版へ渡す
-    public int performPrefixedCommand(final CommandSourceStack source, final String command, final String label) {
-        return this.performPrefixedCommand(source, command);
-    }
-
-// Commands.performPrefixedCommand @1.19..1.19
-    // label は Paper がイベントに渡す元の文字列。vanilla の 2 引数の版へ渡す。
-    // 呼ぶのは org.bukkit.craftbukkit.command.VanillaCommandWrapper。
-    public int performPrefixedCommand(final CommandSourceStack source, final String command, final String label) {
-        return this.performPrefixedCommand(source, command);
-    }
-
-// Commands.a @1.17..1.17
+// Commands.a @1.17
     // Paper 1.17 の CraftBukkit の performCommand(4 引数)。paperweight 1.1.8 の写しで spigot の名前 a のまま
     // 残っている(1.17.1 からは performCommand)。呼ぶのは VanillaCommandWrapper と Paper の Commands.dispatchServerCommand。
     // 上の performCommand へ渡す。

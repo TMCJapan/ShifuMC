@@ -11,8 +11,6 @@
     }
 
 // Player.startSleepInBed @..26.2
-    // force は Bukkit の Player#sleep(location, force) 用。vanilla に対応する経路が無いので
-    // 渡さない。force=true でも vanilla と同じ判定を通る。
     public Either<Player.BedSleepingProblem, Unit> startSleepInBed(final BlockPos pos, final boolean force) {
         return this.startSleepInBed(pos);
     }
@@ -45,11 +43,7 @@
         return null;
     }
 
-// Player.releaseShoulderEntity @1.21.5..1.21.5
-    // vanilla の respawnEntityOnShoulder(Player.java:1725)と同じ手順を 1 度だけ書いたもの。
-    // 湧かせた Entity を返す口が要るが、vanilla の版は private void で返り値が取れず、
-    // 呼んだうえで別に湧かせると二重に湧く。vanilla の版は呼ばない。
-    // 1.21.8 は肩の実体を Player が持つ(1.21.9 で ServerPlayer へ移った)。
+// Player.releaseShoulderEntity @1.21.5
     private @Nullable Entity releaseShoulderEntity(final CompoundTag tag) {
         if (!this.level().isClientSide && !tag.isEmpty()) {
             return EntityType.create(tag, this.level(), EntitySpawnReason.LOAD)
@@ -68,10 +62,6 @@
     }
 
 // Player.releaseShoulderEntity @1.21.3..1.21.4
-    // vanilla の respawnEntityOnShoulder(Player.java:1793)と同じ手順を 1 度だけ書いたもの。
-    // 湧かせた Entity を返す口が要るが、vanilla の版は private void で返り値が取れず、
-    // 呼んだうえで別に湧かせると二重に湧く。vanilla の版は呼ばない。
-    // 1.21.8 は肩の実体を Player が持つ(1.21.9 で ServerPlayer へ移った)。
     private @Nullable Entity releaseShoulderEntity(final CompoundTag tag) {
         if (!this.level().isClientSide && !tag.isEmpty()) {
             return EntityType.create(tag, this.level(), EntitySpawnReason.LOAD)
@@ -133,7 +123,7 @@
         return entity;
     }
 
-// Player.closeContainer @1.17..1.17
+// Player.closeContainer @1.17
     // Paper 1.17 の理由付きの版(ServerPlayer が上書きし、CraftHumanEntity.closeInventory(Reason) が呼ぶ)。
     // 生成器は ServerPlayer の上書きだけを写すので、親の宣言をここに置く。本体は Paper と同じ。
     public void closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {

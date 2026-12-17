@@ -305,15 +305,12 @@ insert:
 # PlayerChangedWorldEvent
 file: net/minecraft/server/level/ServerPlayer.java
 vars: transition oldLevel
-anchor @..1.16.1:
-    this.lastSentFood = -1;
-    return this;
 anchor @1.16.2..1.20.6:
     this.connection.send(new ClientboundLevelEventPacket(1032, BlockPos.ZERO, 0, false));
     this.lastSentExp = -1;
     this.lastSentHealth = -1.0F;
     this.lastSentFood = -1;
-anchor @1.21..1.21.5:
+anchor @..1.16.1,1.21..1.21.5:
     this.lastSentFood = -1;
     return this;
 anchor @1.21.6..:
@@ -407,15 +404,11 @@ file @1.21.3..: net/minecraft/world/item/consume_effects/TeleportRandomlyConsume
 vars: attempt
 anchor:
     for (int $attempt = 0; $attempt < 16; $attempt++) {
-insert-after @1.16.5..1.21.3:
-    if (dev.shifu.event.ShifuEvents.chorusCancelled(user, $attempt)) {
-        break;
-    }
 insert-after @1.21.4..1.21.11:
     if (dev.shifu.event.ShifuEvents.chorusCancelled(entity, $attempt)) {
         break;
     }
-insert-after @26.1.1..:
+insert-after @1.16.5..1.21.3,26.1.1..:
     if (dev.shifu.event.ShifuEvents.chorusCancelled(user, $attempt)) {
         break;
     }
@@ -973,12 +966,7 @@ anchor @1.15..1.21.1:
     if (!stack.isEmpty() && !player.getCooldowns().isOnCooldown(stack.getItem())) {
 anchor @1.21.3..:
     if (!$itemStack.isEmpty() && !player.getCooldowns().isOnCooldown($itemStack)) {
-insert @..1.14.4:
-    // 1.14.4 は「手に持った物を使う」が else if の枝なので、枝の頭で抜ける(使えないときは vanilla も PASS を返す)
-    if (!dev.shifu.event.ShifuEvents.interactItemAllowed(shifuInteract, (net.minecraft.server.level.ServerPlayer) player)) {
-        return InteractionResult.PASS;
-    }
-insert @1.15..1.15.2:
+insert @..1.15.2:
     if (!dev.shifu.event.ShifuEvents.interactItemAllowed(shifuInteract, (net.minecraft.server.level.ServerPlayer) player)) {
         return InteractionResult.PASS;
     }
@@ -1186,15 +1174,11 @@ insert @..1.16.1:
     if (!dev.shifu.event.ShifuEvents.itemConsume(this, this.getUsedItemHand())) {
         return;
     }
-insert @1.16.2..1.19.4:
-    if (!dev.shifu.event.ShifuEvents.itemConsume(this, usedItemHand)) {
-        return;
-    }
 insert @1.20..1.21.3:
     if (!dev.shifu.event.ShifuEvents.itemConsume(this, interactionHand)) {
         return;
     }
-insert @1.21.4..1.21.11:
+insert @1.16.2..1.19.4,1.21.4..1.21.11:
     if (!dev.shifu.event.ShifuEvents.itemConsume(this, usedItemHand)) {
         return;
     }

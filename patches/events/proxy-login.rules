@@ -41,11 +41,9 @@ anchor @1.18.1..1.18.1:
     this.gameProfile = packet.getGameProfile();
 anchor @1.18.2..1.18.2:
     Validate.validState(isValidUsername(this.gameProfile.getName()), "Invalid characters in username");
-anchor @1.19..1.19.3:
-    Validate.validState(isValidUsername(packet.name()), "Invalid characters in username");
 anchor @1.19.4..1.19.4:
     Validate.validState(isValidUsername(packet.name()), "Invalid characters in username", new Object[0]);
-anchor @1.20..1.20.2:
+anchor @1.19..1.19.3,1.20..1.20.2:
     Validate.validState(isValidUsername(packet.name()), "Invalid characters in username");
 insert-after @1.18.1..1.18.2:
     if (!dev.shifu.event.ProxyForwarding.helloName(this, this.gameProfile)) {
@@ -59,11 +57,9 @@ insert-after @1.19..1.20.2:
 # 同じ名前で UUID の違うプレイヤーを切る。vanilla が同じ UUID の人を切る前(getPlayerForLogin の頭)
 versions: 1.18.1..1.20.1
 file: net/minecraft/server/players/PlayerList.java
-anchor @1.18.1..1.18.2:
-    public ServerPlayer getPlayerForLogin(GameProfile profile) {
 anchor @1.19..1.19.2:
     public ServerPlayer getPlayerForLogin(GameProfile profile, @Nullable ProfilePublicKey publicKey) {
-anchor @1.19.3..1.20.1:
+anchor @1.18.1..1.18.2,1.19.3..1.20.1:
     public ServerPlayer getPlayerForLogin(GameProfile profile) {
 insert-after:
     dev.shifu.event.ProxyForwarding.kickSameName(this, profile);

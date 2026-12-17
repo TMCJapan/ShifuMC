@@ -1,9 +1,9 @@
 """書式 A の前の段まで当てた木(resolve と apply に渡す木)を作る。
 
-    python tools/shifu.py pretree <版> <出力の木> [--base] [--work <作業場所>]
+    python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
 
 手順は各ブランチの tools/closure.sh の 1 周目の前半と同じ。使うのは unify の tools と patches と
-versions/<版>/ だけで、Paper の作業場(version.toml の paper)は読むだけ。required-members.txt は
+versions/<バージョン>/ だけで、Paper の作業場(version.toml の paper)は読むだけ。required-members.txt は
 version.toml の worktree(git 管理外の docs/backlog/required-members.txt)から読む。
 
   1. vanilla の基点 commit(tree の履歴で件名が base_subject で終わる最初の commit)を取り出す
@@ -12,16 +12,16 @@ version.toml の worktree(git 管理外の docs/backlog/required-members.txt)か
      classic: Paper-Server の src/main/java(HEAD。closure.sh は checkout -- で index に戻すので、
      index に src/main/java の差分があれば止める)から alternate を除いたものを読み、
      tools/shim/make_classic_shim.py の出力(.add)を、hand と access に譲りながら当てる
-  4. --base ならここで止める。この木で versions/<版>/pretree.lock を resolve する
-  5. versions/<版>/pretree.lock で access、narrow、shim、hand を当てる(tools/rules/prestage.py)
+  4. --base ならここで止める。この木で versions/<バージョン>/pretree.lock を resolve する
+  5. versions/<バージョン>/pretree.lock で access、narrow、shim、hand を当てる(tools/rules/prestage.py)
 
 make_shim と make_classic_shim の出力が譲る先(hand の塊と access の line: の規則)と、make_classic_shim が
-足さないもの(patches/shim-skip.txt)は、統合した規則のその版の分を使う。
+足さないもの(patches/shim-skip.txt)は、統合した規則のそのバージョンの分を使う。
 
-version.toml の moonrise が true の版(1.21〜1.21.3)は、ブランチの env.sh の shifu_reset_paper と同じく
+version.toml の moonrise が true のバージョン(1.21〜1.21.3)は、ブランチの env.sh の shifu_reset_paper と同じく
 Paper-Server から moonrise(ca/spottedleaf/moonrise)、PoiAccess、ChunkDebugCommand、FixLightCommand、
 StackedContentsExtrasMap を除いて読み、make_classic_shim に moonrise を渡す。shifu_reset_paper は除いた後に
-ブランチの src/paper/java を重ねるが、重ねても重ねなくても 3 版とも木は同じだった(2026-12-18)ので重ねない。
+ブランチの src/paper/java を重ねるが、重ねても重ねなくても 3 バージョンとも木は同じだった(2026-12-18)ので重ねない。
 """
 
 import os
@@ -90,7 +90,7 @@ def base_commit(tree, subject):
 def shim_skips(version):
     """patches/shim-skip.txt のうち version の分。(相対パス, 所有クラス, 名前) の集合。
 
-    1 行に `<相対パス> <所有クラス>.<名前>`。一部の版だけのものは後ろに ` @<下限>..<上限>`。
+    1 行に `<相対パス> <所有クラス>.<名前>`。一部のバージョンだけのものは後ろに ` @<下限>..<上限>`。
     """
     out = set()
 

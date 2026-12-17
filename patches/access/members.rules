@@ -20,7 +20,7 @@ versions: 1.21.3..
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line @..1.21.10:
         String requestedUsername;
-line @1.21.11..1.21.11:
+line @1.21.11:
         @Nullable String requestedUsername;
 line @26.1.1..:
         private @Nullable String requestedUsername;
@@ -88,12 +88,10 @@ line:
 
 versions: ..1.21.10
 file: net/minecraft/world/entity/animal/horse/Llama.java
-line @..1.14.4:
+line @..1.14.4,1.15.1..:
         private void setStrength(int strength) {
-line @1.15..1.15:
+line @1.15:
         private void setStrength(int i) {
-line @1.15.1..:
-        private void setStrength(int strength) {
 
 # CraftHumanEntity が動けない状態を見る
 file: net/minecraft/world/entity/player/Player.java
@@ -127,7 +125,7 @@ line:
         private void increaseMerchantCareer(final ServerLevel level) {
 
 # VanillaCommandWrapper がコマンドトロッコの実行元を作る(1.21.9 の Paper は型を public にしている)
-versions: 1.21.9..1.21.9
+versions: 1.21.9
 file: net/minecraft/world/level/BaseCommandBlock.java
 line:
         protected class CloseableCommandBlockSource implements CommandSource, AutoCloseable {
@@ -253,7 +251,7 @@ line:
 # BlockPlaceEvent の差し込みが、クリックされたブロックの位置を要る。
 # BlockPlaceContext.getClickedPos() は「置く場所」を返すので、
 # クリックされた側は getHitResult() から取るしかない。1.16.1 の UseOnContext に getHitResult() は無く、欄 hitResult を読む
-versions: 1.16.1..1.16.1
+versions: 1.16.1
 file: net/minecraft/world/item/UseOnContext.java
 line:
         protected final BlockHitResult hitResult;
@@ -356,54 +354,54 @@ line:
 count: 2
 
 # io.papermc.paper.FeatureHooks(src/paper/java)が世界の視界距離を変える
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/server/level/ChunkMap.java
 line:
         protected void setServerViewDistance(int watchDistance) {
 
 # Paper の Anti-Xray(ChunkPacketBlockControllerAntiXray)がプレイヤーの世界を読む
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 line:
         protected ServerLevel level;
 
 # CraftSpellcaster と CraftEvoker が詠唱中の呪文を読む
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/entity/monster/SpellcasterIllager.java
 line:
         protected SpellcasterIllager.IllagerSpell getCurrentSpell() {
 
 # Paper の赤石の高速化(RedStoneWireBlock.calculateCurrentChanges、patches/shim)が強さを計算させる
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
 line:
         private int calculateTargetStrength(Level world, BlockPos pos) {
 
 # BlockableEventLoop.pollTask は Paper の AT で public になっている(木はそれを当てた逆コンパイル)。
 # 上書きの側が protected のままだと javac が止めるので、同じく広げる(Paper 1.21.3 も public)
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/server/level/ServerChunkCache.java
 line:
             protected boolean pollTask() {
 
 # EntityEquipmentChangedEvent の発火層が前の装備を読む(1.21.4 は手・防具・体で別々に持つ)
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/LivingEntity.java
 line:
         private ItemStack getLastArmorItem(EquipmentSlot slot) {
 
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/LivingEntity.java
 line:
         private ItemStack getLastHandItem(EquipmentSlot slot) {
 
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/LivingEntity.java
 line:
         private ItemStack lastBodyItemStack = ItemStack.EMPTY;
 
 # PlayerConnectionCloseEvent の発火層がログインの途中の名前を読む(1.21.3 は private)
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line:
         private GameProfile authenticatedProfile;
@@ -975,7 +973,7 @@ line:
         protected float getSoundVolume() {
 
 # getDeathSound(): Paper が親を public にしている
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
 line:
         protected SoundEvent getDeathSound() {
@@ -1230,7 +1228,7 @@ line:
         private final BlockableEventLoop<Runnable> mainThreadExecutor;
 
 # remainingFireTicks
-versions: 1.20.1..1.20.1
+versions: 1.20.1
 file: net/minecraft/world/entity/Entity.java
 line:
         private int remainingFireTicks = -this.getFireImmuneTicks();
@@ -1239,14 +1237,14 @@ line:
 
 # CraftEnderman.teleportRandomly が呼ぶ。1.20 の Paper はソースで public にしている
 # 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/entity/monster/EnderMan.java:298
-versions: 1.20..1.20
+versions: 1.20
 file: net/minecraft/world/entity/monster/EnderMan.java
 line:
         protected boolean teleport() {
 
 # CraftPlayer の発言の検査が呼ぶ。1.20 の Paper はソースで public にしている
 # 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:2379
-versions: 1.20..1.20
+versions: 1.20
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 line:
         private static boolean isChatMessageIllegal(String message) {
@@ -1446,7 +1444,7 @@ file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line:
         final MinecraftServer server;
 
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line:
         final Connection connection;
@@ -1574,17 +1572,17 @@ line:
 # InternalChunkGenerator.applyBiomeDecoration を要求したので ChunkGenerator が
 # vanilla の木の版で組まれる。Paper が public にしている 3 つも広げないと、
 # CraftServer と CustomChunkGenerator が NoiseBasedChunkGenerator を作り直せない
-versions: 1.18.2..1.18.2
+versions: 1.18.2
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 line:
         protected final Registry<StructureSet> structureSets;
 
-versions: 1.18.2..1.18.2
+versions: 1.18.2
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 line:
         protected final Optional<HolderSet<StructureSet>> structureOverrides;
 
-versions: 1.18.2..1.18.2
+versions: 1.18.2
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 line:
         private final long ringPlacementSeed;
@@ -1641,13 +1639,7 @@ line:
             ItemValue(ItemStack stack) {
 
 # FancyNpcs の版一致アダプタが getActionType() の値を ActionType の定数と比べる
-versions: 1.19..1.19.4
-file: net/minecraft/network/protocol/game/ServerboundInteractPacket.java
-line:
-        static enum ActionType {
-
-# FancyNpcs の版一致アダプタが getActionType() の値を ActionType の定数と比べる
-versions: 1.20.1..1.20.1
+versions: 1.19..1.19.4,1.20.1
 file: net/minecraft/network/protocol/game/ServerboundInteractPacket.java
 line:
         static enum ActionType {
@@ -1669,22 +1661,16 @@ file: net/minecraft/world/item/crafting/Ingredient.java
 line:
         private void dissolve() {
 
-# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/animal/Chicken.java
-line:
-        protected SoundEvent getDeathSound() {
-
 # 1.19.3 の Paper が持っていて木から写す側に入るクラスの上書き。親(LivingEntity・Zombie・Guardian)が
 # public なので、子も public にしないと javac が「weaker access privileges」で止まる
 # getDeathSound(): Paper が親を public にしている
-versions: 1.19..1.19.3
+versions: ..1.17,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/entity/animal/Chicken.java
 line:
         protected SoundEvent getDeathSound() {
 
 # getDeathSound(): Paper が親を public にしている
-versions: 1.19..1.19.3
+versions: ..1.17,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/entity/monster/Monster.java
 line:
         protected SoundEvent getDeathSound() {
@@ -1701,8 +1687,9 @@ file: net/minecraft/world/entity/monster/Drowned.java
 line:
         protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている
-versions: 1.19..1.19.3
+# CraftEvoker が羊の的を読み書きし、Monster.getDeathSound は Paper の AT で public になっている。触ったファイルだけ
+# 作り直す組み方(-TouchedOnly)では、湧きの理由の規則で Evoker を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる
+versions: ..1.16.5,1.18.2..1.19.4
 file: net/minecraft/world/entity/monster/Evoker.java
 line:
         protected SoundEvent getDeathSound() {
@@ -1779,30 +1766,14 @@ file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureManag
 line:
         private StructureTemplate readStructure(InputStream structureInputStream) throws IOException {
 
-# 1.16.5: 親(LivingEntity / Zombie)を Paper と同じく public にした上書き。vanilla のまま組む子の上書きが狭めになって通らない
-versions: ..1.16.5
-file: net/minecraft/world/entity/monster/Monster.java
-line:
-        protected SoundEvent getDeathSound() {
-
-# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて -TouchedOnly で Paper の版が組まれる)
-versions: ..1.17
-file: net/minecraft/world/entity/animal/Chicken.java
-line:
-        protected SoundEvent getDeathSound() {
-
 versions: ..1.16.5
 file: net/minecraft/world/entity/monster/Drowned.java
 line:
         protected boolean supportsBreakDoorGoal() {
 
-versions: ..1.16.5
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+versions: ..1.17,1.18..1.18.1
 file: net/minecraft/world/entity/monster/Drowned.java
-line:
-        protected SoundEvent getDeathSound() {
-
-versions: ..1.16.5
-file: net/minecraft/world/entity/monster/Evoker.java
 line:
         protected SoundEvent getDeathSound() {
 
@@ -1819,101 +1790,77 @@ line:
         protected SoundEvent getDeathSound() {
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private Interaction.PlayerAction attack;
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private Interaction.PlayerAction interaction;
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private void setWidth(float width) {
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private float getWidth() {
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private void setHeight(float height) {
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private float getHeight() {
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private void setResponse(boolean response) {
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private boolean getResponse() {
 
 # CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         record PlayerAction(UUID player, long timestamp) {
 
 # CraftMinecartTNT が導火線を読み書きし、爆発させる。触ったファイルだけ作り直す組み方(-TouchedOnly)では、
 # MinecartTNT を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる(1.19.3 の generated.rules と同じ行)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/vehicle/MinecartTNT.java
 line:
         protected void explode(double power) {
 
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/vehicle/MinecartTNT.java
 line:
         private int fuse = -1;
 
-# 11 回目の規則が触るクラスで、Paper が広げている宣言(touchedaccess.py が vanilla と Paper の宣言を比べて足した)。
-# 触ったファイルだけ作り直す組み方(-TouchedOnly)では、vanilla から作り直すと Paper の広げた分が落ちる
-versions: 1.18.2..1.18.2
-file: net/minecraft/world/entity/monster/Evoker.java
-line:
-        protected SoundEvent getDeathSound() {
-
-# CraftEvoker が羊の的を読み書きし、Monster.getDeathSound は Paper の AT で public になっている。触ったファイルだけ
-# 作り直す組み方(-TouchedOnly)では、湧きの理由の規則で Evoker を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる
-versions: 1.19.4..1.19.4
-file: net/minecraft/world/entity/monster/Evoker.java
-line:
-        protected SoundEvent getDeathSound() {
-
-versions: 1.18.2..1.18.2
+versions: 1.18.2,1.19.4
 file: net/minecraft/world/entity/monster/Evoker.java
 line:
         void setWololoTarget(@Nullable Sheep wololoTarget) {
 
-versions: 1.19.4..1.19.4
-file: net/minecraft/world/entity/monster/Evoker.java
-line:
-        void setWololoTarget(@Nullable Sheep wololoTarget) {
-
-versions: 1.18.2..1.18.2
-file: net/minecraft/world/entity/monster/Evoker.java
-line:
-        Sheep getWololoTarget() {
-
-versions: 1.19.4..1.19.4
+versions: 1.18.2,1.19.4
 file: net/minecraft/world/entity/monster/Evoker.java
 line:
         Sheep getWololoTarget() {
@@ -1929,37 +1876,14 @@ file: net/minecraft/world/entity/monster/Slime.java
 line:
         private float getSoundPitch() {
 
-# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて -TouchedOnly で Paper の版が組まれる)
-versions: ..1.17
-file: net/minecraft/world/entity/animal/Squid.java
-line:
-        protected SoundEvent getDeathSound() {
-
-# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/animal/Squid.java
-line:
-        protected SoundEvent getDeathSound() {
-
 # getDeathSound(): Paper が親を public にしている
-versions: 1.19..1.19.3
+versions: ..1.17,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/entity/animal/Squid.java
 line:
         protected SoundEvent getDeathSound() {
-
-versions: ..1.16.5
-file: net/minecraft/world/entity/animal/Squid.java
-line:
-        protected float getSoundVolume() {
-
-# getSoundVolume(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/animal/Squid.java
-line:
-        protected float getSoundVolume() {
 
 # getSoundVolume(): Paper が親を public にしている
-versions: 1.19..1.19.3
+versions: ..1.17,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/entity/animal/Squid.java
 line:
         protected float getSoundVolume() {
@@ -1977,26 +1901,8 @@ file: net/minecraft/world/entity/animal/AbstractSchoolingFish.java
 line:
         private AbstractSchoolingFish leader;
 
-# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて -TouchedOnly で Paper の版が組まれる)
-versions: 1.17..1.17
-file: net/minecraft/world/entity/monster/Drowned.java
-line:
-        protected SoundEvent getDeathSound() {
-
-# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/monster/Drowned.java
-line:
-        protected SoundEvent getDeathSound() {
-
-# supportsBreakDoorGoal(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて -TouchedOnly で Paper の版が組まれる)
-versions: 1.17..1.17
-file: net/minecraft/world/entity/monster/Drowned.java
-line:
-        protected boolean supportsBreakDoorGoal() {
-
 # supportsBreakDoorGoal(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
-versions: 1.18..1.18.1
+versions: 1.17,1.18..1.18.1
 file: net/minecraft/world/entity/monster/Drowned.java
 line:
         protected boolean supportsBreakDoorGoal() {
@@ -2007,38 +1913,14 @@ file: net/minecraft/world/entity/monster/Evoker.java
 line:
         protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて -TouchedOnly で Paper の版が組まれる)
-versions: 1.17..1.17
-file: net/minecraft/world/entity/monster/Monster.java
-line:
-        protected SoundEvent getDeathSound() {
-
-# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/monster/Monster.java
-line:
-        protected SoundEvent getDeathSound() {
-
-# CraftBossBar が名前を読み書きする(make_access_rules.py は宣言が 1 つに定まらないので書かない)
-versions: 1.18..1.18.1
-file: net/minecraft/world/BossEvent.java
-line:
-        protected Component name;
-
 # CraftBossBar が名前を読み書きする
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/BossEvent.java
 line:
         protected Component name;
-
-# CraftBlockData が状態を文字にする(同上)
-versions: 1.18..1.18.1
-file: net/minecraft/world/level/block/state/StateHolder.java
-line:
-        private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {
 
 # CraftBlockData が状態を文字にする
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/level/block/state/StateHolder.java
 line:
         private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {
@@ -2063,14 +1945,8 @@ file: net/minecraft/world/entity/monster/Slime.java
 line:
         protected ResourceLocation getDefaultLootTable() {
 
-# getSoundVolume(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて -TouchedOnly で Paper の版が組まれる)
-versions: 1.17..1.17
-file: net/minecraft/world/entity/animal/Squid.java
-line:
-        protected float getSoundVolume() {
-
 # CraftServer.createMap が呼ぶ(MapItem は patches/vanilla-files.txt で vanilla の木から組む)
-versions: 1.17..1.17
+versions: 1.17
 file: net/minecraft/world/item/MapItem.java
 line:
         private static int createNewSavedData(Level world, int x, int z, int scale, boolean showIcons, boolean unlimitedTracking, ResourceKey<Level> dimension) {
@@ -2090,7 +1966,7 @@ line:
 
 # known: CraftPlayer.getDiscoveredRecipes が読む。1.16.1 は Paper の版が公式のバイトコード(protected のまま)に戻り、
 # LinkCheck が出した(1.16.1)
-versions: 1.16.1..1.16.1
+versions: 1.16.1
 file: net/minecraft/stats/RecipeBook.java
 line:
         protected final Set<ResourceLocation> known = Sets.newHashSet();
@@ -2163,7 +2039,7 @@ versions: ..1.15.1
 file: net/minecraft/util/datafix/fixes/BlockStateData.java
 line @..1.14.4:
         static void register(int oldId, String newStateStr, String... oldStateStrings) {
-line @1.15..1.15:
+line @1.15:
         private static void register(int newId, String newStateStr, String... oldStateStrings) {
 line @1.15.1..:
         private static void register(int oldId, String newStateStr, String... oldStateStrings) {

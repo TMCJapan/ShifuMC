@@ -5,24 +5,7 @@ file: net/minecraft/server/level/ServerPlayer.java
 vars: t
 anchor:
     } catch (Throwable $t) {
-insert @..1.17.1:
-    // CraftBukkit start - initialize oldLevel, fire PlayerLevelChangeEvent, and tick client-sided world border
-    // Shifu - oldLevel を読むのは PlayerLevelChangeEvent だけなので、控えるのも登録があるときだけ。
-    // 登録の無い間は -1 のままで、登録された最初の tick にいまの値から控え始める
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLevelChangeEvent.class)) {
-        if (this.oldLevel == -1) {
-            this.oldLevel = this.experienceLevel;
-        }
-
-        if (this.oldLevel != this.experienceLevel) {
-            org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLevelChangeEvent(this.getBukkitEntity(), this.oldLevel, this.experienceLevel);
-            this.oldLevel = this.experienceLevel;
-        }
-    }
-
-    // Shifu - 1.18.2 ではここで仮想の境界(Player.setWorldBorder)を進めていた。1.17.1 の Paper にその API は無い
-    // CraftBukkit end
-insert @1.18..1.18.1:
+insert @..1.18.1:
     // CraftBukkit start - initialize oldLevel, fire PlayerLevelChangeEvent, and tick client-sided world border
     // Shifu - oldLevel を読むのは PlayerLevelChangeEvent だけなので、控えるのも登録があるときだけ。
     // 登録の無い間は -1 のままで、登録された最初の tick にいまの値から控え始める
@@ -60,31 +43,7 @@ insert @1.18.2..1.21.1:
         ((org.bukkit.craftbukkit.CraftWorldBorder) this.getBukkitEntity().getWorldBorder()).getHandle().tick();
     }
     // CraftBukkit end
-insert @1.21.3..1.21.11:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLevelChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
-
-        // CraftBukkit start - initialize oldLevel, fire PlayerLevelChangeEvent, and tick client-sided world border
-        if (this.oldLevel == -1) {
-            this.oldLevel = this.experienceLevel;
-        }
-
-        if (this.oldLevel != this.experienceLevel) {
-            org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLevelChangeEvent(this.getBukkitEntity(), this.oldLevel, this.experienceLevel);
-            this.oldLevel = this.experienceLevel;
-        }
-        // CraftBukkit end
-    }
-
-    // Shifu - Paper は毎 tick getBukkitEntity().hasClientWorldBorder() を見る(vanilla に無い呼び出し)。
-    // 仮想の境界はイベントではなく API(Player.setWorldBorder)で入るので listening では包めない。
-    // CraftPlayer.setWorldBorder が入れ外しのたびに書く欄を読む。プラグインが無ければ false のまま。
-    // 上の PlayerLevelChangeEvent の listening の中に置くと、そのイベントに登録の無いプラグインが
-    // 入れた仮想の境界が縮みも広がりもしない
-    if (this.shifuClientWorldBorder) {
-        // CraftBukkit - tick client-sided world border
-        ((org.bukkit.craftbukkit.CraftWorldBorder) this.getBukkitEntity().getWorldBorder()).getHandle().tick();
-    }
-insert @26.1.1..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLevelChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - initialize oldLevel, fire PlayerLevelChangeEvent, and tick client-sided world border
         if (this.oldLevel == -1) {
@@ -201,36 +160,7 @@ insert @1.20..1.20:
         }
     }
     // CraftBukkit end
-insert @1.20.1..1.21.1:
-    // CraftBukkit start - Inventory open hook
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryOpenEvent.class)
-            && abstractContainerMenu != null) {
-        abstractContainerMenu.setTitle(factory.getDisplayName());
-
-        boolean cancelled = false;
-        // Paper start - Add titleOverride to InventoryOpenEvent
-        final com.mojang.datafixers.util.Pair<net.kyori.adventure.text.Component, AbstractContainerMenu> result = org.bukkit.craftbukkit.event.CraftEventFactory.callInventoryOpenEventWithTitle(this, abstractContainerMenu, cancelled);
-        abstractContainerMenu = result.getSecond();
-        // Shifu - Paper はここで title を受けて画面を開く packet に渡すが、Shifu の packet は
-        // vanilla の行が送るので titleOverride は使っていない。受ける局所変数も置かない
-        // Paper end - Add titleOverride to InventoryOpenEvent
-        if (abstractContainerMenu == null && !cancelled) { // Let pre-cancelled events fall through
-            // SPIGOT-5263 - close chest if cancelled
-            if (factory instanceof Container container) {
-                container.stopOpen(this);
-            } else if (factory instanceof net.minecraft.world.level.block.ChestBlock.DoubleInventory doubleInventory) {
-                // SPIGOT-5355 - double chests too :(
-                doubleInventory.inventorylargechest.stopOpen(this);
-                // Paper start - Fix InventoryOpenEvent cancellation
-            } else if (!this.enderChestInventory.isActiveChest(null)) {
-                this.enderChestInventory.stopOpen(this);
-                // Paper end - Fix InventoryOpenEvent cancellation
-            }
-            return OptionalInt.empty();
-        }
-    }
-    // CraftBukkit end
-insert @1.21.3..1.21.3:
+insert @1.20.1..1.21.3:
     // CraftBukkit start - Inventory open hook
     // Shifu - 登録が無ければ組み立てない。中の setTitle / transferTo / stopOpen は CraftBukkit の
     // 仕組みの側で、vanilla の openMenu には無い(1.20.6 以前の 3 系統と同じ形)。

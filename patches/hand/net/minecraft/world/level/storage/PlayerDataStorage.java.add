@@ -16,10 +16,6 @@
 
 // PlayerDataStorage.load @1.21.3..1.21.5
     // CraftOfflinePlayer がログインしていないプレイヤーのデータを読む(1.21.5 の Paper は名前と UUID で受ける)。
-    // 手順は vanilla の load(Player) と同じで、ファイルの探し方は private の load(Player, String) と同じ。
-    // Paper と同じく ValueInput は作らず、データの版を上げた CompoundTag を返す。
-    // 落としたもの: .dat が無いときの backup(Player が無いので呼べない)と、Spigot の
-    // オフラインの UUID のファイルを探して改名する処理(vanilla に無い)。読むだけでファイルは変えない。
     public Optional<CompoundTag> load(final String name, final String uuid) {
         Optional<CompoundTag> optional = this.shifuLoad(name, uuid, ".dat");
         return optional.or(() -> this.shifuLoad(name, uuid, ".dat_old")).map(compoundTag -> {
@@ -29,8 +25,6 @@
     }
 
 // PlayerDataStorage.load @1.20.4..1.21.1
-    // CraftBukkit は繋いでいない人の記録を名前と UUID で読む。vanilla の版は Player を受けて
-    // 中身をその人に入れるので、ここではファイルを開いて返すだけにする
     public java.util.Optional<net.minecraft.nbt.CompoundTag> load(String name, String uuid) {
         java.io.File file = new java.io.File(this.playerDir, uuid + ".dat");
 
@@ -47,8 +41,6 @@
     }
 
 // PlayerDataStorage.load @1.20..1.20.2
-    // CraftBukkit は繋いでいない人の記録を名前と UUID で読む。vanilla の版は Player を受けて
-    // 中身をその人に入れるので、ここではファイルを開いて返すだけにする
     public java.util.Optional<net.minecraft.nbt.CompoundTag> load(String name, String uuid) {
         java.io.File file = new java.io.File(this.playerDir, uuid + ".dat");
 

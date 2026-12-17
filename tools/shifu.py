@@ -1,14 +1,14 @@
-"""全バージョン共通の規則を版ごとに当てる。
+"""全バージョン共通の規則をバージョンごとに当てる。
 
-    python tools/shifu.py resolve <版> [--tree <木>] [--adapter-tree <木>] [--base-tree <木>] [--check]
-    python tools/shifu.py apply <版> <木> [--adapter <木>]
+    python tools/shifu.py resolve <バージョン> [--tree <木>] [--adapter-tree <木>] [--base-tree <木>] [--check]
+    python tools/shifu.py apply <バージョン> <木> [--adapter <木>]
     python tools/shifu.py lint
-    python tools/shifu.py pretree <版> <出力の木> [--base] [--work <作業場所>]
+    python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
 
-resolve は <木> で anchor を照合して versions/<版>/anchors.lock を書き、--base-tree の木で前の段
-(patches/access、narrow、shim、hand)を照合して versions/<版>/pretree.lock を書く。--check は書かずに
+resolve は <木> で anchor を照合して versions/<バージョン>/anchors.lock を書き、--base-tree の木で前の段
+(patches/access、narrow、shim、hand)を照合して versions/<バージョン>/pretree.lock を書く。--check は書かずに
 差だけ出し、違えば 1 で終わる。<木> は書式 A の前の段(access、narrow、shim、hand)まで当てた木。
---tree を省くと versions/<版>/local.toml(git 管理外)の input_tree を使う。
+--tree を省くと versions/<バージョン>/local.toml(git 管理外)の input_tree を使う。
 --base-tree は pretree --base で作る木で、省くと local.toml の base_tree を使う。
 patches/adapter の replace は --adapter-tree(省くと local.toml の adapter_tree)で照合する。
 アダプタ層の木は Paper の src/main/java(HEAD。classic は alternate を除く)。
@@ -18,7 +18,7 @@ apply は lock の anchor で規則を当てる。<木> には patches/anon、wi
 <木> は resolve に渡したのと同じ段の木。
 
 pretree は書式 A の前の段まで当てた木を作る(tools/rules/pretree.py)。
-lint は patches の規則の書き方と、versions/<版>/sources.lock が塊に戻せるかを見る。
+lint は patches の規則の書き方と、versions/<バージョン>/sources.lock が塊に戻せるかを見る。
 """
 
 import difflib
@@ -92,7 +92,7 @@ def load():
 
 
 def load_pre():
-    """前の段の規則(patches/access、narrow、shim、hand)と、全部の版の sources.lock を読めるか見る。"""
+    """前の段の規則(patches/access、narrow、shim、hand)と、全部のバージョンの sources.lock を読めるか見る。"""
     rules = prestage.load_rules(PATCHES)
     problems = rulefile.lint(rules["access"] + rules["narrow"])
 

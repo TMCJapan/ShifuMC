@@ -58,7 +58,7 @@ class BodyAcrossAnchorVariantsTest(unittest.TestCase):
         self.assertEqual(len(one.fields["anchor"]), 2)
         self.assertEqual(one.fields["insert"], [(None, ["before($pos);"])])
         self.assertIn("pos", one.vars)
-        # 書いた規則を読み直すと、各版で元の規則に戻る
+        # 書いた規則を読み直すと、各バージョンで元の規則に戻る
         (parsed,) = rulefile.parse(migrate.write_file([one], []))
         self.assertEqual(rulefile.lint([parsed]), [])
 
@@ -213,3 +213,19 @@ with:
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_same_body_in_separate_versions_is_one_variant(self):
+        # 1.20 と 1.20.4.. で同じ本体、間だけ違う。コメントだけの違いは同じとみなし、新しいほうを書く
+        bodies = {"1.20": ["// 古い説明", "bar();"], "1.20.1": ["baz();"], "1.20.2": ["baz();"],
+                  "1.20.4": ["bar();"], "1.20.5": ["// 新しい説明", "bar();"]}
+        rules = [rule(v, ["foo();"], bodies[v]) for v in self.VERSIONS]
+        (chain,) = migrate.link(self.VERSIONS, per_version(rules), {})
+        one = migrate.Unified(chain, self.VERSIONS, {})
+
+        self.assertEqual([(str(r), v) for r, v in one.fields["insert"]],
+                         [("1.20,1.20.4..", ["// 新しい説明", "bar();"]), ("1.20.1..1.20.2", ["baz();"])])
+        (parsed,) = rulefile.parse(migrate.write_file([one], []))
+
+        for r in rules:
+            self.assertEqual([x for x in parsed.select(r.version).before if not x.startswith("//")],
+                             [x for x in r.before if not x.startswith("//")])

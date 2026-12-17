@@ -14,7 +14,6 @@
     }
 
 // ServerChunkCache.close @1.21.3..1.21.11
-    // save=false は Paper と同じく保存の行だけを飛ばし、vanilla の close() の残りを同じ順で呼ぶ。
     public void close(final boolean save) throws java.io.IOException {
         if (save) {
             this.close();
@@ -27,7 +26,6 @@
     }
 
 // ServerChunkCache.close @1.14.4..1.21.1
-    // save=false は Paper と同じく保存の行だけを飛ばし、vanilla の close() の残りを同じ順で呼ぶ。
     public void close(final boolean save) throws java.io.IOException {
         if (save) {
             this.close();
@@ -39,24 +37,15 @@
     }
 
 // ServerChunkCache.close @..1.14.3
-    // save=false は保存せずに閉じる Paper の経路。vanilla は必ず保存するので渡さない。
     public void close(final boolean save) throws java.io.IOException {
         this.close();
     }
 
-// ServerChunkCache.setSpawnSettings @1.17..
+// ServerChunkCache.setSpawnSettings
     // vanilla は敵の湧きだけを持つ。友好 mob の旗は保持する場所が無いので渡さない。
     public void setSpawnSettings(final boolean spawnEnemies, final boolean spawnFriendlies) {
         this.setSpawnSettings(spawnEnemies);
     }
-
-// ServerChunkCache.setSpawnSettings @..1.16.5
-    // vanilla は敵の湧きだけを持つ。友好 mob の旗は保持する場所が無いので渡さない。
-    public void setSpawnSettings(final boolean spawnEnemies, final boolean spawnFriendlies) {
-        this.setSpawnSettings(spawnEnemies);
-    }
-
-// 1.17.1 では isPositionTicking(Entity) も足していた。1.16.5 の Paper に呼ぶところが無い
 
 // ServerChunkCache.getChunkAtIfCachedImmediately @26.1.1..
     // Paper が足しているもの。FastAsyncWorldEdit が直に呼ぶ(呼べないと //set が
@@ -73,9 +62,6 @@
     }
 
 // ServerChunkCache.getChunkAtIfCachedImmediately @1.21.4..1.21.11
-    // Paper が足しているもの。FastAsyncWorldEdit が直に呼ぶ(呼べないと //set が
-    // NoSuchMethodError で落ちる)。アダプタ層は使わないので shim の閉包には出てこない。
-    // 中身は Paper と同じ(キャッシュを通さずに visible chunk を見る)。
     public @Nullable LevelChunk getChunkAtIfCachedImmediately(final int x, final int z) {
         final ChunkHolder holder = this.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
 
@@ -86,10 +72,7 @@
         return holder.getFullChunkNowUnchecked();
     }
 
-// ServerChunkCache.getChunkAtIfCachedImmediately @1.21.3..1.21.3
-    // Paper が足しているもの。FastAsyncWorldEdit が直に呼ぶ(呼べないと //set が
-    // NoSuchMethodError で落ちる)。アダプタ層は使わないので shim の閉包には出てこない。
-    // 中身は Paper と同じ(キャッシュを通さずに visible chunk を見る)。
+// ServerChunkCache.getChunkAtIfCachedImmediately @1.21.3
     // 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerChunkCache.java.patch:85
     public @Nullable LevelChunk getChunkAtIfCachedImmediately(final int x, final int z) {
         final ChunkHolder holder = this.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
@@ -115,32 +98,12 @@
     }
 
 // ServerChunkCache.getChunkAtIfLoadedImmediately @1.20.5..1.21.1
-    // 読み込み済み(FULL まで来た)チャンク。Paper は自分の表 loadedChunkMap から引き、その表は
-    // LevelChunk.pushChunkIntoLoadedMap / unloadCallback が出し入れする。Shifu の vanilla のチャンク系は
-    // その 2 つを呼ばないので表は空のままで、ここは常に null を返していた(CraftWorld.getChunkAt は毎回
-    // getChunk へ回り、CraftWorld.getChunkAtAsync の即答も効かない)。
-    // vanilla の状態から答える: 見えている ChunkHolder の FULL の future が済んでいればその LevelChunk。
-    // visibleChunkMap は差し替えるだけの volatile の写しなので、主スレッド以外から読んでもよい。
-    // vanilla の ChunkHolder.getFullChunkFuture().getNow(...) を読むだけで、lastChunk の控えには触らない。呼ぶのはアダプタ層だけ。
+    // 同上。Paper は fullChunks の表から引くが、vanilla にその表は無いので
+    // 「見えているホルダから完全なチャンクを取る」で代える。読む用途は同じ。
     public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) {
         final ChunkHolder holder = this.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
 
         return holder == null ? null : holder.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null);
-    }
-
-// ServerChunkCache.getChunkAtIfLoadedImmediately @1.20..1.20.4
-    // 読み込み済み(FULL まで来た)チャンク。Paper は自分の表 loadedChunkMap から引き、その表は
-    // LevelChunk.pushChunkIntoLoadedMap / unloadCallback が出し入れする。Shifu の vanilla のチャンク系は
-    // その 2 つを呼ばないので表は空のままで、ここは常に null を返していた(CraftWorld.getChunkAt は毎回
-    // getChunk へ回り、CraftWorld.getChunkAtAsync の即答も効かない)。
-    // vanilla の状態から答える: 見えている ChunkHolder の FULL の future が済んでいればその LevelChunk。
-    // visibleChunkMap は差し替えるだけの volatile の写しなので、主スレッド以外から読んでもよい。
-    // vanilla の ChunkHolder.getFullChunk() を読むだけで、lastChunk の控えには触らない。呼ぶのはアダプタ層だけ。
-    // 1.20.4 の future は Either で、getFullChunk() が済んだ FULL のチャンクを返す(1.19.4 と同じ形)
-    public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) {
-        final ChunkHolder holder = this.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
-
-        return holder == null ? null : holder.getFullChunk();
     }
 
 // ServerChunkCache.bringToStatusAsync @1.15.2..1.19.1
@@ -167,41 +130,17 @@
         }, this.mainThreadProcessor);
     }
 
-// ServerChunkCache.getChunkAtIfLoadedImmediately @..1.18.1
-    // 読み込み済み(FULL まで来た)チャンク。Paper は自分の表 loadedChunkMap から引き、その表は
-    // LevelChunk.pushChunkIntoLoadedMap / unloadCallback が出し入れする。Shifu の vanilla のチャンク系は
-    // その 2 つを呼ばないので表は空のままで、ここは常に null を返していた(CraftWorld.getChunkAt は毎回
-    // getChunk へ回り、CraftWorld.getChunkAtAsync の即答も効かない)。
-    // vanilla の状態から答える: 見えている ChunkHolder の FULL の future が済んでいればその LevelChunk。
-    // visibleChunkMap は差し替えるだけの volatile の写しなので、主スレッド以外から読んでもよい。
-    // vanilla の ChunkHolder.getFullChunk() を読むだけで、lastChunk の控えには触らない。呼ぶのはアダプタ層だけ。
+// ServerChunkCache.getChunkAtIfLoadedImmediately @..1.18.1,1.19..1.20.4
+    // 同上。Paper は fullChunks の表から引くが、vanilla にその表は無いので
+    // 「見えているホルダから完全なチャンクを取る」で代える。読む用途は同じ。
+    // 1.20.4 の future は Either で、getFullChunk() が済んだ FULL のチャンクを返す(1.19.4 と同じ形)
     public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) {
         final ChunkHolder holder = this.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
 
         return holder == null ? null : holder.getFullChunk();
     }
 
-// ServerChunkCache.getChunkAtIfLoadedImmediately @1.19..1.19.4
-    // 読み込み済み(FULL まで来た)チャンク。Paper は自分の表 loadedChunkMap から引き、その表は
-    // LevelChunk.pushChunkIntoLoadedMap / unloadCallback が出し入れする。Shifu の vanilla のチャンク系は
-    // その 2 つを呼ばないので表は空のままで、ここは常に null を返していた(CraftWorld.getChunkAt は毎回
-    // getChunk へ回り、CraftWorld.getChunkAtAsync の即答も効かない)。
-    // vanilla の状態から答える: 見えている ChunkHolder の FULL の future が済んでいればその LevelChunk。
-    // visibleChunkMap は差し替えるだけの volatile の写しなので、主スレッド以外から読んでもよい。
-    // vanilla の ChunkHolder.getFullChunk() を読むだけで、lastChunk の控えには触らない。呼ぶのはアダプタ層だけ。
-    public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) {
-        final ChunkHolder holder = this.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
-
-        return holder == null ? null : holder.getFullChunk();
-    }
-
-// ServerChunkCache.getChunkAtIfLoadedImmediately @1.18.2..1.18.2
-    // 読み込み済み(FULL まで来た)チャンク。Paper は自分の表 loadedChunkMap から引き、その表は
-    // LevelChunk.pushChunkIntoLoadedMap / unloadCallback が出し入れする。Shifu の vanilla のチャンク系は
-    // その 2 つを呼ばないので表は空のままで、ここは常に null を返していた(CraftWorld.getChunkAt は毎回
-    // getChunk へ回り、CraftWorld.getChunkAtAsync の即答も効かない)。
-    // 見えている ChunkHolder の ticket が 33 以下で、FULL の段階の future が済んでいればその LevelChunk を返す。
-    // ChunkHolder.getFullChunkNow で vanilla の値を読むだけで、lastChunk の控えには触らない。呼ぶのはアダプタ層だけ。
+// ServerChunkCache.getChunkAtIfLoadedImmediately @1.18.2
     public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) {
         final ChunkHolder holder = this.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
 

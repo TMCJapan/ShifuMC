@@ -23,8 +23,6 @@
     }
 
 // RecipeManager.addRecipe @1.20.5..1.21.1
-    // Paper は apply で表を書き換えられる形にする。Shifu の apply は vanilla のままで不変なので、足すときに写しへ置き換える。
-    // vanilla の getRecipeFor は先頭を返すので、足した物を先頭に置く(Paper は同じ入力であとから足した物を優先する。SPIGOT-4638)。
     public void addRecipe(RecipeHolder<?> irecipe) {
         org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
         if (this.byName.containsKey(irecipe.id())) {
@@ -41,8 +39,6 @@
     }
 
 // RecipeManager.addRecipe @1.20.2..1.20.4
-    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
-    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)。
     // 1.19.4 の枝と同じ形で、1.20.4 の中身は RecipeHolder
     public void addRecipe(RecipeHolder<?> irecipe) {
         org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
@@ -60,9 +56,7 @@
         this.byName = names;
     }
 
-// RecipeManager.addRecipe @1.20..1.20.1
-    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
-    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)。
+// RecipeManager.addRecipe @1.18..1.20.1
     // 1.19.4 の枝と同じ形で、1.20.1 の中身は Recipe(RecipeHolder は 1.20.2 から)
     public void addRecipe(Recipe<?> irecipe) {
         org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
@@ -80,29 +74,7 @@
         this.byName = names;
     }
 
-// RecipeManager.addRecipe @1.18..1.19.4
-    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
-    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)
-    public void addRecipe(Recipe<?> irecipe) {
-        org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
-        if (this.byName.containsKey(irecipe.getId())) {
-            throw new IllegalStateException("Duplicate recipe ignored with ID " + irecipe.getId());
-        }
-        Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap(this.recipes);
-        it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<ResourceLocation, Recipe<?>> inner =
-            new it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap<>(outer.getOrDefault(irecipe.getType(), Collections.emptyMap()));
-        inner.putAndMoveToFirst(irecipe.getId(), irecipe);
-        outer.put(irecipe.getType(), inner);
-        Map<ResourceLocation, Recipe<?>> names = Maps.newHashMap(this.byName);
-        names.put(irecipe.getId(), irecipe);
-        this.recipes = outer;
-        this.byName = names;
-    }
-
 // RecipeManager.addRecipe @1.14.3..1.17.1
-    // CraftBukkit は欄を書き換え可能な Object2ObjectLinkedOpenHashMap にしている。vanilla の欄は
-    // ImmutableMap なので、書き換え可能な写しに置き換えてから足す(SPIGOT-4638: あとの recipe を先に)。
-    // 重なりの判定は Paper と同じく同じ種類の表の中で見る
     public void addRecipe(Recipe<?> irecipe) {
         org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
         Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> outer = Maps.newHashMap(this.recipes);

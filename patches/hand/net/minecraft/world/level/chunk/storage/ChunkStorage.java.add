@@ -10,7 +10,6 @@
     }
 
 // ChunkStorage.upgradeChunkTag @1.20..1.20.4
-    // Paper のチャンク系が呼ぶ版。位置と世界は vanilla の版が使わないので落とす。
     // 1.20.4 の生成器の鍵は Codec(MapCodec は 1.20.5 から。1.19.4 と同じ形)
     public CompoundTag upgradeChunkTag(ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem, Supplier<DimensionDataStorage> persistentStateManagerFactory,
                                        CompoundTag nbt, Optional<ResourceKey<Codec<? extends ChunkGenerator>>> generatorCodecKey,
@@ -20,7 +19,6 @@
     }
 
 // ChunkStorage.upgradeChunkTag @1.19.3..1.19.4
-    // Paper のチャンク系が呼ぶ版。位置と世界は vanilla の版が使わないので落とす
     public CompoundTag upgradeChunkTag(final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem, final Supplier<DimensionDataStorage> persistentStateManagerFactory,
                                        final CompoundTag nbt, final Optional<ResourceKey<Codec<? extends ChunkGenerator>>> generatorCodecKey,
                                        final ChunkPos pos, final @Nullable net.minecraft.world.level.LevelAccessor level) {
@@ -28,22 +26,7 @@
                 persistentStateManagerFactory, nbt, generatorCodecKey);
     }
 
-// ChunkStorage.upgradeChunkTag @1.19..1.19.2
-    // Paper のチャンク系が呼ぶ版。位置と世界は vanilla の版が使わないので落とす
-    public CompoundTag upgradeChunkTag(final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem, final Supplier<DimensionDataStorage> persistentStateManagerFactory,
-                                       final CompoundTag nbt, final Optional<ResourceKey<Codec<? extends ChunkGenerator>>> generatorCodecKey,
-                                       final ChunkPos pos, final @Nullable net.minecraft.world.level.LevelAccessor level) {
-        return this.upgradeChunkTag(ResourceKey.create(net.minecraft.core.Registry.DIMENSION_REGISTRY, levelStem.location()),
-                persistentStateManagerFactory, nbt, generatorCodecKey);
-    }
-
-// ChunkStorage.upgradeChunkTag @1.18..1.18.2
-    // Paper の版は次元の鍵を ResourceKey<LevelStem> で受け、位置と世界も取る
-    // (ChunkMap.readChunk と com.destroystokyo.paper.io.chunk.ChunkLoadTask が呼ぶ)。
-    // vanilla の版は ResourceKey<Level> の 4 引数なので、鍵を作り直して渡す。
-    // 位置と世界は vanilla の版が使わないので落とす。
-    // 1.18.2 の鍵は net.minecraft.core.Registry.DIMENSION_REGISTRY
-    // (net.minecraft.core.registries.Registries は 1.19.3 から)。
+// ChunkStorage.upgradeChunkTag @1.18..1.19.2
     public CompoundTag upgradeChunkTag(final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem, final Supplier<DimensionDataStorage> persistentStateManagerFactory,
                                        final CompoundTag nbt, final Optional<ResourceKey<Codec<? extends ChunkGenerator>>> generatorCodecKey,
                                        final ChunkPos pos, final @Nullable net.minecraft.world.level.LevelAccessor level) {
@@ -68,7 +51,6 @@
     // 1.15.2 の Paper は CraftBukkit の名前(getChunkData)で、位置と世界も取る
     // (com.destroystokyo.paper.io.chunk.ChunkLoadTask が呼ぶ)。vanilla の版(upgradeChunkTag)は 3 引数なので、
     // 位置と世界を落として渡す。
-    // 読んだ位置: sources/net/minecraft/world/level/chunk/storage/ChunkStorage.java.patch.cb:95
     public CompoundTag getChunkData(final net.minecraft.world.level.dimension.DimensionType dimensionType,
                                     final Supplier<DimensionDataStorage> persistentStateManagerFactory,
                                     final CompoundTag nbt, final ChunkPos pos,

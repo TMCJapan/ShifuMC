@@ -1,26 +1,6 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
-// Value.onChanged @1.21.3..1.21.10
-    // CraftBukkit は世界ごとに gamerule を持ち、CraftWorld.setGameRule が世界を渡して呼ぶ。
-    // vanilla はサーバー全体しか持たず server を受けるので、その世界のサーバーを渡す(1.20.6 と同じ)。
-    public void onChanged(@Nullable net.minecraft.server.level.ServerLevel level) {
-        this.onChanged(level == null ? null : level.getServer());
-    }
-
-// Value.onChanged @1.20.5..1.21.1
-    // CraftBukkit は世界ごとに gamerule を持つ。vanilla は server を受けるので、そこへ渡す
-    public void onChanged(@Nullable ServerLevel level) {
-        this.onChanged(level == null ? null : level.getServer());
-    }
-
-// Value.onChanged @1.20..1.20.4
-    // CraftBukkit は世界ごとに gamerule を持つ。vanilla は server を受けるので、そこへ渡す。
-    // 1.20.4 の GameRules は ServerLevel を import していないので、型は完全な名前で書く(1.19.4 と同じ)
-    public void onChanged(@Nullable net.minecraft.server.level.ServerLevel level) {
-        this.onChanged(level == null ? null : level.getServer());
-    }
-
-// GameRules.shifuKeyOf @1.14.3..1.21.1
+// GameRules.shifuKeyOf @1.14.3..1.19.4
     // WorldGameRuleChangeEvent は規則の名前を要る。Value は自分の鍵を持たないので、
     // 持ち主の表から引く。聞き手がいるときだけ通る道なので、走査もそのときだけ。
     @Nullable
@@ -34,8 +14,28 @@
         return null;
     }
 
-// Value.onChanged @1.18..1.19.4
-    // CraftBukkit は世界ごとに gamerule を持つ。vanilla は server を受けるので、そこへ渡す
+// Value.onChanged @1.18..1.20.4,1.21.3..1.21.10
+    // CraftBukkit は世界ごとに gamerule を持ち、CraftWorld.setGameRule が世界を渡して呼ぶ。
+    // vanilla はサーバー全体しか持たず server を受けるので、その世界のサーバーを渡す(1.20.6 と同じ)。
     public void onChanged(@Nullable net.minecraft.server.level.ServerLevel level) {
         this.onChanged(level == null ? null : level.getServer());
+    }
+
+// Value.onChanged @1.20.5..1.21.1
+    public void onChanged(@Nullable ServerLevel level) {
+        this.onChanged(level == null ? null : level.getServer());
+    }
+
+// GameRules.shifuKeyOf @1.20..1.21.1
+    // WorldGameRuleChangeEvent は規則の名前を要る。Value は自分の鍵を持たないので、
+    // 持ち主の表から引く。聞き手がいるときだけ通る道なので、走査もそのときだけ。
+    @Nullable
+    public GameRules.Key<?> shifuKeyOf(GameRules.Value<?> value) {
+        for (Map.Entry<GameRules.Key<?>, GameRules.Value<?>> entry : this.rules.entrySet()) {
+            if (entry.getValue() == value) {
+                return entry.getKey();
+            }
+        }
+
+        return null;
     }

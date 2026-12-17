@@ -21,11 +21,7 @@
         return false;
     }
 
-// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.21.4..1.21.4
-    // anyPlayerCloseEnoughForSpawningInternal と同じだが、
-    // PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
-    // 呼ぶのは collectSpawningChunks から(発火に登録があるときだけ)。
-    // Paper の playerIsCloseEnoughForSpawning(player, pos, blockRange) と同じ判定。
+// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.20.2..1.21.1,1.21.4
     public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
         for (final ServerPlayer player : this.playerMap.getAllPlayers()) {
             final double range = dev.shifu.event.EntityEvents.spawnRangeSquared(player);
@@ -43,11 +39,7 @@
         return false;
     }
 
-// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.21.3..1.21.3
-    // anyPlayerCloseEnoughForSpawningInternal と同じだが、
-    // PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
-    // 呼ぶのは collectSpawningChunks から(発火に登録があるときだけ)。
-    // Paper の playerIsCloseEnoughForSpawning(player, pos, blockRange) と同じ判定。
+// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.21.3
     // 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ChunkMap.java.patch
     public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
         for (final ServerPlayer player : this.playerMap.getAllPlayers()) {
@@ -66,31 +58,7 @@
         return false;
     }
 
-// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.20.2..1.21.1
-    // anyPlayerCloseEnoughForSpawning と同じだが、
-    // PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
-    // 呼ぶのは ServerChunkCache.tickChunks から(発火に登録があるときだけ)。
-    // Paper の playerIsCloseEnoughForSpawning(player, pos, blockRange) と同じ判定。
-    public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
-        for (final ServerPlayer player : this.playerMap.getAllPlayers()) {
-            final double range = dev.shifu.event.EntityEvents.spawnRangeSquared(player);
-
-            if (range <= 0.0 || player.isSpectator()) {
-                continue;
-            }
-
-            if (euclideanDistanceSquared(pos, player) < range) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-
-// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.20..1.20.1
-    // anyPlayerCloseEnoughForSpawning と同じだが、PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
-    // 呼ぶのは ServerChunkCache.tickChunks から(発火に登録があるときだけ)。
+// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.18..1.20.1
     // 1.20.1 の vanilla は 1.19.4 と同じく playerMap.getPlayers(chunk) で候補を絞ってから距離を見る
     // (getAllPlayers は 1.20.2 から)。読んだ位置: vanilla-src/minecraft/java/net/minecraft/server/level/ChunkMap.java:996-1009
     public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
@@ -114,35 +82,7 @@
         return false;
     }
 
-// ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.18..1.19.4
-    // anyPlayerCloseEnoughForSpawning と同じだが、PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
-    // 呼ぶのは ServerChunkCache.tickChunks から(発火に登録があるときだけ)。
-    // 1.19.4 の vanilla は playerMap.getPlayers(chunk) で候補を絞ってから距離を見る。
-    public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
-        final long packed = pos.toLong();
-        if (!this.distanceManager.hasPlayersNearby(packed)) {
-            return false;
-        }
-
-        for (final ServerPlayer player : this.playerMap.getPlayers(packed)) {
-            final double range = dev.shifu.event.EntityEvents.spawnRangeSquared(player);
-
-            if (range <= 0.0 || player.isSpectator()) {
-                continue;
-            }
-
-            if (euclideanDistanceSquared(pos, player) < range) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
 // ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @1.14.3..1.17.1
-    // anyPlayerCloseEnoughForSpawning と同じだが、PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
-    // 呼ぶのは ServerChunkCache.tickChunks から(発火に登録があるときだけ)。
-    // 1.19.4 の vanilla は playerMap.getPlayers(chunk) で候補を絞ってから距離を見る。
     // 1.17.1 の playerMap.getPlayers は Stream を返す。
     public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
         final long packed = pos.toLong();
@@ -166,10 +106,6 @@
     }
 
 // ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced @..1.14.2
-    // anyPlayerCloseEnoughForSpawning と同じだが、PlayerNaturallySpawnCreaturesEvent が絞った範囲を使う。
-    // 呼ぶのは ServerChunkCache.tickChunks から(発火に登録があるときだけ)。
-    // 1.19.4 の vanilla は playerMap.getPlayers(chunk) で候補を絞ってから距離を見る。
-    // 1.17.1 の playerMap.getPlayers は Stream を返す。
     public boolean shifuAnyPlayerCloseEnoughForSpawningReduced(final ChunkPos pos) {
         // 1.14.2 の noPlayersCloseForSpawning は DistanceManager.hasPlayersNearby で先に絞らない(1.14.3 から)
         final long packed = pos.toLong();
@@ -202,6 +138,9 @@
     }
 
 // ChunkMap.setNoTickViewDistance @..1.16.5
+    // Paper 1.17 の no-tick の視界。Paper は DistanceManager の no-tick の表と、クライアントへ送る半径を替える。
+    // Shifu のチャンクの読み込みは vanilla のまま(視界は view distance だけ)なので、値を控えるだけにする
+    // (CraftWorld.getNoTickViewDistance が読む)。呼ぶのは CraftWorld.setNoTickViewDistance。
     // Paper 1.16.5 の no-tick view distance(描くが tick しない範囲)。Shifu の ChunkMap は vanilla のままで、
     // その範囲を持たないので何もしない。CraftWorld.setNoTickViewDistance が呼ぶ
     public final void setNoTickViewDistance(final int viewDistance) {
@@ -219,7 +158,7 @@
         return tag == null ? null : ChunkStatus.byName(tag.getString("Status"));
     }
 
-// ChunkMap.setNoTickViewDistance @1.17..1.17
+// ChunkMap.setNoTickViewDistance @1.17
     // Paper 1.17 の no-tick の視界。Paper は DistanceManager の no-tick の表と、クライアントへ送る半径を替える。
     // Shifu のチャンクの読み込みは vanilla のまま(視界は view distance だけ)なので、値を控えるだけにする
     // (CraftWorld.getNoTickViewDistance が読む)。呼ぶのは CraftWorld.setNoTickViewDistance。

@@ -37,8 +37,6 @@
     }
 
 // LivingEntity.removeEffect @..1.18.2
-    // removeAllEffects と同じ形。CraftBukkit の版は本体を c(MobEffect, Cause) に切り出しているが、
-    // 生成器は 1 文字の名前を写さないので、理由を置いて vanilla の版へ渡す形で書く。
     public boolean removeEffect(final MobEffect type, final org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
         dev.shifu.event.EntityEvents.effectCause(cause);
         return this.removeEffect(type);
@@ -67,9 +65,6 @@
     }
 
 // LivingEntity.getExpReward @1.21.5..1.21.10
-    // Paper は dropExperience を「量を返す」形に書き換えているが、こちらは足すだけ。
-    // 条件は vanilla の dropExperience(LivingEntity.java:1524) と同じものを読むだけで、
-    // 経験値の生成はしない。vanilla の drop 経路は触らない。
     public int getExpReward(final ServerLevel level, final @Nullable Entity killer) {
         if (!this.wasExperienceConsumed()
             && (
@@ -83,9 +78,6 @@
     }
 
 // LivingEntity.getExpReward @1.21.3..1.21.4
-    // Paper は dropExperience を「量を返す」形に書き換えているが、こちらは足すだけ。
-    // 条件は vanilla の dropExperience(LivingEntity.java:1430) と同じものを読むだけで、
-    // 経験値の生成はしない。vanilla の drop 経路は触らない。
     public int getExpReward(final ServerLevel level, final @Nullable Entity killer) {
         if (!this.wasExperienceConsumed()
             && (
@@ -150,10 +142,6 @@
     }
 
 // LivingEntity.drop @1.21.9..26.2
-    // Paper の Extend dropItem API。callEvent は PlayerDropItemEvent を出すための旗で、
-    // vanilla の drop はイベントを持たないので使わない。
-    // entityOperation は落ちた ItemEntity に対する手続き。Paper は addFreshEntity の前に呼ぶが、
-    // vanilla の drop を二重に書かないため、こちらは vanilla の drop が返した後に呼ぶ。
     public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean randomly, final boolean thrownFromHand,
                                      final boolean callEvent,
                                      final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
@@ -167,10 +155,6 @@
     }
 
 // LivingEntity.drop @1.21.5..1.21.8
-    // Paper の Extend dropItem API。callEvent は PlayerDropItemEvent を出すための旗で、
-    // vanilla の drop はイベントを持たないので使わない。
-    // entityOperation は落ちた ItemEntity に対する手続き。Paper は addFreshEntity の前に呼ぶが、
-    // vanilla の drop を二重に書かないため、こちらは vanilla の drop が返した後に呼ぶ。
     public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean randomly, final boolean thrownFromHand,
                                      final boolean callEvent,
                                      final @Nullable java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {

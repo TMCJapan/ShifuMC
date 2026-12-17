@@ -132,13 +132,7 @@ anchor:
 insert:
     final int shifuSelf = dev.shifu.event.EntityEvents.unleashSelf(this, player);
     $leashables = dev.shifu.event.EntityEvents.unleashEach($leashables, player);
-insert-after @1.21.6..1.21.11:
-    // 落とさずに外した個体があったかは発火層に持たせる(boolean の局所変数を足すと、
-    // 公式にもある flag と並んで @Local boolean の候補が 2 つになる)
-    if (dev.shifu.event.EntityEvents.takeUnleashHandled()) {
-        $dropped = true;
-    }
-insert-after @26.1.1..:
+insert-after @1.21.6..:
     // 落とさずに外した個体があったかは発火層に持たせる(boolean の局所変数を足すと、
     // 公式にもある dropped と並んで @Local boolean の候補が 2 つになる)
     if (dev.shifu.event.EntityEvents.takeUnleashHandled()) {
@@ -211,23 +205,17 @@ insert-after:
 # EntityRemoveEvent(setRemoved の先頭)
 versions: 1.20.4..
 file: net/minecraft/world/entity/Entity.java
-anchor @1.20.4..1.21.3:
-    if (this.removalReason == null) {
-    this.removalReason = reason;
-    }
 anchor @1.21.4..1.21.11:
     if (this.removalReason == null) {
     this.removalReason = removalReason;
     }
-anchor @26.1.1..:
+anchor @1.20.4..1.21.3,26.1.1..:
     if (this.removalReason == null) {
         this.removalReason = reason;
     }
-insert @1.20.4..1.21.3:
-    dev.shifu.event.EntityEvents.removed(this, reason);
 insert @1.21.4..1.21.11:
     dev.shifu.event.EntityEvents.removed(this, removalReason);
-insert @26.1.1..:
+insert @1.20.4..1.21.3,26.1.1..:
     dev.shifu.event.EntityEvents.removed(this, reason);
 
 # PlayerUnleashEntityEvent(持ち主が手で外す)
@@ -557,27 +545,15 @@ insert-after @1.17..1.21.1:
 
 # EntityPotionEffectEvent(REMOVED)
 file: net/minecraft/world/entity/LivingEntity.java
-anchor @..1.14.4:
+anchor @..1.14.4,1.15.1..1.20.4:
     return this.activeEffects.remove(type);
-anchor @1.15..1.15:
+anchor @1.15,1.20.5..:
     return this.activeEffects.remove(effect);
-anchor @1.15.1..1.20.4:
-    return this.activeEffects.remove(type);
-anchor @1.20.5..:
-    return this.activeEffects.remove(effect);
-insert @..1.14.4:
+insert @..1.14.4,1.15.1..1.20.4:
     if (!dev.shifu.event.EntityEvents.removeEffect(this, type)) {
         return null;
     }
-insert @1.15..1.15:
-    if (!dev.shifu.event.EntityEvents.removeEffect(this, effect)) {
-        return null;
-    }
-insert @1.15.1..1.20.4:
-    if (!dev.shifu.event.EntityEvents.removeEffect(this, type)) {
-        return null;
-    }
-insert @1.20.5..:
+insert @1.15,1.20.5..:
     if (!dev.shifu.event.EntityEvents.removeEffect(this, effect)) {
         return null;
     }
@@ -1014,11 +990,9 @@ anchor @1.21.3..26.2:
 anchor @26.3..:
     this.kill(level, $source.getEntity());
     return true;
-insert @1.21.3..1.21.3:
-    dev.shifu.event.EntityEvents.armorStandDeathSource(source);
 insert @1.21.4..1.21.11:
     dev.shifu.event.EntityEvents.armorStandDeathSource(damageSource);
-insert @26.1.1..26.2:
+insert @1.21.3,26.1.1..26.2:
     dev.shifu.event.EntityEvents.armorStandDeathSource(source);
 insert @26.3..:
     dev.shifu.event.EntityEvents.armorStandDeathSource($source);
@@ -1181,13 +1155,11 @@ anchor:
     $attachedMob = true;
 insert:
     if (dev.shifu.event.EntityEvents.playerLeash($leashable, this, player, hand)) {
-insert-after @..1.20.4:
-    }
 insert-after @1.20.5..1.21.5:
     } else {
         $attachedMob = true;
     }
-insert-after @1.21.6..:
+insert-after @..1.20.4,1.21.6..:
     }
 
 versions: 1.21.6..
@@ -1521,17 +1493,12 @@ anchor @1.16.1..1.19.4:
     ItemEntity $entity = new ItemEntity(this.level, this.getX(), this.getY(), this.getZ(), itemStack);
 anchor @1.20..:
     ItemEntity $entity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), itemStack);
-insert-after @1.16.1..1.19.4:
-    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, playerOwner, $entity);
-    if (shifuFish != null && shifuFish.isCancelled()) {
-        return 0;
-    }
 insert-after @1.20..1.21.3:
     final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, player, $entity);
     if (shifuFish != null && shifuFish.isCancelled()) {
         return 0;
     }
-insert-after @1.21.4..1.21.11:
+insert-after @1.16.1..1.19.4,1.21.4..1.21.11:
     final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, playerOwner, $entity);
     if (shifuFish != null && shifuFish.isCancelled()) {
         return 0;
@@ -2032,13 +1999,10 @@ anchor @..1.16.5:
     if (!entitiesOfClass.isEmpty()) {
     for (LivingEntity livingEntity : entitiesOfClass) {
     if (livingEntity.isAffectedByPotions()) {
-anchor @1.17..1.20.1:
-    if (!$entitiesOfClass.isEmpty()) {
-    Entity $effectSource = this.getEffectSource();
 anchor @1.20.2..1.21.3:
     if (!list.isEmpty()) {
     Entity entity2 = this.getEffectSource();
-anchor @1.21.4..1.21.4:
+anchor @1.17..1.20.1,1.21.4:
     if (!$entitiesOfClass.isEmpty()) {
     Entity $effectSource = this.getEffectSource();
 insert @..1.15.2:
@@ -2244,11 +2208,9 @@ versions: 1.21.3..
 file: net/minecraft/world/entity/vehicle/VehicleEntity.java
 anchor:
     this.discard();
-insert @1.21.3..1.21.3:
-    if (dev.shifu.event.EntityEvents.vehicleDestroy(this, source)) {
 insert @1.21.4..1.21.11:
     if (dev.shifu.event.EntityEvents.vehicleDestroy(this, damageSource)) {
-insert @26.1.1..:
+insert @1.21.3,26.1.1..:
     if (dev.shifu.event.EntityEvents.vehicleDestroy(this, source)) {
 insert-after:
     } else {

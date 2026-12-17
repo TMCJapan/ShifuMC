@@ -58,14 +58,7 @@
         return this.regionCache.getAndMoveToFirst(ChunkPos.asLong(chunkcoordintpair.getRegionX(), chunkcoordintpair.getRegionZ()));
     }
 
-// RegionFileStorage.chunkExists @..1.14.4
-    public synchronized boolean chunkExists(ChunkPos pos) throws IOException {
-        RegionFile regionfile = getRegionFile(pos, true);
-
-        return regionfile != null ? regionfile.hasChunk(pos) : false;
-    }
-
-// RegionFileStorage.chunkExists @1.18..1.18.2
+// RegionFileStorage.chunkExists @..1.14.4,1.18..1.18.2
     public synchronized boolean chunkExists(ChunkPos pos) throws IOException {
         RegionFile regionfile = getRegionFile(pos, true);
 
@@ -94,9 +87,6 @@
     }
 
 // RegionFileStorage.getRegionFile @..1.14.4
-    // existingOnly が真で、キャッシュにも無くファイルも無ければ null(Paper と同じ)。
-    // それ以外は vanilla の getRegionFile(ChunkPos) に渡す。Paper の 3 引数版(ファイルの鎖を取る)は
-    // 呼ぶ先が無いので足さない(patches/shim-skip.txt)。
     public synchronized RegionFile getRegionFile(ChunkPos chunkcoordintpair, boolean existingOnly) throws IOException {
         if (existingOnly
                 && this.regionCache.get(ChunkPos.asLong(chunkcoordintpair.getRegionX(), chunkcoordintpair.getRegionZ())) == null

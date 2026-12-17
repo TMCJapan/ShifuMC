@@ -46,9 +46,13 @@ line:
         private Channel channel;
 
 # LOGGER
-versions: 1.18.2..1.19.4
+versions: ..1.19.4
 file: net/minecraft/server/MinecraftServer.java
-line:
+line @..1.16.5,1.18..1.18.1:
+        private static final Logger LOGGER = LogManager.getLogger();
+line @1.17..1.17.1:
+        static final Logger LOGGER = LogManager.getLogger();
+line @1.18.2..:
         private static final Logger LOGGER = LogUtils.getLogger();
 
 # footer
@@ -92,16 +96,6 @@ versions: ..1.15.2
 file: net/minecraft/network/protocol/handshake/ClientIntentionPacket.java
 line:
         private int port;
-
-# LOGGER
-versions: ..1.18.1
-file: net/minecraft/server/MinecraftServer.java
-line @..1.16.5:
-        private static final Logger LOGGER = LogManager.getLogger();
-line @1.17..1.17.1:
-        static final Logger LOGGER = LogManager.getLogger();
-line @1.18..:
-        private static final Logger LOGGER = LogManager.getLogger();
 
 # ensureLevelConversion(String)
 versions: ..1.15.2
@@ -170,15 +164,11 @@ line:
         protected final LevelStorageSource.LevelStorageAccess storageSource;
 
 # GSON
-versions: 1.18..1.18.1
+versions: ..1.15.2,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/server/ServerAdvancementManager.java
-line:
-        private static final Gson GSON = new GsonBuilder().create();
-
-# GSON
-versions: 1.19..1.19.3
-file: net/minecraft/server/ServerAdvancementManager.java
-line:
+line @..1.15.2:
+        private static final Gson GSON = new GsonBuilder()
+line @1.18..:
         private static final Gson GSON = new GsonBuilder().create();
 
 # progressListenerFactory
@@ -211,35 +201,13 @@ file: net/minecraft/server/MinecraftServer.java
 line:
         private final File universe;
 
-# GSON
-versions: ..1.15.2
-file: net/minecraft/server/ServerAdvancementManager.java
-line:
-        private static final Gson GSON = new GsonBuilder()
-
 # advancements
-versions: 1.14.3..1.15.2
+versions: ..1.15.2,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/server/ServerAdvancementManager.java
-line:
-        private AdvancementList advancements = new AdvancementList();
-
-# advancements
-versions: 1.18..1.18.1
-file: net/minecraft/server/ServerAdvancementManager.java
-line:
-        private AdvancementList advancements = new AdvancementList();
-
-# advancements
-versions: 1.19..1.19.3
-file: net/minecraft/server/ServerAdvancementManager.java
-line:
-        private AdvancementList advancements = new AdvancementList();
-
-# advancements
-versions: ..1.14.2
-file: net/minecraft/server/ServerAdvancementManager.java
-line:
+line @..1.14.2:
         private static final AdvancementList advancements = new AdvancementList();
+line @1.14.3..:
+        private AdvancementList advancements = new AdvancementList();
 
 # rconConsoleSource
 versions: ..1.19.4
@@ -578,9 +546,11 @@ line:
         private static void sendChunk(ServerGamePacketListenerImpl handler, ServerLevel world, LevelChunk chunk) {
 
 # server
-versions: 1.20..1.20.1
+versions: ..1.16.5,1.20..1.20.1
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-line:
+line @..1.16.5:
+        private final MinecraftServer server;
+line @1.20..:
         final MinecraftServer server;
 
 # triggerDimensionChangeTriggers(ServerLevel)
@@ -604,7 +574,7 @@ line:
         private final T key;
 
 # connection
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 line:
         private final Connection connection;
@@ -626,12 +596,6 @@ versions: ..1.16.5
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 line:
         private final Int2ShortMap expectedAcks = new Int2ShortOpenHashMap();
-
-# server
-versions: ..1.16.5
-file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-line:
-        private final MinecraftServer server;
 
 # playerIo
 versions: ..1.19.4
@@ -690,55 +654,25 @@ line:
         private boolean verifyChatTrusted(PlayerChatMessage message, ChatSender profile) {
 
 # runAllTasks()
-versions: ..1.16.5
-file: net/minecraft/util/thread/BlockableEventLoop.java
-line:
-        protected void runAllTasks() {
-
-# runAllTasks()
-versions: 1.18..1.18.1
-file: net/minecraft/util/thread/BlockableEventLoop.java
-line:
-        protected void runAllTasks() {
-
-# runAllTasks()
-versions: 1.19..1.19.2
+versions: ..1.16.5,1.18..1.18.1,1.19..1.19.2
 file: net/minecraft/util/thread/BlockableEventLoop.java
 line:
         protected void runAllTasks() {
 
 # REGEX
-versions: 1.18..1.18.1
-file: net/minecraft/util/worldupdate/WorldUpgrader.java
-line:
-        private static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
-
-# REGEX
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/util/worldupdate/WorldUpgrader.java
 line:
         private static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
 
 # color
-versions: 1.18..1.18.1
-file: net/minecraft/world/BossEvent.java
-line:
-        protected BossEvent.BossBarColor color;
-
-# color
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/BossEvent.java
 line:
         protected BossEvent.BossBarColor color;
 
 # overlay
-versions: 1.18..1.18.1
-file: net/minecraft/world/BossEvent.java
-line:
-        protected BossEvent.BossBarOverlay overlay;
-
-# overlay
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/BossEvent.java
 line:
         protected BossEvent.BossBarOverlay overlay;
@@ -756,13 +690,7 @@ line:
         private final Container container2;
 
 # key
-versions: 1.18..1.18.1
-file: net/minecraft/world/LockCode.java
-line:
-        private final String key;
-
-# key
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/LockCode.java
 line:
         private final String key;
@@ -946,19 +874,19 @@ line:
         private int xpToDurability(int experienceAmount) {
 
 # boostTime
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/ItemBasedSteering.java
 line:
         private int boostTime;
 
 # boostTimeTotal()
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/ItemBasedSteering.java
 line:
         private int boostTimeTotal() {
 
 # boosting
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/ItemBasedSteering.java
 line:
         private boolean boosting;
@@ -1474,31 +1402,31 @@ line:
         private boolean cancelDrop;
 
 # calculateDigPosition()
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
 line:
         Optional<BlockPos> calculateDigPosition() {
 
 # canDig()
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
 line:
         boolean canDig() {
 
 # getExploredPositions()
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
 line:
         private Stream<BlockPos> getExploredPositions() {
 
 # getState()
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
 line:
         private Sniffer.State getState() {
 
 # storeExploredPosition(BlockPos)
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
 line:
         private Sniffer storeExploredPosition(BlockPos pos) {
@@ -1610,12 +1538,10 @@ line:
 # setDirection(Direction)
 versions: ..1.19.4
 file: net/minecraft/world/entity/decoration/HangingEntity.java
-line @..1.14.4:
+line @..1.14.4,1.15.2..:
         protected void setDirection(Direction facing) {
 line @1.15..1.15.1:
         protected void setDirection(Direction direction) {
-line @1.15.2..:
-        protected void setDirection(Direction facing) {
 
 # DATA_ITEM
 versions: 1.18..1.19.4
@@ -1644,12 +1570,10 @@ line:
 # setDirection(Direction)
 versions: ..1.19.4
 file: net/minecraft/world/entity/decoration/ItemFrame.java
-line @..1.14.4:
+line @..1.14.4,1.15.2..:
         protected void setDirection(Direction facing) {
 line @1.15..1.15.1:
         protected void setDirection(Direction direction) {
-line @1.15.2..:
-        protected void setDirection(Direction facing) {
 
 # FallingBlockEntity(Level,double,double,double,BlockState)
 versions: 1.18.2..1.19.4
@@ -1730,7 +1654,7 @@ line:
         private int pickupDelay;
 
 # target
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/item/ItemEntity.java
 line:
         private UUID target;
@@ -1778,28 +1702,18 @@ line:
         protected boolean teleport() {
 
 # getWololoTarget()
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/monster/Evoker.java
-line:
-        Sheep getWololoTarget() {
-
-# getWololoTarget()
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/entity/monster/Evoker.java
 line:
         Sheep getWololoTarget() {
 
 # setWololoTarget(Sheep)
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/entity/monster/Evoker.java
-line:
-        void setWololoTarget(@Nullable Sheep wololoTarget) {
-
-# setWololoTarget(Sheep)
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/monster/Evoker.java
-line:
+line @..1.18.1:
         void setWololoTarget(@Nullable Sheep sheep) {
+line @1.19..:
+        void setWololoTarget(@Nullable Sheep wololoTarget) {
 
 # setActiveAttackTarget(int)
 versions: ..1.19.4
@@ -2066,13 +1980,13 @@ line:
         private boolean cannotHunt;
 
 # isImmuneToZombification()
-versions: 1.16.1..1.16.1
+versions: 1.16.1
 file: net/minecraft/world/entity/monster/piglin/Piglin.java
 line:
         private boolean isImmuneToZombification() {
 
 # timeInOverworld
-versions: 1.16.1..1.16.1
+versions: 1.16.1
 file: net/minecraft/world/entity/monster/piglin/Piglin.java
 line:
         private int timeInOverworld = 0;
@@ -2114,13 +2028,7 @@ line:
         private void releaseAllPois() {
 
 # setUnhappy()
-versions: 1.17..1.17
-file: net/minecraft/world/entity/npc/Villager.java
-line:
-        private void setUnhappy() {
-
-# setUnhappy()
-versions: 1.18..1.19.4
+versions: 1.17,1.18..1.19.4
 file: net/minecraft/world/entity/npc/Villager.java
 line:
         private void setUnhappy() {
@@ -2156,25 +2064,25 @@ line:
         protected float hurtDir;
 
 # firedFromWeapon
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
         private ItemStack firedFromWeapon = null;
 
 # getPickupItem()
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
         protected ItemStack getPickupItem() {
 
 # isInGround()
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
         protected boolean isInGround() {
 
 # closeContainer()
-versions: 1.17..1.17
+versions: 1.17
 file: net/minecraft/world/entity/player/Player.java
 line:
         protected void closeContainer() {
@@ -2234,43 +2142,31 @@ line:
         private int knockback;
 
 # life
-versions: ..1.19.4
-file: net/minecraft/world/entity/projectile/AbstractArrow.java
-line:
-        private int life;
-
-# life
-versions: 1.21.4..1.21.4
+versions: ..1.19.4,1.21.4
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
         private int life;
 
 # pickupItemStack
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
         private ItemStack pickupItemStack = this.getDefaultPickupItem();
 
 # setPierceLevel(byte)
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
         private void setPierceLevel(byte pierceLevel) {
 
 # soundEvent
-versions: 1.18..1.19.4
-file: net/minecraft/world/entity/projectile/AbstractArrow.java
-line:
-        private SoundEvent soundEvent = this.getDefaultHitGroundSoundEvent();
-
-# soundEvent
-versions: 1.21.4..1.21.4
+versions: 1.18..1.19.4,1.21.4
 file: net/minecraft/world/entity/projectile/AbstractArrow.java
 line:
         private SoundEvent soundEvent = this.getDefaultHitGroundSoundEvent();
 
 # explode()
-versions: 1.20.4..1.20.4
+versions: 1.20.4
 file: net/minecraft/world/entity/projectile/WindCharge.java
 line:
         private void explode() {
@@ -2336,19 +2232,7 @@ line:
         private double tz;
 
 # getItemRaw()
-versions: ..1.15.2
-file: net/minecraft/world/entity/projectile/Fireball.java
-line:
-        protected ItemStack getItemRaw() {
-
-# getItemRaw()
-versions: 1.18..1.18.1
-file: net/minecraft/world/entity/projectile/Fireball.java
-line:
-        protected ItemStack getItemRaw() {
-
-# getItemRaw()
-versions: 1.19..1.19.3
+versions: ..1.15.2,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/entity/projectile/Fireball.java
 line:
         protected ItemStack getItemRaw() {
@@ -2684,13 +2568,7 @@ line:
         private int tickCount;
 
 # createNewSavedData(Level,int,int,int,boolean,boolean,ResourceKey<Level>)
-versions: 1.18..1.18.1
-file: net/minecraft/world/item/MapItem.java
-line:
-        private static int createNewSavedData(Level world, int x, int z, int scale, boolean showIcons, boolean unlimitedTracking, ResourceKey<Level> dimension) {
-
-# createNewSavedData(Level,int,int,int,boolean,boolean,ResourceKey<Level>)
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/item/MapItem.java
 line:
         private static int createNewSavedData(Level world, int x, int z, int scale, boolean showIcons, boolean unlimitedTracking, ResourceKey<Level> dimension) {
@@ -2876,7 +2754,7 @@ line:
         private static int getHitSlot(Vec2 hitPos) {
 
 # getEntities()
-versions: 1.17..1.17
+versions: 1.17
 file: net/minecraft/world/level/Level.java
 line:
         protected abstract LevelEntityGetter<Entity> getEntities();
@@ -2902,7 +2780,7 @@ line:
         private static final MobCategory[] SPAWNING_CATEGORIES = Stream.of(MobCategory.values())
 
 # level
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/level/StructureManager.java
 line:
         private final LevelAccessor level;
@@ -2940,19 +2818,7 @@ line @1.16.5..:
         protected void dispenseFrom(ServerLevel world, BlockPos pos) {
 
 # dropRecording(Level,BlockPos)
-versions: 1.18..1.18.1
-file: net/minecraft/world/level/block/JukeboxBlock.java
-line:
-        private void dropRecording(Level world, BlockPos pos) {
-
-# dropRecording(Level,BlockPos)
-versions: 1.19..1.19.3
-file: net/minecraft/world/level/block/JukeboxBlock.java
-line:
-        private void dropRecording(Level world, BlockPos pos) {
-
-# dropRecording(Level,BlockPos)
-versions: ..1.15.2
+versions: ..1.15.2,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/level/block/JukeboxBlock.java
 line:
         private void dropRecording(Level world, BlockPos pos) {
@@ -3012,7 +2878,7 @@ line:
         private Component name;
 
 # postLoadProtoChunk(ServerLevel,List<CompoundTag>)
-versions: 1.21.4..1.21.4
+versions: 1.21.4
 file: net/minecraft/world/level/chunk/status/ChunkStatusTasks.java
 line:
         private static void postLoadProtoChunk(ServerLevel level, List<CompoundTag> entityTags) {
@@ -3244,7 +3110,7 @@ line:
         private long tickCount;
 
 # openersCounter
-versions: 1.19..1.19
+versions: 1.19
 file: net/minecraft/world/level/block/entity/EnderChestBlockEntity.java
 line:
         private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
@@ -3288,13 +3154,7 @@ line:
         protected long lootTableSeed;
 
 # lastVibrationFrequency
-versions: 1.18..1.18.1
-file: net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
-line:
-        private int lastVibrationFrequency;
-
-# lastVibrationFrequency
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/level/block/entity/SculkSensorBlockEntity.java
 line:
         private int lastVibrationFrequency;
@@ -3312,37 +3172,21 @@ line:
         private boolean isEditable = true;
 
 # messages
-versions: 1.19..1.19.4
+versions: 1.16.1..1.19.4
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
-line:
+line @..1.18.2:
+        private final Component[] messages = new Component[]{TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY};
+line @1.19..:
         private final Component[] messages = new Component[]{CommonComponents.EMPTY, CommonComponents.EMPTY, CommonComponents.EMPTY, CommonComponents.EMPTY};
 
 # noteBlockSound
-versions: 1.19.3..1.19.3
+versions: 1.19.3
 file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
 line:
         private ResourceLocation noteBlockSound;
 
-# messages
-versions: 1.16.1..1.18.2
-file: net/minecraft/world/level/block/entity/SignBlockEntity.java
-line:
-        private final Component[] messages = new Component[]{TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY, TextComponent.EMPTY};
-
 # owner
-versions: ..1.16.5
-file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
-line:
-        private GameProfile owner;
-
-# owner
-versions: 1.18..1.18.1
-file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
-line:
-        private GameProfile owner;
-
-# owner
-versions: 1.19..1.19.3
+versions: ..1.16.5,1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/level/block/entity/SkullBlockEntity.java
 line:
         private GameProfile owner;
@@ -3506,7 +3350,7 @@ line:
         private final IdMap<T> registry;
 
 # BLOCK_STATE_CODEC
-versions: 1.18..1.18
+versions: 1.18
 file: net/minecraft/world/level/chunk/storage/ChunkSerializer.java
 line:
         private static final Codec<PalettedContainer<BlockState>> BLOCK_STATE_CODEC = PalettedContainer.codec(
@@ -3530,13 +3374,13 @@ line:
         private CompoundTag upgradeChunkTag(CompoundTag chunkNbt) {
 
 # readChunkPos(CompoundTag)
-versions: 1.18..1.18
+versions: 1.18
 file: net/minecraft/world/level/chunk/storage/EntityStorage.java
 line:
         private static ChunkPos readChunkPos(CompoundTag chunkTag) {
 
 # upgradeChunkTag(CompoundTag)
-versions: 1.18..1.18
+versions: 1.18
 file: net/minecraft/world/level/chunk/storage/EntityStorage.java
 line:
         private CompoundTag upgradeChunkTag(CompoundTag chunkTag) {
@@ -3646,7 +3490,7 @@ line:
         private final Registry<NormalNoise.NoiseParameters> noises;
 
 # sectionStorage
-versions: 1.17..1.17
+versions: 1.17
 file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
 line:
         final EntitySectionStorage<T> sectionStorage;
@@ -3740,13 +3584,7 @@ line @1.16.1..:
         private final List<StructureTemplate.Palette> palettes = Lists.newArrayList();
 
 # nodeEvaluator
-versions: 1.18..1.18.1
-file: net/minecraft/world/level/pathfinder/PathFinder.java
-line:
-        private final NodeEvaluator nodeEvaluator;
-
-# nodeEvaluator
-versions: 1.19..1.19.3
+versions: 1.18..1.18.1,1.19..1.19.3
 file: net/minecraft/world/level/pathfinder/PathFinder.java
 line:
         private final NodeEvaluator nodeEvaluator;

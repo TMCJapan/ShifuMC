@@ -1478,12 +1478,10 @@ insert-after:
 versions: 1.16.1..
 file: net/minecraft/world/item/FireworkRocketItem.java
 vars: direction itemStack
-anchor @1.16.1..1.19.4:
-    level.addFreshEntity(fireworkRocketEntity);
 anchor @1.20..1.20.4:
     level.addFreshEntity(fireworkRocketEntity);
     itemStack.shrink(1);
-anchor @1.20.5..1.21.1:
+anchor @1.16.1..1.19.4,1.20.5..1.21.1:
     level.addFreshEntity(fireworkRocketEntity);
 anchor @1.21.3..1.21.3:
     Projectile.spawnProjectile(
@@ -1889,13 +1887,6 @@ file: net/minecraft/world/item/ItemStack.java
 vars: newDamage newAmount
 anchor:
     int $newDamage = Math.min(this.getDamageValue() + $newAmount, this.getMaxDamage() - 1);
-insert-after @1.21.3..1.21.3:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemDamageEvent.class) && $newDamage - this.getDamageValue() > 0) {
-        $newDamage = dev.shifu.event.ItemEvents.itemDamageTo(this, serverPlayer, $newDamage, amount);
-        if ($newDamage == dev.shifu.event.ItemEvents.CANCELLED) {
-            return;
-        }
-    }
 insert-after @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemDamageEvent.class) && $newDamage - this.getDamageValue() > 0) {
         $newDamage = dev.shifu.event.ItemEvents.itemDamageTo(this, serverPlayer, $newDamage, damage);
@@ -1903,7 +1894,7 @@ insert-after @1.21.4..1.21.11:
             return;
         }
     }
-insert-after @26.1.1..:
+insert-after @1.21.3,26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemDamageEvent.class) && $newDamage - this.getDamageValue() > 0) {
         $newDamage = dev.shifu.event.ItemEvents.itemDamageTo(this, serverPlayer, $newDamage, amount);
         if ($newDamage == dev.shifu.event.ItemEvents.CANCELLED) {

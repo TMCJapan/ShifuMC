@@ -1,6 +1,6 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
 
-// Level.world @1.19..
+// Level.world
     // make_shim が Paper のパッチから写した world(Paper のパッチ Level.java.patch:28)は空の final。
     // Paper は ServerLevel 側の構築子で this.world = new CraftWorld(...) を代入するが、
     // vanilla の Level(WritableLevelData, ...) は触らないので代入する場所が無く、
@@ -8,23 +8,10 @@
     // final を外して shim の方を止める。getWorld() は shim の版がそのまま残る。
     private org.bukkit.craftbukkit.CraftWorld world;
 
-// Level.world @..1.18.2
-    // make_shim が Paper のパッチから写した world は空の final。
-    // Paper は ServerLevel 側の構築子で this.world = new CraftWorld(...) を代入するが、
-    // vanilla の Level(WritableLevelData, ...) は触らないので代入する場所が無く、
-    // 構築子の末尾で「変数 world は初期化されていない可能性があります」になる。
-    // final を外して shim の方を止める。getWorld() は shim の版がそのまま残る。
-    private org.bukkit.craftbukkit.CraftWorld world;
-
-// Level.spigotConfig @1.19..
+// Level.spigotConfig
     // world と同じ。Paper のパッチは構築子で this.spigotConfig = new SpigotWorldConfig(...) を
     // 代入するが(Level.java.patch:91)、vanilla の構築子は触らないので空の final のままになる。
     // final を外す。
-    public org.spigotmc.SpigotWorldConfig spigotConfig; // Spigot
-
-// Level.spigotConfig @..1.18.2
-    // world と同じ。Paper のパッチは構築子で this.spigotConfig = new SpigotWorldConfig(...) を
-    // 代入するが、vanilla の構築子は触らないので空の final のままになる。final を外す。
     public org.spigotmc.SpigotWorldConfig spigotConfig; // Spigot
 
 // Level.paperConfig @1.19..
@@ -39,11 +26,7 @@
     }
 
 // Level.paperConfig @..1.18.2
-    // world と同じ。Paper のパッチは構築子で this.paperConfig = ... を代入するが、
-    // vanilla の構築子は触らないので空の final のままになる。
     // 1.18.2 の世界ごとの設定は com.destroystokyo.paper.PaperWorldConfig(名前, SpigotWorldConfig)。
-    // io.papermc.paper.configuration.WorldConfiguration と paperConfig() は 1.19 からのものなので、
-    // 型を戻して読み出しメソッドは消した。代入は patches/wire/net-minecraft-world-level-Level.rules。
     public com.destroystokyo.paper.PaperWorldConfig paperConfig; // Paper
 
 // Level.getHardCollidingEntities @1.17.1..1.20.6
@@ -77,7 +60,7 @@
         this.getEntities(except, box, predicate, into);
     }
 
-// Level.getHardCollidingEntities @1.17..1.17
+// Level.getHardCollidingEntities @1.17
     // Paper のチャンク系(EntityLookup / entitySliceManager)は Shifu に無い(null)。生成器が写した本体はそこを読んで
     // NPE になる(PlayerList.respawn の noCollision → Paper の CollisionUtil)。vanilla の getEntities で答える。
     // 「硬い当たり」(Paper が Entity に足した hardCollides())では絞らない(下の 4 引数版)。
@@ -88,13 +71,13 @@
         return ret;
     }
 
-// Level.getEntities @1.17..1.17
+// Level.getEntities @1.17
     public void getEntities(Entity except, AABB box, Predicate<? super Entity> predicate, List<Entity> into) {
         // Paper の CollisionUtil は predicate に null を渡す(EntityLookup は null を通す)。vanilla の getEntities は test() を呼ぶ
         into.addAll(this.getEntities(except, box, predicate == null ? e -> true : predicate));
     }
 
-// Level.getHardCollidingEntities @1.17..1.17
+// Level.getHardCollidingEntities @1.17
     // 絞らずに vanilla の getEntities をそのまま渡す。Paper の hardCollides() は
     // CollisionUtil.getEntityHardCollisions の前段の絞り込みで、その後ろで
     // entity.canCollideWith(other) / other.canBeCollidedWith() を掛け直すので、
@@ -102,7 +85,6 @@
     // Entity.hardCollides は Paper が初期化子で入れる欄で、生成器は宣言しか写さないため
     // 誰も代入しない(ビルド済み jar の Entity に putfield hardCollides が 0 件)。
     // false で絞ると、ボート・シュルカー・トロッコに当たらなくなっていた。
-    // 読んだ位置: Paper-Server HEAD src/main/java/io/papermc/paper/util/CollisionUtil.java:1780(getEntityHardCollisions の絞り直し)
     public void getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate, List<Entity> into) {
         this.getEntities(except, box, predicate, into);
     }
@@ -188,8 +170,6 @@
     }
 
 // Level.getChunkIfLoadedImmediately @..1.15.2
-    // Paper 1.16.5 が LevelReader に足した抽象メソッド(読み込み中なら待たずに null)。Paper の Level の版と同じく
-    // ServerChunkCache.getChunkAtIfLoadedImmediately(patches/hand)へ渡す
     public final ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
         return ((ServerLevel) this).getChunkSource().getChunkAtIfLoadedImmediately(x, z);
     }

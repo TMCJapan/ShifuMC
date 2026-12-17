@@ -270,18 +270,7 @@ file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 vars: source dispensed targetType
 anchor:
     return this.consumeWithRemainder($source, $dispensed, new ItemStack($targetType));
-insert @1.21.3..1.21.3:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // Paper start - Call BlockDispenseEvent
-        // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
-        // handleBlockDispenseEvent は null か、渡した stack をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent($source, blockPos, $dispensed, this) != null) {
-            return $dispensed;
-        }
-        // Paper end - Call BlockDispenseEvent
-        itemStack = bucketPickup.pickupBlock(null, levelAccessor, blockPos, blockState); // CraftBukkit - from above
-    }
-insert @1.21.4..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
         // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない

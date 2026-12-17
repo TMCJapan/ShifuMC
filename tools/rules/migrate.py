@@ -1,20 +1,20 @@
 """ver/* ブランチの規則を、全バージョン共通の規則にまとめる。
 
-    python tools/rules/migrate.py <出力の patches> <版>... [--stages <段>,...] [--tree [<段>:]<版>=<木>]...
+    python tools/rules/migrate.py <出力の patches> <バージョン>... [--stages <段>,...] [--tree [<段>:]<バージョン>=<木>]...
 
-<版> は古い順。ブランチ ver/<版> の patches を git から読む。--stages を省くと書式 A の段
+<バージョン> は古い順。ブランチ ver/<バージョン> の patches を git から読む。--stages を省くと書式 A の段
 (anon、wire、events)。書式 B の段(adapter、decompile、expr、narrow)は --stages adapter,decompile,expr や
 --stages narrow で選ぶ。
---tree はその版でその段の規則を照合する木。<段>: を省くと書式 A の段の木(書式 A の前の段の木)。
+--tree はそのバージョンでその段の規則を照合する木。<段>: を省くと書式 A の段の木(書式 A の前の段の木)。
 書式 B の段の木は、adapter が Paper の src/main/java、decompile が events まで当てた木、expr が
 decompile まで当てた木、narrow が access まで当てた木。木は次の 3 つに使う。
   - placeholder にしようとした名前がフィールドでないか(木に this.<名前> が無いか)
   - placeholder にした anchor が木で 1 つの名前の組に定まるか。複数か所になるものは placeholder にしない
   - 同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わらないか。
-    入れ替わるなら、その版の対応を切って元のファイルに残す(差し込む順が出力の違いになる)。
+    入れ替わるなら、そのバージョンの対応を切って元のファイルに残す(差し込む順が出力の違いになる)。
     書式 B は同じファイルの規則を順に当てるので、同じファイルの 2 つの規則の順が入れ替わるものは全部切る
 
-隣り合う版の間で規則を対応づける。対応づけるのは次のどれかで、相手が 1 つに決まるものだけ。
+隣り合うバージョンの間で規則を対応づける。対応づけるのは次のどれかで、相手が 1 つに決まるものだけ。
   1. file、anchor、insert、insert-after、count が全部同じ
   2. 同じ file で、違いが局所変数の名前だけ(全体、または anchor だけ)
   3. 同じ file で、anchor が同じ
@@ -23,17 +23,17 @@ decompile まで当てた木、narrow が access まで当てた木。木は次�
   6. 同じ file で、本体が呼ぶ dev.shifu のメソッドの組が同じ
 決まらないものは対応させず、別の規則として version range で分ける。
 
-まとめ方は、中身が全部の版で同じならそのまま 1 つ。違いが局所変数の名前の置き換えだけなら
-placeholder(名前は新しい版の名前)。それ以外は違う欄に version range を付けて並べる。
-anchor の一部の版だけが名前の置き換えで揃うときは、その版の variant だけ placeholder にする。
-一部の版にしか無い規則は、規則の前に versions: を付ける。
-置き場所は新しい版のファイル(26.2 の構成)。範囲の端は、調べた版の最古と最新なら開いておく。
+まとめ方は、中身が全部のバージョンで同じならそのまま 1 つ。違いが局所変数の名前の置き換えだけなら
+placeholder(名前は新しいバージョンの名前)。それ以外は違う欄に version range を付けて並べる。
+anchor の一部のバージョンだけが名前の置き換えで揃うときは、そのバージョンの variant だけ placeholder にする。
+一部のバージョンにしか無い規則は、規則の前に versions: を付ける。
+置き場所は新しいバージョンのファイル(26.2 の構成)。範囲の端は、調べたバージョンの最古と最新なら開いておく。
 
 書式 B の replace は anchor、with は insert と同じに扱う。replace は前後の空白を落として比べる
 (patch_adapter.py の照合と同じ)。with は当てたときに同じ行になる形にそろえて比べる。
 replace も with も 1 行なら前後の空白を落とし、それ以外は共通の字下げを落とす。
 ただし with に空行があると patch_adapter.py は字下げを落とさないので、そのまま残す。
-method: は版ごとの並びが同じものを 1 つの variant にする。
+method: はバージョンごとの並びが同じものを 1 つの variant にする。
 """
 
 import os
@@ -349,7 +349,7 @@ def local_positions(lines):
 
 
 def is_field(trees, version, target, name):
-    """その版の木のファイルに this.<name> があればフィールド。"""
+    """そのバージョンの木のファイルに this.<name> があればフィールド。"""
     lines = tree_lines(trees, version, target)
 
     if lines is None:
@@ -361,7 +361,7 @@ def is_field(trees, version, target, name):
 
 
 def make_vars(members, latest, trees):
-    """anchor の違いが局所変数の名前だけなら (名前の並び, 版ごとの bind, anchor の雛形)。違えば None。"""
+    """anchor の違いが局所変数の名前だけなら (名前の並び, バージョンごとの bind, anchor の雛形)。違えば None。"""
     texts = {m.version: [line.strip() for line in m.anchor] for m in members}
     base = [tokens(line) for line in texts[latest.version]]
 
@@ -477,7 +477,7 @@ def renames_only(a, b, trees):
 
 
 def pair(older, newer, trees):
-    """隣り合う版の対応。{newer の番号: older の番号}"""
+    """隣り合うバージョンの対応。{newer の番号: older の番号}"""
     left = set(range(len(older)))
     right = set(range(len(newer)))
     out = {}
@@ -537,15 +537,22 @@ def label(rule):
 
 
 class Chain:
-    """版をまたいで同じ規則。members は古い順。"""
+    """バージョンをまたいで同じ規則。members は古い順。"""
 
     def __init__(self, stage):
         self.stage = stage
         self.members = []
 
 
+def is_comment(line):
+    """空白を除くと // で始まる行と、/* 〜 */ だけの行。"""
+    text = line.strip()
+
+    return text.startswith("//") or (text.startswith("/*") and text.endswith("*/"))
+
+
 def range_of(versions, present):
-    """present(連続した版の並び)を version range に。調べた版の端は開いておく。"""
+    """present(連続したバージョンの並び)を version range に。調べたバージョンの端は開いておく。"""
     low = None if present[0] == versions[0] else present[0]
     high = None if present[-1] == versions[-1] else present[-1]
 
@@ -556,7 +563,7 @@ LINES = {}
 
 
 def tree_lines(trees, version, target):
-    """その版の木のファイルの行。木が無ければ None。"""
+    """そのバージョンの木のファイルの行。木が無ければ None。"""
     key = (trees.get(version), target)
 
     if key not in LINES:
@@ -622,9 +629,9 @@ def same_result(lines, first, second):
 
 
 def order_conflicts(versions, per_version, chains, layout, trees, stages=STAGES):
-    """同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わるもの。(Chain, 版) の並び。
+    """同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わるもの。(Chain, バージョン) の並び。
 
-    trees は {段: {版: 木}}。書式 B の段は、同じファイルの規則の順が入れ替わり、その版の木で
+    trees は {段: {バージョン: 木}}。書式 B の段は、同じファイルの規則の順が入れ替わり、そのバージョンの木で
     入れ替えた順に当てると結果が変わる(または確かめられない)ものの、順が入れ替わる組の全部。
     """
     rank = {}
@@ -724,10 +731,10 @@ SECTIONS = (("anchor", True), ("before", False), ("after", False))
 
 
 def name_classes(members, trees):
-    """版ごとの局所変数の名前を、隣の版の節と字句で揃うところでつなぐ。
+    """バージョンごとの局所変数の名前を、隣のバージョンの節と字句で揃うところでつなぐ。
 
-    {(版, 名前): placeholder の名前}。版によって名前が違う組だけを返す。名前は組の中で一番新しい版の名前。
-    1 つの版で 2 つの名前が同じ組に入るもの、フィールドの名前が入るものは返さない。
+    {(バージョン, 名前): placeholder の名前}。バージョンによって名前が違う組だけを返す。名前は組の中で一番新しいバージョンの名前。
+    1 つのバージョンで 2 つの名前が同じ組に入るもの、フィールドの名前が入るものは返さない。
     """
     parent = {}
 
@@ -824,25 +831,25 @@ class Unified:
         names = sorted(set(classes.values()))
 
         for key in ("file", "method", "anchor", "insert", "insert-after", "count"):
-            # anchor は前後の空白を落として比べる(照合と同じ)。書くのは連続の中で一番新しい版の形
+            # anchor は前後の空白を落として比べる(照合と同じ)。insert はコメントの行と空行を除いて比べる。
+            # 書くのは同じものの中で一番新しいバージョンの形。同じものが飛び飛びのバージョンにあれば 1 つの variant
             if key == "anchor":
                 same = lambda x: tuple(line.strip() for line in x)  # noqa: E731
+            elif key in ("insert", "insert-after"):
+                same = lambda x: tuple(line for line in x if line.strip() and not is_comment(line))  # noqa: E731
             else:
                 same = lambda x: tuple(x) if isinstance(x, list) else x  # noqa: E731
-            parts = []
+            parts = {}
 
             for m in members:
                 value = per[m.version][key]
-
-                if parts and same(parts[-1][1]) == same(value):
-                    parts[-1] = (parts[-1][0] + [m], value)
-                else:
-                    parts.append(([m], value))
+                parts.setdefault(same(value), []).append((m, value))
 
             if len(parts) == 1:
-                self.fields[key] = [(None, parts[0][1])]
+                self.fields[key] = [(None, value)]
             else:
-                self.fields[key] = [(range_of(versions, [m.version for m in run]), value) for run, value in parts]
+                self.fields[key] = [(rulefile.covering([m.version for m, _ in part], versions), part[-1][1])
+                                    for part in parts.values()]
 
         used = set()
 
@@ -869,7 +876,7 @@ class Unified:
 
     @staticmethod
     def resolves(m, anchor, names, trees, form="A"):
-        """placeholder にした anchor が、その版の木で 1 つの名前の組に定まるか(複数か所にならないか)。"""
+        """placeholder にした anchor が、そのバージョンの木で 1 つの名前の組に定まるか(複数か所にならないか)。"""
         lines = tree_lines(trees, m.version, m.target)
 
         if lines is None:
@@ -929,9 +936,9 @@ def link(versions, per_version, trees, stages=STAGES):
 
 
 def place(versions, chains, files_by_version):
-    """出力のファイルごとの規則の並び。置き場所は一番新しい版のファイル。
+    """出力のファイルごとの規則の並び。置き場所は一番新しいバージョンのファイル。
 
-    並びは新しい版の並びを基にし、新しい版に無い規則は、その版の並びで直前にある規則の後に入れる。
+    並びは新しいバージョンの並びを基にし、新しいバージョンに無い規則は、そのバージョンの並びで直前にある規則の後に入れる。
     """
     owner = {}
 
@@ -973,7 +980,7 @@ def place(versions, chains, files_by_version):
 
                 target.insert(at, chain)
 
-    # 大文字小文字だけ違う名前は Windows では同じファイルになる。新しい版の名前に寄せ、古い方の規則を前に置く
+    # 大文字小文字だけ違う名前は Windows では同じファイルになる。新しいバージョンの名前に寄せ、古い方の規則を前に置く
     newest = {}
 
     for version in versions:
@@ -1064,7 +1071,7 @@ def main():
     chains = [chain for stage in stages for chain in link(versions, per_version, by_stage[stage], (stage,))]
     layout = place(versions, chains, files_by_version)
 
-    # 同じ行に差し込む規則の順が元と入れ替わるなら、その版の対応を切る(順が出力の違いになる)
+    # 同じ行に差し込む規則の順が元と入れ替わるなら、そのバージョンの対応を切る(順が出力の違いになる)
     while True:
         conflicts = order_conflicts(versions, per_version, chains, layout, by_stage, stages)
 
@@ -1125,7 +1132,7 @@ def count(stats, one, versions, rule_id):
     stats["種類 " + one.kind] += 1
 
     if len(members) == len(versions) and one.kind == "same":
-        stats["全部の版にあって中身が同じ"] += 1
+        stats["全部のバージョンにあって中身が同じ"] += 1
 
     if one.versions:
         stats["versions: を付けた"] += 1

@@ -33,7 +33,6 @@
     }
 
 // ServerClockManager.shifuTickLevel @26.1.2..26.2
-    // tick の世界の時計の版。進めるかはその世界の advance_time で決める(Paper と同じ)。中身はほかは vanilla の tick と同じ。
     private void shifuTickLevel() {
         if (this.level.getGameRules().get(GameRules.ADVANCE_TIME)) {
             for (final ServerClockManager.ClockInstance instance : this.clocks.values()) {
@@ -62,9 +61,6 @@
     }
 
 // ServerClockManager.shifuModifyLevelClock @26.1.2..26.2
-    // modifyClock の世界の時計の版。変えた時計をその世界のプレイヤーにだけ送り、その世界の環境の値だけを捨て直す(Paper と同じ)。
-    // Paper はプレイヤーごとの時刻(Player.setPlayerTime)も見るが、Shifu はそれを持たないので全員に同じものを送る
-    // (hand の createFullSyncPacket(player) と同じ扱い)。
     private void shifuModifyLevelClock(final Holder<WorldClock> clock, final Consumer<? super ServerClockManager.ClockInstance> action) {
         final ServerClockManager.ClockInstance instance = this.getInstance(clock);
         action.accept(instance);
@@ -86,7 +82,6 @@
     }
 
 // ServerClockManager.shifuPackLevelState @26.1.2..26.2
-    // ClockInstance.packNetworkState の世界の時計の版。止まっているかをその世界の advance_time で見る(Paper と同じ)。
     private ClockNetworkState shifuPackLevelState(final ServerClockManager.ClockInstance instance) {
         final boolean paused = instance.paused || !this.level.getGameRules().get(GameRules.ADVANCE_TIME);
         return new ClockNetworkState(instance.totalTicks, instance.partialTick, paused ? 0.0F : instance.rate);
@@ -105,7 +100,6 @@
     }
 
 // ServerClockManager.shifuLevelFullSyncPacket @26.1.2..26.2
-    // createFullSyncPacket の世界の時計の版。ゲーム時間はその世界のもの(Paper と同じ)。
     private ClientboundSetTimePacket shifuLevelFullSyncPacket() {
         final Map<Holder<WorldClock>, ClockNetworkState> updates = new HashMap<>(this.clocks.size());
 

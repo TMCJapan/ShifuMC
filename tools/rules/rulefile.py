@@ -5,18 +5,19 @@
 method: は replace: の前に書き、次の規則に付く(1 つの規則に何行でも書ける)。
 
 欄の version range。欄名の後に `@<下限>..<上限>` を書く。両端を含む。片側は省略できる。
-versions: と vars: 以外のどの欄にも付けられる。
+1 つのバージョンだけなら `@1.19.4` と書ける。飛び飛びのバージョンには、区間をカンマで古い順に並べる
+(`@1.19.4,1.20.4..`)。区間が重なると誤り。versions: と vars: 以外のどの欄にも付けられる。
 
     anchor @..1.20.6:
         BlockState blockState = level.getBlockState(pos);
     anchor @1.21.11..:
         BlockState state = level.getBlockState(pos);
 
-同じ欄の variant は続けて書く。1 つの版に当たる variant は 1 つまで(method はその版に当たる行を全部使う)。
-anchor / replace と file はその版に当たる variant が無いと resolve で止まる。
+同じ欄の variant は続けて書く。1 つのバージョンに当たる variant は 1 つまで(method はそのバージョンに当たる行を全部使う)。
+anchor / replace と file はそのバージョンに当たる variant が無いと resolve で止まる。
 insert / insert-after / with は無ければ空、count は無ければ 1。
 
-規則全体の version range。`versions: 1.21.11..` を規則の前に書く。範囲の外の版では規則ごと無い。
+規則全体の version range。`versions: 1.21.11..` を規則の前に書く。範囲の外のバージョンでは規則ごと無い。
 
 placeholder。バージョンで名前が変わる局所変数を規則ごとに `vars: state pos` で宣言し、
 本体では `$state` と書く。宣言していない `$x` は Java の文字のまま扱う。
@@ -36,8 +37,9 @@ placeholder は anchor / replace にも要る。Paper のコードには `$this`
             private final RecipeBookMenu<?> menu;
 
 書式 D(patches/shim、patches/hand の .add)は tools/apply_shim_adds.py の書式。`// <所有クラス>.<名前>` の
-目印から次の目印までが 1 つの塊。目印の後に ` @<下限>..<上限>` を書くと、その塊は範囲の版にだけある。
-同じ目印の塊を範囲を分けて並べると variant になる。範囲の無い塊は全部の版にある。
+目印から次の目印までが 1 つの塊。目印の後に ` @<範囲>`(書き方は欄の version range と同じ)を書くと、
+その塊は範囲のバージョンにだけある。
+同じ目印の塊を範囲を分けて並べると variant になる。範囲の無い塊は全部のバージョンにある。
 1 文字目から `//` で始まる行は塊に入らない(説明)。parse_add が読む。
 
 規則の区切り。anchor、replace、line、unfinal の欄が来ると新しい規則が始まる。ただし直前の欄も同じ欄なら、同じ規則の
@@ -67,67 +69,115 @@ def version_key(text):
     parts = text.split(".")
 
     if not all(part.isdigit() for part in parts):
-        raise ValueError(f"版の書き方が違う: {text!r}")
+        raise ValueError(f"バージョンの書き方が違う: {text!r}")
 
     return tuple(int(part) for part in parts)
 
 
-class Range:
-    """両端を含む版の範囲。None は端が無い。"""
+def interval_overlaps(one, other):
+    """区間 (下限, 上限) が 2 つ重なるか。None は端が無い。"""
+    low = max((version_key(x) for x in (one[0], other[0]) if x), default=None)
+    high = min((version_key(x) for x in (one[1], other[1]) if x), default=None)
 
-    def __init__(self, low=None, high=None):
-        self.low = low
-        self.high = high
+    return low is None or high is None or low <= high
+
+
+class Range:
+    """バージョンの範囲。両端を含む区間 (下限, 上限) の並びで、None は端が無い。
+
+    `1.19.4,1.20.4..` のように区間をカンマで並べる。区間は `<下限>..<上限>` か、1 つのバージョンだけなら
+    `<バージョン>`。区間は古い順に、重ならないように書く。
+    """
+
+    def __init__(self, low=None, high=None, parts=None):
+        self.parts = list(parts) if parts is not None else [(low, high)]
+
+    @property
+    def low(self):
+        return self.parts[0][0]
+
+    @property
+    def high(self):
+        return self.parts[-1][1]
 
     @classmethod
     def parse(cls, text):
         text = text.strip()
+        parts = []
 
-        if ".." not in text:
-            raise ValueError(f"version range は <下限>..<上限> で書く: {text!r}")
+        for piece in text.split(","):
+            piece = piece.strip()
 
-        low, _, high = text.partition("..")
-        low = low.strip() or None
-        high = high.strip() or None
+            if not piece:
+                raise ValueError(f"version range の区間が空: {text!r}")
 
-        for one in (low, high):
-            if one is not None:
-                version_key(one)
+            if ".." in piece:
+                low, _, high = piece.partition("..")
+                low = low.strip() or None
+                high = high.strip() or None
+            else:
+                low = high = piece
 
-        if low and high and version_key(low) > version_key(high):
-            raise ValueError(f"下限が上限より後: {text!r}")
+            for one in (low, high):
+                if one is not None:
+                    version_key(one)
 
-        return cls(low, high)
+            if low and high and version_key(low) > version_key(high):
+                raise ValueError(f"下限が上限より後: {text!r}")
+
+            if parts and (parts[-1][1] is None or low is None or version_key(parts[-1][1]) >= version_key(low)):
+                raise ValueError(f"version range の区間が重なるか、古い順になっていない: {text!r}")
+
+            parts.append((low, high))
+
+        return cls(parts=parts)
 
     def __contains__(self, version):
         key = version_key(version)
 
-        if self.low is not None and key < version_key(self.low):
-            return False
+        for low, high in self.parts:
+            if (low is None or key >= version_key(low)) and (high is None or key <= version_key(high)):
+                return True
 
-        if self.high is not None and key > version_key(self.high):
-            return False
-
-        return True
+        return False
 
     def overlaps(self, other):
-        low = max((version_key(x) for x in (self.low, other.low) if x), default=None)
-        high = min((version_key(x) for x in (self.high, other.high) if x), default=None)
-
-        return low is None or high is None or low <= high
+        return any(interval_overlaps(one, two) for one in self.parts for two in other.parts)
 
     def __str__(self):
-        return f"{self.low or ''}..{self.high or ''}"
+        return ",".join(low if low is not None and low == high else f"{low or ''}..{high or ''}"
+                        for low, high in self.parts)
 
     def __eq__(self, other):
-        return isinstance(other, Range) and (self.low, self.high) == (other.low, other.high)
+        return isinstance(other, Range) and self.parts == other.parts
 
     def __repr__(self):
         return f"Range({self})"
 
 
+def covering(present, versions, within=None):
+    """present(versions の一部)を覆う Range。versions の並びで続いているところごとに区間を作り、端が
+    within(既定は versions)の端なら開いておく。全部なら None。"""
+    within = within or versions
+    runs = []
+
+    for version in versions:
+        if version in present:
+            if runs and versions.index(runs[-1][-1]) == versions.index(version) - 1:
+                runs[-1].append(version)
+            else:
+                runs.append([version])
+
+    parts = [(None if run[0] == within[0] else run[0], None if run[-1] == within[-1] else run[-1]) for run in runs]
+
+    if parts == [(None, None)]:
+        return None
+
+    return Range(parts=parts)
+
+
 class Variant:
-    """欄の中身 1 つ。range が None なら全部の版。"""
+    """欄の中身 1 つ。range が None なら全部のバージョン。"""
 
     def __init__(self, value, range_=None, where=""):
         self.value = value
@@ -198,7 +248,7 @@ class Rule:
 
 
 class Selected:
-    """ある版で使う規則の中身。anchor と本体は placeholder を含んだまま。
+    """あるバージョンで使う規則の中身。anchor と本体は placeholder を含んだまま。
 
     書式 B では anchor が replace、before が with。after は空。
     書式 C では anchor が宣言の行(line / unfinal)、before が implements。after は空。
@@ -418,7 +468,7 @@ def lint(rules):
         for name in sorted(declared - in_all):
             problems.append(f"{rule.where}: 宣言した placeholder ${name} を使っていない")
 
-        # 名前は anchor の照合で決まる。同じ版に当たる anchor の variant に無い名前は決まらない
+        # 名前は anchor の照合で決まる。同じバージョンに当たる anchor の variant に無い名前は決まらない
         for body in body_variants:
             for anchor in anchor_variants:
                 if body.range and anchor.range and not body.range.overlaps(anchor.range):
@@ -426,7 +476,7 @@ def lint(rules):
 
                 for name in sorted(used(body.value, declared) - used(anchor.value, declared)):
                     problems.append(f"{body.where}: ${name} を使っているが、"
-                                    f"同じ版の {head}({anchor.where})に無い(名前が決まらない)")
+                                    f"同じバージョンの {head}({anchor.where})に無い(名前が決まらない)")
 
         # 宣言していない $x。Java の識別子として正しい書き方か(前が識別子の文字か)を見る。
         # 宣言していない予約語($this)は Java の識別子

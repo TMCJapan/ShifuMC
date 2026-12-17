@@ -28,9 +28,14 @@ class VersionTest(unittest.TestCase):
         self.assertIn("1.14", Range.parse("..1.20.6"))
         self.assertNotIn("1.21", Range.parse("..1.20.6"))
 
-    def test_range_needs_dots(self):
-        with self.assertRaises(ValueError):
-            Range.parse("1.20.6")
+    def test_single_version(self):
+        r = Range.parse("1.20.6")
+
+        self.assertIn("1.20.6", r)
+        self.assertNotIn("1.20.5", r)
+        self.assertNotIn("1.21", r)
+        self.assertEqual(str(r), "1.20.6")
+        self.assertEqual(str(Range.parse("1.20.6..1.20.6")), "1.20.6")
 
     def test_reversed_range(self):
         with self.assertRaises(ValueError):
@@ -39,6 +44,30 @@ class VersionTest(unittest.TestCase):
     def test_overlaps(self):
         self.assertTrue(Range.parse("..1.20.6").overlaps(Range.parse("1.20.6..")))
         self.assertFalse(Range.parse("..1.20.6").overlaps(Range.parse("1.21..")))
+
+    def test_several_intervals(self):
+        r = Range.parse("1.19.4,1.20.4..")
+
+        self.assertIn("1.19.4", r)
+        self.assertNotIn("1.20", r)
+        self.assertNotIn("1.20.2", r)
+        self.assertIn("1.20.4", r)
+        self.assertIn("26.2", r)
+        self.assertEqual(str(r), "1.19.4,1.20.4..")
+        self.assertEqual(str(Range.parse("..1.16.5,1.18..1.19,1.21")), "..1.16.5,1.18..1.19,1.21")
+
+    def test_several_intervals_overlap_with_others(self):
+        r = Range.parse("..1.16.5,1.20..1.20.6")
+
+        self.assertTrue(r.overlaps(Range.parse("1.20.4")))
+        self.assertTrue(r.overlaps(Range.parse("1.16.5..1.17")))
+        self.assertFalse(r.overlaps(Range.parse("1.17..1.19.4,1.21..")))
+
+    def test_intervals_must_not_overlap(self):
+        for text in ("..1.20,1.19..", "1.19..1.20.4,1.20.4..", "1.21..,1.21.4", "1.20,1.20", "1.21,1.20",
+                     "1.20,,1.21", "1.20,"):
+            with self.assertRaises(ValueError, msg=text):
+                Range.parse(text)
 
 
 RULES = """\
@@ -113,6 +142,42 @@ count @..1.20.6: 2
 
         with self.assertRaises(ValueError):
             parse(text)
+
+    def test_several_intervals_in_every_form(self):
+        text = """\
+versions: ..1.16.5,1.20..
+file @..1.16.5,1.21..: new/A.java
+file @1.20..1.20.6: old/A.java
+anchor @..1.16.5,1.20.6..:
+    a();
+anchor @1.20..1.20.5:
+    b();
+insert @1.16.5,1.21.4:
+    c();
+count @1.20: 2
+"""
+        (rule,) = parse(text)
+
+        self.assertIsNone(rule.select("1.18"))
+        self.assertEqual((rule.select("1.14").target, rule.select("1.14").anchor, rule.select("1.14").before),
+                         ("new/A.java", ["a();"], []))
+        self.assertEqual((rule.select("1.16.5").before, rule.select("1.21.4").before), (["c();"], ["c();"]))
+        self.assertEqual((rule.select("1.20").target, rule.select("1.20").anchor, rule.select("1.20").count),
+                         ("old/A.java", ["b();"], 2))
+        self.assertEqual((rule.select("1.20.6").target, rule.select("1.20.6").anchor), ("old/A.java", ["a();"]))
+
+        access = "file: A.java\nline @..1.16.5,1.20..:\n        int a;\nunfinal:\n        final int b;\n"
+        self.assertEqual(parse(access)[0].select("1.20.6").anchor, ["    int a;"])
+        self.assertIsNone(parse(access)[0].pick("line", "1.18"))
+
+    def test_several_intervals_overlapping_variants(self):
+        text = "file: A.java\nanchor @..1.16.5,1.20..:\n    a();\nanchor @1.18..1.20:\n    b();\n"
+
+        with self.assertRaises(ValueError):
+            parse(text)
+
+        with self.assertRaises(ValueError):
+            parse("file: A.java\nanchor @1.16.5..1.20,1.19..:\n    a();\n")
 
     def test_versions_whole_rule(self):
         text = "versions: 1.21.11..\nfile: A.java\nanchor:\n    a();\ninsert:\n    b();\n\nanchor:\n    c();\n"

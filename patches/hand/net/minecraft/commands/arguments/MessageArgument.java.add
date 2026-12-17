@@ -17,29 +17,7 @@
         }
     }
 
-// MessageArgument.resolveChatMessage @1.21.4..1.21.11
-    // SignedMessageResolverImpl.resolveSignedMessage が呼ぶ。プラグインの引数の文脈には Message ではなく
-    // SignedMessageResolverImpl が入っているので、vanilla の 3 引数の版(1 行目で context から Message を読む)へ渡すと
-    // brigadier の getArgument が IllegalArgumentException で落ちる。Paper と同じく、vanilla の本体から 1 行目を除き、
-    // 渡された message を使う。signed / disguised の処理は vanilla の private メソッドのまま。
-    public static void resolveChatMessage(MessageArgument.Message message, CommandContext<CommandSourceStack> context, String key, Consumer<PlayerChatMessage> callback) throws CommandSyntaxException {
-        CommandSourceStack commandSourceStack = context.getSource();
-        Component component = message.resolveComponent(commandSourceStack);
-        CommandSigningContext signingContext = commandSourceStack.getSigningContext();
-        PlayerChatMessage argument = signingContext.getArgument(key);
-        if (argument != null) {
-            resolveSignedMessage(callback, commandSourceStack, argument.withUnsignedContent(component));
-        } else {
-            resolveDisguisedMessage(callback, commandSourceStack, PlayerChatMessage.system(message.text).withUnsignedContent(component));
-        }
-    }
-
-// MessageArgument.resolveChatMessage @1.21.3..1.21.3
-    // SignedMessageResolverImpl.resolveSignedMessage が呼ぶ。プラグインの引数の文脈には Message ではなく
-    // SignedMessageResolverImpl が入っているので、vanilla の 3 引数の版(1 行目で context から Message を読む)へ渡すと
-    // brigadier の getArgument が IllegalArgumentException で落ちる。Paper と同じく、vanilla の本体から 1 行目を除き、
-    // 渡された message を使う。signed / disguised の処理は vanilla の private メソッドのまま。
-    // 読んだ位置: patches/sources/net/minecraft/commands/arguments/MessageArgument.java.patch:4-13
+// MessageArgument.resolveChatMessage @1.21.3..1.21.11
     public static void resolveChatMessage(MessageArgument.Message message, CommandContext<CommandSourceStack> context, String key, Consumer<PlayerChatMessage> callback) throws CommandSyntaxException {
         CommandSourceStack commandSourceStack = context.getSource();
         Component component = message.resolveComponent(commandSourceStack);
@@ -53,10 +31,6 @@
     }
 
 // MessageArgument.resolveChatMessage @1.20..1.21.1
-    // SignedMessageResolverImpl.resolveSignedMessage が呼ぶ。プラグインの引数の文脈には Message ではなく
-    // SignedMessageResolverImpl が入っているので、vanilla の 3 引数の版(1 行目で context から Message を読む)へ渡すと
-    // brigadier の getArgument が IllegalArgumentException で落ちる。Paper と同じく、vanilla の本体から 1 行目を除き、
-    // 渡された message を使う。signed / disguised の処理は vanilla の private メソッドのまま。
     public static void resolveChatMessage(MessageArgument.Message message, CommandContext<CommandSourceStack> context, String name, Consumer<PlayerChatMessage> callback) throws CommandSyntaxException {
         CommandSourceStack commandSourceStack = context.getSource();
         Component component = message.resolveComponent(commandSourceStack);
@@ -70,8 +44,6 @@
     }
 
 // MessageArgument.resolveChatMessage @1.19.3..1.19.4
-    // Paper の版は文を引数で受けるが、vanilla の版は context から読み直す。
-    // 渡された message は使われない。
     public static void resolveChatMessage(final MessageArgument.Message message,
                                           final CommandContext<CommandSourceStack> context, final String name,
                                           final Consumer<PlayerChatMessage> task) throws CommandSyntaxException {

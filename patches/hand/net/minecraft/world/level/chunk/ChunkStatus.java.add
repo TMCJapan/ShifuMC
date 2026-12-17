@@ -13,9 +13,6 @@
     }
 
 // ChunkStatus.shifuStructureStarts @1.19..1.19.2
-    // createWorld で作った世界の構造物の開始。WorldCreator.generateStructures が true のときだけ作る。
-    // 中身は vanilla の構造物の開始の if の中身の写し(vanilla の if はサーバーの WorldData の設定を読む)。
-    // 呼ぶ所は patches/wire/net-minecraft-world-level-chunk-ChunkStatus-genstruct.rules(vanilla の if の前。主世界と地獄・果ては vanilla の if を通る)。
     private static void shifuStructureStarts(ServerLevel world, ChunkGenerator generator, StructureTemplateManager structureTemplateManager, ChunkAccess chunk) {
         if (world.shifuOwnStructures()) {
             generator.createStructures(
@@ -29,20 +26,7 @@
         }
     }
 
-// ChunkStatus.shifuStructureStarts @1.16.2..1.16.5
-    // createWorld で作った世界の構造物の開始。WorldCreator.generateStructures が true のときだけ作る。
-    // 中身は vanilla の構造物の開始の if の中身の写し(vanilla の if はサーバーの WorldData の設定を読む)。
-    // 呼ぶ所は patches/wire/net-minecraft-world-level-chunk-ChunkStatus-genstruct.rules(vanilla の if の前。主世界と地獄・果ては vanilla の if を通る)。
-    private static void shifuStructureStarts(ServerLevel world, ChunkGenerator generator, StructureManager structureManager, ChunkAccess chunk) {
-        if (world.shifuOwnStructures()) {
-            generator.createStructures(world.registryAccess(), world.structureFeatureManager(), chunk, structureManager, world.getSeed());
-        }
-    }
-
-// ChunkStatus.shifuStructureStarts @1.18..1.18.2
-    // createWorld で作った世界の構造物の開始。WorldCreator.generateStructures が true のときだけ作る。
-    // 中身は vanilla の構造物の開始の if の中身の写し(vanilla の if はサーバーの WorldData の設定を読む)。
-    // 呼ぶ所は patches/wire/net-minecraft-world-level-chunk-ChunkStatus-genstruct.rules(vanilla の if の前。主世界と地獄・果ては vanilla の if を通る)。
+// ChunkStatus.shifuStructureStarts @1.16.2..1.16.5,1.18..1.18.2
     private static void shifuStructureStarts(ServerLevel world, ChunkGenerator generator, StructureManager structureManager, ChunkAccess chunk) {
         if (world.shifuOwnStructures()) {
             generator.createStructures(world.registryAccess(), world.structureFeatureManager(), chunk, structureManager, world.getSeed());
@@ -50,40 +34,21 @@
     }
 
 // ChunkStatus.shifuStructureStarts @1.17..1.17.1
-    // createWorld で作った世界の構造物の開始。WorldCreator.generateStructures が true のときだけ作る。
-    // 中身は vanilla の構造物の開始の if の中身の写し(vanilla の if はサーバーの WorldData の設定を読む)。
-    // 呼ぶ所は patches/wire/net-minecraft-world-level-chunk-ChunkStatus-genstruct.rules(vanilla の if の前。主世界と地獄・果ては vanilla の if を通る)。
     private static void shifuStructureStarts(ServerLevel world, ChunkGenerator chunkGenerator, StructureManager structureManager, ChunkAccess chunkAccess) {
         if (world.shifuOwnStructures()) {
             chunkGenerator.createStructures(world.registryAccess(), world.structureFeatureManager(), chunkAccess, structureManager, world.getSeed());
         }
     }
 
-// ChunkStatus.shifuStructureStarts @1.16.1..1.16.1
-    // createWorld で作った世界の構造物の開始。WorldCreator.generateStructures が true のときだけ作る。
-    // 中身は vanilla の構造物の開始の if の中身の写し(vanilla の if はサーバーの WorldData の設定を読む)。
-    // 呼ぶ所は patches/wire/net-minecraft-world-level-chunk-ChunkStatus-genstruct.rules(vanilla の if の前。主世界と地獄・果ては vanilla の if を通る)。
+// ChunkStatus.shifuStructureStarts @1.16.1
     private static void shifuStructureStarts(ServerLevel world, ChunkGenerator generator, StructureManager structureManager, ChunkAccess chunk) {
         if (world.shifuOwnStructures()) {
             generator.createStructures(world.structureFeatureManager(), chunk, structureManager, world.getSeed());
         }
     }
 
-// ChunkStatus.getStatus @1.14.2..1.15.2
+// ChunkStatus.getStatus @..1.15.2
     // Paper の追加(ChunkSerializer.getStatus が読む)。vanilla の byName と違い、知らない名前には EMPTY でなく null を返す
-    public static ChunkStatus getStatus(String name) {
-        try {
-            // We need this otherwise we return EMPTY for invalid names
-            net.minecraft.resources.ResourceLocation key = new net.minecraft.resources.ResourceLocation(name);
-            return net.minecraft.core.Registry.CHUNK_STATUS.getOptional(key).orElse(null);
-        } catch (Exception ex) {
-            return null; // invalid name
-        }
-    }
-
-// ChunkStatus.getStatus @..1.14.1
-    // Paper の追加(ChunkSerializer.getStatus が読む)。vanilla の byName と違い、知らない名前には EMPTY でなく null を返す
-    // 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/chunk/ChunkStatus.java:215
     public static ChunkStatus getStatus(String name) {
         try {
             // We need this otherwise we return EMPTY for invalid names

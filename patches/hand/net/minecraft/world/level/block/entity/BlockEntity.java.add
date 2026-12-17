@@ -30,9 +30,6 @@
     }
 
 // BlockEntity.applyComponentsSet @1.21.3..1.21.4
-    // Paper は vanilla の applyComponents の本体をこちらへ切り出し、拾った型の集合を返す形にしている。
-    // vanilla の applyComponents は触らないので、同じ本体をここに書き直す。呼ばれるのは片方だけで、
-    // applyImplicitComponents が二重に走ることはない。
     public final Set<DataComponentType<?>> applyComponentsSet(final DataComponentMap prototype, final DataComponentPatch patch) {
         final Set<DataComponentType<?>> implicitComponents = new HashSet<>();
         implicitComponents.add(DataComponents.BLOCK_ENTITY_DATA);
@@ -65,10 +62,7 @@
     // 中身が空なら何も書かないので、プラグインが触らなければ NBT は vanilla と同じ。
     public org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);
 
-// BlockEntity.persistentDataContainer @1.21.3..1.21.3
-    // Paper は構築子で作る。vanilla の構築子は触らないので初期化子で作る。
-    // NBT(PublicBukkitValues)との出入りは patches/wire/net-minecraft-world-level-block-entity-BlockEntity.rules。
-    // 中身が空なら何も書かないので、プラグインが触らなければ NBT は vanilla と同じ。
+// BlockEntity.persistentDataContainer @1.21.3
     // 読んだ位置: patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch
     public org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);
 
@@ -89,9 +83,6 @@
     }
 
 // BlockEntity.shifuPersistentData @..1.19.4
-    // Paper は persistentDataContainer をコンストラクタで必ず作る。ブロックエンティティ 1 つ
-    // ごとに 1 つ増えるので、Shifu は要るときに作る。読み書きするのは
-    // PublicBukkitValues が付いているときと、プラグインが触ったときだけ。
     public org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer shifuPersistentData() {
         if (this.persistentDataContainer == null) {
             this.persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);

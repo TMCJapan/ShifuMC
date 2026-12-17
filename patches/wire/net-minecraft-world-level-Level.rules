@@ -151,27 +151,7 @@ insert @1.19..1.19.3:
     // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
     this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
     this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
-insert-after @1.19.4..1.19.4:
-    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig() を読むので、
-    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
-    // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。
-    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
-    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
-    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
-            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
-                    : registryRef == Level.END ? "the_end"
-                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
-    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
-    this.paperConfig = shifuServer.paperConfigurations.createWorldConfig(
-            io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
-                    dev.shifu.event.ShifuBootstrap.worldConfigFolder(shifuServer, properties),
-                    shifuBukkitName, registryRef.location(), this.spigotConfig));
-    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
-    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
-    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
-    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
-    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
-insert-after @1.20..1.20.1:
+insert-after @1.19.4..1.20.1:
     // Paper は構築子の頭で spigotConfig と paperConfig を作る。1.20.6 の CraftWorld の
     // 構築子は paperConfig() を読むので、CraftWorld より先に作る。
     // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。

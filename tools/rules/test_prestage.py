@@ -225,10 +225,15 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual(merged[1][1], {"a": 4})
 
     def test_range_ends_open(self):
-        self.assertIsNone(migrate_pre.range_of(self.VERSIONS, self.VERSIONS))
-        self.assertEqual(migrate_pre.range_of(["1.20.6", "1.21"], self.VERSIONS), "1.20.6..1.21")
-        self.assertEqual(migrate_pre.range_of(["1.21", "1.21.1"], self.VERSIONS), "1.21..")
+        self.assertIsNone(rulefile.covering(self.VERSIONS, self.VERSIONS))
+        self.assertEqual(str(rulefile.covering(["1.20.6", "1.21"], self.VERSIONS)), "1.20.6..1.21")
+        self.assertEqual(str(rulefile.covering(["1.21", "1.21.1"], self.VERSIONS)), "1.21..")
+        self.assertEqual(str(rulefile.covering(["1.20.6"], self.VERSIONS)), "1.20.6")
         self.assertEqual(migrate_pre.runs({"1.20.5", "1.21"}, self.VERSIONS), [["1.20.5"], ["1.21"]])
+
+    def test_range_with_gap(self):
+        self.assertEqual(str(rulefile.covering(["1.20.5", "1.21"], self.VERSIONS)), "..1.20.5,1.21")
+        self.assertEqual(str(rulefile.covering(["1.20.5", "1.21", "1.21.1"], self.VERSIONS)), "..1.20.5,1.21..")
 
     def test_access_merges_variants(self):
         old = "# head\nfile: a/Foo.java\nline:\n    private int count;\n"
@@ -241,6 +246,45 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual(len(parsed), 1)
         self.assertEqual(parsed[0].select("1.20.6").anchor, ["    private int count;"])
         self.assertEqual(parsed[0].select("1.21.1").anchor, ["    private long count;"])
+
+    def test_access_variant_in_separate_versions(self):
+        # 1.20.5 と 1.21.. は同じ宣言で、間の 1.20.6 だけ違う。line は 1 つの variant にまとめる
+        one = "file: a/Foo.java\nline:\n    private int count;\n"
+        two = "file: a/Foo.java\nline:\n    private long count;\n"
+        per = {v: {"access/foo.rules": migrate_pre.read_access(two if v == "1.20.6" else one)} for v in self.VERSIONS}
+        head, rules, tail = migrate_pre.unify_access(per, self.VERSIONS)["access/foo.rules"]
+        text = migrate_pre.write_access(head, rules, tail, self.VERSIONS)
+        parsed = rulefile.parse(text, "access/foo.rules")
+
+        self.assertEqual(len(parsed), 1)
+        self.assertIn("line @..1.20.5,1.21..:", text)
+        self.assertEqual([parsed[0].select(v).anchor for v in self.VERSIONS],
+                         [["    private int count;"], ["    private long count;"],
+                          ["    private int count;"], ["    private int count;"]])
+
+    def test_add_blocks_in_separate_versions(self):
+        # 1.20.6 だけ本体が違う塊は前後のバージョンの塊と分け、前後は 1 つの塊にまとめる。説明のコメントは
+        # 一番新しいバージョンのものにそろえる
+        texts = {v: "// A.x\n    // 説明 " + v + "\n    int x;\n" for v in self.VERSIONS}
+        texts["1.20.6"] = "// A.x\n    long x;\n"
+        per = {v: {"shim/a/A.java.add": t} for v, t in texts.items()}
+        unified, _, _ = migrate_pre.unify_adds("shim", per, self.VERSIONS, {})
+        head, entries = unified["shim/a/A.java.add"]
+        text = migrate_pre.write_add(head, entries, self.VERSIONS)
+        blocks = rulefile.parse_add(text, "shim/a/A.java.add")
+
+        self.assertEqual(text, "// A.x @..1.20.5,1.21..\n    // 説明 1.21.1\n    int x;\n\n"
+                               "// A.x @1.20.6\n    long x;\n")
+
+        for v in self.VERSIONS:
+            (block,) = [b for b in blocks if b.covers(v)]
+            self.assertEqual(migrate_pre.code_of(block.lines), ("    long x;",) if v == "1.20.6" else ("    int x;",))
+
+    def test_mentioned_versions(self):
+        self.assertEqual(migrate_pre.mentioned("1.20.6〜1.21 で同じ", self.VERSIONS), {"1.20.6", "1.21"})
+        self.assertEqual(migrate_pre.mentioned("1.21 から", self.VERSIONS), {"1.21", "1.21.1"})
+        self.assertEqual(migrate_pre.mentioned("1.21 より前", self.VERSIONS), {"1.20.5", "1.20.6"})
+        self.assertEqual(migrate_pre.mentioned("1.20.6 の vanilla", self.VERSIONS), {"1.20.6"})
 
     def test_read_position_unit(self):
         span = ["    public void a() {",

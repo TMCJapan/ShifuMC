@@ -1045,11 +1045,9 @@ insert-after @26.1.1..:
 
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 vars: level
-anchor @..1.19.4:
-    $level.setBlock(pos, state.setValue(LIT, true), 3);
 anchor @1.20..1.21.4:
     $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(true)), 3);
-anchor @1.21.5..1.21.9:
+anchor @..1.19.4,1.21.5..1.21.9:
     $level.setBlock(pos, state.setValue(LIT, true), 3);
 anchor @1.21.10..26.2:
     $level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
@@ -1063,11 +1061,9 @@ insert:
 # BlockFadeEvent(光っていたレッドストーン鉱石が戻る)
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 vars: level
-anchor @..1.19.4:
-    $level.setBlock(pos, state.setValue(LIT, false), 3);
 anchor @1.20..1.21.4:
     $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(false)), 3);
-anchor @1.21.5..1.21.9:
+anchor @..1.19.4,1.21.5..1.21.9:
     $level.setBlock(pos, state.setValue(LIT, false), 3);
 anchor @1.21.10..26.2:
     $level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL);
@@ -1196,12 +1192,7 @@ insert @..1.15.1:
             && !dev.shifu.event.BlockEvents.formReturn(ctx.getLevel(), clickedPos, this.concrete)) {
         return super.getStateForPlacement(ctx);
     }
-insert @1.15.2..1.19.4:
-    if (dev.shifu.event.BlockEvents.listeningForm() && shouldSolidify($blockGetter, $blockPos, blockState)
-            && !dev.shifu.event.BlockEvents.formReturn(ctx.getLevel(), $blockPos, this.concrete)) {
-        return super.getStateForPlacement(ctx);
-    }
-insert @1.20..1.20.2:
+insert @1.15.2..1.20.2:
     // 1.20.2 の concrete は BlockState の欄(1.20.3 から Block)
     if (dev.shifu.event.BlockEvents.listeningForm() && shouldSolidify($blockGetter, $blockPos, blockState)
             && !dev.shifu.event.BlockEvents.formReturn(ctx.getLevel(), $blockPos, this.concrete)) {
@@ -1460,11 +1451,9 @@ insert @26.1.1..26.2:
 versions: ..26.2
 file: net/minecraft/world/level/block/ComposterBlock.java
 vars: itemStack
-anchor @..1.15.2:
-    $itemStack.shrink(1);
 anchor @1.16.1..1.20.4:
     stack.shrink(1);
-anchor @1.20.5..26.2:
+anchor @..1.15.2,1.20.5..26.2:
     $itemStack.shrink(1);
 insert:
     if (dev.shifu.event.BlockEvents.compostConsumes()) {
@@ -1785,16 +1774,12 @@ file: net/minecraft/world/level/material/FlowingFluid.java
 vars: blockState2 fluidState3
 anchor:
     this.spreadTo(world, blockPos, $blockState2, Direction.DOWN, $fluidState3);
-insert @..1.14.4:
-    if (!dev.shifu.event.BlockEvents.fromTo(world, fluidPos, Direction.DOWN)) {
-        return;
-    }
 insert @1.15..1.15:
     // 1.15 の木は spread の引数を pos と呼ぶ
     if (!dev.shifu.event.BlockEvents.fromTo(world, pos, Direction.DOWN)) {
         return;
     }
-insert @1.15.1..1.21.3:
+insert @..1.14.4,1.15.1..1.21.3:
     if (!dev.shifu.event.BlockEvents.fromTo(world, fluidPos, Direction.DOWN)) {
         return;
     }
@@ -2734,11 +2719,9 @@ file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
 vars: entity
 anchor @1.16.5..1.16.5:
     if (this.lastCheckY >= height) {
-anchor @1.17..1.19.4:
-    if ($entity.lastCheckY >= height) {
 anchor @1.20..1.21.3:
     if ($entity.lastCheckY >= l) {
-anchor @1.21.4..1.21.11:
+anchor @1.17..1.19.4,1.21.4..1.21.11:
     if ($entity.lastCheckY >= height) {
 anchor @26.1.1..:
     if ($entity.lastCheckY >= lastSetBlock) {
@@ -3271,11 +3254,9 @@ insert @26.1.1..:
 versions: 1.19..
 file: net/minecraft/world/level/block/SculkVeinBlock.java
 vars: level supportPos
-anchor @1.19..1.19.4:
-    $level.setBlock($supportPos, blockState2, 3);
 anchor @1.20..1.21.3:
     $level.setBlock($supportPos, blockState3, 3);
-anchor @1.21.4..1.21.9:
+anchor @1.19..1.19.4,1.21.4..1.21.9:
     $level.setBlock($supportPos, blockState2, 3);
 anchor @1.21.10..1.21.11:
     $level.setBlock($supportPos, blockState2, Block.UPDATE_ALL);
@@ -3283,15 +3264,11 @@ anchor @26.1.1..26.2:
     $level.setBlock($supportPos, defaultSculk, Block.UPDATE_ALL);
 anchor @26.3..:
     $level.setBlockAndUpdate($supportPos, defaultSculk);
-insert @1.19..1.21.1:
-    if (!dev.shifu.event.BlockEvents.spreadFromSource($level, $supportPos, blockState2)) {
-        return false;
-    }
 insert @1.21.3..1.21.3:
     if (!dev.shifu.event.BlockEvents.spreadFromSource($level, $supportPos, blockState3)) {
         return false;
     }
-insert @1.21.4..1.21.11:
+insert @1.19..1.21.1,1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.spreadFromSource($level, $supportPos, blockState2)) {
         return false;
     }
@@ -3535,11 +3512,9 @@ versions: ..1.21.11
 file @..1.21.10: net/minecraft/world/entity/animal/Rabbit.java
 file @1.21.11..1.21.11: net/minecraft/world/entity/animal/rabbit/Rabbit.java
 vars: ageValue
-anchor @..1.19.4:
-    level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, $ageValue - 1), 2);
 anchor @1.20..1.21.4:
     level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, Integer.valueOf($ageValue - 1)), 2);
-anchor @1.21.5..1.21.9:
+anchor @..1.19.4,1.21.5..1.21.9:
     level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, $ageValue - 1), 2);
 anchor @1.21.10..1.21.11:
     level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, $ageValue - 1), Block.UPDATE_CLIENTS);

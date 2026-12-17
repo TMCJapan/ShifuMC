@@ -20,9 +20,6 @@
     }
 
 // StonecutterMenu.getBukkitView @1.21.3..1.21.4
-    // AbstractContainerMenu の getBukkitView。Paper は構築子で Bukkit のプレイヤーを
-    // 保持するが、vanilla の構築子は触らないので、プレイヤーインベントリのスロットから引く。
-    // INV_SLOT_START(2)は addStandardInventorySlots が置いたプレイヤーインベントリの先頭。
     // bukkitEntity フィールド(1.21.4 の Paper の名前)は shim が既に足しているのでそれを使う。
     @Override
     public org.bukkit.craftbukkit.inventory.view.CraftStonecutterView getBukkitView() {
@@ -38,26 +35,8 @@
         return this.bukkitEntity;
     }
 
-// StonecutterMenu.player @..1.21.1
+// StonecutterMenu.player
     // make_shim が Paper のパッチから写した player(Paper のパッチ 47 行目)は空の final。
-    // Paper は構築子の末尾で代入するが、vanilla の StonecutterMenu(int, Inventory,
-    // ContainerLevelAccess) は触らないので代入する場所が無く、getBukkitView が入った
-    // 途端に「変数 player は初期化されていない可能性があります」になる。
-    // 上の getBukkitView はスロットからプレイヤーを引くのでこのフィールドは読まない。
-    // final を外した宣言だけを残して shim の方を止める。
-    private org.bukkit.entity.Player player;
-
-// StonecutterMenu.player @1.21.5..
-    // make_shim が Paper のパッチから写した player(Paper のパッチ 47 行目)は空の final。
-    // Paper は構築子の末尾で代入するが、vanilla の StonecutterMenu(int, Inventory,
-    // ContainerLevelAccess) は触らないので代入する場所が無く、getBukkitView が入った
-    // 途端に「変数 player は初期化されていない可能性があります」になる。
-    // 上の getBukkitView はスロットからプレイヤーを引くのでこのフィールドは読まない。
-    // final を外した宣言だけを残して shim の方を止める。
-    private org.bukkit.entity.Player player;
-
-// StonecutterMenu.player @1.21.3..1.21.4
-    // make_shim が Paper のパッチから写した player は空の final。
     // Paper は構築子の末尾で代入するが、vanilla の StonecutterMenu(int, Inventory,
     // ContainerLevelAccess) は触らないので代入する場所が無く、getBukkitView が入った
     // 途端に「変数 player は初期化されていない可能性があります」になる。

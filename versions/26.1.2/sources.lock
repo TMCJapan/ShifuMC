@@ -3,10 +3,10 @@
 # 何行目(0 始まり)の前にあったか(at)、読んだもの(read: <commit> <Paper の作業場からのパス>[:<行>])、
 # 元のコメントの行(text)。tools/rules/prestage.py が塊を読むときに text を at の位置へ戻す。
 # commit はコメントに書いてあった commit。HEAD としか書いていないものは、移したときの作業場の HEAD
-# (vanilla の木は基点 commit)。ほかの版の作業場で確かめたものは、後ろに @<その版>。
+# (vanilla の木は基点 commit)。ほかのバージョンの作業場で確かめたものは、後ろに @<そのバージョン>。
 
 [hand/net/minecraft/commands/CommandSourceStack.java.add#CommandSourceStack.withLocation#2]
-at: 2
+at: 0
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/commands/CommandSourceStack.java.patch:23
 text:
         // 読んだ位置: patches/sources/net/minecraft/commands/CommandSourceStack.java.patch:23
@@ -64,7 +64,7 @@ text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:434-491
 
 [hand/net/minecraft/server/commands/DifficultyCommand.java.add#DifficultyCommand.shifuSetLevelDifficulty#2]
-at: 4
+at: 1
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/commands/DifficultyCommand.java.patch:8,13
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/server/commands/DifficultyCommand.java.patch:8,13
@@ -87,6 +87,14 @@ read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/server/commands/TimeCommand.java.patch:17
 
+[hand/net/minecraft/server/dedicated/DedicatedServerProperties.java.add#DedicatedServerProperties.debug]
+at: 4
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/server/dedicated/Settings.java
+text:
+        // 読んだ位置: net/minecraft/server/dedicated/Settings.java の
+        //   get(String, boolean) -> get(String, Function<String, V>, Function<V, String>, V) の
+        //   this.properties.put(key, stringifier.apply(object))(5 系統とも同じ形)
+
 [hand/net/minecraft/server/level/ChunkMap.java.add#ChunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced#1]
 at: 4
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ChunkMap.java.patch
@@ -105,8 +113,12 @@ read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/
 text:
         // 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerChunkCache.java.patch:85
 
-[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.ServerLevel#3]
-at: 56
+[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.ServerLevel#2]
+at: 35
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1277
+text:
+            // 読んだ位置: HEAD e4e17fc90d paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1277
+at: 40
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:167-169
 text:
             // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:167-169
@@ -137,17 +149,39 @@ read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1060
 
-[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuOwnStructures#2]
+[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuOwnStructures#1]
 at: 2
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/world/level/chunk/status/ChunkStatusTasks.java.patch:8
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/world/level/chunk/status/ChunkStatusTasks.java.patch:8
 
-[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuSaveWorldPdc#3]
+[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuSaveWorldPdc#2]
 at: 5
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:592
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:592
+at: 13
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:194-195,592
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:115
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/server/level/ServerChunkCache.java:94 (次元のフォルダの data)
+text:
+            // 読んだ位置(Paper 26.1.2): paper@e4e17fc90 paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:194-195、592、
+            //   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:115
+            // 読んだ位置: vanilla 26.1.2 net/minecraft/server/level/ServerChunkCache.java:94(次元のフォルダの data)
+
+[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuLoadOwnData#1]
+at: 14
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:170-191
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:231
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/world/attribute/EnvironmentAttributeSystem.java:62-72
+text:
+        // 読んだ位置(Paper 26.1.2):
+        //   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:170-191
+        //     GameRuleMap、WeatherData(setLevel)、TimerQueue、ServerClockManager(init(server, this))を savedDataStorage から取る
+        //   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:231
+        //     this.prepareWeather(this.weatherData); // Paper - per-level WeatherData
+        // 読んだ位置(vanilla 26.1.2): <PW>/paper-server/src/minecraft/java HEAD net/minecraft/world/attribute/EnvironmentAttributeSystem.java:62-72
+        //   (addDefaultLayers が level.clockManager() を作るときに取って持つ)
 
 [hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuBroadcastLevelWeather]
 at: 5
@@ -155,13 +189,21 @@ read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:463-491
 
-[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuLoadStartupOwnData#3]
-at: 7
+[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuLoadStartupOwnData#2]
+at: 0
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:349-350
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/src/main/java/io/papermc/paper/world/saveddata/PaperLevelOverrides.java:217-221
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:349-350
         // 読んだ位置: paper-server/src/main/java/io/papermc/paper/world/saveddata/PaperLevelOverrides.java:217-221
+at: 4
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:194-195,592
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:115
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/server/level/ServerChunkCache.java:94 (次元のフォルダの data)
+text:
+            // 読んだ位置(Paper 26.1.2): paper@e4e17fc90 paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:194-195、592、
+            //   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:115
+            // 読んだ位置: vanilla 26.1.2 net/minecraft/server/level/ServerChunkCache.java:94(次元のフォルダの data)
 
 [hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuSaveOverworldOverrides]
 at: 4
@@ -169,7 +211,29 @@ read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/src/main/java/io/pap
 text:
         // 読んだ位置: paper-server/src/main/java/io/papermc/paper/world/saveddata/PaperLevelOverrides.java:89-93,104-120,143-187
 
-[hand/net/minecraft/server/level/ServerPlayer.java.add#ServerPlayer.sendChatMessage#2]
+[hand/net/minecraft/server/level/ServerLevel.java.add#ServerLevel.shifuShareTraderData]
+at: 11
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1276,1279
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:349,361
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:160,167
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java:67-69
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/world/level/storage/SavedDataStorage.java:104-106,193
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/server/MinecraftServer.java:429,601,610
+text:
+        // 読んだ位置: Paper@e4e17fc90d paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1276、1279
+        //           Paper@e4e17fc90d paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:349、361
+        //           Paper@e4e17fc90d paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:160、167
+        //           paper-server/src/minecraft/java@7f68c6b net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java:67-69
+        //           paper-server/src/minecraft/java@7f68c6b net/minecraft/world/level/storage/SavedDataStorage.java:104-106、193
+        //           paper-server/src/minecraft/java@7f68c6b net/minecraft/server/MinecraftServer.java:429、601、610
+
+[hand/net/minecraft/server/level/ServerPlayer.java.add#ServerPlayer.closeContainer]
+at: 2
+read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerPlayer.java.patch (closeContainer(Reason))
+text:
+        // 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(closeContainer(Reason))
+
+[hand/net/minecraft/server/level/ServerPlayer.java.add#ServerPlayer.sendChatMessage#1]
 at: 6
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:1299
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/network/chat/OutgoingChatMessage.java.patch:25,39
@@ -213,6 +277,12 @@ read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/n
 text:
         // 読んだ位置: vanilla 26.1.2 net/minecraft/world/entity/boss/enderdragon/EnderDragon.java:526
 
+[hand/net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java.add#WanderingTraderSpawner.shifuUseTraderData]
+at: 3
+read: 7f68c6bd2d1c843d5de6ccac163a4a072665ec90 paper-server/src/minecraft/java/net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java:36,67-69
+text:
+        // 読んだ位置: paper-server/src/minecraft/java@7f68c6b net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java:36、67-69
+
 [hand/net/minecraft/world/entity/projectile/EyeOfEnder.java.add#EyeOfEnder.signalTo#1]
 at: 3
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/world/entity/projectile/EyeOfEnder.java.patch (26.1.2)
@@ -255,13 +325,13 @@ read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/world/level/chunk/status/ChunkStatusTasks.java.patch:8
 
-[hand/net/minecraft/world/level/chunk/storage/SerializableChunkData.java.add#SerializableChunkData.SHIFU_CHUNK_VALUES#1]
+[hand/net/minecraft/world/level/chunk/storage/SerializableChunkData.java.add#SerializableChunkData.SHIFU_CHUNK_VALUES]
 at: 8
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/world/level/chunk/storage/SerializableChunkData.java.patch
 text:
         // 読んだ位置: paper-server patches/sources/net/minecraft/world/level/chunk/storage/SerializableChunkData.java.patch
 
-[hand/net/minecraft/world/level/entity/PersistentEntitySectionManager.java.add#PersistentEntitySectionManager.close#2]
+[hand/net/minecraft/world/level/entity/PersistentEntitySectionManager.java.add#PersistentEntitySectionManager.close#1]
 at: 1
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/world/level/entity/PersistentEntitySectionManager.java.patch:187
 text:
@@ -286,7 +356,7 @@ text:
         // 読んだ位置: patches/sources/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java.patch
 
 [hand/net/minecraft/world/level/storage/LevelStorageSource.java.add#LevelStorageSource.readExistingSavedData#2]
-at: 5
+at: 0
 read: e4e17fc90d31c3dca6de8bebc87c741749f8f3df paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:27
 text:
         // 読んだ位置: paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:27

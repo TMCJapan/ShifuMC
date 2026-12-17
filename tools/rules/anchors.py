@@ -1,4 +1,4 @@
-"""anchor を版ごとの木で照合して lock に書き(resolve)、lock を使って規則を当てる(apply)。
+"""anchor をバージョンごとの木で照合して lock に書き(resolve)、lock を使って規則を当てる(apply)。
 
 当てる段は closure.sh と同じ順で adapter -> anon -> wire -> events -> decompile -> expr。
 adapter は Paper の src/main/java(アダプタ層の木)に、ほかは vanilla の木に当てる。各段の anchor は、
@@ -457,7 +457,7 @@ def trees_of(root, adapter_root):
 def resolve(root, rules, version, adapter_root=None):
     """lock の Entry の並びと、止まった理由の並び。止まった段より後は照合しない。
 
-    adapter_root はアダプタ層の木。その版に adapter の規則があれば要る。
+    adapter_root はアダプタ層の木。そのバージョンに adapter の規則があれば要る。
     """
     trees = trees_of(root, adapter_root)
     entries = []

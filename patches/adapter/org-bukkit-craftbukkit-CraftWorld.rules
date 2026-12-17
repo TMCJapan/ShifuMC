@@ -361,70 +361,7 @@ replace:
     public void setHardcore(boolean hardcore) {
         this.world.serverLevelData.setHardcore(hardcore);
     }
-with @26.1.1..26.1.1:
-    public void setHardcore(boolean hardcore) {
-        // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
-        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
-        //
-        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
-        // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
-        // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
-        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
-        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
-        // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
-        // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1470
-        if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
-            overrides.setHardcore(hardcore);
-            return;
-        }
-        final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
-        final net.minecraft.world.level.LevelSettings settings = data.settings;
-        final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();
-        data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
-    }
-with @26.1.2..26.1.2:
-    public void setHardcore(boolean hardcore) {
-        // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
-        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
-        //
-        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
-        // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
-        // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
-        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
-        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
-        // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
-        // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1482
-        if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
-            overrides.setHardcore(hardcore);
-            return;
-        }
-        final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
-        final net.minecraft.world.level.LevelSettings settings = data.settings;
-        final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();
-        data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
-    }
-with @26.2..26.2:
-    public void setHardcore(boolean hardcore) {
-        // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
-        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
-        //
-        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
-        // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
-        // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
-        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
-        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
-        // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
-        // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1483
-        if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
-            overrides.setHardcore(hardcore);
-            return;
-        }
-        final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
-        final net.minecraft.world.level.LevelSettings settings = data.settings;
-        final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();
-        data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
-    }
-with @26.3..:
+with @26.1.1..:
     public void setHardcore(boolean hardcore) {
         // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
         // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
@@ -534,11 +471,9 @@ with:
 # 主世界のものへ通る。主世界以外は ServerLevel の次元別ファイルに保存して読む。
 versions: ..1.21.8
 file: org/bukkit/craftbukkit/CraftWorld.java
-replace @..1.15.2:
-    BlockPos spawn = this.world.getSharedSpawnPos();
 replace @1.16.1..1.16.5:
     BlockPos spawn = this.world.getSpawn();
-replace @1.17..1.21.8:
+replace @..1.15.2,1.17..1.21.8:
     BlockPos spawn = this.world.getSharedSpawnPos();
 with:
     BlockPos spawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu

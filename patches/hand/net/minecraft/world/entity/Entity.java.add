@@ -18,9 +18,6 @@
     }
 
 // Entity.saveAsPassenger @1.21.4..1.21.5
-    // Paper の Raw entity serialization API 用の 3 つの旗。
-    // vanilla の書き出しは旗を持たないので、常に vanilla と同じ内容を書く。
-    // includeAll=false(座標を除く)と forceSerialization=true は反映されない。
     public boolean saveAsPassenger(final CompoundTag compound, final boolean includeAll,
                                    final boolean includeNonSaveable, final boolean forceSerialization) {
         return this.saveAsPassenger(compound);
@@ -41,57 +38,17 @@
         return typeId.identifier().toString();
     }
 
-// Entity.getEncodeId @1.19.3..1.21.1
-    // Paper の Raw entity serialization API 用。includeNonSaveable=true のとき
-    // canSerialize() の検査を飛ばす。vanilla の getEncodeId は状態を変えないので、
-    // 検査を飛ばした側だけ同じ式を書き直す。vanilla の版は触らない。
-    // 委譲だけにすると canSerialize() が false の型で null が返り、
-    // CraftEntity.save() の putString(TAG_ID, ...) に null が渡る。
+// Entity.getEncodeId @1.19.3..1.21.11
     public final @Nullable String getEncodeId(final boolean includeNonSaveable) {
         if (!includeNonSaveable) {
             return this.getEncodeId();
         }
 
         // 1.21.11 の vanilla に typeHolder() は無い。EntityType から Identifier を引く
-        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(this.getType()).toString();
-    }
-
-// Entity.getEncodeId @1.21.11..1.21.11
-    // Paper の Raw entity serialization API 用。includeNonSaveable=true のとき
-    // canSerialize() の検査を飛ばす。vanilla の getEncodeId は状態を変えないので、
-    // 検査を飛ばした側だけ同じ式を書き直す。vanilla の版は触らない。
-    // 委譲だけにすると canSerialize() が false の型で null が返り、
-    // CraftEntity.save() の putString(TAG_ID, ...) に null が渡る。
-    public final @Nullable String getEncodeId(final boolean includeNonSaveable) {
-        if (!includeNonSaveable) {
-            return this.getEncodeId();
-        }
-
-        // 1.21.11 の vanilla に typeHolder() は無い。EntityType から Identifier を引く
-        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(this.getType()).toString();
-    }
-
-// Entity.getEncodeId @1.21.3..1.21.10
-    // Paper の Raw entity serialization API 用。includeNonSaveable=true のとき
-    // canSerialize() の検査を飛ばす。vanilla の getEncodeId は状態を変えないので、
-    // 検査を飛ばした側だけ同じ式を書き直す。vanilla の版は触らない。
-    // 委譲だけにすると canSerialize() が false の型で null が返り、
-    // CraftEntity.save() の putString(TAG_ID, ...) に null が渡る。
-    public final @Nullable String getEncodeId(final boolean includeNonSaveable) {
-        if (!includeNonSaveable) {
-            return this.getEncodeId();
-        }
-
-        // 1.21.11 の vanilla に typeHolder() は無い。EntityType から ResourceLocation を引く
         return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(this.getType()).toString();
     }
 
 // Entity.getEncodeId @1.19..1.19.2
-    // Paper の Raw entity serialization API 用。includeNonSaveable=true のとき
-    // canSerialize() の検査を飛ばす。vanilla の getEncodeId は状態を変えないので、
-    // 検査を飛ばした側だけ同じ式を書き直す。vanilla の版は触らない。
-    // 委譲だけにすると canSerialize() が false の型で null が返り、
-    // CraftEntity.save() の putString(TAG_ID, ...) に null が渡る。
     public final @Nullable String getEncodeId(final boolean includeNonSaveable) {
         if (!includeNonSaveable) {
             return this.getEncodeId();
@@ -111,18 +68,17 @@
     }
 
 // Entity.setRemoved @1.21.3..1.21.10
-    // Bukkit の削除理由を発火層に置いてから、vanilla の setRemoved へ渡す。
-    // EntityRemoveEvent は vanilla の setRemoved の先頭で出る(patches/events/entity-core.rules)。
     public final void setRemoved(final Entity.RemovalReason reason,
                                  final @javax.annotation.Nullable org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
         dev.shifu.event.EntityEvents.removeCause(cause);
         this.setRemoved(reason);
     }
 
-// Entity.getMinecraftKey @1.16.1..1.17.1
+// Entity.getMinecraftKey @..1.17.1
+    // Paper 1.18.1 は Entity に io.papermc.paper.util.KeyedObject を実装させて、この上書きと鍵の控えの欄
+    // (entityKey / entityKeyString)を足している。Shifu は vanilla の implements を変えないので @Override を外し、
+    // 控えずに毎回引く。呼ぶのは WatchdogThread のログと /paper entity list。
     // Paper 1.17.1 の Entity は KeyedObject を実装していて、この版は @Override 付き。
-    // Shifu は vanilla のクラス宣言に interface を足さないので、同じ本体を @Override 無しで置く。
-    // 呼ぶのは Paper の数え上げ(MCUtil、PaperCommand)と CraftEntity
     public ResourceLocation getMinecraftKey() {
         if (entityKey == null) {
             this.entityKey = EntityType.getKey(this.getType());
@@ -130,6 +86,7 @@
         }
         return entityKey;
     }
+
 // Entity.shifuLastLavaContact @1.16.1..1.21.1
     // 最後に触れた溶岩の位置。EntityCombustByBlockEvent に載せるためだけのもので、
     // 入れるのは EntityCombustEvent に登録があるときだけ(EntityEvents.lavaContact が見る)。
@@ -143,18 +100,6 @@
     // 控えずに毎回引く。呼ぶのは WatchdogThread のログと /paper entity list。
     public net.minecraft.resources.ResourceLocation getMinecraftKey() {
         return EntityType.getKey(this.getType());
-    }
-
-// Entity.getMinecraftKey @..1.15.2
-    // Paper 1.17.1 の Entity は KeyedObject を実装していて、この版は @Override 付き。
-    // Shifu は vanilla のクラス宣言に interface を足さないので、同じ本体を @Override 無しで置く。
-    // 呼ぶのは Paper の数え上げ(MCUtil、PaperCommand)と CraftEntity
-    public ResourceLocation getMinecraftKey() {
-        if (entityKey == null) {
-            this.entityKey = EntityType.getKey(this.getType());
-            this.entityKeyString = this.entityKey != null ? this.entityKey.toString() : null;
-        }
-        return entityKey;
     }
 
 // Entity.shifuAdoptBukkitEntity
@@ -172,9 +117,6 @@
     public net.minecraft.core.BlockPos shifuLastLavaContact;
 
 // Entity.shifuLastLavaContact @1.21.3..1.21.11
-    // 最後に触れた溶岩の位置。EntityCombustByBlockEvent に載せるためだけのもので、
-    // 入れるのは EntityCombustEvent に登録があるときだけ(EntityEvents.lavaContact が見る)。
-    // Paper は lastLavaContact という欄を同じ用途で持つ。
     // 読んだ位置: patches/sources/net/minecraft/world/entity/EntityFluidInteraction.java.patch
     public net.minecraft.core.BlockPos shifuLastLavaContact;
 

@@ -16,19 +16,7 @@
         return true;
     }
 
-// Mob.setTarget @..1.21.1
-    // 理由を発火層に置いてから vanilla の setTarget(LivingEntity) へ渡す。
-    // EntityTargetLivingEntityEvent は vanilla の中で出る(patches/events/entity-core.rules)。
-    // 返り値は「取り消されなかったか」だが、vanilla の版は返さないので常に true。
-    // 下位クラスの上書きにはここからの呼び出しで届く。
-    public boolean setTarget(final LivingEntity target,
-                             final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
-        dev.shifu.event.EntityEvents.targetReason(reason);
-        this.setTarget(target);
-        return true;
-    }
-
-// Mob.setTarget @1.21.5..
+// Mob.setTarget @..1.21.1,1.21.5..
     // 理由を発火層に置いてから vanilla の setTarget(LivingEntity) へ渡す。
     // EntityTargetLivingEntityEvent は vanilla の中で出る(patches/events/entity-core.rules)。
     // 返り値は「取り消されなかったか」だが、vanilla の版は返さないので常に true。
@@ -41,11 +29,7 @@
     }
 
 // Mob.setTarget @1.21.3..1.21.4
-    // 理由を発火層に置いてから vanilla の setTarget(LivingEntity) へ渡す。
-    // EntityTargetLivingEntityEvent は vanilla の中で出る(patches/events/entity-core.rules)。
     // 1.21.4 の Paper は fireEvent が false なら発火せずに入れるので、発火層に出さないように頼む。
-    // 返り値は「取り消されなかったか」だが、vanilla の版は返さないので常に true。
-    // 下位クラスの上書きにはここからの呼び出しで届く。
     public boolean setTarget(final LivingEntity target,
                              final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason,
                              final boolean fireEvent) {
@@ -79,17 +63,9 @@
         return canReplace && this.canHoldItem(itemStack);
     }
 
-// Mob.setPersistenceRequired @1.21.4..1.21.11
+// Mob.setPersistenceRequired @..1.21.11
     // CraftLivingEntity.setRemoveWhenFarAway が真偽値で切り替える。
     // vanilla の版は引数を取らず、常に true にする。欄は persistenceRequired。
-    public void setPersistenceRequired(final boolean persistenceRequired) {
-        this.persistenceRequired = persistenceRequired;
-    }
-
-// Mob.setPersistenceRequired @..1.21.3
-    // CraftLivingEntity.setRemoveWhenFarAway が真偽値で切り替える。
-    // vanilla の版は引数を取らず、常に true にする。欄は persistenceRequired。
-    // 読んだ位置: patches/sources/net/minecraft/world/entity/Mob.java.patch:40
     public void setPersistenceRequired(final boolean persistenceRequired) {
         this.persistenceRequired = persistenceRequired;
     }
@@ -111,10 +87,7 @@
         return canReplace && this.canHoldItem(stack);
     }
 
-
 // Mob.shifuCanPickup @1.19..1.19.2
-    // equipItemIfPossible が「拾う」と判定するかを、状態を変えずに同じ順で計算する。
-    // EntityPickupItemEvent の既定(拾えない物は取り消し済みで出す)に使う。
     public boolean shifuCanPickup(final ItemStack stack) {
         EquipmentSlot slot = getEquipmentSlotForItem(stack);
         ItemStack current = this.getItemBySlot(slot);
@@ -129,10 +102,7 @@
         return canReplace && this.canHoldItem(stack);
     }
 
-
 // Mob.shifuCanPickup @1.16.1..1.18.2
-    // equipItemIfPossible が「拾う」と判定するかを、状態を変えずに同じ順で計算する。
-    // EntityPickupItemEvent の既定(拾えない物は取り消し済みで出す)に使う。
     public boolean shifuCanPickup(final ItemStack stack) {
         EquipmentSlot slot = getEquipmentSlotForItem(stack);
         ItemStack current = this.getItemBySlot(slot);
@@ -146,4 +116,3 @@
 
         return canReplace && this.canHoldItem(stack);
     }
-
