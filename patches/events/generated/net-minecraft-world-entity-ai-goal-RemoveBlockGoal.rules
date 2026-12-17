@@ -1,0 +1,22 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callEntityInteractEvent
+file: net/minecraft/world/entity/ai/goal/RemoveBlockGoal.java
+vars: eatPos
+anchor:
+    level.removeBlock($eatPos, false);
+insert @..1.20.6:
+    // CraftBukkit start - Step on eggs
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)
+            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityInteractEvent(this.removerMob, org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPos2))) {
+        return;
+    }
+    // CraftBukkit end
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Step on eggs
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityInteractEvent(this.removerMob, org.bukkit.craftbukkit.block.CraftBlock.at(level, $eatPos))) {
+            return;
+        }
+        // CraftBukkit end
+    }

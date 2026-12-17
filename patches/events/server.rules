@@ -1,0 +1,28 @@
+# サーバー(コンソール)のイベント。
+
+# ServerCommandEvent
+#
+# コンソールの入力を実行する直前。取り消されたら飛ばす。文が差し替えられていれば
+# 発火層が差し替えた文で実行し、vanilla の行は飛ばす(差し替えた入力を局所変数に置くと、
+# 公式にもある ConsoleInput の局所変数が 2 つになり @Local ConsoleInput が当たらない)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/dedicated/DedicatedServer.java.patch(ServerCommandEvent)
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor @..1.20.6:
+    this.getCommands().performPrefixedCommand(consoleInput.source, consoleInput.msg);
+anchor @1.21.11..1.21.11:
+    ConsoleInput consoleInput = this.consoleInput.remove(0);
+anchor @26.2..:
+    ConsoleInput input = this.consoleInput.remove(0);
+insert @..1.20.6:
+    if (!dev.shifu.event.ShifuEvents.serverCommand(this, consoleInput)) {
+        continue;
+    }
+insert-after @1.21.11..1.21.11:
+    if (!dev.shifu.event.ShifuEvents.serverCommand(this, consoleInput)) {
+        continue;
+    }
+insert-after @26.2..:
+    if (!dev.shifu.event.ShifuEvents.serverCommand(this, input)) {
+        continue;
+    }

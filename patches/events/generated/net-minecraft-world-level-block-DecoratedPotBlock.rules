@@ -1,0 +1,25 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/level/block/DecoratedPotBlock.java
+vars: pos
+anchor @..1.20.6:
+    world.setBlock(blockPos, state.setValue(CRACKED, Boolean.valueOf(true)), 4);
+anchor @1.21.11..:
+    level.setBlock($pos, state.setValue(CRACKED, true), Block.UPDATE_NONE);
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - call EntityChangeBlockEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, blockPos, this.getFluidState(state).createLegacyBlock())) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - call EntityChangeBlockEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, $pos, this.getFluidState(state).createLegacyBlock())) {
+            return;
+        }
+        // CraftBukkit end
+    }

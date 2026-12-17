@@ -1,0 +1,146 @@
+# 足したが誰も代入しない欄への配線(手書き)。生成器(tools/make_wires.py)が出せなかった
+# もののうち、Paper が別のファイルや別の形で代入しているもの。vanilla の行は変えていない。
+
+# Connection.protocolVersion / virtualHost。Paper は handleIntention の switch のあとで入れる。
+# 読んだ位置: patches/sources/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java.patch(NetworkClient implementation)
+file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
+anchor:
+                throw new UnsupportedOperationException("Invalid intention " + packet.intention());
+        }
+insert-after:
+    this.connection.protocolVersion = packet.protocolVersion();
+    this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.hostName(), packet.port());
+
+# ServerPlayer.loginTime(placeNewPlayer の先頭。OfflinePlayer#getLastPlayed が読む)
+# 読んだ位置: patches/sources/net/minecraft/server/players/PlayerList.java.patch(Replace OfflinePlayer#getLastPlayed)
+file: net/minecraft/server/players/PlayerList.java
+vars: gameProfile
+anchor @..1.20.6:
+    GameProfile gameProfile = player.getGameProfile();
+    GameProfileCache gameProfileCache = this.server.getProfileCache();
+anchor @1.21.11..:
+    NameAndId $gameProfile = player.nameAndId();
+insert:
+    player.loginTime = System.currentTimeMillis();
+
+# MapItemSavedData.id。Paper は getMapData / setMapData で入れる。ここでは setMapData でだけ入れる。
+# getMapData で読み込んだ地図の id は、読む側(CraftMapView.getId)へ渡る入口の CraftServer.getMap で入れる
+# (patches/adapter)。getMapData に差し込んでいたときは、同じ読み出しがプラグインが無くても毎回 2 回になっていた。
+# 読んだ位置: patches/sources/net/minecraft/server/level/ServerLevel.java.patch(getMapData / setMapData)
+versions: ..1.20.6
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.getServer().overworld().getDataStorage().set(id.key(), state);
+insert:
+    state.id = id;
+
+# ServerPlayer.compassTarget。Paper は send() で既定のスポーン位置の packet を見て入れる。
+# 読んだ位置: patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch(send)
+versions: 1.21.11..
+file: net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+anchor:
+    if (packet.isTerminal()) {
+insert:
+    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket shifuSpawn
+            && this instanceof ServerGamePacketListenerImpl shifuGame) {
+        shifuGame.player.compassTarget = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(shifuSpawn.respawnData().pos(), shifuGame.getPlayer().level());
+    }
+
+# MapItemSavedData.id。Paper は getMapData / setMapData で入れる。ここでは setMapData でだけ入れる。
+# getMapData で読み込んだ地図の id は、読む側(CraftMapView.getId)へ渡る入口の CraftServer.getMap で入れる
+# (patches/adapter)。getMapData に差し込んでいたときは、同じ読み出しがプラグインが無くても毎回 2 回になっていた。
+# 読んだ位置: patches/sources/net/minecraft/server/level/ServerLevel.java.patch(getMapData / setMapData)
+versions: 1.21.11..1.21.11
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.getServer().overworld().getDataStorage().set(MapItemSavedData.type(mapId), data);
+insert:
+    data.id = mapId;
+
+# MapItemSavedData.id。Paper は getMapData / setMapData で入れる。ここでは setMapData でだけ入れる。
+# getMapData で読み込んだ地図の id は、読む側(CraftMapView.getId)へ渡る入口の CraftServer.getMap で入れる
+# (patches/adapter)。getMapData に差し込んでいたときは、同じ読み出しがプラグインが無くても毎回 2 回になっていた。
+# 読んだ位置: patches/sources/net/minecraft/server/level/ServerLevel.java.patch(getMapData / setMapData)
+versions: 26.2..
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    this.getServer().getDataStorage().set(MapItemSavedData.type(id), data);
+insert:
+    data.id = id;
+
+# LootTable.craftLootTable(データパックの検証のとき)
+# 読んだ位置: patches/sources/net/minecraft/world/level/storage/loot/LootDataType.java.patch
+file: net/minecraft/world/level/storage/loot/LootDataType.java
+vars: context
+anchor @..1.21.11:
+    this.validator.run($context, key, value);
+anchor @26.2..:
+    value.validate(rootContext);
+insert-after @..1.20.6:
+    if (value instanceof LootTable lootTable) {
+        lootTable.craftLootTable = new org.bukkit.craftbukkit.CraftLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(key.location()), lootTable);
+    }
+insert-after @1.21.11..:
+    if (value instanceof LootTable lootTable) {
+        lootTable.craftLootTable = new org.bukkit.craftbukkit.CraftLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(key.identifier()), lootTable);
+    }
+
+# TransientCraftingContainer.resultInventory(作業台の結果欄。CraftInventoryCrafting が読む)
+# 1.20.6 は AbstractCraftingMenu が無く、CraftingMenu が欄で作る
+versions: ..1.20.6
+file: net/minecraft/world/inventory/CraftingMenu.java
+anchor:
+    this.addSlot(new ResultSlot(playerInventory.player, this.craftSlots, this.resultSlots, 0, 124, 35));
+insert:
+    ((TransientCraftingContainer) this.craftSlots).resultInventory = this.resultSlots;
+
+# InventoryMenu.player。shim の getBukkitView が読む。繋がないと
+# CraftHumanEntity.getOpenInventory() が NPE になる。
+versions: ..1.20.6
+file: net/minecraft/world/inventory/InventoryMenu.java
+anchor:
+        this.owner = owner;
+insert-after:
+    this.player = inventory;
+
+# ChestMenu.player。同じく getBukkitView が読む。
+versions: ..1.20.6
+file: net/minecraft/world/inventory/ChestMenu.java
+anchor:
+        this.containerRows = rows;
+insert-after:
+    this.player = playerInventory;
+
+# ShulkerBoxMenu.player。同じく getBukkitView が読む。
+versions: ..1.20.6
+file: net/minecraft/world/inventory/ShulkerBoxMenu.java
+anchor:
+        checkContainerSize(inventory, 27);
+        this.container = inventory;
+insert-after:
+    this.player = playerInventory;
+
+# HorseInventoryMenu.player。同じく getBukkitView が読む。
+versions: ..1.20.6
+file: net/minecraft/world/inventory/HorseInventoryMenu.java
+anchor:
+        this.horseContainer = inventory;
+insert-after:
+    this.player = playerInventory;
+
+# SculkSpreader.level。SculkBloomEvent が読む。Paper は updateCursors で入れる。
+versions: ..1.20.6
+file: net/minecraft/world/level/block/SculkSpreader.java
+anchor:
+    public void updateCursors(LevelAccessor world, BlockPos pos, RandomSource random, boolean shouldConvertToBlock) {
+insert-after:
+    this.level = world;
+
+# TransientCraftingContainer.resultInventory(作業台の結果欄。CraftInventoryCrafting が読む)
+# 読んだ位置: patches/sources/net/minecraft/world/inventory/AbstractCraftingMenu.java.patch
+versions: 1.21.11..
+file: net/minecraft/world/inventory/AbstractCraftingMenu.java
+anchor:
+    this.craftSlots = new TransientCraftingContainer(this, width, height);
+insert-after:
+    ((TransientCraftingContainer) this.craftSlots).resultInventory = this.resultSlots;

@@ -1,0 +1,43 @@
+# BlockRedstoneEvent(レッドストーンの部品の 2 回目)。Paper 1.21.11 は次の部品で出すが、Shifu の規則に無かった。
+#   DoorBlock・ContainerOpenersCounter
+# トラップドアは vanilla の条件の中で、CraftBukkit の形(ブロックの受ける強さで出し、0 より大きいかで開ける)で
+# 決め直す。罠付きチェストは開ける人の数を 0〜15 に丸めた強さが変わるときに出す。
+#
+# 読んだ位置(Paper 1.21.11): paper-server/patches/sources/net/minecraft/world/level/block/
+#   DoorBlock.java.patch・entity/ContainerOpenersCounter.java.patch
+
+# 扉は Paper と同じく、vanilla の条件(隣が扉でない・電源の有無が変わった)ではなく、上下の受ける強さの大きい方が
+# 0 かどうか変わったときに出し、プラグインが決めた強さで開け閉めする。登録があるときだけ発火層が開け閉めまで済ませて抜ける。
+# 登録が無ければ vanilla のまま
+# 読んだ位置: paper-server@c5eb0790f1 patches/sources/net/minecraft/world/level/block/DoorBlock.java.patch(Paper 1.21.11)(neighborChanged)
+versions: ..1.21.11
+file: net/minecraft/world/level/block/DoorBlock.java
+vars: neighborBlock flag
+anchor:
+    if (!this.defaultBlockState().is($neighborBlock) && $flag != state.getValue(POWERED)) {
+insert @..1.20.6:
+    if (!dev.shifu.event.BlockEvents.doorPower(world, pos, state)) {
+        return;
+    }
+insert @1.21.11..1.21.11:
+    if (!dev.shifu.event.BlockEvents.doorPower(level, pos, state)) {
+        return;
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/level/block/TripWireHookBlock.java
+anchor:
+    emitState(world, pos, bl5, bl6, bl3, bl4);
+insert:
+    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) > 0) {
+        return;
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/level/block/LecternBlock.java
+anchor:
+    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(powered)), 3);
+insert:
+    if (!dev.shifu.event.BlockEvents.lecternRedstone(world, pos, state.getValue(POWERED), powered)) {
+        return;
+    }

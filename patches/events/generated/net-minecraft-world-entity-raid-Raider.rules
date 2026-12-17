@@ -1,0 +1,23 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callEntityPickupItemEvent
+file: net/minecraft/world/entity/raid/Raider.java
+vars: slot
+anchor:
+    EquipmentSlot $slot = EquipmentSlot.HEAD;
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityPickupItemEvent fixes
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, item, 0, false).isCancelled()) {
+            return;
+        }
+        // Paper end - EntityPickupItemEvent fixes
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityPickupItemEvent fixes
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, entity, 0).isCancelled()) {
+            return;
+        }
+        // Paper end - EntityPickupItemEvent fixes
+    }

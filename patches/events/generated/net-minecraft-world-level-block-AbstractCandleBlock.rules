@@ -1,0 +1,22 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callBlockIgniteEvent
+file: net/minecraft/world/level/block/AbstractCandleBlock.java
+vars: level blockHit
+anchor:
+    setLit($level, state, $blockHit.getBlockPos(), true);
+insert @..1.20.6:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, hit.getBlockPos(), projectile).isCancelled()) {
+        return;
+    }
+    // CraftBukkit end
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, $blockHit.getBlockPos(), projectile).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }

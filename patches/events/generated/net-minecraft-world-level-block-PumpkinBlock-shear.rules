@@ -1,0 +1,47 @@
+# PlayerShearBlockEvent(カボチャをハサミで刈る)。Paper 1.20.6 は刈る前に種 4 つを落とす物として出し、
+# 取り消されたら刈らない。通ったらイベントの落とす物を 1 つずつ同じ位置に落とす。Shifu はどの枝も出していなかった。
+# vanilla の行は残し、刈る前に出し(pumpkinShear)、種を落とす行を pumpkinDrop で囲む(最初の 1 つは vanilla の実体に入れる)。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/block/PumpkinBlock.java(useItemOn)
+
+# 刈る前
+versions: ..1.20.6
+file: net/minecraft/world/level/block/PumpkinBlock.java
+anchor:
+    Direction direction = hit.getDirection();
+insert:
+    if (!dev.shifu.event.PlayerEvents.pumpkinShear(world, pos, player, hand, stack)) {
+        return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    }
+
+# PlayerShearBlockEvent(カボチャをハサミで刈る)。Paper 26.2 は戦利品の表で落とす物を集めてから、音の前で出し、
+# 取り消されたら刈らない。通ったらイベントの落とす物を 1 つずつ同じ位置に落とす。Shifu はどの枝も出していなかった。
+# vanilla の行は残し、戦利品の表のラムダの中で落とす実体を控え(pumpkinCatch)、音の前で出して落とす(pumpkinShearCaught)。
+#
+# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/block/PumpkinBlock.java.patch(useItemOn)
+
+# 戦利品の表のラムダの中。登録があれば実体を控えて、まだ落とさない
+file: net/minecraft/world/level/block/PumpkinBlock.java
+vars: level entity
+anchor:
+    $level.addFreshEntity($entity);
+insert @..1.20.6:
+    if (dev.shifu.event.PlayerEvents.pumpkinDrop(world, pos, itemEntity, direction2)) {
+insert @1.21.11..:
+    if (dev.shifu.event.BlockEvents.pumpkinCatch($entity)) {
+insert-after:
+    }
+
+# 音の前。控えた実体の物で出し、通ったらイベントの落とす物を落とす
+versions: 1.21.11..
+file: net/minecraft/world/level/block/PumpkinBlock.java
+anchor:
+    level.playSound(null, pos, SoundEvents.PUMPKIN_CARVE, SoundSource.BLOCKS, 1.0F, 1.0F);
+insert @1.21.11..1.21.11:
+    if (!dev.shifu.event.BlockEvents.pumpkinShearCaught(level, pos, player, hand, stack, direction1)) {
+        return InteractionResult.PASS;
+    }
+insert @26.2..:
+    if (!dev.shifu.event.BlockEvents.pumpkinShearCaught(level, pos, player, hand, itemStack, direction)) {
+        return InteractionResult.PASS;
+    }

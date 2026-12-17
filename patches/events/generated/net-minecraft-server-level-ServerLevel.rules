@@ -1,0 +1,46 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# BlockBreakProgressUpdateEvent
+versions: 1.21.11..
+file: net/minecraft/server/level/ServerLevel.java
+vars: player
+anchor:
+    for (ServerPlayer $player : this.server.getPlayerList().getPlayers()) {
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.block.BlockBreakProgressUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        Player breakerPlayer = null;
+        Entity entity = this.getEntity(breakerId);
+        if (entity instanceof Player) breakerPlayer = (Player) entity;
+        // CraftBukkit end
+
+        // Paper start - Add BlockBreakProgressUpdateEvent
+        // If a plugin is using this method to send destroy packets for a client-side only entity id, no block progress occurred on the server.
+        // Hence, do not call the event.
+        if (entity != null) {
+            float progressFloat = Mth.clamp(progress, 0, 10) / 10.0f;
+            org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, pos);
+            new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
+                .callEvent();
+        }
+        // Paper end - Add BlockBreakProgressUpdateEvent
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.block.BlockBreakProgressUpdateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        Player breakerPlayer = null;
+        Entity entity = this.getEntity(id);
+        if (entity instanceof Player) breakerPlayer = (Player) entity;
+        // CraftBukkit end
+
+        // Paper start - Add BlockBreakProgressUpdateEvent
+        // If a plugin is using this method to send destroy packets for a client-side only entity id, no block progress occurred on the server.
+        // Hence, do not call the event.
+        if (entity != null) {
+            float progressFloat = Mth.clamp(progress, 0, 10) / 10.0f;
+            org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, blockPos);
+            new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
+                .callEvent();
+        }
+        // Paper end - Add BlockBreakProgressUpdateEvent
+    }

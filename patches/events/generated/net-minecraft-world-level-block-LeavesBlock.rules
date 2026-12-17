@@ -1,0 +1,29 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# LeavesDecayEvent
+file: net/minecraft/world/level/block/LeavesBlock.java
+vars: level
+anchor:
+    dropResources(state, $level, pos);
+insert @..1.20.6:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.LeavesDecayEvent.class)) {
+        org.bukkit.event.block.LeavesDecayEvent event = new org.bukkit.event.block.LeavesDecayEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos));
+        world.getCraftServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled() || !world.getBlockState(pos).is(this)) {
+            return;
+        }
+    }
+    // CraftBukkit end
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.LeavesDecayEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.block.LeavesDecayEvent event = new org.bukkit.event.block.LeavesDecayEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos));
+        level.getCraftServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled() || !level.getBlockState(pos).is(this)) {
+            return;
+        }
+        // CraftBukkit end
+    }

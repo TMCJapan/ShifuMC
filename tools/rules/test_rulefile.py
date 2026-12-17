@@ -1,0 +1,201 @@
+import unittest
+
+from rulefile import Range, parse, lint, substitute, version_key
+
+
+class VersionTest(unittest.TestCase):
+    def test_order_is_numeric(self):
+        order = ["1.14", "1.14.4", "1.20.6", "1.21", "1.21.3", "1.21.10", "1.21.11", "26.1.1", "26.2"]
+
+        self.assertEqual(sorted(order, key=version_key), order)
+
+    def test_bad_version(self):
+        with self.assertRaises(ValueError):
+            version_key("1.21-pre1")
+
+    def test_range_both_ends_included(self):
+        r = Range.parse("1.14..1.21.3")
+
+        self.assertIn("1.14", r)
+        self.assertIn("1.21.3", r)
+        self.assertIn("1.20.6", r)
+        self.assertNotIn("1.21.4", r)
+        self.assertNotIn("1.13.2", r)
+
+    def test_open_ends(self):
+        self.assertIn("26.2", Range.parse("1.21.11.."))
+        self.assertNotIn("1.21.10", Range.parse("1.21.11.."))
+        self.assertIn("1.14", Range.parse("..1.20.6"))
+        self.assertNotIn("1.21", Range.parse("..1.20.6"))
+
+    def test_range_needs_dots(self):
+        with self.assertRaises(ValueError):
+            Range.parse("1.20.6")
+
+    def test_reversed_range(self):
+        with self.assertRaises(ValueError):
+            Range.parse("1.21..1.20")
+
+    def test_overlaps(self):
+        self.assertTrue(Range.parse("..1.20.6").overlaps(Range.parse("1.20.6..")))
+        self.assertFalse(Range.parse("..1.20.6").overlaps(Range.parse("1.21..")))
+
+
+RULES = """\
+# ブロックの破壊
+file: a/A.java
+anchor:
+    BlockState state = foo();
+insert:
+    if (x) {
+        return;
+    }
+
+anchor:
+    bar();
+insert-after:
+    baz();
+count: 2
+"""
+
+
+class ParseTest(unittest.TestCase):
+    def test_format_a_as_is(self):
+        rules = parse(RULES, "events/x.rules")
+
+        self.assertEqual([r.id for r in rules], ["events/x.rules#1", "events/x.rules#2"])
+        one = rules[0].select("26.2")
+        self.assertEqual(one.target, "a/A.java")
+        self.assertEqual(one.anchor, ["BlockState state = foo();"])
+        self.assertEqual(one.before, ["if (x) {", "    return;", "}"])
+        self.assertEqual(rules[0].lead, ["# ブロックの破壊"])
+
+        two = rules[1].select("1.14")
+        # file は次の file まで引き継がれる
+        self.assertEqual(two.target, "a/A.java")
+        self.assertEqual(two.after, ["baz();"])
+        self.assertEqual(two.count, 2)
+
+    def test_variants_by_range(self):
+        text = """\
+file @..1.20.6: old/A.java
+file @1.21..: new/A.java
+anchor @..1.20.6:
+    world.foo();
+anchor @1.21..:
+    level.foo();
+insert @1.21..:
+    bar();
+count @..1.20.6: 2
+"""
+        (rule,) = parse(text)
+        old = rule.select("1.20.6")
+        new = rule.select("26.2")
+
+        self.assertEqual((old.target, old.anchor, old.before, old.count), ("old/A.java", ["world.foo();"], [], 2))
+        self.assertEqual((new.target, new.anchor, new.before, new.count), ("new/A.java", ["level.foo();"], ["bar();"], 1))
+
+    def test_gap_in_anchor_stops(self):
+        text = "file: A.java\nanchor @..1.20.6:\n    a();\nanchor @1.21.11..:\n    b();\n"
+        (rule,) = parse(text)
+
+        with self.assertRaises(LookupError):
+            rule.select("1.21.4")
+
+    def test_overlapping_variants(self):
+        text = "file: A.java\nanchor @..1.21:\n    a();\nanchor @1.21..:\n    b();\n"
+
+        with self.assertRaises(ValueError):
+            parse(text)
+
+    def test_plain_and_ranged_variant_overlap(self):
+        text = "file: A.java\nanchor:\n    a();\nanchor @1.21..:\n    b();\n"
+
+        with self.assertRaises(ValueError):
+            parse(text)
+
+    def test_versions_whole_rule(self):
+        text = "versions: 1.21.11..\nfile: A.java\nanchor:\n    a();\ninsert:\n    b();\n\nanchor:\n    c();\n"
+        first, second = parse(text)
+
+        self.assertIsNone(first.select("1.20.6"))
+        self.assertIsNotNone(first.select("1.21.11"))
+        # versions は直後の規則だけに付く
+        self.assertIsNotNone(second.select("1.20.6"))
+
+    def test_unknown_key(self):
+        with self.assertRaises(ValueError):
+            parse("file: A.java\nanchor:\n    a();\nbefore:\n    b();\n")
+
+    def test_file_first(self):
+        with self.assertRaises(ValueError):
+            parse("anchor:\n    a();\n")
+
+
+class PlaceholderTest(unittest.TestCase):
+    def test_substitute_declared_only(self):
+        lines = ["BlockState $state = $pos.get($x);"]
+
+        self.assertEqual(substitute(lines, {"state": "blockState", "pos": "blockPos"}),
+                         ["BlockState blockState = blockPos.get($x);"])
+
+    def test_java_identifier_with_dollar_is_kept(self):
+        lines = ["this.adventure$locale = $locale; $locales.add(1);"]
+
+        self.assertEqual(substitute(lines, {"locale": "loc"}),
+                         ["this.adventure$locale = loc; $locales.add(1);"])
+
+    def test_vars_parsed(self):
+        (rule,) = parse("file: A.java\nvars: state pos\nanchor:\n    $state.at($pos);\n")
+
+        self.assertEqual(rule.vars, ["state", "pos"])
+
+
+def problems(text):
+    return lint(parse(text))
+
+
+class LintTest(unittest.TestCase):
+    def test_clean(self):
+        self.assertEqual(problems("file: A.java\nvars: s\nanchor:\n    foo($s);\ninsert:\n    bar($s);\n"), [])
+
+    def test_declared_but_unused(self):
+        (one,) = problems("file: A.java\nvars: s t\nanchor:\n    foo($s);\n")
+
+        self.assertIn("$t を使っていない", one)
+
+    def test_used_but_not_declared(self):
+        (one,) = problems("file: A.java\nvars: s\nanchor:\n    foo($s, $t);\n")
+
+        self.assertIn("$t を使っているが vars に宣言が無い", one)
+
+    def test_body_name_must_come_from_anchor(self):
+        (one,) = problems("file: A.java\nvars: s t\nanchor:\n    foo($s);\ninsert:\n    bar($t);\n")
+
+        self.assertIn("$t", one)
+        self.assertIn("anchor", one)
+
+    def test_body_name_checked_per_version(self):
+        text = """\
+file: A.java
+vars: pos
+anchor @..1.20.6:
+    foo(blockPos);
+anchor @1.21..:
+    foo($pos);
+insert @..1.20.6:
+    bar(blockPos);
+insert @1.21..:
+    bar($pos);
+"""
+        self.assertEqual(problems(text), [])
+        (one,) = problems(text.replace("insert @1.21..:\n    bar($pos);\n", "").replace(
+            "insert @..1.20.6:\n    bar(blockPos);", "insert:\n    bar($pos);"))
+        self.assertIn("$pos", one)
+
+    def test_dollar_inside_java_identifier_is_not_a_placeholder(self):
+        self.assertEqual(problems("file: A.java\nanchor:\n    this.adventure$locale = x;\n"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,85 @@
+# ブロックエンティティの PersistentDataContainer(PublicBukkitValues)。
+#
+# 繋がないと NBT-API の NBTTileEntity が中身を読めず、
+# Bukkit の BlockState#getPersistentDataContainer も空のまま保存されない。
+#
+# 読んだ位置(Paper 1.20.6):
+#   Paper-Server src/main/java/net/minecraft/world/level/block/entity/BlockEntity.java:62,84,132,144
+versions: ..1.20.6
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor:
+    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+insert-after:
+    final net.minecraft.nbt.Tag shifuValues = nbt.get("PublicBukkitValues");
+
+    // CompoundTag の変数に受けない。公式の loadAdditional にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    if (shifuValues instanceof CompoundTag) {
+        final CraftPersistentDataContainer shifuData = this.shifuPersistentData();
+        shifuData.clear();
+        shifuData.putAll((CompoundTag) shifuValues);
+    } else if (this.persistentDataContainer != null) {
+        this.persistentDataContainer.clear();
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor:
+            .ifPresent(nbt -> compoundTag.merge((CompoundTag)nbt));
+insert-after:
+    if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor:
+    public final CompoundTag saveCustomOnly(HolderLookup.Provider registryLookup) {
+        CompoundTag compoundTag = new CompoundTag();
+        this.saveAdditional(compoundTag, registryLookup);
+insert-after:
+    if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+
+# Bukkit 層の配線。vanilla の行は変えない。
+
+# ブロックエンティティの PersistentDataContainer(PublicBukkitValues)。
+#
+# 入れ物は patches/hand の persistentDataContainer にあるが、NBT との出入りが無く、
+# Bukkit の BlockState#getPersistentDataContainer に書いた値も
+# NBT-API の NBTTileEntity が読む値も保存されない。
+#
+# 中身が空なら何も書かない(Paper と同じ条件)ので、値が無ければ NBT は vanilla と同じ。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch
+versions: 1.21.11..
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor @1.21.11..1.21.11:
+    protected void loadAdditional(ValueInput input) {
+anchor @26.2..:
+    protected void loadAdditional(final ValueInput input) {
+insert-after:
+    this.persistentDataContainer.clear();
+    input.read("PublicBukkitValues", CompoundTag.CODEC).ifPresent(this.persistentDataContainer::putAll);
+
+versions: 1.21.11..
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor:
+    output.store("components", DataComponentMap.CODEC, this.components);
+insert-after:
+    if (!this.persistentDataContainer.isEmpty()) {
+        output.store("PublicBukkitValues", CompoundTag.CODEC, this.persistentDataContainer.toTagCompound());
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor @1.21.11..1.21.11:
+    public void saveCustomOnly(ValueOutput output) {
+        this.saveAdditional(output);
+anchor @26.2..:
+    public void saveCustomOnly(final ValueOutput output) {
+        this.saveAdditional(output);
+insert-after:
+    if (!this.persistentDataContainer.isEmpty()) {
+        output.store("PublicBukkitValues", CompoundTag.CODEC, this.persistentDataContainer.toTagCompound());
+    }

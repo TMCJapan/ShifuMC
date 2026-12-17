@@ -1,0 +1,73 @@
+# PlayerTeleportEvent(ENDER_PEARL)。パールが着地したとき、エンダーマイト・転移・落下の 5 ダメージの前(Paper と同じ位置)。
+# 取り消されたら 3 つとも飛ばす。音は囲まない(Paper 1.20.6 は取り消されても鳴らす)。通ったら続く vanilla の転移では出さない。
+# 行き先が変えられたら、vanilla の dismountTo / teleportTo の if を pearlMove の if で飛ばし、発火層がその場所へ出さずに動かす
+# (Paper と同じく 1 回)。乗っていたら、Paper と同じく先に stopRiding で降ろす。
+# 別の世界を指されても、Paper 1.20.6 と同じく世界を見ずに今の世界の同じ座標へ動かす。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/projectile/ThrownEnderpearl.java(onHit)、
+# HEAD:src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java(teleport(Location))
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    if (this.random.nextFloat() < 0.05F && this.level().getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
+insert:
+    if (dev.shifu.event.ShifuEvents.pearlLanding(serverPlayer, this)) {
+
+# パールの転移の文(dismountTo / teleportTo の if)。行き先が変えられていたら飛ばす
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    if (entity.isPassenger()) {
+    serverPlayer.dismountTo(this.getX(), this.getY(), this.getZ());
+    } else {
+    entity.teleportTo(this.getX(), this.getY(), this.getZ());
+    }
+insert:
+    if (dev.shifu.event.ShifuEvents.pearlMove(serverPlayer)) {
+insert-after:
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+anchor:
+    entity.hurt(this.damageSources().fall(), 5.0F);
+insert-after:
+    }
+    dev.shifu.event.ShifuEvents.pearlLandingEnd(serverPlayer);
+
+# PlayerTeleportEvent(ENDER_PEARL)。パールが着地したとき、エンダーマイト・転移・落下の 5 ダメージ・音の前(Paper と同じ位置)。
+# 取り消されたらどれも飛ばす(Paper はパールを消して返す。パールは vanilla のこのあとの discard で消える)。
+# 通ったら続く vanilla の teleport では出さない。行き先が変えられたら、5 ダメージの前にその場所へ出さずに動かし直す
+# (Paper は 1 回で動かす)。行き先は vanilla と同じく oldPosition。
+#
+# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java.patch(onHit)
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+anchor @1.21.11..1.21.11:
+    if (this.random.nextFloat() < 0.05F && serverLevel.isSpawningMonsters()) {
+anchor @26.2..:
+    if (this.random.nextFloat() < 0.05F && level.isSpawningMonsters() && level.getLevelData().getDifficulty() != Difficulty.PEACEFUL) {
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.ShifuEvents.pearlLanding(serverPlayer, serverLevel, vec3)) {
+insert @26.2..:
+    if (dev.shifu.event.ShifuEvents.pearlLanding(player, level, teleportPos)) {
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+vars: newOwner player
+anchor:
+    $newOwner.hurtServer($player.level(), this.damageSources().enderPearl(), 5.0F);
+insert:
+    dev.shifu.event.ShifuEvents.pearlRedirect($player);
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+vars: newOwner player level teleportPos
+anchor:
+    $newOwner.hurtServer($player.level(), this.damageSources().enderPearl(), 5.0F);
+    }
+
+    this.playSound($level, $teleportPos);
+insert-after:
+    }
+    dev.shifu.event.ShifuEvents.pearlLandingEnd($player);

@@ -1,0 +1,20 @@
+# Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
+
+# プラグインの jar を探して provider として登録する
+file: net/minecraft/server/Main.java
+anchor:
+    Bootstrap.bootStrap();
+insert @..1.21.11:
+    io.papermc.paper.plugin.PluginInitializerManager.load(dev.shifu.event.ShifuBootstrap.options);
+insert @26.2..:
+    io.papermc.paper.plugin.PluginInitializerManager.load(net.minecraft.server.MinecraftServer.shifuOptions);
+
+# Paper は WorldLoader.load の中で読み込みの中身を控え、MinecraftServer に渡す。CraftServer.createWorld が読む。
+versions: ..1.21.11
+file: net/minecraft/server/Main.java
+anchor @..1.20.6:
+    Registry<LevelStem> registry = context.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
+anchor @1.21.11..1.21.11:
+    Registry<LevelStem> registry = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
+insert:
+    dev.shifu.event.ShifuBootstrap.keepWorldLoader(context);

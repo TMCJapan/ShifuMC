@@ -1,0 +1,198 @@
+# エンティティのイベント。手で書いたもの。
+#
+# どれも「登録が無ければ null が返り、vanilla の行がそのまま走る」形。
+# vanilla の行は 1 文字も変えず、前後で分岐するだけ。
+
+# EntityRegainHealthEvent
+#
+# Paper は heal に理由の引数を足して呼び出し側から渡すが、Shifu は vanilla の
+# 署名を変えないので理由は CUSTOM 固定になる。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:441
+file: net/minecraft/world/entity/LivingEntity.java
+vars: health heal
+anchor:
+    this.setHealth($health + $heal);
+insert:
+    final org.bukkit.event.entity.EntityRegainHealthEvent shifuRegain =
+            dev.shifu.event.ShifuEvents.entityRegainHealth(this, $heal);
+    if (shifuRegain == null) {
+insert-after:
+    } else if (!shifuRegain.isCancelled()) {
+        this.setHealth((float) (this.getHealth() + shifuRegain.getAmount()));
+    }
+
+# FoodLevelChangeEvent
+#
+# 空腹による減少。食事の側(FoodData.eat)は Paper が新しい引数付きの版を
+# 足して呼び出し側から呼ばせているので、ここでは入れていない。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/food/FoodData.java.patch:39
+file: net/minecraft/world/food/FoodData.java
+anchor:
+    this.foodLevel = Math.max(this.foodLevel - 1, 0);
+insert:
+    final org.bukkit.event.entity.FoodLevelChangeEvent shifuFood =
+            dev.shifu.event.ShifuEvents.foodLevelChange(player, Math.max(this.foodLevel - 1, 0));
+    if (shifuFood == null) {
+insert-after:
+    } else if (!shifuFood.isCancelled()) {
+        this.foodLevel = shifuFood.getFoodLevel();
+    }
+
+# EntityDamageEvent
+#
+# 発火は眠りを覚ます行の手前(ShifuEvents.entityDamageBefore)。vanilla と同じ式で
+# actuallyHurt に渡る量を先に求め(盾は防いだ量だけを見て、耐久や反動は通さない)、
+# 取り消されたら何もせずに false を返す。actuallyHurt の手前で発火していたときは、
+# 取り消しても眠りの解除・盾の耐久・盾で弾いた攻撃者への反動・兜の耐久が済んでいた。
+# Paper も盾を dryRun で見てから発火し、取り消しで抜ける。
+#
+# 通れば actuallyHurt を囲んだ所でイベントを受け取り、setDamage の値で呼ぶ。
+# 2 箇所ある(無敵時間中の差分と、通常)。登録が無ければ null で、vanilla の行がそのまま走る。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:506-560
+file: net/minecraft/world/entity/LivingEntity.java
+anchor @..1.20.6:
+    if (this.isSleeping() && !this.level().isClientSide) {
+    this.stopSleeping();
+    }
+anchor @1.21.11..:
+    if (this.isSleeping()) {
+    this.stopSleeping();
+    }
+
+    this.noActionTime = 0;
+insert @..1.20.6:
+    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, source, amount)) {
+        return false;
+    }
+insert @1.21.11..1.21.11:
+    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, level, damageSource, amount)) {
+        return false;
+    }
+insert @26.2..:
+    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, level, source, damage)) {
+        return false;
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.actuallyHurt(source, amount - this.lastHurt);
+insert:
+    final org.bukkit.event.entity.EntityDamageEvent shifuHurtPartial = dev.shifu.event.ShifuEvents.takeDamage(this);
+    if (shifuHurtPartial == null) {
+insert-after:
+    } else {
+        this.actuallyHurt(source, (float) shifuHurtPartial.getDamage());
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.actuallyHurt(source, amount);
+insert:
+    final org.bukkit.event.entity.EntityDamageEvent shifuHurt = dev.shifu.event.ShifuEvents.takeDamage(this);
+    if (shifuHurt == null) {
+insert-after:
+    } else {
+        this.actuallyHurt(source, (float) shifuHurt.getDamage());
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/LivingEntity.java
+vars: source damage
+anchor:
+    this.actuallyHurt(level, $source, $damage - this.lastHurt);
+insert:
+    final org.bukkit.event.entity.EntityDamageEvent shifuHurtPartial = dev.shifu.event.ShifuEvents.takeDamage(this);
+    if (shifuHurtPartial == null) {
+insert-after:
+    } else {
+        this.actuallyHurt(level, $source, (float) shifuHurtPartial.getDamage());
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/LivingEntity.java
+vars: source damage
+anchor:
+    this.actuallyHurt(level, $source, $damage);
+insert:
+    final org.bukkit.event.entity.EntityDamageEvent shifuHurt = dev.shifu.event.ShifuEvents.takeDamage(this);
+    if (shifuHurt == null) {
+insert-after:
+    } else {
+        this.actuallyHurt(level, $source, (float) shifuHurt.getDamage());
+    }
+
+# EntityDeathEvent
+#
+# Paper は die() の前半をまるごと Runnable に包み、dropAllDeathLoot を
+# イベントより前に動かして、取り消されたら蘇生する。前半の入れ替えは
+# vanilla の行の書き換えになるので入れられない。
+#
+# Shifu は vanilla の順のまま dropAllDeathLoot を走らせ、その間だけ
+# 世界に入ろうとする ItemEntity を控えに移す。控え終えてから発火し、
+# プラグインが直した中身を CraftEventFactory が世界へ出す。
+# 登録が無ければ控えを取らないので、落とし物はその場で世界に入る
+# (= vanilla のまま)。
+#
+# 経験値オーブも同じ控えに入る。setDroppedExp で量が変わっていなければ
+# vanilla が作ったオーブをそのまま出し、変わっていれば作り直す。
+#
+# 未対応: 取り消しによる蘇生。取り消されたときは落とし物と経験値を vanilla のとおり出す。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:809
+# ゾンビが村人を殺した死亡で、patches/events/infection-death.rules がイベントを出し終えていれば(取り消されず、変身もしなかった)、
+# vanilla の dropAllDeathLoot を飛ばす(ShifuEvents.infectionDropped)。Paper は dropAllDeathLoot をイベントの前に 1 回だけ呼ぶ。
+# 飛ばさないと、落とし物と経験値は捕まえて捨てるが、装備を落とすかの乱数と戦利品の表の乱数をもう一度引き、当たった装備を外す。
+# 登録が無ければ infectionDropped は false で、vanilla のまま呼ぶ。
+#
+# 読んだ位置(Paper 26.2): paper-server@a2a42c5b1 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:808,823,824
+file: net/minecraft/world/entity/LivingEntity.java
+vars: source
+anchor @..1.20.6:
+    this.dropAllDeathLoot(damageSource);
+anchor @1.21.11..:
+    this.dropAllDeathLoot(serverLevel, $source);
+insert:
+    final java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> shifuDeathDrops =
+            dev.shifu.event.ShifuEvents.beginDeathDrops();
+    if (!dev.shifu.event.ShifuEvents.infectionDropped(this)) {
+insert-after @..1.20.6:
+    }
+    dev.shifu.event.ShifuEvents.entityDeath(this, damageSource, shifuDeathDrops);
+insert-after @1.21.11..:
+    }
+    dev.shifu.event.ShifuEvents.entityDeath(serverLevel, this, $source, shifuDeathDrops);
+
+# EntityExplodeEvent / BlockExplodeEvent
+#
+# 壊す位置の並びが決まって並べ替えられた直後。Paper と同じ位置。
+# プラグインが直した並びを targetBlocks に書き戻す。取り消されたら
+# 壊さずに抜け、ServerLevel.explode の告知(packet)も飛ばす。
+#
+# 未対応: setYield。落ちる確率は戦利品表が爆発の半径から読むので、渡す先が無い。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/ServerExplosion.java.patch:215,
+#            paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch:893
+versions: 1.21.11..
+file: net/minecraft/world/level/ServerExplosion.java
+vars: targetBlocks
+anchor:
+    Util.shuffle($targetBlocks, this.level.random);
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.explode(this, $targetBlocks)) {
+        return;
+    }
+
+versions: 1.21.11..
+file: net/minecraft/server/level/ServerLevel.java
+vars: blockCount explosion
+anchor:
+    int $blockCount = $explosion.explode();
+insert-after:
+    if (dev.shifu.event.ShifuEvents.explosionCancelled($explosion)) {
+        return;
+    }

@@ -1,0 +1,26 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# ItemCraftedEvent
+versions: 1.21.11..
+file: net/minecraft/world/inventory/ResultSlot.java
+anchor @1.21.11..1.21.11:
+    this.checkTakeAchievements(stack);
+    CraftingInput.Positioned positionedCraftInput = this.craftSlots.asPositionedCraftInput();
+anchor @26.2..:
+    this.checkTakeAchievements(carried);
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.inventory.ItemCraftedEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - add ItemCraftedEvent
+        if (!stack.isEmpty()) {
+            new io.papermc.paper.event.inventory.ItemCraftedEvent((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(stack)).callEvent();
+        }
+        // Paper end - add ItemCraftedEvent
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.inventory.ItemCraftedEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - add ItemCraftedEvent
+        if (!carried.isEmpty()) {
+            new io.papermc.paper.event.inventory.ItemCraftedEvent((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(carried)).callEvent();
+        }
+        // Paper end - add ItemCraftedEvent
+    }

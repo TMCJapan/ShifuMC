@@ -1,0 +1,51 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityInsideBlockEvent
+versions: ..1.20.6
+file: net/minecraft/world/level/block/CampfireBlock.java
+anchor:
+    protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
+            && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+
+# callBlockIgniteEvent
+versions: ..1.20.6
+file: net/minecraft/world/level/block/CampfireBlock.java
+anchor:
+    world.setBlock(blockPos, state.setValue(BlockStateProperties.LIT, Boolean.valueOf(true)), 11);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos, projectile).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityInsideBlockEvent
+versions: 1.21.11..
+file: net/minecraft/world/level/block/CampfireBlock.java
+anchor:
+    if (state.getValue(LIT) && entity instanceof LivingEntity) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+
+# callBlockIgniteEvent
+versions: 1.21.11..
+file: net/minecraft/world/level/block/CampfireBlock.java
+vars: pos
+anchor:
+    level.setBlock($pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, projectile).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }

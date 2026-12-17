@@ -1,0 +1,112 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# PlayerArmorStandManipulateEvent
+versions: 26.2..
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    if (player.hasInfiniteMaterials() && itemStack.isEmpty() && !playerItemStack.isEmpty()) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerArmorStandManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.inventory.ItemStack armorStandItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack);
+        org.bukkit.inventory.ItemStack playerHeldItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(playerItemStack);
+
+        org.bukkit.entity.Player player1 = (org.bukkit.entity.Player) player.getBukkitEntity();
+        org.bukkit.entity.ArmorStand self = (org.bukkit.entity.ArmorStand) this.getBukkitEntity();
+
+        org.bukkit.inventory.EquipmentSlot slot1 = org.bukkit.craftbukkit.CraftEquipmentSlot.getSlot(slot);
+        org.bukkit.inventory.EquipmentSlot hand1 = org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand);
+        org.bukkit.event.player.PlayerArmorStandManipulateEvent armorStandManipulateEvent = new org.bukkit.event.player.PlayerArmorStandManipulateEvent(player1, self, playerHeldItem, armorStandItem, slot1, hand1);
+        this.level().getCraftServer().getPluginManager().callEvent(armorStandManipulateEvent);
+
+        if (armorStandManipulateEvent.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }
+
+# handleNonLivingEntityDamageEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    if (this.isOnFire()) {
+insert @1.21.11..1.21.11:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, damageSource, amount, true, this.invisible)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage, true, this.invisible)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+
+# handleNonLivingEntityDamageEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+vars: source
+anchor:
+    this.causeDamage(level, $source, 4.0F);
+insert @1.21.11..1.21.11:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, damageSource, amount, true, this.invisible)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage, true, this.invisible)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+
+# handleNonLivingEntityDamageEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+vars: allowIncrementalBreaking source
+anchor:
+    boolean $allowIncrementalBreaking = $source.is(DamageTypeTags.CAN_BREAK_ARMOR_STAND);
+insert @1.21.11..1.21.11:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, damageSource, amount, true, this.invisible)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage, true, this.invisible)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+
+# PlayerArmorStandManipulateEvent。防具立ての持ち物を入れ替える直前。取り消されたら入れ替えずに済ませる。
+# Paper は else if の鎖を else で割って入れ替えの手前で出す。Shifu は鎖を変えずに頭で出し、鎖の手前の
+# 2 つの判定(取り出しと入れ替えを止めた枠)は発火層で先に見る(止めた枠なら出さない)。
+# 584c519 で make_events から作り直したときに消えていた(main と 26 系にはある)。
+# 読んだ位置(Paper 1.21.11): paper-server patches/sources/net/minecraft/world/entity/decoration/ArmorStand.java.patch(swapItem)
+versions: ..1.21.11
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    private boolean swapItem(Player player, EquipmentSlot slot, ItemStack stack, InteractionHand hand) {
+insert-after @..1.20.6:
+    if (!dev.shifu.event.PlayerEvents.armorStandManipulate(this, player, slot, stack, hand)) {
+        return false;
+    }
+insert-after @1.21.11..1.21.11:
+    if (dev.shifu.event.PlayerEvents.armorStandManipulateCancelled(this, player, slot, stack, hand)) {
+        return true;
+    }

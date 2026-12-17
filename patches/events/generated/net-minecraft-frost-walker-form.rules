@@ -1,0 +1,82 @@
+# EntityBlockFormEvent(氷渡りで氷を張る)。Paper 1.20.6 は setBlockAndUpdate を handleBlockFormEvent に置き換えて出すが、
+# Shifu の規則に無かった。ほかの BlockFormEvent と同じく置いてから出し、取り消されたら控えに戻す。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/item/enchantment/FrostWalkerEnchantment.java(onEntityMoved)
+
+# 氷を張る前の控え
+versions: ..1.20.6
+file: net/minecraft/world/item/enchantment/FrostWalkerEnchantment.java
+anchor:
+    world.setBlockAndUpdate(blockPos2, blockState);
+insert:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(world, blockPos2, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+
+# 張ったあとに出す。取り消されたら控えに戻し、溶ける予定の tick を飛ばす
+versions: ..1.20.6
+file: net/minecraft/world/item/enchantment/FrostWalkerEnchantment.java
+anchor:
+    world.setBlockAndUpdate(blockPos2, blockState);
+insert-after:
+    if (!dev.shifu.event.ShifuEvents.blockForm(world, blockPos2, shifuForm, 3, entity)) {
+        continue;
+    }
+
+# EntityBlockFormEvent(氷渡りで氷を張る)。Paper 26.2 は setBlockAndUpdate を handleBlockFormEvent に置き換えて出すが、
+# Shifu の規則に無かった。ほかの BlockFormEvent と同じく置いてから出し、取り消されたら控えに戻す。
+#
+# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/item/enchantment/effects/ReplaceDisk.java.patch(apply)、paper-server/patches/sources/net/minecraft/world/item/enchantment/effects/ReplaceBlock.java.patch(apply)
+
+# 置く前の控え(条件の中で置くので if の前)
+versions: 1.21.11..
+file: net/minecraft/world/item/enchantment/effects/ReplaceDisk.java
+vars: pos position dist
+anchor:
+    if ($pos.distToCenterSqr($position.x(), $pos.getY() + 0.5, $position.z()) < Mth.square($dist)
+insert @1.21.11..1.21.11:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(level, blockPos1, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert @26.2..:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(serverLevel, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+
+# 置いたあとに出す。取り消されたら控えに戻し、ゲームイベントを飛ばす
+versions: 1.21.11..
+file: net/minecraft/world/item/enchantment/effects/ReplaceDisk.java
+anchor @1.21.11..1.21.11:
+    && level.setBlockAndUpdate(blockPos1, this.blockState.getState(random, blockPos1))) {
+anchor @26.2..:
+    && serverLevel.setBlockAndUpdate(pos, this.blockState.getState(serverLevel, random, pos))) {
+insert-after @1.21.11..1.21.11:
+    if (!dev.shifu.event.ShifuEvents.blockForm(level, blockPos1, shifuForm, 3, entity)) {
+        continue;
+    }
+insert-after @26.2..:
+    if (!dev.shifu.event.ShifuEvents.blockForm(serverLevel, pos, shifuForm, 3, entity)) {
+        continue;
+    }
+
+# 置く前の控え(条件の中で置くので if の前)
+versions: 1.21.11..
+file: net/minecraft/world/item/enchantment/effects/ReplaceBlock.java
+anchor @1.21.11..1.21.11:
+    if (this.predicate.map(blockPredicate -> blockPredicate.test(level, blockPos)).orElse(true)
+anchor @26.2..:
+    if (this.predicate.map(p -> p.test(serverLevel, pos)).orElse(true)
+insert @1.21.11..1.21.11:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(level, blockPos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert @26.2..:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuForm = dev.shifu.event.ShifuEvents.blockChangeBefore(serverLevel, pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+
+# 置いたあとに出す。取り消されたら控えに戻し、ゲームイベントを飛ばす
+versions: 1.21.11..
+file: net/minecraft/world/item/enchantment/effects/ReplaceBlock.java
+anchor @1.21.11..1.21.11:
+    && level.setBlockAndUpdate(blockPos, this.blockState.getState(entity.getRandom(), blockPos))) {
+anchor @26.2..:
+    && serverLevel.setBlockAndUpdate(pos, this.blockState.getState(serverLevel, entity.getRandom(), pos))) {
+insert-after @1.21.11..1.21.11:
+    if (!dev.shifu.event.ShifuEvents.blockForm(level, blockPos, shifuForm, 3, entity)) {
+        return;
+    }
+insert-after @26.2..:
+    if (!dev.shifu.event.ShifuEvents.blockForm(serverLevel, pos, shifuForm, 3, entity)) {
+        return;
+    }

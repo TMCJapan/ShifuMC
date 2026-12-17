@@ -1,0 +1,49 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityInsideBlockEvent
+file: net/minecraft/world/level/block/PowderSnowBlock.java
+anchor:
+    if (!(entity instanceof LivingEntity) || entity.getInBlockState().is(this)) {
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityInsideBlockEvent
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // 1.21.7 の Paper は凍結の値を送り直さない
+        // Paper end - Add EntityInsideBlockEvent
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityInsideBlockEvent
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) {
+            if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
+                player.resendPossiblyDesyncedDataValues(java.util.List.of(net.minecraft.world.entity.Entity.DATA_TICKS_FROZEN), player); // prevent desync on cancelled event
+            }
+            return;
+        }
+        // Paper end - Add EntityInsideBlockEvent
+    }
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/level/block/PowderSnowBlock.java
+vars: level position
+anchor:
+    $level.destroyBlock($position, false);
+insert @..1.20.6:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity1, pos, Blocks.AIR.defaultBlockState(), !(serverLevel.getGameRules().get(GameRules.MOB_GRIEFING) || entity1 instanceof Player))) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(e, pos, Blocks.AIR.defaultBlockState(), !(serverLevel.getGameRules().get(GameRules.MOB_GRIEFING) || e instanceof Player))) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert-after @..1.20.6:
+    }

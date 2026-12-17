@@ -1,0 +1,87 @@
+# EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。Paper 26.2 は行き先で
+# ぶつからないと確かめたあと、プレイヤー以外なら出し、取り消されたら元の位置のまま false を返すが、Shifu の規則に
+# 無かった。vanilla は行き先へ移してから確かめるので、確かめが通った直後に出し、取り消されたら ok を false に戻す
+# (vanilla が元の位置に戻して false を返す)。
+#
+# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(randomTeleport)
+
+# 確かめが通った直後に出す
+file: net/minecraft/world/entity/LivingEntity.java
+vars: flag
+anchor @..1.21.11:
+    if (level.noCollision(this) && !level.containsAnyLiquid(this.getBoundingBox())) {
+    $flag = true;
+anchor @26.2..:
+    ok = true;
+insert-after @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.randomTeleportMoved(this, d, e, f)) {
+        bl = false;
+    }
+insert-after @1.21.11..1.21.11:
+    if (!dev.shifu.event.EntityEvents.randomTeleportMoved(this, x1, y1, z1)) {
+        flag = false;
+    }
+insert-after @26.2..:
+    if (!dev.shifu.event.EntityEvents.randomTeleportMoved(this, xo, yo, zo)) {
+        ok = false;
+    }
+
+# PlayerTeleportEvent(randomTeleport のプレイヤー。コーラスフルーツなど)。Paper 1.20.6 は行き先を確かめて元の位置へ戻したあと、
+# connection.teleport(..., 理由) で 1 回だけ出す。vanilla はプレイヤーも connection.teleport で行き先へ移してから確かめ、
+# だめなら元の位置へ戻すので、その 2 つの移動の前で発火しない印を置く(randomTeleportSilent。登録が無ければ何もしない)。
+# 確かめが通ったら、上の randomTeleportMoved が元の位置へ戻して出す。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/world/entity/LivingEntity.java:4208
+versions: ..1.20.6
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(x, g, z);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(d, e, f);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
+
+# PlayerTeleportEvent(randomTeleport のプレイヤー。コーラスフルーツなど)。Paper 1.21.11 は行き先を確かめて元の位置へ戻したあと、
+# connection.teleport(..., 理由) で 1 回だけ出す。vanilla はプレイヤーも connection.teleport で行き先へ移してから確かめ、
+# だめなら元の位置へ戻すので、その 2 つの移動の前で発火しない印を置く(randomTeleportSilent。登録が無ければ何もしない)。
+# 確かめが通ったら、上の randomTeleportMoved が元の位置へ戻して出す。
+#
+# 読んだ位置(Paper 1.21.11): paper-server@c5eb0790f patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:1910
+versions: 1.21.11..1.21.11
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(x, d, z);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
+
+versions: 1.21.11..1.21.11
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(x1, y1, z1);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
+
+# PlayerTeleportEvent(randomTeleport のプレイヤー。コーラスフルーツなど)。Paper 26.2 は行き先を確かめて元の位置へ戻したあと、
+# connection.teleport(..., 理由) で 1 回だけ出す。vanilla はプレイヤーも connection.teleport で行き先へ移してから確かめ、
+# だめなら元の位置へ戻すので、その 2 つの移動の前で発火しない印を置く(randomTeleportSilent。登録が無ければ何もしない)。
+# 確かめが通ったら、上の randomTeleportMoved が元の位置へ戻して出す。
+#
+# 読んだ位置(Paper 26.2): paper-server@a2a42c5b1 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:1835
+versions: 26.2..
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(xx, y, zz);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
+
+versions: 26.2..
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.teleportTo(xo, yo, zo);
+insert:
+    dev.shifu.event.ShifuEvents.randomTeleportSilent(this);

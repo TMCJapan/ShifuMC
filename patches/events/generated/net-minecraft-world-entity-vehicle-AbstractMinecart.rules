@@ -1,0 +1,71 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したものを、
+# 局所変数が増えないように発火層へ寄せた。
+# 1.20.6 のトロッコは Old/NewMinecartBehavior に分かれておらず、AbstractMinecart が持つ。
+#
+# Paper の書き方(tick の中で Location と Vehicle を組み立てる)だと、
+# vanilla の変数の slot が 5 つ動く。ずれた変数が 11 個あった。
+# MixinExtras の @Local はこの番号で当てるので、動かすと MOD が当たらなくなる。
+
+# VehicleMoveEvent の前の位置。登録が無ければ何もしない
+versions: ..1.20.6
+file: net/minecraft/world/entity/vehicle/AbstractMinecart.java
+anchor:
+    public void tick() {
+insert-after:
+    dev.shifu.event.EntityEvents.vehicleMoveBefore(this);
+
+# VehicleUpdateEvent, VehicleMoveEvent
+versions: ..1.20.6
+file: net/minecraft/world/entity/vehicle/AbstractMinecart.java
+anchor:
+    this.setRot(this.getYRot(), this.getXRot());
+    if (this.getMinecartType() == AbstractMinecart.Type.RIDEABLE && this.getDeltaMovement().horizontalDistanceSqr() > 0.01) {
+insert:
+    dev.shifu.event.EntityEvents.vehicleMoveAfter(this);
+
+# VehicleEntityCollisionEvent(乗せる)
+versions: ..1.20.6
+file: net/minecraft/world/entity/vehicle/AbstractMinecart.java
+anchor:
+    entity.startRiding(this);
+insert:
+    if (!dev.shifu.event.EntityEvents.vehicleCollision(this, entity)) {
+        continue;
+    }
+
+# VehicleEntityCollisionEvent(押す)
+versions: ..1.20.6
+file: net/minecraft/world/entity/vehicle/AbstractMinecart.java
+anchor:
+    entity.push(this);
+insert:
+    if (dev.shifu.event.EntityEvents.vehicleCollideListening()
+            && !this.isPassengerOfSameVehicle(entity)
+            && !dev.shifu.event.EntityEvents.vehicleCollision(this, entity)) {
+        continue;
+    }
+
+# VehicleEntityCollisionEvent(トロッコどうし)
+versions: ..1.20.6
+file: net/minecraft/world/entity/vehicle/AbstractMinecart.java
+anchor:
+    entity2.push(this);
+insert:
+    if (!dev.shifu.event.EntityEvents.vehicleCollision(this, entity2)) {
+        continue;
+    }
+
+# VehicleUpdateEvent と VehicleMoveEvent。動いた直後(Paper 26.2 の AbstractMinecart.tick)。
+versions: 1.21.11..
+file: net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
+anchor:
+    public void tick() {
+insert-after:
+    dev.shifu.event.EntityEvents.cartTickBegin(this);
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
+anchor:
+    this.behavior.tick();
+insert-after:
+    dev.shifu.event.EntityEvents.cartTickEnd(this);

@@ -1,0 +1,21 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callRedstoneChange
+file: net/minecraft/world/level/block/DaylightDetectorBlock.java
+vars: target
+anchor @..1.20.6:
+    world.setBlock(pos, state.setValue(POWER, Integer.valueOf(i)), 3);
+anchor @1.21.11..:
+    level.setBlock(pos, state.setValue(POWER, $target), Block.UPDATE_ALL);
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
+        i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(world, pos, state.getValue(DaylightDetectorBlock.POWER), i).getNewCurrent(); // CraftBukkit - Call BlockRedstoneEvent
+    }
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(DaylightDetectorBlock.POWER), i).getNewCurrent(); // CraftBukkit - Call BlockRedstoneEvent
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        target = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(POWER), target).getNewCurrent(); // Paper - Call BlockRedstoneEvent
+    }

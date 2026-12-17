@@ -1,0 +1,1617 @@
+# entity-core(Entity、LivingEntity、Mob、飛び道具、乗り物など)のイベント発火。
+# 発火層は src/event/java/dev/shifu/event/EntityEvents.java。
+#
+# 形は player.rules と同じ。vanilla の行は残し、前後に差し込む。
+# 「囲む」形では、アンカーの最初の行の前に `if (...) {`、最後の行の後に `}` を置く。
+# 囲みたい文の直後が vanilla の `}` だけのときは、その `}` に自分の if を閉じさせ、
+# insert-after で vanilla の塊を閉じ直す(Bat.hurtServer)。
+
+# ============================================================ Entity
+
+# EntityCombustByBlockEvent(溶岩)
+file: net/minecraft/world/entity/Entity.java
+anchor @..1.20.6:
+    this.igniteForSeconds(15);
+anchor @1.21.11..:
+    this.igniteForSeconds(15.0F);
+insert:
+    if (dev.shifu.event.EntityEvents.lavaIgnite(this)) {
+insert-after:
+    }
+
+# EntityPushedByEntityAttackEvent(push の主が置かれているときだけ)
+file: net/minecraft/world/entity/Entity.java
+vars: xa ya za
+anchor @..1.20.6:
+    this.setDeltaMovement(this.getDeltaMovement().add(deltaX, deltaY, deltaZ));
+    this.hasImpulse = true;
+anchor @1.21.11..:
+    this.setDeltaMovement(this.getDeltaMovement().add($xa, $ya, $za));
+    this.needsSync = true;
+insert @..1.20.6:
+    if (dev.shifu.event.EntityEvents.pushed(this, deltaX, deltaY, deltaZ)) {
+insert @1.21.11..:
+    if (dev.shifu.event.EntityEvents.pushed(this, $xa, $ya, $za)) {
+insert-after:
+    }
+
+# EntityDropItemEvent(spawnAtLocation)
+file: net/minecraft/world/entity/Entity.java
+anchor @..1.20.6:
+    this.level().addFreshEntity(itemEntity);
+    return itemEntity;
+anchor @1.21.11..1.21.11:
+    level.addFreshEntity(itemEntity);
+    return itemEntity;
+anchor @26.2..:
+    level.addFreshEntity(entity);
+    return entity;
+insert @..1.21.11:
+    if (!dev.shifu.event.EntityEvents.dropItem(this, itemEntity)) {
+        return null;
+    }
+insert @26.2..:
+    if (!dev.shifu.event.EntityEvents.dropItem(this, entity)) {
+        return null;
+    }
+
+# ハサミで全部外すときの手を置く(dropAllLeashConnections に手が無い)
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+vars: heldItem
+anchor:
+    if ($heldItem.is(Items.SHEARS) && this.shearOffAllLeashConnections(player)) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityUnleashEvent.class) && $heldItem.is(Items.SHEARS)) {
+        dev.shifu.event.EntityEvents.shearHand(hand);
+    }
+
+# PlayerUnleashEntityEvent(持ち主が手で外す)
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+vars: leashable
+anchor:
+    if (player.hasInfiniteMaterials()) {
+        $leashable.removeLeash();
+    } else {
+        $leashable.dropLeash();
+    }
+insert:
+    final int shifuUnleash = dev.shifu.event.EntityEvents.playerUnleash(this, $leashable, player, hand, !player.hasInfiniteMaterials());
+    if (shifuUnleash == 0) {
+        return InteractionResult.PASS;
+    }
+    if (shifuUnleash == 1) {
+insert-after:
+    }
+
+# PlayerUnleashEntityEvent(別の持ち主から自分へ付け替えるとき、先に外す)
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+vars: leashable
+anchor:
+    if ($leashable.isLeashed()) {
+        $leashable.dropLeash();
+    }
+insert:
+    final int shifuReleash = dev.shifu.event.EntityEvents.playerUnleash(this, $leashable, player, hand, true);
+    if (shifuReleash == 0) {
+        return InteractionResult.PASS;
+    }
+    if (shifuReleash == 1) {
+insert-after:
+    }
+
+# PlayerUnleashEntityEvent(ハサミで全部外す)。自分の分と、自分に繋がれた個体の分。
+# 取り消された個体は並びから外し、dropped は残った並びから決め直す。
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+vars: dropped leashables
+anchor:
+    boolean $dropped = !$leashables.isEmpty();
+insert:
+    final int shifuSelf = dev.shifu.event.EntityEvents.unleashSelf(this, player);
+    $leashables = dev.shifu.event.EntityEvents.unleashEach($leashables, player);
+insert-after @1.21.11..1.21.11:
+    // 落とさずに外した個体があったかは発火層に持たせる(boolean の局所変数を足すと、
+    // 公式にもある flag と並んで @Local boolean の候補が 2 つになる)
+    if (dev.shifu.event.EntityEvents.takeUnleashHandled()) {
+        flag = true;
+    }
+insert-after @26.2..:
+    // 落とさずに外した個体があったかは発火層に持たせる(boolean の局所変数を足すと、
+    // 公式にもある dropped と並んで @Local boolean の候補が 2 つになる)
+    if (dev.shifu.event.EntityEvents.takeUnleashHandled()) {
+        dropped = true;
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+vars: leashableThis dropped
+anchor:
+    if (this instanceof Leashable $leashableThis && $leashableThis.isLeashed()) {
+        $leashableThis.dropLeash();
+        $dropped = true;
+    }
+insert:
+    if (shifuSelf == 1) {
+insert-after:
+    }
+
+# EntityAirChangeEvent
+file: net/minecraft/world/entity/Entity.java
+vars: supply
+anchor:
+    this.entityData.set(DATA_AIR_SUPPLY_ID, $supply);
+insert:
+    if (dev.shifu.event.EntityEvents.airChange(this, $supply)) {
+insert-after:
+    }
+
+# EntityCombustByEntityEvent(雷)と HangingBreakByEntityEvent(雷が額縁に)
+file: net/minecraft/world/entity/Entity.java
+anchor @..1.20.6:
+    this.igniteForSeconds(8);
+anchor @1.21.11..:
+    this.igniteForSeconds(8.0F);
+insert @..1.21.11:
+    if (dev.shifu.event.EntityEvents.lightningCombust(this, lightning)) {
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.lightningCombust(this, lightningBolt)) {
+insert-after:
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.hurtServer(level, this.damageSources().lightningBolt(), 5.0F);
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.lightningHanging(this, lightning)) {
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.lightningHanging(this, lightningBolt)) {
+insert-after:
+    }
+
+# EntityUnleashEvent(次元を移った)
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    leashable.removeLeash();
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.unleashDimension(this, leashable)) {
+insert-after:
+    }
+
+# EntityRemoveEvent(setRemoved の先頭)
+file: net/minecraft/world/entity/Entity.java
+anchor @..1.20.6:
+    if (this.removalReason == null) {
+    this.removalReason = reason;
+    }
+anchor @1.21.11..1.21.11:
+    if (this.removalReason == null) {
+    this.removalReason = removalReason;
+    }
+anchor @26.2..:
+    if (this.removalReason == null) {
+        this.removalReason = reason;
+    }
+insert @..1.20.6:
+    dev.shifu.event.EntityEvents.removed(this, reason);
+insert @1.21.11..1.21.11:
+    dev.shifu.event.EntityEvents.removed(this, removalReason);
+insert @26.2..:
+    dev.shifu.event.EntityEvents.removed(this, reason);
+
+# PlayerUnleashEntityEvent(持ち主が手で外す)
+#
+# 1.20.6 は Mob.interact が外す(1.21.x の Leashable は無い)。
+# 取り消されたら繋いだままにして、クライアントへ繋ぎ直しの packet を送る。
+# 登録が無ければ shifuUnleash は null で、vanilla の行だけが走る。
+versions: ..1.20.6
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, !player.hasInfiniteMaterials());
+insert:
+    final org.bukkit.event.player.PlayerUnleashEntityEvent shifuUnleash =
+            dev.shifu.event.EntityEvents.unleashByPlayer(this, player, hand);
+    if (shifuUnleash != null && shifuUnleash.isCancelled()) {
+        ((net.minecraft.server.level.ServerPlayer) player).connection.send(
+                new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
+        return InteractionResult.PASS;
+    }
+    if (shifuUnleash != null) {
+        this.dropLeash(true, shifuUnleash.isDropLeash());
+    } else
+
+# ============================================================ ExperienceOrb
+
+# EntityTargetLivingEntityEvent(追うプレイヤーが変わった)。vanilla が決めたあとに出し、
+# 取り消されたら前の相手に戻して、この tick は追わない。
+file: net/minecraft/world/entity/ExperienceOrb.java
+anchor @..1.20.6:
+    if (this.followingPlayer != null && (this.followingPlayer.isSpectator() || this.followingPlayer.isDeadOrDying())) {
+anchor @1.21.11..:
+    if (this.followingPlayer == null || this.followingPlayer.isSpectator() || this.followingPlayer.distanceToSqr(this) > 64.0) {
+insert:
+    dev.shifu.event.EntityEvents.orbTargetBefore(this.followingPlayer);
+
+file: net/minecraft/world/entity/ExperienceOrb.java
+vars: delta length power
+anchor @..1.20.6:
+    if (this.followingPlayer != null) {
+    Vec3 vec3 = new Vec3(
+    this.followingPlayer.getX() - this.getX(),
+    this.followingPlayer.getY() + (double)this.followingPlayer.getEyeHeight() / 2.0 - this.getY(),
+    this.followingPlayer.getZ() - this.getZ()
+    );
+    double d = vec3.lengthSqr();
+    if (d < 64.0) {
+    double e = 1.0 - Math.sqrt(d) / 8.0;
+    this.setDeltaMovement(this.getDeltaMovement().add(vec3.normalize().scale(e * e * 0.1)));
+    }
+    }
+anchor @1.21.11..:
+    if (this.followingPlayer != null) {
+        Vec3 $delta = new Vec3(
+            this.followingPlayer.getX() - this.getX(),
+            this.followingPlayer.getY() + this.followingPlayer.getEyeHeight() / 2.0 - this.getY(),
+            this.followingPlayer.getZ() - this.getZ()
+        );
+        double $length = $delta.lengthSqr();
+        double $power = 1.0 - Math.sqrt($length) / 8.0;
+        this.setDeltaMovement(this.getDeltaMovement().add($delta.normalize().scale($power * $power * 0.1)));
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.orbTargetChanged(this.followingPlayer)) {
+        this.followingPlayer = dev.shifu.event.EntityEvents.orbTarget(this, this.followingPlayer);
+    }
+    if (dev.shifu.event.EntityEvents.takeTargetGoesOn()) {
+insert-after:
+    }
+
+# PlayerPickupExperienceEvent、PlayerExpCooldownChangeEvent、PlayerExpChangeEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/ExperienceOrb.java
+vars: player remaining
+anchor:
+    if ($player.takeXpDelay == 0) {
+        $player.takeXpDelay = 2;
+        $player.take(this, 1);
+        int $remaining = this.repairPlayerItems(serverPlayer, this.getValue());
+        if ($remaining > 0) {
+            $player.giveExperiencePoints($remaining);
+        }
+
+        this.count--;
+        if (this.count == 0) {
+            this.discard();
+        }
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.pickupExperience(serverPlayer, this)) {
+insert-after:
+    }
+
+file: net/minecraft/world/entity/ExperienceOrb.java
+vars: player
+anchor:
+    $player.takeXpDelay = 2;
+insert-after:
+    if (dev.shifu.event.EntityEvents.xpCooldownListening()) {
+        $player.takeXpDelay = dev.shifu.event.EntityEvents.xpCooldown($player, $player.takeXpDelay, org.bukkit.event.player.PlayerExpCooldownChangeEvent.ChangeReason.PICKUP_ORB);
+    }
+
+file: net/minecraft/world/entity/ExperienceOrb.java
+vars: remaining player
+anchor @..1.20.6:
+    player.giveExperiencePoints(i);
+anchor @1.21.11..:
+    if ($remaining > 0) {
+        $player.giveExperiencePoints($remaining);
+insert @..1.20.6:
+    i = dev.shifu.event.EntityEvents.expChange(player, i);
+insert @1.21.11..:
+    $remaining = dev.shifu.event.EntityEvents.expChange($player, this, $remaining);
+
+# ============================================================ Leashable
+
+# EntityUnleashEvent(持ち主か本人が消えた)
+versions: 1.21.11..
+file: net/minecraft/world/entity/Leashable.java
+anchor:
+    if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
+        entity.dropLeash();
+    } else {
+        entity.removeLeash();
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.unleashGone(level, entity, entity)) {
+insert-after:
+    }
+
+# ============================================================ LivingEntity
+
+# EntityPotionEffectEvent(CLEARED)。取り消された効果は消さずに残す。
+file: net/minecraft/world/entity/LivingEntity.java
+vars: copy
+anchor @..1.20.6:
+    Iterator<MobEffectInstance> iterator = this.activeEffects.values().iterator();
+anchor @1.21.11..:
+    Map<Holder<MobEffect>, MobEffectInstance> $copy = Maps.newHashMap(this.activeEffects);
+insert @..1.20.6:
+    final java.util.List<MobEffectInstance> shifuKept = dev.shifu.event.EntityEvents.clearEffects(this, this.activeEffects.values());
+    if (shifuKept != null) {
+        for (int shifuIndex = 0; shifuIndex < shifuKept.size(); shifuIndex++) {
+            this.activeEffects.remove(shifuKept.get(shifuIndex).getEffect());
+        }
+    }
+insert @1.21.11..:
+    final java.util.List<MobEffectInstance> shifuKept = dev.shifu.event.EntityEvents.clearEffects(this, this.activeEffects.values());
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    for (bl = false; iterator.hasNext(); bl = true) {
+    this.onEffectRemoved(iterator.next());
+    iterator.remove();
+    }
+insert-after:
+    if (shifuKept != null) {
+        for (int shifuIndex = 0; shifuIndex < shifuKept.size(); shifuIndex++) {
+            this.activeEffects.put(shifuKept.get(shifuIndex).getEffect(), shifuKept.get(shifuIndex));
+        }
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/LivingEntity.java
+vars: copy
+anchor:
+    Map<Holder<MobEffect>, MobEffectInstance> $copy = Maps.newHashMap(this.activeEffects);
+    this.activeEffects.clear();
+insert-after:
+    // ラムダを使うと LivingEntity の合成メソッドの番号がずれて、
+    // fabric-entity-events の isSleepingInBed のラムダを狙う mixin が当たらない。for 文で書く。
+    if (shifuKept != null) {
+        for (final MobEffectInstance shifuEffect : shifuKept) {
+            $copy.remove(shifuEffect.getEffect());
+            this.activeEffects.put(shifuEffect.getEffect(), shifuEffect);
+        }
+    }
+
+# 全部取り消されたら false(Paper の !toRemove.isEmpty())。登録が無ければ shifuKept は null で、
+# vanilla に無い isEmpty() は呼ばない
+versions: 1.21.11..
+file: net/minecraft/world/entity/LivingEntity.java
+vars: copy
+anchor:
+    this.onEffectsRemoved($copy.values());
+insert-after:
+    if (shifuKept != null && dev.shifu.event.EntityEvents.noneRemoved($copy)) {
+        return false;
+    }
+
+# EntityPotionEffectEvent(ADDED / CHANGED)
+file: net/minecraft/world/entity/LivingEntity.java
+vars: effect newEffect
+anchor @..1.20.6:
+    MobEffectInstance mobEffectInstance = this.activeEffects.get(effect.getEffect());
+    boolean bl = false;
+anchor @1.21.11..:
+    if ($effect == null) {
+        this.activeEffects.put($newEffect.getEffect(), $newEffect);
+insert @1.21.11..1.21.11:
+    if (!dev.shifu.event.EntityEvents.addEffect(this, mobEffectInstance, effectInstance, entity)) {
+        return false;
+    }
+insert @26.2..:
+    if (!dev.shifu.event.EntityEvents.addEffect(this, effect, newEffect, source)) {
+        return false;
+    }
+insert-after @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.addEffect(this, mobEffectInstance, effect, source)) {
+        return false;
+    }
+
+# EntityPotionEffectEvent(REMOVED)
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    return this.activeEffects.remove(effect);
+insert:
+    if (!dev.shifu.event.EntityEvents.removeEffect(this, effect)) {
+        return null;
+    }
+
+# ArrowBodyCountChangeEvent
+file: net/minecraft/world/entity/LivingEntity.java
+vars: count
+anchor:
+    this.entityData.set(DATA_ARROW_COUNT_ID, $count);
+insert:
+    if (dev.shifu.event.EntityEvents.arrowCount(this, $count)) {
+insert-after:
+    }
+
+# ============================================================ Mob
+
+# EntityTargetLivingEntityEvent
+file: net/minecraft/world/entity/Mob.java
+anchor @..1.21.11:
+    this.target = target;
+anchor @26.2..:
+    this.target = this.asValidTarget(target);
+insert:
+    if (dev.shifu.event.EntityEvents.mobTarget(this, target)) {
+insert-after:
+    }
+
+# EntityPickupItemEvent。装備できるかは hand の shifuCanPickup で先に見る(Paper は取り消し済みで出す)。
+file: net/minecraft/world/entity/Mob.java
+vars: equippedWithStack itemStack
+anchor @..1.20.6:
+    ItemStack itemStack2 = this.equipItemIfPossible(itemStack.copy());
+anchor @1.21.11..:
+    ItemStack $equippedWithStack = this.equipItemIfPossible(level, $itemStack.copy());
+insert @..1.20.6:
+    if (dev.shifu.event.EntityEvents.pickupListening() && !dev.shifu.event.EntityEvents.mobPickupItem(this, item, this.shifuCanPickup(itemStack))) {
+        return;
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EntityEvents.pickupListening() && !dev.shifu.event.EntityEvents.mobPickupItem(this, entity, this.shifuCanPickup($itemStack))) {
+        return;
+    }
+
+# EntityTransformEvent
+file: net/minecraft/world/entity/Mob.java
+vars: newMob
+anchor @..1.20.6:
+    this.level().addFreshEntity(mob);
+    if (this.isPassenger()) {
+anchor @1.21.11..:
+    afterConversion.finalizeConversion($newMob);
+insert @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.transform(this, mob)) {
+        return null;
+    }
+insert-after @1.21.11..:
+    if (!dev.shifu.event.EntityEvents.transform(this, $newMob)) {
+        return null;
+    }
+
+# ============================================================ Bat
+
+# BatToggleSleepEvent。起きる 2 箇所は同じ 4 行。
+file: net/minecraft/world/entity/ambient/Bat.java
+vars: pos
+anchor @..1.20.6:
+    this.setResting(false);
+    if (!bl) {
+    this.level().levelEvent(null, 1025, blockPos, 0);
+    }
+anchor @1.21.11..:
+    this.setResting(false);
+    if (!isSilent) {
+        level.levelEvent(null, LevelEvent.SOUND_BAT_LIFTOFF, $pos, 0);
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.batToggleSleep(this, true)) {
+insert-after:
+    }
+count: 2
+
+# 眠る。setResting(true) は構築子にもあるので、if の行から 3 行で定める。
+# 閉じ `}` を先に足し、開き `if (...) {` をあとで足す(先に開きを足すと 3 行のアンカーが崩れる)。
+file: net/minecraft/world/entity/ambient/Bat.java
+vars: above
+anchor @..1.20.6:
+    if (this.random.nextInt(100) == 0 && this.level().getBlockState(blockPos2).isRedstoneConductor(this.level(), blockPos2)) {
+    this.setResting(true);
+    }
+anchor @1.21.11..:
+    if (this.random.nextInt(100) == 0 && level.getBlockState($above).isRedstoneConductor(level, $above)) {
+        this.setResting(true);
+    }
+insert-after:
+    }
+
+file: net/minecraft/world/entity/ambient/Bat.java
+vars: above
+anchor @..1.20.6:
+    if (this.random.nextInt(100) == 0 && this.level().getBlockState(blockPos2).isRedstoneConductor(this.level(), blockPos2)) {
+anchor @1.21.11..:
+    if (this.random.nextInt(100) == 0 && level.getBlockState($above).isRedstoneConductor(level, $above)) {
+insert-after:
+    if (dev.shifu.event.EntityEvents.batToggleSleep(this, false)) {
+
+# hurtServer。setResting(false) の直後の `}` は vanilla の if を閉じるものだが、
+# ここでは自分の if を閉じ、insert-after の `}` で vanilla の if を閉じ直す。
+file: net/minecraft/world/entity/ambient/Bat.java
+anchor:
+    this.setResting(false);
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.batToggleSleep(this, true)) {
+insert-after:
+    }
+
+# ============================================================ EndCrystal
+
+# EntityDamageEvent と ExplosionPrimeEvent。Paper と同じく、remove の前に出す。
+file: net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
+anchor:
+    this.remove(Entity.RemovalReason.KILLED);
+insert @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount, false, false)) {
+        return false;
+    }
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.crystalPrime(this, source);
+    if (shifuPrime != null && shifuPrime.isCancelled()) {
+        return false;
+    }
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.damageCancelled(this, damageSource, amount, false, false)) {
+        return false;
+    }
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.crystalPrime(this, damageSource);
+    if (shifuPrime != null && shifuPrime.isCancelled()) {
+        return false;
+    }
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.damageCancelled(this, source, damage, false, false)) {
+        return false;
+    }
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.crystalPrime(this, source);
+    if (shifuPrime != null && shifuPrime.isCancelled()) {
+        return false;
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
+anchor:
+    this.level().explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), 6.0F, false, Level.ExplosionInteraction.BLOCK);
+insert:
+    if (shifuPrime == null) {
+insert-after:
+    } else {
+        this.level().explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.BLOCK);
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
+vars: damageSource
+anchor:
+    level.explode(this, $damageSource, null, this.getX(), this.getY(), this.getZ(), 6.0F, false, Level.ExplosionInteraction.BLOCK);
+insert:
+    if (shifuPrime == null) {
+insert-after:
+    } else {
+        level.explode(this, $damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.BLOCK);
+    }
+
+# ============================================================ EnderDragon
+
+# EntityRegainHealthEvent(ENDER_CRYSTAL)
+file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+anchor:
+    this.setHealth(this.getHealth() + 1.0F);
+insert:
+    if (dev.shifu.event.EntityEvents.regain(this, 1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL)) {
+insert-after:
+    }
+
+# ============================================================ LeashFenceKnotEntity
+# PlayerLeashEntityEvent(フェンスに繋ぐ・フェンスから自分へ)
+# 取り消されたら bl を立てて、結び目を消す枝へ進まない(Paper 1.20.6 と同じ)。
+versions: ..1.20.6
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+anchor:
+    mob.setLeashedTo(this, true);
+    bl = true;
+insert:
+    if (dev.shifu.event.EntityEvents.playerLeash(mob, this, player, hand)) {
+insert-after:
+    } else {
+        bl = true;
+    }
+
+# EntityDeathEvent(kill)
+file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+anchor @..1.20.6:
+    public void kill() {
+anchor @1.21.11..:
+    this.remove(Entity.RemovalReason.KILLED);
+    this.gameEvent(GameEvent.ENTITY_DIE);
+    if (this.dragonFight != null) {
+insert @1.21.11..:
+    if (!dev.shifu.event.EntityEvents.dragonKill(level, this)) {
+        return;
+    }
+insert-after @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.dragonKill(this)) {
+        return;
+    }
+
+# EntityPushedByEntityAttackEvent の主(体当たり)
+file: net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+vars: xd dd zd
+anchor:
+    entity.push($xd / $dd * 4.0, 0.2F, $zd / $dd * 4.0);
+insert:
+    dev.shifu.event.EntityEvents.pushedBy(this, entity);
+
+# ============================================================ WitherBoss
+
+# ExplosionPrimeEvent(出現時の爆発)
+file: net/minecraft/world/entity/boss/wither/WitherBoss.java
+anchor @..1.20.6:
+    this.level().explode(this, this.getX(), this.getEyeY(), this.getZ(), 7.0F, false, Level.ExplosionInteraction.MOB);
+anchor @1.21.11..:
+    level.explode(this, this.getX(), this.getEyeY(), this.getZ(), 7.0F, false, Level.ExplosionInteraction.MOB);
+insert:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, 7.0F, false);
+    if (shifuPrime == null) {
+insert-after @..1.20.6:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level().explode(this, this.getX(), this.getEyeY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.MOB);
+    }
+insert-after @1.21.11..:
+    } else if (!shifuPrime.isCancelled()) {
+        level.explode(this, this.getX(), this.getEyeY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.MOB);
+    }
+
+# ============================================================ ArmorStand
+
+# EntityDamageEvent(BYPASSES_INVULNERABILITY)。kill が EntityDeathEvent に載せる被害の元も控える。
+# 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/world/entity/decoration/ArmorStand.java:492,538
+versions: ..1.20.6
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    this.kill();
+    return false;
+    } else if (this.isInvulnerableTo(source) || this.invisible || this.isMarker()) {
+insert:
+    if (!dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount, true, false)) {
+        return false;
+    }
+    dev.shifu.event.EntityEvents.armorStandSource(this, source);
+
+# EntityDeathEvent(creative のプレイヤーが壊した)。kill が EntityDeathEvent に載せる被害の元を控える(Paper は kill(source))。
+# 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/world/entity/decoration/ArmorStand.java:492,538
+versions: ..1.20.6
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    this.kill();
+    return true;
+insert:
+    dev.shifu.event.EntityEvents.armorStandSource(this, source);
+
+# ============================================================ ArmorStand
+
+# EntityDamageEvent(BYPASSES_INVULNERABILITY)。kill が使う被害の元も置く。
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor @1.21.11..1.21.11:
+    this.kill(level);
+    return false;
+    } else if (this.isInvulnerableTo(level, damageSource) || this.invisible || this.isMarker()) {
+anchor @26.2..:
+    this.kill(level);
+    return false;
+    }
+
+    if (this.isInvulnerableTo(level, source) || this.invisible || this.isMarker()) {
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.damageCancelled(this, damageSource, amount, true, false)) {
+        return false;
+    }
+    dev.shifu.event.EntityEvents.armorStandDeathSource(damageSource);
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.damageCancelled(this, source, damage, true, false)) {
+        return false;
+    }
+    dev.shifu.event.EntityEvents.armorStandDeathSource(source);
+
+# EntityDeathEvent(creative のプレイヤーが壊した)。kill が使う被害の元を置く(Paper は kill(level, source) で、その元で出す)。
+# 読んだ位置(Paper 26.2): paper-server@a2a42c5b1 patches/sources/net/minecraft/world/entity/decoration/ArmorStand.java.patch:116,175
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor:
+    this.kill(level);
+    return true;
+insert @1.21.11..1.21.11:
+    dev.shifu.event.EntityEvents.armorStandDeathSource(damageSource);
+insert @26.2..:
+    dev.shifu.event.EntityEvents.armorStandDeathSource(source);
+
+# EntityDamageEvent(爆発)
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+vars: damageSource
+anchor @..1.21.11:
+    } else if ($damageSource.is(DamageTypeTags.IS_EXPLOSION)) {
+anchor @26.2..:
+    if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+insert-after @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount, true, false)) {
+        return false;
+    }
+insert-after @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.damageCancelled(this, damageSource, amount, true, false)) {
+        return false;
+    }
+insert-after @26.2..:
+    if (dev.shifu.event.EntityEvents.damageCancelled(this, source, damage, true, false)) {
+        return false;
+    }
+
+# EntityDeathEvent(壊れた)。本体のアイテムも落とし物に載せるため、brokenByPlayer から控える。
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+vars: result
+anchor:
+    Block.popResource(this.level(), this.blockPosition(), $result);
+insert @..1.20.6:
+    dev.shifu.event.EntityEvents.armorStandBegin();
+insert @1.21.11..:
+    dev.shifu.event.EntityEvents.armorStandBeginOuter();
+
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+vars: source
+anchor @..1.20.6:
+    private void brokenByAnything(DamageSource damageSource) {
+anchor @1.21.11..:
+    this.dropAllDeathLoot(level, $source);
+insert @1.21.11..:
+    final java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> shifuDrops = dev.shifu.event.EntityEvents.armorStandBegin();
+insert-after @..1.20.6:
+    dev.shifu.event.EntityEvents.armorStandBegin();
+
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor @..1.20.6:
+    this.armorItems.set(j, ItemStack.EMPTY);
+    }
+    }
+anchor @1.21.11..:
+    Block.popResource(this.level(), this.blockPosition().above(), itemStack);
+    }
+    }
+insert-after @..1.20.6:
+    dev.shifu.event.EntityEvents.armorStandDeath(this, damageSource);
+insert-after @1.21.11..1.21.11:
+    dev.shifu.event.EntityEvents.armorStandDeath(level, this, damageSource, shifuDrops);
+insert-after @26.2..:
+    dev.shifu.event.EntityEvents.armorStandDeath(level, this, source, shifuDrops);
+
+# EntityDeathEvent(kill)。直前に壊れて出していれば出さない。
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+anchor @..1.20.6:
+    public void kill() {
+anchor @1.21.11..:
+    this.remove(Entity.RemovalReason.KILLED);
+    this.gameEvent(GameEvent.ENTITY_DIE);
+insert @1.21.11..:
+    if (!dev.shifu.event.EntityEvents.armorStandKill(level, this)) {
+        return;
+    }
+insert-after @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.armorStandKill(this)) {
+        return;
+    }
+
+# ============================================================ BlockAttachedEntity
+
+# HangingBreakEvent(支えを失った)
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/BlockAttachedEntity.java
+vars: level
+anchor:
+    this.discard();
+    this.dropItem($level, null);
+insert:
+    if (dev.shifu.event.EntityEvents.hangingBreakTick(this)) {
+insert-after:
+    }
+
+# HangingBreakEvent(PHYSICS: 押された・動かされた)。move と push の 2 箇所。
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/BlockAttachedEntity.java
+vars: level
+anchor:
+    this.kill($level);
+    this.dropItem($level, null);
+insert:
+    if (dev.shifu.event.EntityEvents.hangingBreak(this, org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS)) {
+insert-after:
+    }
+count: 2
+
+# ============================================================ ItemFrame
+
+# PlayerItemFrameChangeEvent(PLACE)
+file: net/minecraft/world/entity/decoration/ItemFrame.java
+vars: itemStack
+anchor:
+    this.setItem($itemStack);
+insert:
+    final int shifuFrame = dev.shifu.event.EntityEvents.frameChange(this, player, $itemStack);
+    if (shifuFrame == 0) {
+        return InteractionResult.FAIL;
+    }
+    if (shifuFrame == 1) {
+insert-after:
+    }
+
+# ============================================================ LeashFenceKnotEntity
+
+# PlayerLeashEntityEvent(フェンスに繋ぐ・フェンスから自分へ)
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+vars: attachedMob
+anchor:
+    leashable.setLeashedTo(this, true);
+    $attachedMob = true;
+insert:
+    if (dev.shifu.event.EntityEvents.playerLeash(leashable, this, player, hand)) {
+insert-after:
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+vars: mob anyDropped
+anchor:
+    $mob.setLeashedTo(player, true);
+    $anyDropped = true;
+insert:
+    if (dev.shifu.event.EntityEvents.playerLeash($mob, player, player, hand)) {
+insert-after:
+    }
+
+# ============================================================ ItemEntity
+
+# ItemDespawnEvent。取り消されたら age を 0 に戻し、vanilla の判定を通さない。
+file: net/minecraft/world/entity/item/ItemEntity.java
+anchor @..1.20.6:
+    if (!this.level().isClientSide && this.age >= 6000) {
+anchor @1.21.11..:
+    if (!this.level().isClientSide() && this.age >= 6000) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ItemDespawnEvent.class)
+            && !this.level().isClientSide() && this.age >= 6000 && !dev.shifu.event.EntityEvents.itemDespawn(this)) {
+        this.age = 0;
+    }
+
+# ============================================================ Player
+
+# PrePlayerAttackEntityEvent(attack)
+versions: ..1.20.6
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    g *= h;
+    this.resetAttackStrengthTicker();
+insert:
+    dev.shifu.event.EntityEvents.attacking(target, this.damageSources().playerAttack(this), f);
+
+# ============================================================ Player
+
+# PrePlayerAttackEntityEvent(attack)
+versions: 1.21.11..
+file: net/minecraft/world/entity/player/Player.java
+vars: entity
+anchor:
+    if (!this.cannotAttack($entity)) {
+insert-after:
+    if (!dev.shifu.event.EntityEvents.preAttack(this, $entity)) {
+        return;
+    }
+
+# 飛び道具を弾くときの EntityDamageEvent に渡す元と量を置く
+versions: 1.21.11..
+file: net/minecraft/world/entity/player/Player.java
+vars: entity
+anchor:
+    if (!this.deflectProjectile($entity)) {
+insert @1.21.11..1.21.11:
+    dev.shifu.event.EntityEvents.attacking(target, damageSource, f1);
+insert @26.2..:
+    dev.shifu.event.EntityEvents.attacking(entity, damageSource, magicBoost);
+
+# PlayerAttackEntityCooldownResetEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    this.onAttack();
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.attackCooldownReset(this, target)) {
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.attackCooldownReset(this, entity)) {
+insert-after:
+    } else {
+        super.onAttack();
+    }
+
+# EntityPushedByEntityAttackEvent の主(薙ぎ払い)
+file: net/minecraft/world/entity/player/Player.java
+anchor @..1.20.6:
+    target.push(
+    (double)(-Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * (float)i * 0.5F),
+    0.1,
+    (double)(Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * (float)i * 0.5F)
+    );
+anchor @1.21.11..1.21.11:
+    target.push(
+    -Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * strength, 0.1, Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * strength
+    );
+anchor @26.2..:
+    entity.push(-Mth.sin(this.getYRot() * Mth.DEG_TO_RAD) * knockbackAmount, 0.1, Mth.cos(this.getYRot() * Mth.DEG_TO_RAD) * knockbackAmount);
+insert @..1.21.11:
+    dev.shifu.event.EntityEvents.pushedBy(this, target);
+insert @26.2..:
+    dev.shifu.event.EntityEvents.pushedBy(this, entity);
+
+# PrePlayerAttackEntityEvent(stabAttack)
+versions: 1.21.11..
+file: net/minecraft/world/entity/player/Player.java
+anchor @1.21.11..1.21.11:
+    if (this.cannotAttack(target)) {
+        return false;
+    } else {
+anchor @26.2..:
+    if (this.cannotAttack(target)) {
+        return false;
+    }
+insert-after:
+    if (!dev.shifu.event.EntityEvents.preAttack(this, target)) {
+        return false;
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/player/Player.java
+vars: dealsKnockback
+anchor:
+    if ($dealsKnockback && this.deflectProjectile(target)) {
+insert @1.21.11..1.21.11:
+    dev.shifu.event.EntityEvents.attacking(target, damageSource, f);
+insert @26.2..:
+    dev.shifu.event.EntityEvents.attacking(target, damageSource, magicBoost);
+
+# EntityDamageEvent(飛び道具を弾く)。deflect の前に出す。
+file: net/minecraft/world/entity/player/Player.java
+anchor @..1.20.6:
+    if (target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE) && target instanceof Projectile projectile) {
+    projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, this, true);
+    } else {
+anchor @1.21.11..1.21.11:
+    if (target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+        && target instanceof Projectile projectile
+        && projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, EntityReference.of(this), true)) {
+anchor @26.2..:
+    if (entity.is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+        && entity instanceof Projectile projectile
+        && projectile.deflect(ProjectileDeflection.AIM_DEFLECT, this, EntityReference.of(this), true)) {
+insert @..1.20.6:
+    if (dev.shifu.event.EntityEvents.deflectListening() && target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+        && target instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
+        return;
+    }
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.deflectListening() && target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+        && target instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
+        return false;
+    }
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.deflectListening() && entity.is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+        && entity instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, entity)) {
+        return false;
+    }
+
+# EntityExhaustionEvent
+file: net/minecraft/world/entity/player/Player.java
+vars: amount
+anchor:
+    this.foodData.addExhaustion($amount);
+insert:
+    if (dev.shifu.event.EntityEvents.exhaustion(this, $amount)) {
+insert-after:
+    }
+
+# ============================================================ FireworkRocketEntity
+
+# FireworkExplodeEvent。爆発する 3 箇所を同じ形で囲む。
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+vars: level
+anchor @..1.20.6:
+            this.explode();
+anchor @1.21.11..:
+    this.explode($level);
+insert:
+    if (dev.shifu.event.EntityEvents.fireworkExplode(this)) {
+insert-after:
+    }
+count: 3
+
+# ============================================================ FishingHook
+
+# PlayerFishEvent(LURED)
+file: net/minecraft/world/entity/projectile/FishingHook.java
+anchor:
+    this.timeUntilHooked = Mth.nextInt(this.random, 20, 80);
+insert-after:
+    if (!dev.shifu.event.EntityEvents.fishLured(this)) {
+        this.timeUntilHooked = 0;
+        return;
+    }
+
+# PlayerFishEvent(CAUGHT_FISH)。経験値はイベントの値で。
+file: net/minecraft/world/entity/projectile/FishingHook.java
+vars: entity
+anchor:
+    ItemEntity $entity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), itemStack);
+insert-after @..1.20.6:
+    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, player, itemEntity);
+    if (shifuFish != null && shifuFish.isCancelled()) {
+        return 0;
+    }
+insert-after @1.21.11..1.21.11:
+    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, playerOwner, itemEntity);
+    if (shifuFish != null && shifuFish.isCancelled()) {
+        return 0;
+    }
+insert-after @26.2..:
+    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, owner, entity);
+    if (shifuFish != null && shifuFish.isCancelled()) {
+        return 0;
+    }
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/FishingHook.java
+anchor:
+    player.level()
+    .addFreshEntity(new ExperienceOrb(player.level(), player.getX(), player.getY() + 0.5, player.getZ() + 0.5, this.random.nextInt(6) + 1));
+insert:
+    if (shifuFish == null) {
+insert-after:
+    } else if (shifuFish.getExpToDrop() > 0) {
+        player.level().addFreshEntity(new ExperienceOrb(player.level(), player.getX(), player.getY() + 0.5, player.getZ() + 0.5, shifuFish.getExpToDrop()));
+    }
+
+# PlayerFishEvent(IN_GROUND / REEL_IN)
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    livingEntity.push(vec3.x, 0.1, vec3.z);
+insert:
+    dev.shifu.event.EntityEvents.pushedBy(this, livingEntity);
+
+# PlayerPickupArrowEvent
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/LargeFireball.java
+anchor:
+    this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float)this.explosionPower, bl, Level.ExplosionInteraction.MOB);
+insert:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, this.explosionPower, bl);
+    if (shifuPrime == null) {
+insert-after:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.MOB);
+    }
+
+versions: 1.21.11..1.21.11
+file: net/minecraft/world/entity/projectile/FishingHook.java
+anchor:
+    playerOwner.level()
+        .addFreshEntity(
+        new ExperienceOrb(
+        playerOwner.level(), playerOwner.getX(), playerOwner.getY() + 0.5, playerOwner.getZ() + 0.5, this.random.nextInt(6) + 1
+        )
+        );
+insert:
+    if (shifuFish == null) {
+insert-after:
+    } else if (shifuFish.getExpToDrop() > 0) {
+        playerOwner.level().addFreshEntity(new ExperienceOrb(playerOwner.level(), playerOwner.getX(), playerOwner.getY() + 0.5, playerOwner.getZ() + 0.5, shifuFish.getExpToDrop()));
+    }
+
+versions: 26.2..
+file: net/minecraft/world/entity/projectile/FishingHook.java
+anchor:
+    owner.level()
+        .addFreshEntity(new ExperienceOrb(owner.level(), owner.getX(), owner.getY() + 0.5, owner.getZ() + 0.5, this.random.nextInt(6) + 1));
+insert:
+    if (shifuFish == null) {
+insert-after:
+    } else if (shifuFish.getExpToDrop() > 0) {
+        owner.level().addFreshEntity(new ExperienceOrb(owner.level(), owner.getX(), owner.getY() + 0.5, owner.getZ() + 0.5, shifuFish.getExpToDrop()));
+    }
+
+# PlayerFishEvent(IN_GROUND / REEL_IN)
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/FishingHook.java
+vars: dmg
+anchor:
+    if (this.onGround()) {
+        $dmg = 2;
+insert-after @1.21.11..1.21.11:
+    if (!dev.shifu.event.EntityEvents.fishState(this, playerOwner, org.bukkit.event.player.PlayerFishEvent.State.IN_GROUND)) {
+        return 0;
+    }
+insert-after @26.2..:
+    if (!dev.shifu.event.EntityEvents.fishState(this, owner, org.bukkit.event.player.PlayerFishEvent.State.IN_GROUND)) {
+        return 0;
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/FishingHook.java
+anchor @1.21.11..1.21.11:
+    this.discard();
+    return i;
+anchor @26.2..:
+    this.discard();
+    return dmg;
+insert @1.21.11..1.21.11:
+    if (i == 0 && !dev.shifu.event.EntityEvents.fishState(this, playerOwner, org.bukkit.event.player.PlayerFishEvent.State.REEL_IN)) {
+        return 0;
+    }
+insert @26.2..:
+    if (dmg == 0 && !dev.shifu.event.EntityEvents.fishState(this, owner, org.bukkit.event.player.PlayerFishEvent.State.REEL_IN)) {
+        return 0;
+    }
+
+# ============================================================ AbstractArrow
+
+# EntityCombustByEntityEvent(燃える矢)
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
+anchor:
+    entity.igniteForSeconds(5.0F);
+insert:
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, entity, 5.0F)) {
+insert-after:
+    }
+
+# EntityPushedByEntityAttackEvent の主(ノックバック)
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
+vars: mob movement
+anchor:
+    $mob.push($movement.x, 0.1, $movement.z);
+insert:
+    dev.shifu.event.EntityEvents.pushedBy(this, $mob);
+
+# PlayerPickupArrowEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
+vars: player
+anchor:
+    if (this.tryPickup($player)) {
+insert:
+    if (dev.shifu.event.EntityEvents.arrowPickupListening() && !dev.shifu.event.EntityEvents.pickupArrow(this, $player, this.getPickupItem())) {
+        return;
+    }
+
+# ============================================================ 火の玉・ウィザーの頭
+
+# ExplosionPrimeEvent(大きな火の玉)
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/hurtingprojectile/LargeFireball.java
+vars: grief
+anchor:
+    this.level().explode(this, this.getX(), this.getY(), this.getZ(), this.explosionPower, $grief, Level.ExplosionInteraction.MOB);
+insert:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, this.explosionPower, $grief);
+    if (shifuPrime == null) {
+insert-after:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.MOB);
+    }
+
+# ExplosionPrimeEvent(ウィザーの頭)
+file @..1.20.6: net/minecraft/world/entity/projectile/WitherSkull.java
+file @1.21.11..: net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
+anchor @..1.20.6:
+    this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
+anchor @1.21.11..:
+    this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
+insert:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, 1.0F, false);
+    if (shifuPrime == null) {
+insert-after:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.MOB);
+    }
+
+# EntityCombustByEntityEvent(小さな火の玉)
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball.java
+anchor:
+    var7.igniteForSeconds(5.0F);
+insert:
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, var7, 5.0F)) {
+insert-after:
+    }
+
+# BlockIgniteEvent(小さな火の玉が地面に)。既存の発火層の形に合わせ、CraftEventFactory を直に呼ぶ。
+file @..1.20.6: net/minecraft/world/entity/projectile/SmallFireball.java
+file @1.21.11..: net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball.java
+vars: pos
+anchor @..1.20.6:
+    this.level().setBlockAndUpdate(blockPos, BaseFireBlock.getState(this.level(), blockPos));
+anchor @1.21.11..:
+    this.level().setBlockAndUpdate($pos, BaseFireBlock.getState(this.level(), $pos));
+insert @..1.20.6:
+    if (!dev.shifu.event.ShifuEvents.listening(org.bukkit.event.block.BlockIgniteEvent.getHandlerList())
+        || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level(), blockPos, this).isCancelled()) {
+insert @1.21.11..:
+    if (!dev.shifu.event.ShifuEvents.listening(org.bukkit.event.block.BlockIgniteEvent.getHandlerList())
+        || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level(), $pos, this).isCancelled()) {
+insert-after:
+    }
+
+# ============================================================ ポーション
+
+# WaterBottleSplashEvent。割れた位置を置いてから、onHitAsWater の本体を囲む。
+# 同じ行が hand の splash(...)(vanilla の onHit の本体の写し)にもあるので、
+# hitResult を使う行まで含めて 1 箇所に定める
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+anchor @1.21.11..1.21.11:
+    this.onHitAsWater(serverLevel);
+    } else if (potionContents.hasEffects()) {
+    this.onHitAsPotion(serverLevel, item, result);
+anchor @26.2..:
+    this.onHitAsWater(level);
+    } else if (potion.hasEffects()) {
+    this.onHitAsPotion(level, potionItemStack, hitResult);
+insert @1.21.11..1.21.11:
+    dev.shifu.event.EntityEvents.splashHit(result);
+insert @26.2..:
+    dev.shifu.event.EntityEvents.splashHit(hitResult);
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+vars: entity dist
+anchor:
+    AABB aabb = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
+
+    for (LivingEntity $entity : this.level().getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
+        double $dist = this.distanceToSqr($entity);
+        if ($dist < 16.0) {
+            if ($entity.isSensitiveToWater()) {
+                $entity.hurtServer(level, this.damageSources().indirectMagic(this, this.getOwner()), 1.0F);
+            }
+
+            if ($entity.isOnFire() && $entity.isAlive()) {
+                $entity.extinguishFire();
+            }
+        }
+    }
+
+    for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, aabb)) {
+        axolotl.rehydrate();
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.waterSplash(this, level)) {
+insert-after:
+    }
+
+# PotionSplashEvent。効果を与える塊を囲む。
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
+vars: entities
+anchor:
+    if (!$entities.isEmpty()) {
+        Entity effectSource = this.getEffectSource();
+insert @1.21.11..1.21.11:
+    if (!dev.shifu.event.EntityEvents.potionSplashListening()
+        || dev.shifu.event.EntityEvents.potionSplash(this, level, allEffects, orDefault, aabb, entitiesOfClass, f, hitResult, this.getEffectSource())) {
+insert @26.2..:
+    if (!dev.shifu.event.EntityEvents.potionSplashListening()
+        || dev.shifu.event.EntityEvents.potionSplash(this, level, mobEffects, durationScale, potionAabb, entities, margin, hitResult, this.getEffectSource())) {
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
+vars: newEffect entity
+anchor:
+    if (!$newEffect.endsWithin(20)) {
+        $entity.addEffect($newEffect, effectSource);
+    }
+    }
+    }
+    }
+    }
+    }
+insert-after:
+    }
+
+# ============================================================ 乗り物
+
+# VehicleDamageEvent と VehicleDestroyEvent
+file: net/minecraft/world/entity/vehicle/VehicleEntity.java
+anchor:
+    this.setHurtDir(-this.getHurtDir());
+insert @..1.20.6:
+    if (!dev.shifu.event.EntityEvents.vehicleDamage(this, source, amount)) {
+        return false;
+    }
+insert @1.21.11..1.21.11:
+    if (!dev.shifu.event.EntityEvents.vehicleDamage(this, damageSource, amount)) {
+        return false;
+    }
+insert @26.2..:
+    if (!dev.shifu.event.EntityEvents.vehicleDamage(this, source, damage)) {
+        return false;
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/vehicle/VehicleEntity.java
+anchor:
+    this.discard();
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.vehicleDestroy(this, damageSource)) {
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.vehicleDestroy(this, source)) {
+insert-after:
+    } else {
+        this.setDamage(40.0F);
+        return true;
+    }
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/vehicle/VehicleEntity.java
+vars: source
+anchor:
+    this.destroy(level, $source);
+insert:
+    if (dev.shifu.event.EntityEvents.vehicleDestroy(this, $source)) {
+insert-after:
+    } else {
+        this.setDamage(40.0F);
+        return true;
+    }
+
+# VehicleEntityCollisionEvent(トロッコ。ぶつかると判定したあと)
+versions: 1.21.11..
+file: net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
+anchor:
+    return AbstractBoat.canVehicleCollide(this, entity);
+insert:
+    if (dev.shifu.event.EntityEvents.vehicleCollideListening() && AbstractBoat.canVehicleCollide(this, entity)
+        && !dev.shifu.event.EntityEvents.vehicleCollide(this, entity)) {
+        return false;
+    }
+
+# EntityCombustByBlockEvent に載せる「燃やしたブロック」を覚える。
+# Paper は Entity.lastLavaContact という欄に同じものを入れる。入れるのは登録があるときだけ。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch:1708
+versions: ..1.21.11
+file: net/minecraft/world/entity/Entity.java
+vars: flow i
+anchor:
+    vec3 = vec3.add($flow);
+    $i++;
+    }
+insert-after:
+    dev.shifu.event.EntityEvents.lavaContact(this, fluidState, mutableBlockPos);
+
+# EntityIgniteEvent(TNT 付きトロッコ)
+versions: 26.2..
+file: net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java
+anchor:
+    this.fuse = 80;
+insert:
+    final int shifuFuse = dev.shifu.event.EntityEvents.igniteFuse(this, 80);
+    if (shifuFuse == net.minecraft.world.entity.item.PrimedTnt.NO_FUSE) {
+        return;
+    }
+    if (shifuFuse == 80) {
+insert-after:
+    } else {
+        this.fuse = shifuFuse;
+    }
+
+# EntityCombustByBlockEvent に載せる「燃やしたブロック」を覚える。
+# Paper は Entity.lastLavaContact という欄に同じものを入れる。入れるのは登録があるときだけ。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/EntityFluidInteraction.java.patch
+versions: 26.2..
+file: net/minecraft/world/entity/EntityFluidInteraction.java
+anchor:
+    tracker.accumulateCurrent(flow);
+insert:
+    dev.shifu.event.EntityEvents.lavaContact(entity, fluidState, mutablePos);
+
+# EntityExhaustionEvent の理由。Paper は causeFoodExhaustion に引数を足して渡す。
+# 置いていない経路(泳ぐ・走る・跳ぶ・空腹の効果・回復・ブロックを壊す・エンチャント)は UNKNOWN。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/player/Player.java.patch(ExhaustionReason)
+file: net/minecraft/world/entity/player/Player.java
+vars: source
+anchor:
+    this.causeFoodExhaustion($source.getFoodExhaustion());
+insert:
+    dev.shifu.event.EntityEvents.exhaustionReason(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.DAMAGED);
+
+# 攻撃したとき。同じ行が 2 箇所にある
+file: net/minecraft/world/entity/player/Player.java
+anchor @..1.20.6:
+    this.causeFoodExhaustion(0.1F);
+anchor @1.21.11..:
+    this.causeFoodExhaustion(0.1F);
+insert:
+    dev.shifu.event.EntityEvents.exhaustionReason(org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK);
+count @1.21.11..: 2
+
+# 死亡の経験値のうち、既にあるオーブへ足し込まれる分(ExperienceOrb.award → tryMergeToExisting)。
+# 足し込まれた分は addFreshEntity を通らないので addEntityGoesOn で控えられず、死亡イベントの
+# getDroppedExp に入らず setDroppedExp(0) でも消せなかった。控えている最中だけ、その回を控えに入れて飛ばす。
+file: net/minecraft/world/entity/ExperienceOrb.java
+vars: level newCount
+anchor:
+    if (!tryMergeToExisting($level, pos, $newCount)) {
+insert @..1.20.6:
+    if (!dev.shifu.event.ShifuEvents.awardGoesOn(pos, i)) {
+        continue;
+    }
+insert @1.21.11..1.21.11:
+    if (!dev.shifu.event.ShifuEvents.awardGoesOn(pos, direction, experienceValue)) {
+        continue;
+    }
+insert @26.2..:
+    if (!dev.shifu.event.ShifuEvents.awardGoesOn(pos, roughDirection, newCount)) {
+        continue;
+    }
+
+# PlayerPickupArrowEvent
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java(playerTouch)
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    if (this.tryPickup(player)) {
+insert:
+    if (dev.shifu.event.EntityEvents.arrowPickupListening() && !dev.shifu.event.EntityEvents.pickupArrow(this, player, this.getPickupItem())) {
+        return;
+    }
+
+# ============================================================ ポーション
+
+# WaterBottleSplashEvent・PotionSplashEvent・LingeringPotionSplashEvent。割れた位置を置いてから、
+# applyWater の本体、applySplash の効果を与える塊、雲を世界に入れる行を囲む。1.21.4 は ThrownPotion が
+# 水・飛沫・残留の 3 つを持ち、applySplash も makeAreaOfEffectCloud も割れた位置を受けないので、枝の前で置く。
+# 1.20.6 も 3 つとも割れた位置を受けない。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/projectile/ThrownPotion.java(onHit、applyWater、applySplash、makeAreaOfEffectCloud)
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    PotionContents potionContents = itemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+    if (potionContents.is(Potions.WATER)) {
+    this.applyWater();
+insert:
+    dev.shifu.event.EntityEvents.splashHit(hitResult);
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    AABB aABB = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
+
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, aABB, WATER_SENSITIVE_OR_ON_FIRE)) {
+    double d = this.distanceToSqr(livingEntity);
+    if (d < 16.0) {
+    if (livingEntity.isSensitiveToWater()) {
+    livingEntity.hurt(this.damageSources().indirectMagic(this, this.getOwner()), 1.0F);
+    }
+
+    if (livingEntity.isOnFire() && livingEntity.isAlive()) {
+    livingEntity.extinguishFire();
+    }
+    }
+    }
+
+    for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, aABB)) {
+    axolotl.rehydrate();
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.waterSplash(this)) {
+insert-after:
+    }
+
+# PotionSplashEvent。効果を与える塊を囲む。
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    if (!list.isEmpty()) {
+    Entity entity2 = this.getEffectSource();
+insert:
+    if (!dev.shifu.event.EntityEvents.potionSplashListening()
+        || dev.shifu.event.EntityEvents.potionSplash(this, iterable, list, entity, this.getEffectSource())) {
+
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    if (!mobEffectInstance2.endsWithin(20)) {
+    livingEntity.addEffect(mobEffectInstance2, entity2);
+    }
+    }
+    }
+    }
+    }
+    }
+insert-after:
+    }
+
+# LingeringPotionSplashEvent。雲を世界に入れる行を囲む。取り消されたら雲は入れない
+versions: ..1.20.6
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+anchor:
+    areaEffectCloud.setPotionContents(potionContents);
+    this.level().addFreshEntity(areaEffectCloud);
+insert:
+    if (dev.shifu.event.EntityEvents.lingeringSplash(this, areaEffectCloud, potionContents)) {
+insert-after:
+    }
+
+# ============================================================ リード(EntityUnleashEvent)
+#
+# 1.20.6 はリードを Mob が持つ。Paper はどこも dropLeash の第 2 引数(落とすか)をイベントの結果にしている。
+# Shifu は vanilla の dropLeash の行の前で発火し、落とさない指定なら発火層が先に dropLeash(true, false) で外す
+# (外れたあとの vanilla の dropLeash は何もしない)。取り消せるところは、取り消されたら vanilla の行へ進まずに抜ける。
+#
+# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/Mob.java(tickLeash、startRiding、removeAfterChangingDimensions)、
+# PathfinderMob.java(tickLeash)
+
+# 持ち主か本人が消えた(tickLeash の終わり)
+versions: ..1.20.6
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, true);
+    }
+    }
+    }
+insert:
+    dev.shifu.event.EntityEvents.unleashGone(this);
+
+# 乗り物に乗った
+versions: ..1.20.6
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, true);
+    }
+
+    return bl;
+insert:
+    if (dev.shifu.event.EntityEvents.unleashCancelled(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.UNKNOWN)) {
+        return bl;
+    }
+    dev.shifu.event.EntityEvents.unleashWithoutItem(this);
+
+# 次元を移った。既定はリードを落とさない(Paper 1.20.6 はつながれていなくても出す)
+versions: ..1.20.6
+file: net/minecraft/world/entity/Mob.java
+anchor:
+    this.dropLeash(true, false);
+insert:
+    dev.shifu.event.EntityEvents.unleashDimension(this);
+
+# 座っている飼われた動物が遠すぎる
+versions: ..1.20.6
+file: net/minecraft/world/entity/PathfinderMob.java
+anchor:
+    this.dropLeash(true, true);
+    }
+insert:
+    if (dev.shifu.event.EntityEvents.unleashCancelled(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE)) {
+        return;
+    }
+    dev.shifu.event.EntityEvents.unleashWithoutItem(this);
+
+# 遠すぎる。取り消されたら tickLeash を抜ける(Paper と同じく、動きの制御も止めない)
+versions: ..1.20.6
+file: net/minecraft/world/entity/PathfinderMob.java
+anchor:
+    this.dropLeash(true, true);
+    this.goalSelector.disableControlFlag(Goal.Flag.MOVE);
+insert:
+    if (dev.shifu.event.EntityEvents.unleashCancelled(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE)) {
+        return;
+    }
+    dev.shifu.event.EntityEvents.unleashWithoutItem(this);

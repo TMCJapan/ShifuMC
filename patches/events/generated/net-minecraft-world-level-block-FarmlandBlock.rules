@@ -1,0 +1,60 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityInteractEvent, callEntityChangeBlockEvent, callPlayerInteractEvent
+file @..1.21.11: net/minecraft/world/level/block/FarmBlock.java
+file @26.2..: net/minecraft/world/level/block/FarmlandBlock.java
+vars: level
+anchor @..1.21.11:
+    turnToDirt(entity, state, $level, pos);
+anchor @26.2..:
+    turnToDirt(entity, state, level, pos);
+insert @..1.20.6:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Interact soil
+        org.bukkit.event.Cancellable cancellable;
+        if (entity instanceof Player) {
+            cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((Player) entity, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null);
+        } else {
+            cancellable = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos));
+            world.getCraftServer().getPluginManager().callEvent((org.bukkit.event.entity.EntityInteractEvent) cancellable);
+        }
+
+        if (cancellable.isCancelled()) {
+            return;
+        }
+
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, Blocks.DIRT.defaultBlockState())) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.11..:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Interact soil
+        org.bukkit.event.Cancellable cancellable;
+        if (entity instanceof Player) {
+            cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((Player) entity, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null);
+        } else {
+            cancellable = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos));
+            level.getCraftServer().getPluginManager().callEvent((org.bukkit.event.entity.EntityInteractEvent) cancellable);
+        }
+
+        if (cancellable.isCancelled()) {
+            return;
+        }
+
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, Blocks.DIRT.defaultBlockState())) {
+            return;
+        }
+        // CraftBukkit end
+    }
+
+# BlockFadeEvent。農地が土に戻る直前(Paper 26.2 の turnToDirt)。
+versions: 26.2..
+file: net/minecraft/world/level/block/FarmlandBlock.java
+anchor:
+    public static void turnToDirt(final @Nullable Entity sourceEntity, final BlockState state, final Level level, final BlockPos pos) {
+insert-after:
+    if (sourceEntity == null && !dev.shifu.event.BlockEvents.fade(level, pos, Blocks.DIRT.defaultBlockState())) {
+        return;
+    }

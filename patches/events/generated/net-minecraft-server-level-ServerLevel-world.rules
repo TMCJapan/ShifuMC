@@ -1,0 +1,15 @@
+# SpawnChangeEvent。書いたあと(位置が同じなら出さない)
+versions: ..1.20.6
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+        BlockPos blockPos = this.levelData.getSpawnPos();
+        float f = this.levelData.getSpawnAngle();
+insert:
+    final org.bukkit.Location shifuSpawnBefore = dev.shifu.event.PlayerEvents.spawnBefore(this);
+
+versions: ..1.20.6
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+            this.getServer().getPlayerList().broadcastAll(new ClientboundSetDefaultSpawnPositionPacket(pos, angle));
+insert-after:
+    dev.shifu.event.PlayerEvents.spawnChanged(this, shifuSpawnBefore);

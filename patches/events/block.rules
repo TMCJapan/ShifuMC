@@ -1,0 +1,219 @@
+# ブロックのイベント。
+#
+# アンカーは vanilla のソースそのまま。Minecraft が更新されて行が変わったら
+# apply_events.py が失敗するので、発火が黙って消えることはない。
+
+# BlockBreakEvent
+#
+# vanilla の権限判定(canDestroyBlock / GameMasterBlock / blockActionRestricted)が
+# 全て終わったあと、最初の書き換えである playerWillDestroy の直前で発火する。
+# 取り消されなければ、以降は vanilla のまま。
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+vars: adjustedState state
+anchor:
+    BlockState $adjustedState = block.playerWillDestroy(this.level, pos, $state, this.player);
+insert:
+    if (!dev.shifu.event.ShifuEvents.blockBreak(this.player, pos)) {
+        return false;
+    }
+
+# BlockBreakEvent#setDropItems(false)
+#
+# Paper は playerDestroy に引数を足して落とし物を出さない。Shifu は vanilla の playerDestroy を
+# そのまま呼び、そのあいだに出た ItemEntity を ShifuEvents.addEntityGoesOn(addEntity の頭)で
+# 世界に入れずに捨てる。登録が無ければ blockDropsBegin は何も捨てない。
+#
+# 読んだ位置: Paper-Server src/main/java/net/minecraft/server/level/ServerPlayerGameMode.java(destroyBlock、isDropItems)
+file: net/minecraft/server/level/ServerPlayerGameMode.java
+vars: changed canDestroy adjustedState destroyedWith
+anchor:
+    if ($changed && $canDestroy) {
+    block.playerDestroy(this.level, this.player, pos, $adjustedState, blockEntity, $destroyedWith);
+    }
+insert:
+    dev.shifu.event.ShifuEvents.blockDropsBegin(this.player, pos);
+insert-after:
+    dev.shifu.event.ShifuEvents.blockDropsEnd();
+
+# TNTPrimeEvent
+#
+# 1.20.6 の TntBlock.explode は真偽値を返さない。中で発火して取り消すと、
+# 呼び手の removeBlock / setBlock(AIR) はそのまま走るので、TNT が何も残さずに消えた。
+# 呼び手ごとに、まだ止められる位置で発火する。原因も呼び手の側で渡す。
+#
+# 誘爆は vanilla が setBlock(AIR) のあとに wasExploded を呼ぶので、そこでは止められない。
+# Paper と同じく Explosion.finalizeExplosion の中で見る。
+#
+# 読んだ位置: Paper-Server src/main/java/net/minecraft/world/level/block/TntBlock.java:52,68,83,128,163
+#             Paper-Server src/main/java/net/minecraft/world/level/Explosion.java:723-733
+
+# onPlace と neighborChanged(レッドストーン)。同じ 2 行が 2 箇所にある
+versions: ..1.20.6
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    explode(world, pos);
+    world.removeBlock(pos, false);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrime(world, pos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.REDSTONE, null)) {
+        return;
+    }
+count: 2
+
+# playerWillDestroy(不安定な TNT を壊した)。取り消しても壊す方は vanilla のまま通す
+versions: ..1.20.6
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    if (!world.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
+insert-after:
+    if (dev.shifu.event.ShifuEvents.tntPrime(world, pos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.BLOCK_BREAK, player)) {
+
+versions: ..1.20.6
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    if (!world.isClientSide() && !player.isCreative() && state.getValue(UNSTABLE)) {
+    explode(world, pos);
+insert-after:
+    }
+
+# useItemOn(火打ち石・ファイヤーチャージ)
+versions: ..1.20.6
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    explode(world, pos, player);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrime(world, pos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER, player)) {
+        return ItemInteractionResult.CONSUME;
+    }
+
+# onProjectileHit(燃えている矢など)
+versions: ..1.20.6
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    explode(world, blockPos, entity instanceof LivingEntity ? (LivingEntity)entity : null);
+    world.removeBlock(blockPos, false);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrime(world, blockPos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PROJECTILE, projectile)) {
+        return;
+    }
+
+# 誘爆。TNT 以外の位置でも通るので、登録を見てからブロックを見る
+versions: ..1.20.6
+file: net/minecraft/world/level/Explosion.java
+anchor:
+    this.level.getBlockState(blockPos).onExplosionHit(this.level, blockPos, this, (stack, pos) -> addOrAppendStack(list, stack, pos));
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrimeByExplosion(this.level, blockPos, this)) {
+        continue;
+    }
+
+# ディスペンサーの火打ち石
+versions: ..1.20.6
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor:
+    TntBlock.explode(level, blockPos);
+    level.removeBlock(blockPos, false);
+insert:
+    if (dev.shifu.event.ShifuEvents.tntPrime(level, blockPos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null)) {
+insert-after:
+    }
+
+# 火が燃え移った
+versions: ..1.20.6
+file: net/minecraft/world/level/block/FireBlock.java
+anchor:
+    TntBlock.explode(world, pos);
+insert:
+    if (dev.shifu.event.ShifuEvents.tntPrime(world, pos,
+            org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null)) {
+insert-after:
+    }
+
+# TNTPrimeEvent
+#
+# 発火は TntBlock.prime の中(ゲームルールの判定を通ったあと、PrimedTnt を作る前)。
+# 理由は Paper が prime の署名に足した Supplier で運ぶが、Shifu は呼ぶ直前に置く
+# (tntPrimeCause)。爆発による誘爆は vanilla が prime を通らないので、爆発の側で別に発火する。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/TntBlock.java.patch
+versions: 1.21.11..
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    if (level instanceof ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.TNT_EXPLODES)) {
+insert-after @1.21.11..1.21.11:
+    if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos, entity)) {
+        return false;
+    }
+insert-after @26.2..:
+    if (!dev.shifu.event.ShifuEvents.tntPrime(level, pos, source)) {
+        return false;
+    }
+
+# onPlace と neighborChanged。同じ行が 2 箇所にあり、どちらもレッドストーン
+versions: 1.21.11..
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    if (level.hasNeighborSignal(pos) && prime(level, pos)) {
+insert:
+    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.REDSTONE, null, null);
+count: 2
+
+# playerWillDestroy(不安定な TNT を壊した)
+versions: 1.21.11..
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    prime(level, pos);
+insert:
+    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.BLOCK_BREAK, player, null);
+
+# useItemOn(火打ち石・ファイヤーチャージ)
+versions: 1.21.11..
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    if (prime(level, pos, player)) {
+insert:
+    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PLAYER, player, null);
+
+# onProjectileHit(燃えている矢など)
+versions: 1.21.11..
+file: net/minecraft/world/level/block/TntBlock.java
+anchor:
+    if (projectile.isOnFire()
+insert:
+    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.PROJECTILE, projectile, null);
+
+# 誘爆(EXPLOSION)の発火は generated/net-minecraft-world-level-ServerExplosion.rules にある。
+# vanilla は壊してから wasExploded を呼ぶので、そこで出すと取り消したときに TNT が消えたままになる。
+# 同じところで 2 度出さないように、こちらには置かない。
+
+# ディスペンサーの火打ち石
+versions: 1.21.11..1.21.11
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor:
+    if (TntBlock.prime(serverLevel, blockPos)) {
+insert:
+    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, null);
+
+# 誘爆(EXPLOSION)の発火は generated/net-minecraft-world-level-ServerExplosion.rules にある。
+# vanilla は壊してから wasExploded を呼ぶので、そこで出すと取り消したときに TNT が消えたままになる。
+# 同じところで 2 度出さないように、こちらには置かない。
+
+# ディスペンサーの火打ち石
+versions: 26.2..
+file: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
+anchor:
+    if (TntBlock.prime(level, targetPos)) {
+insert:
+    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, null);
+
+# 火が燃え移った
+versions: 1.21.11..
+file: net/minecraft/world/level/block/FireBlock.java
+anchor:
+    TntBlock.prime(level, pos);
+insert:
+    dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, null);

@@ -1,0 +1,54 @@
+# main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
+
+# PlayerItemDamageEvent。耐久を書き込む直前。
+# 26.2 は「魔除けで減った前の値」も渡すが、1.20.6 の hurtAndBreak は
+
+# 引数の amount をその場で書き換えるので、前の値は残っていない。減る量だけ渡す。
+versions: ..1.20.6
+file: net/minecraft/world/item/ItemStack.java
+anchor:
+    int l = this.getDamageValue() + amount;
+insert:
+    amount = dev.shifu.event.ItemEvents.itemDamage(this, player, amount);
+    if (amount <= 0) {
+        return;
+    }
+
+# EntityDamageItemEvent。持ち主がプレイヤーでないときの道具の減り。
+# vanilla の hurtAndBreak は 3 つめが ServerPlayer なので mob は届かない。
+# 呼ぶ手前で控えて、同じ ItemStack のときだけ使う。
+#
+# 読んだ位置(Paper 1.20.6):
+#   Paper-Server src/main/java/net/minecraft/world/item/ItemStack.java:683
+versions: ..1.20.6
+file: net/minecraft/world/item/ItemStack.java
+anchor:
+            this.hurtAndBreak(amount, entity.getRandom(), entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, () -> {
+insert:
+    dev.shifu.event.ItemEvents.armItemDamage(this, entity);
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callPlayerItemBreakEvent
+versions: 1.21.11..
+file: net/minecraft/world/item/ItemStack.java
+anchor:
+    this.shrink(1);
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemBreakEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Check for item breaking
+        // Shifu - 型の変数を作らずに cast する。公式にも ServerPlayer の局所変数があり、足すと @Local ServerPlayer の候補が増える
+        if (this.count == 1 && player instanceof ServerPlayer) { // Paper - Add EntityDamageItemEvent
+            org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemBreakEvent((ServerPlayer) player, this); // Paper - Add EntityDamageItemEvent
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemBreakEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Check for item breaking
+        // Shifu - 型の変数を作らずに cast する。公式にも ServerPlayer の局所変数があり、足すと @Local ServerPlayer の候補が増える
+        if (this.getCount() == 1 && player instanceof ServerPlayer) { // Paper - Add EntityDamageItemEvent
+            org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemBreakEvent((ServerPlayer) player, this); // Paper - Add EntityDamageItemEvent
+        }
+        // CraftBukkit end
+    }

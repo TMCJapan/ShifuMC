@@ -1,0 +1,179 @@
+# 足したが誰も代入しない欄への配線。tools/make_wires.py が docs/backlog/null-fields.txt と
+# Paper のパッチから出す。手で直さない。
+
+# ServerPlayer.maxHealthCache(Paper が同じ位置で代入する)
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.object = null;
+insert-after:
+    this.maxHealthCache = this.getMaxHealth();
+
+# Creeper.entityIgniter(Paper が同じ位置で代入する)
+versions: ..1.20.6
+file: net/minecraft/world/entity/monster/Creeper.java
+anchor:
+    if (!this.level().isClientSide) {
+    this.ignite();
+insert:
+    this.entityIgniter = player;
+
+# AbstractFurnaceMenu.inventory(Paper が同じ位置で代入する)
+versions: ..1.20.6
+file: net/minecraft/world/inventory/AbstractFurnaceMenu.java
+anchor:
+    this.addSlot(new FurnaceResultSlot(playerInventory.player, inventory, 2, 116, 35));
+insert-after:
+    this.player = playerInventory;
+
+# Creeper.entityIgniter(Paper が同じ位置で代入する)
+versions: 1.21.11..
+file: net/minecraft/world/entity/monster/Creeper.java
+anchor:
+    if (!this.level().isClientSide()) {
+insert-after:
+    this.entityIgniter = player;
+
+# AbstractFurnaceMenu.inventory(Paper が同じ位置で代入する)
+versions: 1.21.11..
+file: net/minecraft/world/inventory/AbstractFurnaceMenu.java
+anchor:
+    this.addSlot(new FurnaceResultSlot(inventory.player, container, 2, 116, 35));
+insert-after:
+    this.inventory = inventory;
+
+# AbstractMountInventoryMenu.inventory(Paper が同じ位置で代入する)
+versions: 1.21.11..
+file: net/minecraft/world/inventory/AbstractMountInventoryMenu.java
+anchor:
+    super(null, containerId);
+insert-after:
+    this.inventory = playerInventory;
+
+# BeaconMenu.inventory(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/BeaconMenu.java
+vars: containerId
+anchor:
+    super(MenuType.BEACON, $containerId);
+insert-after @..1.20.6:
+    this.player = (net.minecraft.world.entity.player.Inventory) inventory;
+insert-after @1.21.11..1.21.11:
+    this.inventory = (net.minecraft.world.entity.player.Inventory) container;
+insert-after @26.2..:
+    this.inventory = (net.minecraft.world.entity.player.Inventory) inventory;
+
+# BrewingStandMenu.inventory(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/BrewingStandMenu.java
+vars: containerId
+anchor:
+    super(MenuType.BREWING_STAND, $containerId);
+insert-after @..1.20.6:
+    this.player = playerInventory;
+insert-after @1.21.11..1.21.11:
+    this.inventory = playerInventory;
+insert-after @26.2..:
+    this.inventory = inventory;
+
+# CartographyTableMenu.player(Paper が同じ位置で代入する)
+versions: ..1.20.6
+file: net/minecraft/world/inventory/CartographyTableMenu.java
+anchor:
+    for (int k = 0; k < 9; k++) {
+    this.addSlot(new Slot(inventory, k, 8 + k * 18, 142));
+    }
+insert-after:
+    this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();
+
+# CartographyTableMenu.player(Paper が同じ位置で代入する)
+versions: 1.21.11..
+file: net/minecraft/world/inventory/CartographyTableMenu.java
+vars: inventory
+anchor:
+    this.addStandardInventorySlots($inventory, 8, 84);
+insert-after:
+    this.player = (org.bukkit.entity.Player) $inventory.player.getBukkitEntity();
+
+# DispenserMenu.inventory(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/DispenserMenu.java
+vars: containerId
+anchor:
+    super(MenuType.GENERIC_3x3, $containerId);
+insert-after @..1.20.6:
+    this.player = playerInventory;
+insert-after @1.21.11..:
+    this.inventory = inventory;
+
+# EnchantmentMenu.player(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/EnchantmentMenu.java
+anchor:
+    this.addDataSlot(DataSlot.shared(this.levelClue, 2));
+insert-after @..1.21.11:
+    this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
+insert-after @26.2..:
+    this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();
+
+# GrindstoneMenu.player(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/GrindstoneMenu.java
+vars: inventory
+anchor @..1.20.6:
+    for (int k = 0; k < 9; k++) {
+    this.addSlot(new Slot(playerInventory, k, 8 + k * 18, 142));
+    }
+anchor @1.21.11..:
+    this.addStandardInventorySlots($inventory, 8, 84);
+insert-after @..1.20.6:
+    this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
+insert-after @1.21.11..:
+    this.player = (org.bukkit.entity.Player) $inventory.player.getBukkitEntity();
+
+# HopperMenu.inventory(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/HopperMenu.java
+vars: container
+anchor @..1.21.11:
+    this.hopper = $container;
+anchor @26.2..:
+    this.hopper = hopper;
+insert-after @..1.20.6:
+    this.player = playerInventory;
+insert-after @1.21.11..:
+    this.inventory = inventory;
+
+# LoomMenu.player(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/LoomMenu.java
+vars: inventory
+anchor:
+    this.patternGetter = $inventory.player.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+insert-after:
+    this.player = (org.bukkit.entity.Player) $inventory.player.getBukkitEntity();
+
+# MerchantMenu.inventory(Paper が同じ位置で代入する)
+versions: ..1.20.6
+file: net/minecraft/world/inventory/MerchantMenu.java
+anchor:
+    this.addSlot(new MerchantResultSlot(playerInventory.player, merchant, this.tradeContainer, 2, 220, 37));
+insert-after:
+    this.player = playerInventory;
+
+# MerchantMenu.inventory(Paper が同じ位置で代入する)
+versions: 1.21.11..1.21.11
+file: net/minecraft/world/inventory/MerchantMenu.java
+anchor:
+    this.addSlot(new MerchantResultSlot(playerInventory.player, trader, this.tradeContainer, 2, 220, 37));
+insert-after:
+    this.inventory = playerInventory;
+
+# MerchantMenu.inventory(Paper が同じ位置で代入する)
+versions: 26.2..
+file: net/minecraft/world/inventory/MerchantMenu.java
+anchor:
+    this.addSlot(new MerchantResultSlot(inventory.player, merchant, this.tradeContainer, 2, 220, 37));
+insert-after:
+    this.inventory = inventory;
+
+# StonecutterMenu.player(Paper が同じ位置で代入する)
+file: net/minecraft/world/inventory/StonecutterMenu.java
+anchor:
+    this.addDataSlot(this.selectedRecipeIndex);
+insert-after @..1.21.11:
+    this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
+insert-after @26.2..:
+    this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();

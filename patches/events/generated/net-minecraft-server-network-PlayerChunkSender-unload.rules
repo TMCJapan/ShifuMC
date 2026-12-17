@@ -1,0 +1,14 @@
+# PlayerChunkUnloadEvent。プレイヤーにチャンクを忘れさせた直後。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/network/PlayerChunkSender.java.patch
+file: net/minecraft/server/network/PlayerChunkSender.java
+vars: pos
+anchor @..1.20.6:
+    if (!this.pendingChunks.remove(pos.toLong()) && player.isAlive()) {
+    player.connection.send(new ClientboundForgetLevelChunkPacket(pos));
+anchor @1.21.11..:
+    player.connection.send(new ClientboundForgetLevelChunkPacket($pos));
+insert-after @..1.20.6:
+    dev.shifu.event.PlayerEvents.chunkUnload(player, pos);
+insert-after @1.21.11..:
+    dev.shifu.event.PlayerEvents.chunkUnload(player, $pos);

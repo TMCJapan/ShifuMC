@@ -1,0 +1,29 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callCreeperPowerEvent
+file: net/minecraft/world/entity/monster/Creeper.java
+anchor:
+    this.entityData.set(DATA_IS_POWERED, true);
+insert @..1.20.6:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.CreeperPowerEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callCreeperPowerEvent(this, lightning, org.bukkit.event.entity.CreeperPowerEvent.PowerCause.LIGHTNING).isCancelled()) {
+        return;
+    }
+    // CraftBukkit end
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.CreeperPowerEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callCreeperPowerEvent(this, lightning, org.bukkit.event.entity.CreeperPowerEvent.PowerCause.LIGHTNING).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.CreeperPowerEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callCreeperPowerEvent(this, lightningBolt, org.bukkit.event.entity.CreeperPowerEvent.PowerCause.LIGHTNING).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }

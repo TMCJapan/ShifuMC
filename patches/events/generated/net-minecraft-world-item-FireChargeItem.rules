@@ -1,0 +1,48 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callBlockIgniteEvent
+file: net/minecraft/world/item/FireChargeItem.java
+vars: pos
+anchor:
+    this.playSound(level, $pos);
+    level.setBlockAndUpdate($pos, BaseFireBlock.getState(level, $pos));
+insert @..1.20.6:
+    // CraftBukkit start - fire BlockIgniteEvent
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
+        if (!context.getPlayer().getAbilities().instabuild) {
+            context.getItemInHand().shrink(1);
+        }
+        return InteractionResult.PASS;
+    }
+    // CraftBukkit end
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire BlockIgniteEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
+            if (!context.getPlayer().getAbilities().instabuild) {
+                context.getItemInHand().shrink(1);
+            }
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+
+# callBlockIgniteEvent
+versions: 1.21.11..
+file: net/minecraft/world/item/FireChargeItem.java
+vars: pos
+anchor:
+    this.playSound(level, $pos);
+    level.setBlockAndUpdate($pos, blockState.setValue(BlockStateProperties.LIT, true));
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire BlockIgniteEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
+            if (!context.getPlayer().getAbilities().instabuild) {
+                context.getItemInHand().shrink(1);
+            }
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }

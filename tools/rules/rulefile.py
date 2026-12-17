@@ -1,0 +1,378 @@
+"""全バージョン共通の差し込み規則(書式 A)を読む。
+
+書式は tools/apply_events.py の書式 A に、次の 3 つを足したもの。
+
+欄の version range。欄名の後に `@<下限>..<上限>` を書く。両端を含む。片側は省略できる。
+file: / anchor: / insert: / insert-after: / count: のどれにも付けられる。
+
+    anchor @..1.20.6:
+        BlockState blockState = level.getBlockState(pos);
+    anchor @1.21.11..:
+        BlockState state = level.getBlockState(pos);
+
+同じ欄の variant は続けて書く。1 つの版に当たる variant は 1 つまで。
+anchor と file はその版に当たる variant が無いと resolve で止まる。
+insert / insert-after は無ければ空、count は無ければ 1。
+
+規則全体の version range。`versions: 1.21.11..` を規則の前に書く。範囲の外の版では規則ごと無い。
+
+placeholder。バージョンで名前が変わる局所変数を規則ごとに `vars: state pos` で宣言し、
+本体では `$state` と書く。宣言していない `$x` は Java の文字のまま扱う。
+直前が識別子の文字(英数字、_、$)の `$x` は Java の識別子の一部(`adventure$locale`)なので置き換えない。
+名前は anchor の照合で決まる(tools/shifu.py resolve)。insert で使う placeholder は anchor にも要る。
+
+規則の区切り。anchor の欄が来ると新しい規則が始まる。ただし直前の欄も anchor なら、同じ規則の
+variant になる。file は書式 A と同じく、次に file が来るまで後の規則に引き継がれる。
+続けて書いた file の欄は 1 つの variant の並びになる。versions と vars は次の規則に付く。
+"""
+
+import re
+
+KEYS = ("versions", "file", "vars", "anchor", "insert", "insert-after", "count")
+BODY_KEYS = ("anchor", "insert", "insert-after")
+NAME = re.compile(r"[A-Za-z_][\w]*")
+IDENT = r"[A-Za-z_$][\w$]*"
+
+
+def version_key(text):
+    """'1.21.11' -> (1, 21, 11)。数値の並びで比べる。"""
+    parts = text.split(".")
+
+    if not all(part.isdigit() for part in parts):
+        raise ValueError(f"版の書き方が違う: {text!r}")
+
+    return tuple(int(part) for part in parts)
+
+
+class Range:
+    """両端を含む版の範囲。None は端が無い。"""
+
+    def __init__(self, low=None, high=None):
+        self.low = low
+        self.high = high
+
+    @classmethod
+    def parse(cls, text):
+        text = text.strip()
+
+        if ".." not in text:
+            raise ValueError(f"version range は <下限>..<上限> で書く: {text!r}")
+
+        low, _, high = text.partition("..")
+        low = low.strip() or None
+        high = high.strip() or None
+
+        for one in (low, high):
+            if one is not None:
+                version_key(one)
+
+        if low and high and version_key(low) > version_key(high):
+            raise ValueError(f"下限が上限より後: {text!r}")
+
+        return cls(low, high)
+
+    def __contains__(self, version):
+        key = version_key(version)
+
+        if self.low is not None and key < version_key(self.low):
+            return False
+
+        if self.high is not None and key > version_key(self.high):
+            return False
+
+        return True
+
+    def overlaps(self, other):
+        low = max((version_key(x) for x in (self.low, other.low) if x), default=None)
+        high = min((version_key(x) for x in (self.high, other.high) if x), default=None)
+
+        return low is None or high is None or low <= high
+
+    def __str__(self):
+        return f"{self.low or ''}..{self.high or ''}"
+
+    def __eq__(self, other):
+        return isinstance(other, Range) and (self.low, self.high) == (other.low, other.high)
+
+    def __repr__(self):
+        return f"Range({self})"
+
+
+class Variant:
+    """欄の中身 1 つ。range が None なら全部の版。"""
+
+    def __init__(self, value, range_=None, where=""):
+        self.value = value
+        self.range = range_
+        self.where = where
+
+    def covers(self, version):
+        return self.range is None or version in self.range
+
+
+class Rule:
+    def __init__(self, source, index, where):
+        # 規則の識別子は <patches からの相対パス>#<ファイルの中で何番目か>
+        self.source = source
+        self.index = index
+        self.where = where
+        self.versions = None
+        self.vars = []
+        self.fields = {key: [] for key in ("file", "anchor", "insert", "insert-after", "count")}
+        self.lead = []
+
+    @property
+    def id(self):
+        return f"{self.source}#{self.index}"
+
+    def applies(self, version):
+        return self.versions is None or version in self.versions
+
+    def pick(self, key, version):
+        """version に当たる variant の値。無ければ None。2 つ以上なら例外。"""
+        hits = [one for one in self.fields[key] if one.covers(version)]
+
+        if len(hits) > 1:
+            raise ValueError(f"{self.id}: {key} の variant が {version} に {len(hits)} つ当たる")
+
+        return hits[0].value if hits else None
+
+    def select(self, version):
+        """version での具体的な規則。範囲の外なら None。"""
+        if not self.applies(version):
+            return None
+
+        target = self.pick("file", version)
+        anchor = self.pick("anchor", version)
+
+        if target is None:
+            raise LookupError(f"{self.id}: {version} の file が無い")
+
+        if anchor is None:
+            raise LookupError(f"{self.id}: {version} の anchor が無い")
+
+        return Selected(self, version, target, anchor,
+                        self.pick("insert", version) or [],
+                        self.pick("insert-after", version) or [],
+                        self.pick("count", version) or 1)
+
+    def __repr__(self):
+        return f"Rule({self.id})"
+
+
+class Selected:
+    """ある版で使う規則の中身。anchor と本体は placeholder を含んだまま。"""
+
+    def __init__(self, rule, version, target, anchor, before, after, count):
+        self.rule = rule
+        self.version = version
+        self.target = target
+        self.anchor = anchor
+        self.before = before
+        self.after = after
+        self.count = count
+
+    @property
+    def id(self):
+        return self.rule.id
+
+    @property
+    def vars(self):
+        return self.rule.vars
+
+
+def split_key(stripped, source, number):
+    """'anchor @1.14..1.21.3:' -> ('anchor', Range, value)"""
+    head, colon, value = stripped.partition(":")
+
+    if not colon:
+        raise ValueError(f"{source}:{number}: 欄の見出しが無い: {stripped!r}")
+
+    words = head.split()
+    key = words[0] if words else ""
+
+    if key not in KEYS:
+        raise ValueError(f"{source}:{number}: 知らない見出し {key!r}")
+
+    range_ = None
+
+    if len(words) == 2 and words[1].startswith("@") and key != "versions":
+        range_ = Range.parse(words[1][1:])
+    elif len(words) != 1:
+        raise ValueError(f"{source}:{number}: 見出しの書き方が違う: {head!r}")
+
+    return key, range_, value.strip()
+
+
+def parse(text, source="<rules>"):
+    """規則の並びを読む。source は規則の識別子に入る(patches からの相対パス)。"""
+    rules = []
+    files = []
+    pending_versions = None
+    pending_vars = None
+    rule = None
+    body = None
+    last = None
+    lead = []
+
+    def check(variants, range_, key, number):
+        for one in variants:
+            if one.range is None or range_ is None or one.range.overlaps(range_):
+                raise ValueError(f"{source}:{number}: {key} の variant の範囲が重なる")
+
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.rstrip()
+
+        if body is not None and (line.startswith("    ") or not line):
+            body.append(line[4:] if line else "")
+            continue
+
+        body = None
+        stripped = line.strip()
+
+        if not stripped:
+            continue
+
+        if stripped.startswith("#"):
+            lead.append(line)
+            continue
+
+        key, range_, value = split_key(stripped, source, number)
+
+        if key == "versions":
+            pending_versions = Range.parse(value)
+        elif key == "vars":
+            names = value.split()
+
+            for name in names:
+                if not NAME.fullmatch(name):
+                    raise ValueError(f"{source}:{number}: placeholder の名前が違う: {name!r}")
+
+            if len(set(names)) != len(names):
+                raise ValueError(f"{source}:{number}: placeholder の名前が重なる")
+
+            pending_vars = names
+        elif key == "file":
+            if last != "file":
+                files = []
+
+            check(files, range_, key, number)
+            files.append(Variant(value, range_, f"{source}:{number}"))
+        elif key == "anchor":
+            if last != "anchor":
+                if not files:
+                    raise ValueError(f"{source}:{number}: file が先に要る")
+
+                rule = Rule(source, len(rules) + 1, f"{source}:{number}")
+                rule.fields["file"] = list(files)
+                rule.versions = pending_versions
+                rule.vars = pending_vars or []
+                rule.lead = lead
+                rules.append(rule)
+                pending_versions = None
+                pending_vars = None
+
+            lead = []
+            check(rule.fields["anchor"], range_, key, number)
+            variant = Variant([], range_, f"{source}:{number}")
+            rule.fields["anchor"].append(variant)
+            body = variant.value
+        else:
+            if rule is None or last in ("versions", "vars", "file"):
+                raise ValueError(f"{source}:{number}: anchor が先に要る")
+
+            check(rule.fields[key], range_, key, number)
+
+            if key == "count":
+                rule.fields[key].append(Variant(int(value), range_, f"{source}:{number}"))
+            else:
+                variant = Variant([], range_, f"{source}:{number}")
+                rule.fields[key].append(variant)
+                body = variant.value
+
+        last = key
+
+    if pending_versions is not None or pending_vars is not None:
+        raise ValueError(f"{source}: 最後の versions / vars の後に規則が無い")
+
+    for one in rules:
+        for key in BODY_KEYS:
+            for variant in one.fields[key]:
+                trim(variant.value)
+
+        for variant in one.fields["anchor"]:
+            if not variant.value:
+                raise ValueError(f"{variant.where}: anchor が空")
+
+    return rules
+
+
+def trim(lines):
+    """前後の空行を落とす。"""
+    while lines and not lines[0]:
+        lines.pop(0)
+
+    while lines and not lines[-1]:
+        lines.pop()
+
+    return lines
+
+
+def placeholder(name):
+    """本体の中の $name。前後が識別子の文字なら別の識別子の一部。"""
+    return re.compile(r"(?<![\w$])\$" + re.escape(name) + r"(?![\w$])")
+
+
+def used(lines, names):
+    """lines の中で使われている placeholder の名前。"""
+    text = "\n".join(lines)
+
+    return {name for name in names if placeholder(name).search(text)}
+
+
+def substitute(lines, bind):
+    """placeholder を bind の名前に置き換える。"""
+    out = []
+
+    for line in lines:
+        for name, value in bind.items():
+            line = placeholder(name).sub(lambda _m, v=value: v, line)
+
+        out.append(line)
+
+    return out
+
+
+def lint(rules):
+    """placeholder の宣言と使い方の食い違い。エラーの文の並びを返す。"""
+    problems = []
+
+    for rule in rules:
+        declared = set(rule.vars)
+        anchor_variants = rule.fields["anchor"]
+        body_variants = [v for key in ("insert", "insert-after") for v in rule.fields[key]]
+        anchors = [v.value for v in anchor_variants]
+        bodies = [v.value for v in body_variants]
+        in_all = set().union(set(), *(used(lines, declared) for lines in anchors + bodies))
+
+        for name in sorted(declared - in_all):
+            problems.append(f"{rule.where}: 宣言した placeholder ${name} を使っていない")
+
+        # 名前は anchor の照合で決まる。同じ版に当たる anchor の variant に無い名前は決まらない
+        for body in body_variants:
+            for anchor in anchor_variants:
+                if body.range and anchor.range and not body.range.overlaps(anchor.range):
+                    continue
+
+                for name in sorted(used(body.value, declared) - used(anchor.value, declared)):
+                    problems.append(f"{body.where}: ${name} を使っているが、"
+                                    f"同じ版の anchor({anchor.where})に無い(名前が決まらない)")
+
+        # 宣言していない $x。Java の識別子として正しい書き方か(前が識別子の文字か)を見る。
+        for lines in anchors + bodies:
+            for line in lines:
+                for match in re.finditer(r"(?<![\w$])\$([A-Za-z_]\w*)", line):
+                    if match.group(1) not in declared:
+                        problems.append(f"{rule.where}: ${match.group(1)} を使っているが vars に宣言が無い")
+
+    return problems

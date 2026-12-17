@@ -1,0 +1,41 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/item/HoneycombItem.java
+anchor @..1.20.6:
+    if (player instanceof ServerPlayer) {
+anchor @1.21.11..:
+    if (player instanceof ServerPlayer serverPlayer) {
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, blockPos, state)) {
+            if (!player.isCreative()) {
+                player.containerMenu.sendAllDataToRemote();
+            }
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, blockState1)) {
+            if (!player.isCreative()) {
+                player.containerMenu.forceHeldSlot(context.getHand());
+            }
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, pos, waxedState)) {
+            if (!player.isCreative()) {
+                player.containerMenu.forceHeldSlot(context.getHand());
+            }
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }

@@ -1,0 +1,24 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callEntityPlaceEvent
+file: net/minecraft/world/item/ArmorStandItem.java
+vars: entity
+anchor:
+    serverLevel.addFreshEntityWithPassengers($entity);
+insert @..1.20.6:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, armorStand).isCancelled()) {
+        if (context.getPlayer() != null) context.getPlayer().containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+        return InteractionResult.FAIL;
+    }
+    // CraftBukkit end
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, $entity).isCancelled()) {
+            if (context.getPlayer() != null) context.getPlayer().containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+            return InteractionResult.FAIL;
+        }
+        // CraftBukkit end
+    }

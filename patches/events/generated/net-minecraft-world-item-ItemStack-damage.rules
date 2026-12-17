@@ -1,0 +1,33 @@
+# EntityDamageItemEvent。プレイヤーでない生き物の持ち物が傷む直前。取り消されたら傷まない。
+# プラグインが変えた量で傷む。プレイヤーは PlayerItemDamageEvent(item-menu.rules)が受ける。
+#
+# vanilla の hurtAndBreak(…, ServerPlayer, …) は持ち主がプレイヤーでなければ null を受ける(Paper は LivingEntity に
+# 広げている)。持ち主は hurtAndBreak(…, LivingEntity, EquipmentSlot) が呼ぶ前後で発火層に置く。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/item/ItemStack.java.patch(EntityDamageItemEvent)
+versions: 1.21.11..
+file: net/minecraft/world/item/ItemStack.java
+anchor @1.21.11..1.21.11:
+    this.hurtAndBreak(
+    amount, serverLevel, entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, item -> entity.onEquippedItemBroken(item, slot)
+    );
+anchor @26.2..:
+    this.hurtAndBreak(
+        amount, serverLevel, owner instanceof ServerPlayer player ? player : null, brokenItem -> owner.onEquippedItemBroken(brokenItem, slot)
+    );
+insert @1.21.11..1.21.11:
+    dev.shifu.event.ItemEvents.damageItemOwner(entity);
+insert @26.2..:
+    dev.shifu.event.ItemEvents.damageItemOwner(owner);
+insert-after:
+    dev.shifu.event.ItemEvents.damageItemOwner(null);
+
+versions: 1.21.11..
+file: net/minecraft/world/item/ItemStack.java
+vars: newAmount amount
+anchor:
+    int $newAmount = this.processDurabilityChange($amount, level, player);
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityDamageItemEvent.class) && $newAmount > 0 && player == null) {
+        $newAmount = dev.shifu.event.ItemEvents.entityItemDamage(this, $newAmount);
+    }

@@ -1,0 +1,45 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callBinaryRedstoneChange
+versions: 26.2..
+file: net/minecraft/world/level/block/NoteBlock.java
+anchor:
+    if (signal) {
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockRedstoneEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, signal)) {
+            return;
+        }
+        // Paper end - Call BlockRedstoneEvent
+    }
+
+# callNotePlayEvent
+file: net/minecraft/world/level/block/NoteBlock.java
+vars: pitch
+anchor @..1.20.6:
+    NoteBlockInstrument noteBlockInstrument = state.getValue(INSTRUMENT);
+    float f;
+anchor @1.21.11..:
+    float $pitch;
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - move NotePlayEvent call to fix instrument/note changes
+        org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(level, pos, noteBlockInstrument, state.getValue(NOTE));
+        if (event.isCancelled()) return false;
+        // Paper end - move NotePlayEvent call to fix instrument/note changes
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - move NotePlayEvent call to fix instrument/note changes
+        org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(level, pos, instrument, state.getValue(NOTE));
+        if (event.isCancelled()) return false;
+        // Paper end - move NotePlayEvent call to fix instrument/note changes
+    }
+insert-after @..1.20.6:
+    // Paper start - move NotePlayEvent call to fix instrument/note changes
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) {
+        org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(world, pos, noteBlockInstrument, state.getValue(NOTE));
+        if (event.isCancelled()) return false;
+    }
+    // Paper end - move NotePlayEvent call to fix instrument/note changes

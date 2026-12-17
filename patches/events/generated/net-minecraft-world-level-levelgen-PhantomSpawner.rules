@@ -1,0 +1,34 @@
+# PhantomPreSpawnEvent。ファントムを 1 匹作る直前。
+versions: ..1.20.6
+file: net/minecraft/world/level/levelgen/PhantomSpawner.java
+anchor:
+                                                Phantom phantom = EntityType.PHANTOM.create(world);
+insert:
+    if (!dev.shifu.event.EntityEvents.phantomPreSpawn(world, blockPos2, serverPlayer)) {
+        continue;
+    }
+
+# PhantomPreSpawnEvent。群れの 1 体を作る直前。取り消されたらその 1 体を飛ばし、
+# shouldAbortSpawn なら群れの残りもやめる。
+#
+# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/levelgen/PhantomSpawner.java.patch
+versions: 1.21.11..
+file: net/minecraft/world/level/levelgen/PhantomSpawner.java
+anchor @1.21.11..1.21.11:
+    Phantom phantom = EntityType.PHANTOM.create(level, EntitySpawnReason.NATURAL);
+anchor @26.2..:
+    Phantom phantom = EntityTypes.PHANTOM.create(level, EntitySpawnReason.NATURAL);
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EntityEvents.phantomPreSpawn(level, blockPos1, serverPlayer) != 0) {
+        if (dev.shifu.event.EntityEvents.phantomAbort()) {
+            break;
+        }
+        continue;
+    }
+insert @26.2..:
+    if (dev.shifu.event.EntityEvents.phantomPreSpawn(level, spawnPos, player) != 0) {
+        if (dev.shifu.event.EntityEvents.phantomAbort()) {
+            break;
+        }
+        continue;
+    }

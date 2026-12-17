@@ -1,0 +1,48 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# VehicleEntityCollisionEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
+anchor:
+    entity.startRiding(this.minecart);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
+            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(), entity.getBukkitEntity()
+        );
+        if (!collisionEvent.callEvent()) continue;
+        // CraftBukkit end
+    }
+
+# VehicleEntityCollisionEvent
+versions: 1.21.11..1.21.11
+file: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
+anchor:
+    entity.push(this.minecart);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!this.minecart.isPassengerOfSameVehicle(entity)) {
+            org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
+                (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(), entity.getBukkitEntity()
+            );
+            if (!collisionEvent.callEvent()) continue;
+        }
+        // CraftBukkit end
+    }
+
+# VehicleEntityCollisionEvent
+versions: 1.21.11..1.21.11
+file: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
+anchor:
+    entity1.push(this.minecart);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
+            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(), entity1.getBukkitEntity()
+        );
+        if (!collisionEvent.callEvent()) continue;
+        // CraftBukkit end
+    }

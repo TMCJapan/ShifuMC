@@ -1,0 +1,59 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/entity/monster/Silverfish.java
+vars: level pos
+anchor @..1.20.6:
+    levelAccessor.setBlock(blockPos, InfestedBlock.infestedStateByHost(blockState), 3);
+anchor @1.21.11..:
+    $level.setBlock($pos, InfestedBlock.infestedStateByHost(blockState), Block.UPDATE_ALL);
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockPos, InfestedBlock.infestedStateByHost(blockState))) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.mob, $pos, InfestedBlock.infestedStateByHost(blockState))) {
+            return;
+        }
+        // CraftBukkit end
+    }
+
+# callEntityChangeBlockEvent
+file: net/minecraft/world/entity/monster/Silverfish.java
+anchor @..1.20.6:
+    if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+anchor @1.21.11..:
+    if (getServerLevel(level).getGameRules().get(GameRules.MOB_GRIEFING)) {
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Shifu - 局所変数にしない。公式にも BlockState があると @Local BlockState の候補が増えて mixin が当たらない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.silverfish, blockPos2, level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) ? blockState.getFluidState().createLegacyBlock() : ((InfestedBlock) block).hostStateByInfested(level.getBlockState(blockPos2)))) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Shifu - 局所変数にしない。公式にも BlockState があると @Local BlockState の候補が増えて mixin が当たらない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.silverfish, blockPos1, getServerLevel(level).getGameRules().get(GameRules.MOB_GRIEFING) ? blockState.getFluidState().createLegacyBlock() : ((InfestedBlock) block).hostStateByInfested(level.getBlockState(blockPos1)))) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Shifu - 局所変数にしない。公式にも BlockState があると @Local BlockState の候補が増えて mixin が当たらない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.silverfish, testPos, getServerLevel(level).getGameRules().get(GameRules.MOB_GRIEFING) ? blockState.getFluidState().createLegacyBlock() : infestedBlock.hostStateByInfested(level.getBlockState(testPos)))) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }

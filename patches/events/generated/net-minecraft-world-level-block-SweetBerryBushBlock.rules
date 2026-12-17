@@ -1,0 +1,45 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityInsideBlockEvent
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor @..1.21.11:
+    if (entity instanceof LivingEntity && entity.getType() != EntityType.FOX && entity.getType() != EntityType.BEE) {
+anchor @26.2..:
+    if (entity instanceof LivingEntity && !entity.is(EntityTypes.FOX) && !entity.is(EntityTypes.BEE)) {
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+
+# PlayerHarvestBlockEvent。実を摘む直前(Paper 1.20.6)。
+versions: ..1.20.6
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor:
+    popResource(world, pos, new ItemStack(Items.SWEET_BERRIES, j + (bl ? 1 : 0)));
+insert:
+    if (!dev.shifu.event.PlayerEvents.harvestBlock(world, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, java.util.Collections.singletonList(new ItemStack(Items.SWEET_BERRIES, j + (bl ? 1 : 0))))) {
+        return InteractionResult.SUCCESS;
+    }
+
+# PlayerHarvestBlockEvent。実を摘む直前(Paper 26.2)。Paper はルートテーブルの落とし物を集めて渡す。
+# Shifu は vanilla のラムダがそのまま落とすので、渡す物は空(CaveVines と同じ)。
+versions: 1.21.11..
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+anchor:
+    Block.dropFromBlockInteractLootTable(
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerHarvestBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.event.player.PlayerHarvestBlockEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerHarvestBlockEvent(
+            level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, java.util.List.of()
+        );
+        if (event.isCancelled()) {
+            return InteractionResult.SUCCESS;
+        }
+        for (org.bukkit.inventory.ItemStack itemStack : event.getItemsHarvested()) {
+            Block.popResource(level, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(itemStack));
+        }
+    }

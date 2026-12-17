@@ -1,0 +1,90 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityPoseChangeEvent
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.entityData.set(DATA_POSE, pose);
+insert @..1.20.6:
+    if (this.fixedPose) return; // Paper - Expand Pose API
+    // CraftBukkit start
+    // Shifu - CraftBukkit は同じ姿勢なら先に return するが、そのときの vanilla の set は値が同じで
+    // 何も変えない。return は登録があるときの発火を飛ばすだけにする
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPoseChangeEvent.class)
+            && pose != this.getPose() && !this.generation) {
+        this.level.getCraftServer().getPluginManager().callEvent(new org.bukkit.event.entity.EntityPoseChangeEvent(this.getBukkitEntity(), org.bukkit.entity.Pose.values()[pose.ordinal()]));
+    }
+    // CraftBukkit end
+insert @1.21.11..:
+    if (this.fixedPose) return; // Paper - Expand Pose API
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPoseChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (pose == this.getPose()) {
+            return;
+        }
+        if (!this.generation) {
+            this.level.getCraftServer().getPluginManager().callEvent(new org.bukkit.event.entity.EntityPoseChangeEvent(this.getBukkitEntity(), org.bukkit.entity.Pose.values()[pose.ordinal()]));
+        }
+    }
+    // CraftBukkit end
+
+# EntityCollideWithEntityEvent
+versions: 26.2..
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    double xa = entity.getX() - this.getX();
+insert:
+    // Paper start - Add EntityCollideWithEntity Event
+    if (io.papermc.paper.event.entity.EntityCollideWithEntityEvent.getHandlerList().getRegisteredListeners().length != 0 &&
+        !new io.papermc.paper.event.entity.EntityCollideWithEntityEvent(this.getBukkitEntity(), entity.getBukkitEntity()).callEvent()) return;
+    // Paper end - Add EntityCollideWithEntity Event
+
+# callPlayerLeashEntityEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+vars: mob
+anchor:
+    $mob.setLeashedTo(this, true);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - PlayerLeashEvent
+        final org.bukkit.event.entity.PlayerLeashEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(
+            $mob,
+            this,
+            player,
+            hand
+        );
+        if (event != null && event.isCancelled()) continue; // If the event was called and cancelled, skip this.
+        // Paper end - PlayerLeashEvent
+    }
+
+# callPlayerLeashEntityEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+vars: leashable
+anchor:
+    $leashable.setLeashedTo(player, true);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityLeashEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player, hand).isCancelled()) {
+            ((ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, $leashable.getLeashHolder()));
+            return InteractionResult.PASS;
+        }
+        // Paper end - EntityLeashEvent
+    }
+
+# callToggleSwimEvent
+versions: 1.21.11..
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.setSharedFlag(FLAG_SWIMMING, swimming);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleSwimEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (this.valid && this.isSwimming() != swimming && this instanceof net.minecraft.world.entity.LivingEntity) {
+            if (org.bukkit.craftbukkit.event.CraftEventFactory.callToggleSwimEvent((net.minecraft.world.entity.LivingEntity) this, swimming).isCancelled()) {
+                return;
+            }
+        }
+        // CraftBukkit end
+    }

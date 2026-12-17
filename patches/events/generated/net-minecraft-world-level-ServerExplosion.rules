@@ -1,0 +1,71 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callEntityKnockbackEvent
+versions: 1.21.11..
+file: net/minecraft/world/level/ServerExplosion.java
+vars: knockback
+anchor:
+    entity.push($knockback);
+insert @1.21.11..1.21.11:
+    if ((dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Call EntityKnockbackEvent
+        if (entity instanceof LivingEntity) {
+            // Paper start - knockback events
+            io.papermc.paper.event.entity.EntityKnockbackEvent event = CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, d2, vec32);
+            vec32 = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getKnockback());
+            // Paper end - knockback events
+        }
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if ((dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Call EntityKnockbackEvent
+        if (entity instanceof LivingEntity) {
+            // Paper start - knockback events
+            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, knockbackPower, knockback);
+            knockback = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getKnockback());
+            // Paper end - knockback events
+        }
+        // CraftBukkit end
+    }
+
+# callTNTPrimeEvent
+versions: 1.21.11..
+file: net/minecraft/world/level/ServerExplosion.java
+anchor @1.21.11..1.21.11:
+    this.level
+anchor @26.2..:
+    this.level.getBlockState(pos).onExplosionHit(this.level, pos, this, (stackx, position) -> addOrAppendStack(stacks, stackx, position));
+insert @1.21.11..1.21.11:
+    // CraftBukkit start - TNTPrimeEvent
+    // 登録の判定と、ゲームルール・ブロックを見るのは ShifuEvents.tntPrimeByExplosion がやる。
+    // Paper の形のままだと、登録が無くても壊れる位置ごとに getBlockState とゲームルールを引いていた
+    if (!dev.shifu.event.ShifuEvents.tntPrimeByExplosion(this.level, blockPos, this)) {
+        continue;
+    }
+    // CraftBukkit end
+insert @26.2..:
+    // CraftBukkit start - TNTPrimeEvent
+    // 登録の判定と、ゲームルール・ブロックを見るのは ShifuEvents.tntPrimeByExplosion がやる。
+    // Paper の形のままだと、登録が無くても壊れる位置ごとに getBlockState とゲームルールを引いていた
+    if (!dev.shifu.event.ShifuEvents.tntPrimeByExplosion(this.level, pos, this)) {
+        continue;
+    }
+    // CraftBukkit end
+
+# callBlockIgniteEvent
+versions: 1.21.11..
+file: net/minecraft/world/level/ServerExplosion.java
+anchor @1.21.11..1.21.11:
+    this.level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(this.level, blockPos));
+anchor @26.2..:
+    this.level.setBlockAndUpdate(pos, BaseFireBlock.getState(this.level, pos));
+insert @1.21.11..1.21.11:
+    // CraftBukkit start - Ignition by explosion
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, blockPos, this).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert @26.2..:
+    // CraftBukkit start - Ignition by explosion
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, pos, this).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert-after:
+    }
+    // CraftBukkit end

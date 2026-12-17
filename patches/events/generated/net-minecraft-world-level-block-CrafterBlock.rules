@@ -1,0 +1,29 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callCrafterCraftEvent
+versions: 1.21.11..
+file: net/minecraft/world/level/block/CrafterBlock.java
+anchor @1.21.11..1.21.11:
+    if (itemStack.isEmpty()) {
+anchor @26.2..:
+    if (results.isEmpty()) {
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.CrafterCraftEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.block.CrafterCraftEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callCrafterCraftEvent(pos, level, itemStack, recipeHolder);
+        if (event.isCancelled()) {
+            return;
+        }
+        itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getResult());
+        // CraftBukkit end
+    }
+insert @26.2..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.CrafterCraftEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.block.CrafterCraftEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callCrafterCraftEvent(pos, level, results, pickedRecipe);
+        if (event.isCancelled()) {
+            return;
+        }
+        results = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getResult());
+        // CraftBukkit end
+    }

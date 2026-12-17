@@ -1,0 +1,29 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callRaidStopEvent
+file: net/minecraft/world/entity/raid/Raid.java
+anchor:
+        this.stop();
+    }
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.raid.RaidStopEvent.class)) {
+        org.bukkit.craftbukkit.event.CraftEventFactory.callRaidStopEvent(this, org.bukkit.event.raid.RaidStopEvent.Reason.NOT_IN_VILLAGE); // CraftBukkit
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.raid.RaidStopEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.craftbukkit.event.CraftEventFactory.callRaidStopEvent(level, this, org.bukkit.event.raid.RaidStopEvent.Reason.NOT_IN_VILLAGE); // CraftBukkit
+    }
+
+# callRaidStopEvent
+file: net/minecraft/world/entity/raid/Raid.java
+anchor:
+    this.stop();
+    break;
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.raid.RaidStopEvent.class)) {
+        org.bukkit.craftbukkit.event.CraftEventFactory.callRaidStopEvent(this, org.bukkit.event.raid.RaidStopEvent.Reason.UNSPAWNABLE); // CraftBukkit
+    }
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.raid.RaidStopEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.craftbukkit.event.CraftEventFactory.callRaidStopEvent(level, this, org.bukkit.event.raid.RaidStopEvent.Reason.UNSPAWNABLE); // CraftBukkit
+    }

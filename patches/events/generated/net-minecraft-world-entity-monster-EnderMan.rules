@@ -1,0 +1,38 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EndermanAttackPlayerEvent
+#
+# Paper は isLookingAtMe の本体を isBeingStaredBy0 へ移し、isLookingAtMe を発火だけにしている。
+# 以前はそれを写して、メソッドの頭で vanilla の { を差し込みの } で閉じ、残りの vanilla の行を
+# 新しいメソッドの本体にしていた。登録が無くても呼び出しが 1 段増え、vanilla の本体は
+# isLookingAtMe の外に出るので、そこを狙う mixin も当たらない。
+#
+# 登録があるときだけ、同じ isLookingAtMe をもう 1 度呼んで vanilla の本体の答えを受け、発火する。
+# 2 度目の呼び出しでは endermanAttackEnter が false を返すので、この if を素通りして vanilla の本体が走る。
+# isLookingAtMe は package-private なので、発火層からは呼べない。
+versions: ..1.20.6
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    boolean isLookingAtMe(Player player) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent.class)
+            && dev.shifu.event.AnimalEvents.endermanAttackEnter()) {
+        return dev.shifu.event.AnimalEvents.endermanAttack(this, player, this.isLookingAtMe(player));
+    }
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EndermanAttackPlayerEvent
+# Paper は判定を isBeingStaredBy0 へ移してメソッドを 2 つに割っていた。割ると登録が無くても呼び出しが 1 段増え、
+# isBeingStaredBy の中の isLookingAtMe を狙う mixin も外れる。vanilla の return はそのまま残し、
+# 登録があるときだけ発火層が同じ判定を組み直して発火する(EnderMan の中に isLookingAtMe の呼び出しを増やさない)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/EnderMan.java.patch(EndermanAttackPlayerEvent)
+versions: 1.21.11..
+file: net/minecraft/world/entity/monster/EnderMan.java
+anchor:
+    return LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player) && this.isLookingAtMe(player, 0.025, true, false, this.getEyeY());
+insert:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent.class)) {
+        return dev.shifu.event.EntityEvents.endermanAttack(this, player);
+    }

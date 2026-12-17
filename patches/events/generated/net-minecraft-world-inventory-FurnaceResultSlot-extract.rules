@@ -1,0 +1,13 @@
+# FurnaceExtractEvent。取り出した人と数を控えて、経験値を出すところで載せる(1.20.6 の枝と同じ形)。
+#
+# 読んだ位置(Paper 26.2): AbstractFurnaceBlockEntity.java.patch(createExperience)
+file: net/minecraft/world/inventory/FurnaceResultSlot.java
+vars: carried
+anchor @..1.20.6:
+        stack.onCraftedBy(this.player.level(), this.player, this.removeCount);
+anchor @1.21.11..:
+    $carried.onCraftedBy(this.player, this.removeCount);
+insert @..1.20.6:
+    dev.shifu.event.BlockEvents.furnaceTakeBy(this.player, stack, this.removeCount);
+insert @1.21.11..:
+    dev.shifu.event.BlockEvents.furnaceTakeBy(this.player, $carried, this.removeCount);

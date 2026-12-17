@@ -1,0 +1,75 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityInteractEvent
+versions: ..1.21.11
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+vars: level
+anchor:
+    doorBlock.setOpen(entity, $level, blockState, blockPos, true);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - entities opening doors
+        org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), blockPos));
+        if (!event.callEvent()) {
+            return false;
+        }
+        // CraftBukkit end - entities opening doors
+    }
+
+# EntityInteractEvent
+versions: ..1.21.11
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+anchor @..1.20.6:
+    doorBlock2.setOpen(entity, world, blockState2, blockPos2, true);
+anchor @1.21.11..1.21.11:
+    doorBlock1.setOpen(entity, level, blockState1, blockPos1, true);
+insert @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - entities opening doors
+        org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), blockPos2));
+        if (!event.callEvent()) {
+            return false;
+        }
+        // CraftBukkit end - entities opening doors
+    }
+insert @1.21.11..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - entities opening doors
+        org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), blockPos1));
+        if (!event.callEvent()) {
+            return false;
+        }
+        // CraftBukkit end - entities opening doors
+    }
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# EntityInteractEvent
+versions: 26.2..
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+anchor:
+    fromBlock.setOpen(body, level, fromState, fromPos, true);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - entities opening doors
+        org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(body.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(body.level(), fromPos));
+        if (!event.callEvent()) {
+            return false;
+        }
+        // CraftBukkit end - entities opening doors
+    }
+
+# EntityInteractEvent
+versions: 26.2..
+file: net/minecraft/world/entity/ai/behavior/InteractWithDoor.java
+anchor:
+    door.setOpen(body, level, toState, toPos, true);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - entities opening doors
+        org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(body.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(body.level(), toPos));
+        if (!event.callEvent()) {
+            return false;
+        }
+        // CraftBukkit end - entities opening doors
+    }

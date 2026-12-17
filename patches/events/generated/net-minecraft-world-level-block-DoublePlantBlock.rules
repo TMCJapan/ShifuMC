@@ -1,0 +1,24 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callBlockPhysicsEvent
+file: net/minecraft/world/level/block/DoublePlantBlock.java
+anchor @..1.20.6:
+    protected static void preventDropFromBottomPart(Level world, BlockPos pos, BlockState state, Player player) {
+anchor @1.21.11..1.21.11:
+    DoubleBlockHalf doubleBlockHalf = state.getValue(HALF);
+    if (doubleBlockHalf == DoubleBlockHalf.UPPER) {
+anchor @26.2..:
+    DoubleBlockHalf part = state.getValue(HALF);
+insert @1.21.11..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPhysicsEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (((net.minecraft.server.level.ServerLevel)level).hasPhysicsEvent && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(level, pos).isCancelled()) { // Paper
+            return;
+        }
+        // CraftBukkit end
+    }
+insert-after @..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPhysicsEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(world, pos).isCancelled()) {
+        return;
+    }
