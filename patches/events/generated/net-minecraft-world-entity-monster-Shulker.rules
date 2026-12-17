@@ -1,13 +1,27 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityTeleportEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/monster/Shulker.java
 vars: attachmentDirection
-anchor:
+anchor @1.21.3..26.2:
     if ($attachmentDirection != null) {
         this.unRide();
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    this.unRide();
+    this.setAttachFace(attachmentDirection);
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.entity.EntityTeleportEvent teleportEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTeleportEvent(this, blockPos2.getX(), blockPos2.getY(), blockPos2.getZ());
+        if (teleportEvent.isCancelled() || teleportEvent.getTo() == null) { // Paper
+            return false;
+        } else {
+            blockPos2 = org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(teleportEvent.getTo());
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.entity.EntityTeleportEvent teleportEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTeleportEvent(this, blockPos1.getX(), blockPos1.getY(), blockPos1.getZ());
@@ -18,7 +32,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.entity.EntityTeleportEvent teleportEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTeleportEvent(this, target.getX(), target.getY(), target.getZ());

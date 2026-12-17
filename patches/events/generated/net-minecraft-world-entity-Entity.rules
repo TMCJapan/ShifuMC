@@ -4,7 +4,25 @@
 file: net/minecraft/world/entity/Entity.java
 anchor:
     this.entityData.set(DATA_POSE, pose);
-insert @..1.20.6:
+insert @..1.19.4:
+    // CraftBukkit start
+    // Shifu - CraftBukkit は同じ姿勢なら先に return するが、そのときの vanilla の set は値が同じで
+    // 何も変えない。return は登録があるときの発火を飛ばすだけにする
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPoseChangeEvent.class)
+            && pose != this.getPose()) {
+        this.level.getCraftServer().getPluginManager().callEvent(new org.bukkit.event.entity.EntityPoseChangeEvent(this.getBukkitEntity(), org.bukkit.entity.Pose.values()[pose.ordinal()]));
+    }
+    // CraftBukkit end
+insert @1.20..1.20:
+    // CraftBukkit start
+    // Shifu - CraftBukkit は同じ姿勢なら先に return するが、そのときの vanilla の set は値が同じで
+    // 何も変えない。return は登録があるときの発火を飛ばすだけにする
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPoseChangeEvent.class)
+            && pose != this.getPose() && !this.generation) {
+        this.level.getCraftServer().getPluginManager().callEvent(new org.bukkit.event.entity.EntityPoseChangeEvent(this.getBukkitEntity(), org.bukkit.entity.Pose.values()[pose.ordinal()]));
+    }
+    // CraftBukkit end
+insert @1.20.1..1.21.1:
     if (this.fixedPose) return; // Paper - Expand Pose API
     // CraftBukkit start
     // Shifu - CraftBukkit は同じ姿勢なら先に return するが、そのときの vanilla の set は値が同じで
@@ -14,7 +32,7 @@ insert @..1.20.6:
         this.level.getCraftServer().getPluginManager().callEvent(new org.bukkit.event.entity.EntityPoseChangeEvent(this.getBukkitEntity(), org.bukkit.entity.Pose.values()[pose.ordinal()]));
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (this.fixedPose) return; // Paper - Expand Pose API
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPoseChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
@@ -39,7 +57,7 @@ insert:
     // Paper end - Add EntityCollideWithEntity Event
 
 # callPlayerLeashEntityEvent
-versions: 1.21.11..
+versions: 1.21.6..
 file: net/minecraft/world/entity/Entity.java
 vars: mob
 anchor:
@@ -58,12 +76,31 @@ insert:
     }
 
 # callPlayerLeashEntityEvent
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/entity/Entity.java
 vars: leashable
 anchor:
     $leashable.setLeashedTo(player, true);
-insert:
+insert @1.21..1.21.1:
+    // CraftBukkit start - fire PlayerLeashEntityEvent
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player, hand).isCancelled()) {
+        ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, $leashable.getLeashHolder()));
+        player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+        return InteractionResult.PASS;
+    }
+    // CraftBukkit end
+insert @1.21.3..1.21.5:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire PlayerLeashEntityEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player, hand).isCancelled()) {
+            ((ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, $leashable.getLeashHolder()));
+            player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.6..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityLeashEvent
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player, hand).isCancelled()) {
@@ -74,9 +111,11 @@ insert:
     }
 
 # callToggleSwimEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/Entity.java
-anchor:
+anchor @1.21.3..1.21.9:
+    this.setSharedFlag(4, swimming);
+anchor @1.21.10..:
     this.setSharedFlag(FLAG_SWIMMING, swimming);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleSwimEvent.class)) { // Shifu - 登録が無ければ組み立てない

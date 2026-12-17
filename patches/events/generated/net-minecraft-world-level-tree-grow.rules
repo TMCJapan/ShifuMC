@@ -4,24 +4,25 @@
 # 押さえるのは Level.captureTreeGeneration(shim が足す Paper の欄)を立てているあいだだけで、
 # 立てるのは聞き手がいるときだけ。1.20.6 の枝(ver/1.21.1)の形を 26.3 の木へ写した。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/Level.java.patch(captureTreeGeneration)、
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/Level.java.patch(captureTreeGeneration)、
 #   world/level/block/SaplingBlock.java.patch、world/level/block/grower/TreeGrower.java.patch(setTreeType)、
 #   world/item/ItemStack.java.patch(useOn)、core/dispenser/DispenseItemBehavior.java.patch
 
 # 控える。置く代わりに控えに入れる
 file: net/minecraft/world/level/Level.java
-anchor @..1.20.6:
-    public boolean setBlock(BlockPos pos, BlockState state, int flags, int maxUpdateDepth) {
+vars: blockState updateFlags recursionLeft
+anchor @..1.15.2:
+    public boolean setBlock(BlockPos pos, BlockState $blockState, int $updateFlags) {
+anchor @1.16.1..1.21.10:
+    public boolean setBlock(BlockPos pos, BlockState $blockState, int $updateFlags, int $recursionLeft) {
 anchor @1.21.11..1.21.11:
-    public boolean setBlock(BlockPos pos, BlockState state, @Block.UpdateFlags int flags, int recursionLeft) {
+    public boolean setBlock(BlockPos pos, BlockState $blockState, @Block.UpdateFlags int $updateFlags, int recursionLeft) {
+anchor @26.1.1..26.1.2:
+    public boolean setBlock(final BlockPos pos, final BlockState $blockState, @Block.UpdateFlags final int $updateFlags, final int updateLimit) {
 anchor @26.2..:
-    public boolean setBlock(final BlockPos pos, final BlockState blockState, final @Block.UpdateFlags int updateFlags, final int updateLimit) {
-insert-after @..1.21.11:
-    if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.captureTreeBlock(this, pos, state, flags)) {
-        return true;
-    }
-insert-after @26.2..:
-    if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.captureTreeBlock(this, pos, blockState, updateFlags)) {
+    public boolean setBlock(final BlockPos pos, final BlockState $blockState, final @Block.UpdateFlags int $updateFlags, final int updateLimit) {
+insert-after:
+    if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.captureTreeBlock(this, pos, $blockState, $updateFlags)) {
         return true;
     }
 
@@ -29,7 +30,7 @@ insert-after @26.2..:
 file: net/minecraft/world/level/Level.java
 anchor @..1.21.11:
     public BlockState getBlockState(BlockPos pos) {
-anchor @26.2..:
+anchor @26.1.1..:
     public BlockState getBlockState(final BlockPos pos) {
 insert-after:
     if (this.captureTreeGeneration && dev.shifu.event.BlockEvents.hasCapturedTreeBlock(this, pos)) {
@@ -38,81 +39,176 @@ insert-after:
 
 # 苗木が自分で育つとき
 file: net/minecraft/world/level/block/SaplingBlock.java
-vars: level
-anchor:
-    this.treeGrower.growTree($level, $level.getChunkSource().getGenerator(), pos, state, random);
-insert:
+vars: level pos state
+anchor @..1.14.4:
+    this.treeGrower.growTree(world, pos, state, random);
+anchor @1.15..:
+    this.treeGrower.growTree($level, $level.getChunkSource().getGenerator(), $pos, $state, random);
+insert @..1.14.4:
+    final boolean shifuGrow = world instanceof net.minecraft.world.level.Level
+            && dev.shifu.event.BlockEvents.armTreeGrow((net.minecraft.world.level.Level) world, false);
+insert @1.15..:
     final boolean shifuGrow = dev.shifu.event.BlockEvents.armTreeGrow($level, false);
-insert-after:
+insert-after @..1.14.4:
     if (shifuGrow) {
-        dev.shifu.event.BlockEvents.treeGrow($level, pos);
+        dev.shifu.event.BlockEvents.treeGrow((net.minecraft.world.level.Level) world, pos);
+    }
+insert-after @1.15..:
+    if (shifuGrow) {
+        dev.shifu.event.BlockEvents.treeGrow($level, $pos);
     }
 
 # 育てる木の種類。StructureGrowEvent が要る
-versions: ..1.20.6
-file: net/minecraft/world/level/block/grower/TreeGrower.java
-anchor:
-                for (int i = 0; i >= -1; i--) {
-insert:
-    dev.shifu.event.BlockEvents.treeType(world, holder);
+# 1.20.2 は TreeGrower(1.20.3 から)が無く、AbstractTreeGrower と AbstractMegaTreeGrower が育てる(1.19.4 の枝と同じ)
+versions: ..1.20.2
+file: net/minecraft/world/level/block/grower/AbstractMegaTreeGrower.java
+vars: blockState holder
+anchor @..1.17.1:
+            BlockState $blockState = Blocks.AIR.defaultBlockState();
+anchor @1.18..1.18.1:
+        ConfiguredFeature<?, ?> configuredMegaFeature = this.getConfiguredMegaFeature(random);
+anchor @1.18.2..1.19.2:
+            ConfiguredFeature<?, ?> configuredFeature = (ConfiguredFeature<?, ?>)$holder.value();
+anchor @1.19.3..1.20.2:
+                ConfiguredFeature<?, ?> configuredFeature = $holder.value();
+insert @..1.14.4:
+    dev.shifu.event.BlockEvents.treeType(levelAccessor, megaFeature);
+insert @1.15..1.15.2:
+    dev.shifu.event.BlockEvents.treeType(levelAccessor, configuredMegaFeature);
+insert @1.16.1..1.16.4:
+    dev.shifu.event.BlockEvents.treeType(serverLevel, configuredMegaFeature);
+insert @1.16.5..1.17.1:
+    dev.shifu.event.BlockEvents.treeType(world, configuredMegaFeature);
+insert @1.18.2..1.20.2:
+    dev.shifu.event.BlockEvents.treeType(world, $holder);
+insert-after @1.18..1.18.1:
+    dev.shifu.event.BlockEvents.treeType(world, configuredMegaFeature);
 
-versions: ..1.20.6
-file: net/minecraft/world/level/block/grower/TreeGrower.java
-anchor:
-                ConfiguredFeature<?, ?> configuredFeature2 = holder2.value();
-insert:
-    dev.shifu.event.BlockEvents.treeType(world, holder2);
+versions: ..1.20.2
+file: net/minecraft/world/level/block/grower/AbstractTreeGrower.java
+vars: world pos holder configuredFeature
+anchor @..1.17.1:
+            $world.setBlock($pos, Blocks.AIR.defaultBlockState(), 4);
+anchor @1.18..1.18.1:
+        ConfiguredFeature<?, ?> configuredFeature = this.getConfiguredFeature(random, this.hasFlowers(world, pos));
+anchor @1.18.2..1.19.2:
+            ConfiguredFeature<?, ?> configuredFeature1 = (ConfiguredFeature<?, ?>)$holder.value();
+anchor @1.19.3..1.20.2:
+                ConfiguredFeature<?, ?> $configuredFeature = $holder.value();
+insert @..1.14.4:
+    dev.shifu.event.BlockEvents.treeType($world, feature);
+insert @1.15..1.17.1:
+    dev.shifu.event.BlockEvents.treeType($world, configuredFeature);
+insert @1.18.2..1.20.2:
+    dev.shifu.event.BlockEvents.treeType(world, $holder);
+insert-after @1.18..1.18.1:
+    dev.shifu.event.BlockEvents.treeType(world, configuredFeature);
 
 # 育てる木の種類(StructureGrowEvent が要る)。2x2 の大きな木と、ふつうの木
-versions: 1.21.11..
+versions: 1.20.4..26.2
 file: net/minecraft/world/level/block/grower/TreeGrower.java
 vars: feature featureHolder air
-anchor:
+anchor @1.20.4..1.21.1:
+                for (int i = 0; i >= -1; i--) {
+anchor @1.21.3..26.2:
     ConfiguredFeature<?, ?> $feature = $featureHolder.value();
     BlockState $air = Blocks.AIR.defaultBlockState();
-insert:
+insert @1.20.4..1.21.1:
+    dev.shifu.event.BlockEvents.treeType(world, holder);
+insert @1.21.3..1.21.3:
+    dev.shifu.event.BlockEvents.treeType(world, $featureHolder);
+insert @1.21.4..26.2:
     dev.shifu.event.BlockEvents.treeType(level, $featureHolder);
 
-versions: 1.21.11..
+versions: 1.20.4..26.2
 file: net/minecraft/world/level/block/grower/TreeGrower.java
-vars: feature featureHolder emptyBlock
-anchor:
+vars: featureHolder feature emptyBlock level
+anchor @1.20.4..1.21.1:
+                ConfiguredFeature<?, ?> configuredFeature2 = $featureHolder.value();
+anchor @1.21.3..26.2:
     ConfiguredFeature<?, ?> $feature = $featureHolder.value();
-    BlockState $emptyBlock = level.getFluidState(pos).createLegacyBlock();
+    BlockState $emptyBlock = $level.getFluidState(pos).createLegacyBlock();
+insert @1.20.4..1.21.1:
+    dev.shifu.event.BlockEvents.treeType(world, $featureHolder);
+insert @1.21.3..26.2:
+    dev.shifu.event.BlockEvents.treeType($level, $featureHolder);
+
+# 育てる木の種類(StructureGrowEvent が要る)。2x2 の大きな木と、ふつうの木
+versions: 26.3..
+file: net/minecraft/world/level/block/grower/TreeGrower.java
+anchor:
+    Optional<TreeGrower.TwoByTwoSaplingPos> twoByTwoSaplingPos = findTwoByTwoSaplingPos(level, state, pos);
 insert:
-    dev.shifu.event.BlockEvents.treeType(level, $featureHolder);
+    dev.shifu.event.BlockEvents.treeType(level, featureHolder);
+
+versions: 26.3..
+file: net/minecraft/world/level/block/grower/TreeGrower.java
+anchor:
+    Feature feature = featureHolder.value();
+    removeSapling(level, pos);
+insert:
+    dev.shifu.event.BlockEvents.treeType(level, featureHolder);
 
 # 骨粉。手で使ったとき
 file: net/minecraft/world/item/ItemStack.java
+vars: result
 anchor @..1.21.11:
-    InteractionResult interactionResult = item.useOn(context);
-anchor @26.2..:
-    InteractionResult result = usedItem.useOn(context);
+    InteractionResult $result = item.useOn(context);
+anchor @26.1.1..:
+    InteractionResult $result = usedItem.useOn(context);
 insert @..1.21.11:
     final boolean shifuFertilize = item == net.minecraft.world.item.Items.BONE_MEAL
             && dev.shifu.event.BlockEvents.armTreeGrow(context.getLevel(), true);
-insert @26.2..:
+insert @26.1.1..:
     final boolean shifuFertilize = usedItem == net.minecraft.world.item.Items.BONE_MEAL
             && dev.shifu.event.BlockEvents.armTreeGrow(context.getLevel(), true);
-insert-after @..1.20.6:
+insert-after @..1.19.4:
+    if (shifuFertilize) {
+        dev.shifu.event.BlockEvents.fertilize(context.getLevel(), clickedPos, player);
+    }
+insert-after @1.20..1.21.1:
     if (shifuFertilize) {
         dev.shifu.event.BlockEvents.fertilize(context.getLevel(), blockPos, player);
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     if (shifuFertilize) {
         dev.shifu.event.BlockEvents.fertilize(context.getLevel(), context.getClickedPos(), context.getPlayer());
     }
 
 # 骨粉。ディスペンサーが撒いたとき
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-vars: dispensed target
-anchor @..1.20.6:
+vars: item dispensed target
+anchor @..1.15.2:
+    if (!BoneMealItem.growCrop(stack, level, blockPos) && !BoneMealItem.growWaterPlant(stack, level, blockPos, null)) {
+    this.success = false;
+    } else if (!level.isClientSide) {
+    level.levelEvent(2005, blockPos, 0);
+    }
+anchor @1.16.1..1.16.5:
                 if (!BoneMealItem.growCrop(stack, level, blockPos) && !BoneMealItem.growWaterPlant(stack, level, blockPos, null)) {
                     this.setSuccess(false);
                 } else if (!level.isClientSide) {
-                    level.levelEvent(1505, blockPos, 15);
+                    level.levelEvent(2005, blockPos, 0);
                 }
-anchor @1.21.11..:
+anchor @1.17..1.20.4:
+                if (!BoneMealItem.growCrop(stack, level, blockPos) && !BoneMealItem.growWaterPlant(stack, level, blockPos, null)) {
+                    this.setSuccess(false);
+                } else if (!level.isClientSide) {
+                    level.levelEvent(1505, blockPos, 0);
+                }
+anchor @1.20.5..1.21.8:
+    if (!BoneMealItem.growCrop($item, level, blockPos) && !BoneMealItem.growWaterPlant($item, level, blockPos, null)) {
+    this.setSuccess(false);
+    } else if (!level.isClientSide) {
+    level.levelEvent(1505, blockPos, 15);
+    }
+anchor @1.21.9..1.21.9:
+    if (!BoneMealItem.growCrop(item, level, blockPos) && !BoneMealItem.growWaterPlant(item, level, blockPos, null)) {
+    this.setSuccess(false);
+    } else if (!level.isClientSide()) {
+    level.levelEvent(1505, blockPos, 15);
+    }
+anchor @1.21.10..:
     if (!BoneMealItem.growCrop($dispensed, level, $target) && !BoneMealItem.growWaterPlant($dispensed, level, $target, null)) {
         this.setSuccess(false);
     } else if (!level.isClientSide()) {
@@ -120,11 +216,11 @@ anchor @1.21.11..:
     }
 insert:
     final boolean shifuFertilize = dev.shifu.event.BlockEvents.armTreeGrow(level, true);
-insert-after @..1.20.6:
+insert-after @..1.21.9:
     if (shifuFertilize) {
         dev.shifu.event.BlockEvents.fertilize(level, blockPos, null);
     }
-insert-after @1.21.11..:
+insert-after @1.21.10..:
     if (shifuFertilize) {
         dev.shifu.event.BlockEvents.fertilize(level, $target, null);
     }

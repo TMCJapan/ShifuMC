@@ -1,9 +1,10 @@
-# EntityChangeBlockEvent(ビッグドリップリーフが傾く)。Paper 26.2 は setTilt に実体を足して、乗った実体と当たった飛び道具で
+# EntityChangeBlockEvent(ビッグドリップリーフが傾く)。Paper 26.3 は setTilt に実体を足して、乗った実体と当たった飛び道具で
 # 傾けるときに出すが、Shifu の規則に無かった。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/block/BigDripleafBlock.java.patch(entityInside・onProjectileHit・setTilt)
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/BigDripleafBlock.java.patch(entityInside・onProjectileHit・setTilt)
 
 # 当たった飛び道具を元に置く
+versions: 1.17..
 file: net/minecraft/world/level/block/BigDripleafBlock.java
 vars: level blockHit
 anchor:
@@ -12,6 +13,7 @@ insert:
     dev.shifu.event.BlockEvents.tiltSource(projectile);
 
 # 上に乗った実体を元に置く(PHYSICAL の規則のあと)
+versions: 1.17..
 file: net/minecraft/world/level/block/BigDripleafBlock.java
 vars: level
 anchor:
@@ -20,11 +22,12 @@ insert:
     dev.shifu.event.BlockEvents.tiltSource(entity);
 
 # EntityChangeBlockEvent。取り消されたら傾けず、音も予定の tick も無い
+versions: 1.17..
 file: net/minecraft/world/level/block/BigDripleafBlock.java
 vars: level
-anchor @..1.21.11:
+anchor @1.17..1.21.11:
     private void setTiltAndScheduleTick(BlockState state, Level $level, BlockPos pos, Tilt tilt, @Nullable SoundEvent sound) {
-anchor @26.2..:
+anchor @26.1.1..:
     private void setTiltAndScheduleTick(final BlockState state, final Level level, final BlockPos pos, final Tilt tilt, final @Nullable SoundEvent sound) {
 insert-after:
     if (!dev.shifu.event.BlockEvents.tiltChange(pos, state.setValue(TILT, tilt))) {

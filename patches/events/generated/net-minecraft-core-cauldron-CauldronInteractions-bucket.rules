@@ -1,15 +1,17 @@
 # PlayerBucketFillEvent と PlayerBucketEmptyEvent(大釜)。1.21.11 の枝と同じ形。Paper は interact の引数に当てた面を足す。Shifu は発火層に置く。
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/block/AbstractCauldronBlock.java.patch、paper-server/patches/sources/net/minecraft/core/cauldron/CauldronInteractions.java.patch
-versions: 1.21.11..
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/AbstractCauldronBlock.java.patch、paper-server/patches/sources/net/minecraft/core/cauldron/CauldronInteractions.java.patch
+versions: 1.21.1..
 file: net/minecraft/world/level/block/AbstractCauldronBlock.java
-vars: behavior itemStack
+vars: behavior level itemStack
 anchor:
-    return $behavior.interact(state, level, pos, player, hand, $itemStack);
-insert:
+    return $behavior.interact(state, $level, pos, player, hand, $itemStack);
+insert @1.21.1..1.21.3:
+    dev.shifu.event.PlayerEvents.cauldronHit(hit.getDirection());
+insert @1.21.4..:
     dev.shifu.event.PlayerEvents.cauldronHit(hitResult.getDirection());
 
 # 水位の CauldronLevelChangeEvent(block-change.rules)は Item の行の前に入る。Paper はバケツのイベントが先なので、1 行前の if の前に入れる
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/core/cauldron/CauldronInteractions.java
 anchor:
     if (!level.isClientSide()) {
@@ -20,7 +22,7 @@ insert:
         return InteractionResult.PASS;
     }
 
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/core/cauldron/CauldronInteractions.java
 anchor:
     if (!level.isClientSide()) {

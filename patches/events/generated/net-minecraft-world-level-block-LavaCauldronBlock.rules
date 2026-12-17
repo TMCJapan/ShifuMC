@@ -1,16 +1,34 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
+versions: 1.17..
 file: net/minecraft/world/level/block/LavaCauldronBlock.java
-anchor @..1.20.6:
+anchor @1.17..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-anchor @1.21.11..:
+anchor @1.21.3..1.21.4:
+    if (this.isEntityInsideContent(state, pos, entity)) {
+anchor @1.21.5..1.21.5:
+    if (this.isEntityInsideContent(state, pos, entity)) {
+    entity.lavaIgnite();
+anchor @1.21.6..1.21.8:
+    effectApplier.apply(InsideBlockEffectType.LAVA_IGNITE);
+anchor @1.21.9..:
     effectApplier.apply(InsideBlockEffectType.CLEAR_FREEZE);
-insert @1.21.11..:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.4..1.21.5:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.6..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
         BlockPos savedPos = pos.immutable(); // Paper - track lava contact
     }
-insert-after @..1.20.6:
+insert-after @1.17..1.21.1:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent

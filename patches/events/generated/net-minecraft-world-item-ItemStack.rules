@@ -1,18 +1,28 @@
 # main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
 
-# PlayerItemDamageEvent。耐久を書き込む直前。
-# 26.2 は「魔除けで減った前の値」も渡すが、1.20.6 の hurtAndBreak は
-
+# PlayerItemDamageEvent。耐久の減りが決まった直後。取り消しは 0 にして vanilla の「0 以下なら何もしない」に乗せる。
+# 26.2 は「耐久のエンチャントで減らす前の値」も渡すが、1.21.1 の hurtAndBreak は
 # 引数の amount をその場で書き換えるので、前の値は残っていない。減る量だけ渡す。
-versions: ..1.20.6
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/item/ItemStack.java:667-694)
+versions: ..1.21.1
 file: net/minecraft/world/item/ItemStack.java
-anchor:
-    int l = this.getDamageValue() + amount;
-insert:
+vars: l
+anchor @..1.20.6:
+    int $l = this.getDamageValue() + amount;
+anchor @1.21..1.21.1:
+    amount = EnchantmentHelper.processDurabilityChange(world, this, amount);
+insert @..1.20.4:
+    amount = dev.shifu.event.ItemEvents.itemDamage(this, player, amount);
+    if (amount <= 0) {
+        return false;
+    }
+insert @1.20.5..1.20.6:
     amount = dev.shifu.event.ItemEvents.itemDamage(this, player, amount);
     if (amount <= 0) {
         return;
     }
+insert-after @1.21..1.21.1:
+    amount = dev.shifu.event.ItemEvents.itemDamage(this, player, amount);
 
 # EntityDamageItemEvent。持ち主がプレイヤーでないときの道具の減り。
 # vanilla の hurtAndBreak は 3 つめが ServerPlayer なので mob は届かない。
@@ -20,21 +30,26 @@ insert:
 #
 # 読んだ位置(Paper 1.20.6):
 #   Paper-Server src/main/java/net/minecraft/world/item/ItemStack.java:683
-versions: ..1.20.6
+versions: 1.17.1..1.21.1
 file: net/minecraft/world/item/ItemStack.java
-anchor:
+anchor @1.17.1..1.20.4:
+                if (this.hurt(amount, entity.getRandom(), entity instanceof ServerPlayer ? (ServerPlayer)entity : null)) {
+anchor @1.20.5..1.20.6:
             this.hurtAndBreak(amount, entity.getRandom(), entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, () -> {
+anchor @1.21..1.21.1:
+    this.hurtAndBreak(
+    amount, serverLevel, entity instanceof ServerPlayer serverPlayer ? serverPlayer : null, item -> entity.onEquippedItemBroken(item, slot)
 insert:
     dev.shifu.event.ItemEvents.armItemDamage(this, entity);
 
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callPlayerItemBreakEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/item/ItemStack.java
 anchor:
     this.shrink(1);
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemBreakEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Check for item breaking
         // Shifu - 型の変数を作らずに cast する。公式にも ServerPlayer の局所変数があり、足すと @Local ServerPlayer の候補が増える
@@ -43,7 +58,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemBreakEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Check for item breaking
         // Shifu - 型の変数を作らずに cast する。公式にも ServerPlayer の局所変数があり、足すと @Local ServerPlayer の候補が増える

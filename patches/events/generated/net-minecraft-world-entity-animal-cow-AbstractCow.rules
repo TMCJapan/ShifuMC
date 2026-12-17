@@ -1,11 +1,12 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callPlayerBucketFillEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/cow/AbstractCow.java
+versions: 1.21.5..
+file @1.21.5..1.21.10: net/minecraft/world/entity/animal/AbstractCow.java
+file @1.21.11..: net/minecraft/world/entity/animal/cow/AbstractCow.java
 anchor:
     player.playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
-insert @1.21.11..1.21.11:
+insert @1.21.5..1.21.11:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFillEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Got milk?
         org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent(player.level(), player, this.blockPosition(), this.blockPosition(), null, itemInHand, Items.MILK_BUCKET, hand);
@@ -15,7 +16,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFillEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Got milk?
         org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent(player.level(), player, this.blockPosition(), this.blockPosition(), null, itemStack, Items.MILK_BUCKET, hand);

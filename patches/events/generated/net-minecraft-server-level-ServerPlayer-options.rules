@@ -1,11 +1,18 @@
 # ベッドから出る、設定を受け取る、視点を移す。
 
 # PlayerBedLeaveEvent
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
-    public void stopSleepInBed(boolean skipSleepTimer, boolean updateSleepingPlayers) {
-insert-after:
+vars: skipSleepTimer updateSleepingPlayers
+anchor @..1.14.4:
+    public void stopSleepInBed(boolean flag, boolean flag1, boolean setSpawn) {
+anchor @1.15..1.21.1:
+    public void stopSleepInBed(boolean $skipSleepTimer, boolean $updateSleepingPlayers) {
+insert-after @..1.14.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBedLeaveEvent.class) && this.isSleeping()) {
+        setSpawn = dev.shifu.event.PlayerEvents.bedLeave(this, setSpawn);
+    }
+insert-after @1.15..1.21.1:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBedLeaveEvent.class)
             && this.isSleeping() && !dev.shifu.event.PlayerEvents.bedLeave(this)) {
         return;
@@ -15,28 +22,41 @@ insert-after:
 # クライアントの設定(ClientInformation)を受けて書き換える直前。Paper はログインのときは出さない
 # (updateOptionsNoEvents)。vanilla はそのとき構築子から呼ぶので、接続がまだ無いことで見分ける。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(updateOptions)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch(updateOptions)
 file: net/minecraft/server/level/ServerPlayer.java
-vars: clientInformation
-anchor @..1.21.11:
-    public void updateOptions(ClientInformation $clientInformation) {
-anchor @26.2..:
-    public void updateOptions(final ClientInformation information) {
-insert-after @..1.20.6:
-    dev.shifu.event.PlayerEvents.clientOptions(this, this.language, clientOptions);
-insert-after @1.21.11..1.21.11:
-    dev.shifu.event.PlayerEvents.clientOptions(this, clientInformation, this.language);
-insert-after @26.2..:
-    dev.shifu.event.PlayerEvents.clientOptions(this, information, this.language);
+vars: packet information
+anchor @..1.20.1:
+    public void updateOptions(ServerboundClientInformationPacket $packet) {
+anchor @1.20.2..1.21.11:
+    public void updateOptions(ClientInformation $information) {
+anchor @26.1.1..:
+    public void updateOptions(final ClientInformation $information) {
+insert-after @..1.15.2:
+    dev.shifu.event.PlayerEvents.clientOptions(this, this.language, $packet);
+insert-after @1.16.1..1.20.1:
+    dev.shifu.event.PlayerEvents.clientOptions(this, this.locale, $packet);
+insert-after @1.20.2..1.21.1:
+    dev.shifu.event.PlayerEvents.clientOptions(this, this.language, $information);
+insert-after @1.21.3..:
+    dev.shifu.event.PlayerEvents.clientOptions(this, $information, this.language);
 
 # PlayerStartSpectatingEntityEvent と PlayerStopSpectatingEntityEvent
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
+anchor @..1.19.4:
+        Entity camera = this.getCamera();
+        this.camera = (Entity)(entity == null ? this : entity);
+        if (camera != this.camera) {
+anchor @1.20..1.21.1:
         Entity entity2 = this.getCamera();
         this.camera = (Entity)(entity == null ? this : entity);
         if (entity2 != this.camera) {
-insert-after:
+insert-after @..1.19.4:
+    if (!dev.shifu.event.PlayerEvents.spectateChange(this, camera, entity)) {
+        this.camera = camera;
+        return;
+    }
+insert-after @1.20..1.21.1:
     if (!dev.shifu.event.PlayerEvents.spectateChange(this, entity2, entity)) {
         this.camera = entity2;
         return;

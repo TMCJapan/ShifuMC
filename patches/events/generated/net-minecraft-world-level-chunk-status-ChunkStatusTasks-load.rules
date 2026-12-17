@@ -5,14 +5,18 @@
 # LevelChunk を作った。Paper はその構築子で needsDecoration を立てる)なら、世界の BlockPopulator を
 # 回してから ChunkPopulateEvent を出す(isNewChunk も同じ判定)。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch
 #   (needsDecoration、loadCallback)
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/chunk/status/ChunkStatusTasks.java
-vars: levelChunk context
-anchor:
+vars: levelChunk level context
+anchor @1.21..1.21.1:
+    $levelChunk.registerTickContainerInLevel($level);
+anchor @1.21.3..:
     $levelChunk.setUnsavedListener($context.unsavedListener());
-insert-after @1.21.11..1.21.11:
-    dev.shifu.event.BlockEvents.chunkLoaded(serverLevel, wrapped, !(protoChunk instanceof ImposterProtoChunk));
-insert-after @26.2..:
-    dev.shifu.event.BlockEvents.chunkLoaded(level, levelChunk, !(protoChunk instanceof ImposterProtoChunk));
+insert-after @1.21..1.21.1:
+    dev.shifu.event.BlockEvents.chunkLoaded($level, $levelChunk, !(protoChunk instanceof ImposterProtoChunk));
+insert-after @1.21.3..1.21.11:
+    dev.shifu.event.BlockEvents.chunkLoaded(serverLevel, $levelChunk, !(protoChunk instanceof ImposterProtoChunk));
+insert-after @26.1.1..:
+    dev.shifu.event.BlockEvents.chunkLoaded(level, $levelChunk, !(protoChunk instanceof ImposterProtoChunk));

@@ -1,25 +1,68 @@
-# EntityType.spawn を通る湧きの理由と PreCreatureSpawnEvent。Paper 26.2 は spawn に湧きの理由の引数を足し、
+# EntityType.spawn を通る湧きの理由と PreCreatureSpawnEvent。Paper 1.19.2 は spawn に湧きの理由の引数を足し、
+# 中の spawn(作って足す版)を呼ぶと SPAWNER_EGG、行商人・ネザーゲートのゾンビピグリンなどは呼び出し側が理由を渡す。
+# Shifu は vanilla の署名を変えないので、呼び出し側で EntityEvents.nextSpawnReason で控え、中の spawn の頭で
+# takeSpawnReason で受け取って足す前に置く。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server の net/minecraft/world/entity/EntityType.java(spawn)
+#   ほかに同じフォルダの WanderingTraderSpawner・NetherPortalBlock
+
+# 作る前。控えた理由を受け取る(控えが無ければ SPAWNER_EGG、ディスペンサーなら DISPENSE_EGG。Paper はこの版を呼ぶとそうする)。PreCreatureSpawnEvent を出し、取り消されたら null(Paper と同じ)
+versions: ..1.19.2
+file: net/minecraft/world/entity/EntityType.java
+vars: world itemNbt spawnReason alignPosition invertY
+anchor:
+    T entity = this.create($world, $itemNbt, name, player, pos, $spawnReason, $alignPosition, $invertY);
+insert @..1.16.4:
+    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason shifuSpawnReason = dev.shifu.event.EntityEvents.takeSpawnReasonOr(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER_EGG);
+insert @1.16.5..1.19.1:
+    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason shifuSpawnReason = dev.shifu.event.EntityEvents.takeSpawnReasonOr(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER_EGG);
+    if (!dev.shifu.event.EntityEvents.preCreatureSpawn($world, pos, this, shifuSpawnReason)) {
+        return null;
+    }
+insert @1.19.2..1.19.2:
+    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason shifuSpawnReason = dev.shifu.event.EntityEvents.takeSpawnReasonOr(dev.shifu.event.EntityEvents.eggReason($spawnReason));
+    if (!dev.shifu.event.EntityEvents.preCreatureSpawn($world, pos, this, shifuSpawnReason)) {
+        return null;
+    }
+
+# EntityType.spawn を通る湧きの理由と PreCreatureSpawnEvent。Paper 26.3 は spawn に湧きの理由の引数を足し、
 # 物から湧かせる版は SPAWNER_EGG(ディスペンサーなら DISPENSE_EGG)、行商人・ネザーゲートのゾンビピグリンなどは呼び出し側が理由を渡す。
 # Shifu は vanilla の署名を変えないので、呼び出し側で EntityEvents.nextSpawnReason で控え、中の spawn の頭で
 # takeSpawnReason で受け取って足す前に置く。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/entity/EntityType.java.patch(spawn)
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/EntityType.java.patch(spawn)
 #   ほかに同じフォルダの WanderingTraderSpawner・SummonEntityEffect・NetherPortalBlock・CarvedPumpkinBlock
 
 # 物から湧かせる版(スポーンエッグ・ディスペンサー)。Paper はここで SPAWNER_EGG(ディスペンサーなら DISPENSE_EGG) を渡す
+versions: 1.19.3..
 file: net/minecraft/world/entity/EntityType.java
-vars: level shouldOffsetY shouldOffsetYMore
-anchor @..1.21.11:
-    return this.spawn($level, consumer, pos, spawnReason, $shouldOffsetY, $shouldOffsetYMore);
-anchor @26.2..:
+vars: compoundTag spawnReason
+anchor @1.19.3..1.20.4:
+    return this.spawn(world, $compoundTag, consumer, pos, $spawnReason, alignPosition, invertY);
+anchor @1.20.5..1.21.3:
+    return this.spawn(world, consumer, pos, spawnReason, alignPosition, invertY);
+anchor @1.21.4..1.21.9:
+    return this.spawn(level, consumer, pos, reason, shouldOffsetY, shouldOffsetYMore);
+anchor @1.21.10..1.21.11:
+    return this.spawn(level, consumer, pos, spawnReason, shouldOffsetY, shouldOffsetYMore);
+anchor @26.1.1..:
     return this.spawn(level, postSpawnConfig, spawnPos, spawnReason, tryMoveDown, movedUp);
-insert:
+insert @1.19.3..1.20.4:
+    dev.shifu.event.EntityEvents.nextSpawnReason(dev.shifu.event.EntityEvents.eggReason($spawnReason));
+insert @1.20.5..1.21.3:
+    dev.shifu.event.EntityEvents.nextSpawnReason(dev.shifu.event.EntityEvents.eggReason(spawnReason));
+insert @1.21.4..1.21.9:
+    dev.shifu.event.EntityEvents.nextSpawnReason(dev.shifu.event.EntityEvents.eggReason(reason));
+insert @1.21.10..:
     dev.shifu.event.EntityEvents.nextSpawnReason(dev.shifu.event.EntityEvents.eggReason(spawnReason));
 
 # 作る前。控えた理由を受け取る。PreCreatureSpawnEvent を出し、取り消されたら null(Paper と同じ)
+versions: 1.19.3..
 file: net/minecraft/world/entity/EntityType.java
-vars: level postSpawnConfig spawnPos spawnReason tryMoveDown movedUp
-anchor:
+vars: level spawnPos postSpawnConfig spawnReason tryMoveDown movedUp
+anchor @1.19.3..1.20.4:
+    T entity = this.create($level, itemNbt, afterConsumer, $spawnPos, reason, alignPosition, invertY);
+anchor @1.20.5..:
     T entity = this.create($level, $postSpawnConfig, $spawnPos, $spawnReason, $tryMoveDown, $movedUp);
 insert:
     final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason shifuSpawnReason = dev.shifu.event.EntityEvents.takeSpawnReason();
@@ -30,7 +73,9 @@ insert:
 # 世界に足す前に理由を置く。足したあと消えていれば(CreatureSpawnEvent の取り消し)null(Paper と同じ)
 file: net/minecraft/world/entity/EntityType.java
 vars: level
-anchor:
+anchor @..1.16.1:
+    world.addFreshEntity(entity);
+anchor @1.16.2..:
     $level.addFreshEntityWithPassengers(entity);
 insert:
     dev.shifu.event.EntityEvents.spawnReasonIf(entity, shifuSpawnReason);
@@ -40,15 +85,33 @@ insert-after:
     }
 
 # WanderingTraderSpawner(NATURAL)
-versions: ..1.20.6
+versions: 1.16.1..1.16.4
 file: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
 anchor:
-    WanderingTrader wanderingTrader = EntityType.WANDERING_TRADER.spawn(world, blockPos3, MobSpawnType.EVENT);
+    WanderingTrader wanderingTrader = EntityType.WANDERING_TRADER.spawn(serverLevel, null, null, null, blockPos2, MobSpawnType.EVENT, false, false);
 insert:
     dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 
 # WanderingTraderSpawner(NATURAL)
-versions: ..1.20.6
+versions: 1.16.2..1.19.2
+file: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
+vars: world
+anchor:
+    TraderLlama traderLlama = EntityType.TRADER_LLAMA.spawn($world, null, null, null, blockPos, MobSpawnType.EVENT, false, false);
+insert:
+    dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+
+# WanderingTraderSpawner(NATURAL)
+versions: 1.19.3..1.21.1
+file: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
+vars: blockPos3
+anchor:
+    WanderingTrader wanderingTrader = EntityType.WANDERING_TRADER.spawn(world, $blockPos3, MobSpawnType.EVENT);
+insert:
+    dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+
+# WanderingTraderSpawner(NATURAL)
+versions: 1.19.3..1.21.1
 file: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
 anchor:
     TraderLlama traderLlama = EntityType.TRADER_LLAMA.spawn(world, blockPos, MobSpawnType.EVENT);
@@ -56,18 +119,22 @@ insert:
     dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 
 # WanderingTraderSpawner(NATURAL)
-versions: 1.21.11..1.21.11
-file: net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
+versions: 1.21.3..26.1.2
+file @1.21.3..1.21.10: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
+file @1.21.11..26.1.2: net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
+vars: trader level spawnPosition
 anchor:
-    WanderingTrader wanderingTrader = EntityType.WANDERING_TRADER.spawn(level, blockPos2, EntitySpawnReason.EVENT);
+    WanderingTrader $trader = EntityType.WANDERING_TRADER.spawn($level, $spawnPosition, EntitySpawnReason.EVENT);
 insert:
     dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 
 # WanderingTraderSpawner(NATURAL)
-versions: 1.21.11..1.21.11
-file: net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
+versions: 1.21.3..26.1.2
+file @1.21.3..1.21.10: net/minecraft/world/entity/npc/WanderingTraderSpawner.java
+file @1.21.11..26.1.2: net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
+vars: llama level spawnPosition
 anchor:
-    TraderLlama traderLlama = EntityType.TRADER_LLAMA.spawn(level, blockPos, EntitySpawnReason.EVENT);
+    TraderLlama $llama = EntityType.TRADER_LLAMA.spawn($level, $spawnPosition, EntitySpawnReason.EVENT);
 insert:
     dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 
@@ -88,26 +155,34 @@ insert:
     dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 
 # SummonEntityEffect(ENCHANTMENT)
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/item/enchantment/effects/SummonEntityEffect.java
 vars: spawned entityType serverLevel
-anchor:
+anchor @1.21..1.21.1:
+    Entity entity = optional.get().value().spawn(world, blockPos, MobSpawnType.TRIGGERED);
+anchor @1.21.3..:
     Entity $spawned = $entityType.get().value().spawn($serverLevel, blockPos, EntitySpawnReason.TRIGGERED);
 insert:
     dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.ENCHANTMENT);
 
 # NetherPortalBlock(NETHER_PORTAL)
 file: net/minecraft/world/level/block/NetherPortalBlock.java
-anchor @..1.20.6:
+vars: level
+anchor @..1.15.2:
+    Entity entity = EntityType.ZOMBIE_PIGMAN.spawn(world, null, null, null, pos.above(), MobSpawnType.STRUCTURE, false, false);
+anchor @1.16.1..1.19.2:
+    Entity entity = EntityType.ZOMBIFIED_PIGLIN.spawn(world, null, null, null, pos.above(), MobSpawnType.STRUCTURE, false, false);
+anchor @1.19.3..1.21.1:
     Entity entity = EntityType.ZOMBIFIED_PIGLIN.spawn(world, pos.above(), MobSpawnType.STRUCTURE);
-anchor @1.21.11..1.21.11:
-    Entity entity = EntityType.ZOMBIFIED_PIGLIN.spawn(level, pos.above(), EntitySpawnReason.STRUCTURE);
+anchor @1.21.3..26.1.2:
+    Entity entity = EntityType.ZOMBIFIED_PIGLIN.spawn($level, pos.above(), EntitySpawnReason.STRUCTURE);
 anchor @26.2..:
     Entity entity = EntityTypes.ZOMBIFIED_PIGLIN.spawn(level, pos.above(), EntitySpawnReason.STRUCTURE);
 insert:
     dev.shifu.event.EntityEvents.nextSpawnReason(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NETHER_PORTAL);
 
 # CarvedPumpkinBlock(BUILD_SNOWMAN・BUILD_IRONGOLEM・BUILD_COPPERGOLEM。Paper は種類で分けた変数で渡す)
+versions: 1.19.3..
 file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
 vars: level golem
 anchor:

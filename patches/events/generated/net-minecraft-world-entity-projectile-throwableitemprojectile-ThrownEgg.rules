@@ -5,12 +5,20 @@
 # 登録があるときだけ、発火層が Paper と同じ手順で引いて孵し、vanilla の本体は飛ばす。
 # 登録が無ければ vanilla のまま。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java.patch
-versions: 1.21.11..
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java.patch
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/projectile/ThrownEgg.java
+file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEgg.java
 anchor:
     if (this.random.nextInt(8) == 0) {
-insert:
+insert @1.21.3..1.21.9:
+    if (dev.shifu.event.EntityEvents.eggHatchListening()) {
+        dev.shifu.event.EntityEvents.eggHit(this);
+        this.level().broadcastEntityEvent(this, (byte)3);
+        this.discard();
+        return;
+    }
+insert @1.21.10..:
     if (dev.shifu.event.EntityEvents.eggHatchListening()) {
         dev.shifu.event.EntityEvents.eggHit(this);
         this.level().broadcastEntityEvent(this, EntityEvent.DEATH);

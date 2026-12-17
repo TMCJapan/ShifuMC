@@ -1,10 +1,12 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityChangeBlockEvent
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/entity/ai/behavior/TryLaySpawnOnFluidNearLand.java
-anchor:
+anchor @26.1.1..26.2:
     level.setBlock(spawnPos, newState, Block.UPDATE_ALL);
+anchor @26.3..:
+    level.setBlockAndUpdate(spawnPos, newState);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start

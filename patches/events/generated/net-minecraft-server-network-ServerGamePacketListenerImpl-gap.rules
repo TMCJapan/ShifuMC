@@ -1,36 +1,49 @@
 # ServerGamePacketListenerImpl の発火のうち、26.3 で抜けていたもの。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
 
 # InventoryCreativeEvent。クリエイティブで持ち物の枠に直に入れる(か外へ落とす)直前。Paper と同じく、
 # 落とすときと枠の中身が変わるときだけ出す。DENY なら枠とカーソルを送り直して止め、ALLOW なら数の検査を外す。
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: validSlot validData
 anchor:
     if ($validSlot && $validData) {
         this.player.inventoryMenu.getSlot(packet.slotNum()).setByPlayer(itemStack);
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryCreativeEvent.class)
-            && (flag || flag1 && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) {
+            && (bl || $validSlot && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) {
         final org.bukkit.event.inventory.InventoryCreativeEvent shifuCreative =
-                dev.shifu.event.ItemEvents.inventoryCreative(this.player, packet.slotNum(), flag, packet.itemStack());
+                dev.shifu.event.ItemEvents.inventoryCreative(this.player, packet.slotNum(), bl, packet.itemStack());
         itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(shifuCreative.getCursor());
         if (shifuCreative.getResult() == org.bukkit.event.Event.Result.ALLOW) {
-            flag2 = true;
+            $validData = true;
         } else if (shifuCreative.getResult() == org.bukkit.event.Event.Result.DENY) {
             dev.shifu.event.ItemEvents.inventoryCreativeDenied(this.player, packet.slotNum());
             return;
         }
     }
-insert @26.2..:
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryCreativeEvent.class)
-            && (drop || validSlot && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) {
+            && (flag || $validSlot && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) {
+        final org.bukkit.event.inventory.InventoryCreativeEvent shifuCreative =
+                dev.shifu.event.ItemEvents.inventoryCreative(this.player, packet.slotNum(), flag, packet.itemStack());
+        itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(shifuCreative.getCursor());
+        if (shifuCreative.getResult() == org.bukkit.event.Event.Result.ALLOW) {
+            $validData = true;
+        } else if (shifuCreative.getResult() == org.bukkit.event.Event.Result.DENY) {
+            dev.shifu.event.ItemEvents.inventoryCreativeDenied(this.player, packet.slotNum());
+            return;
+        }
+    }
+insert @26.1.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryCreativeEvent.class)
+            && (drop || $validSlot && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) {
         final org.bukkit.event.inventory.InventoryCreativeEvent shifuCreative =
                 dev.shifu.event.ItemEvents.inventoryCreative(this.player, packet.slotNum(), drop, packet.itemStack());
         itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(shifuCreative.getCursor());
         if (shifuCreative.getResult() == org.bukkit.event.Event.Result.ALLOW) {
-            validData = true;
+            $validData = true;
         } else if (shifuCreative.getResult() == org.bukkit.event.Event.Result.DENY) {
             dev.shifu.event.ItemEvents.inventoryCreativeDenied(this.player, packet.slotNum());
             return;
@@ -38,23 +51,28 @@ insert @26.2..:
     }
 
 # PlayerClientLoadedWorldEvent。クライアントが世界を読み込み終えたと知らせたとき(timeout は false)。
-versions: 1.21.11..
+versions: 1.21.4..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
+anchor @1.21.4..1.21.10:
+    this.player.setClientLoaded(true);
+anchor @1.21.11..:
     private void markClientLoaded() {
-insert-after:
+insert @1.21.4..1.21.10:
+    dev.shifu.event.PlayerEvents.clientLoadedWorld(this.player, false);
+insert-after @1.21.11..:
     dev.shifu.event.PlayerEvents.clientLoadedWorld(this, false);
 
 # 知らせが来ないまま待ち時間が切れたとき(timeout は true)。Paper は残り 1 で出す
-versions: 1.21.11..
-file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+versions: 1.21.4..
+file @1.21.4..1.21.10: net/minecraft/world/entity/player/Player.java
+file @1.21.11..: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.clientLoadedTimeoutTimer--;
 insert:
     dev.shifu.event.PlayerEvents.clientLoadedTimeout(this, this.clientLoadedTimeoutTimer);
 
 # PlayerConnectionReconfigureEvent。設定の段へ戻ったことをクライアントが受けた直後。
-versions: 1.21.11..
+versions: 1.21.7..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.connection
@@ -67,29 +85,40 @@ insert-after:
 
 # PlayerFailMoveEvent(MOVED_TOO_QUICKLY)。許されたら、はねずに続ける(Paper と同じ)。
 # 許されなかったときの警告は、プラグインが setLogWarning(false) にしたら出さない(Paper と同じ)。
+versions: 1.20.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-vars: xDist yDist zDist
-anchor @..1.20.6:
-    LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getName().getString(), l, m, n);
+vars: d3 d4 d5 xDist yDist zDist
+anchor @1.20.1..1.21.4:
+    LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getName().getString(), $d3, $d4, $d5);
     this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
     return;
-anchor @1.21.11..:
+anchor @1.21.5..1.21.8:
+    LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getName().getString(), d3, d4, d5);
+    this.teleport(
+    this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot()
+    );
+    return;
+anchor @1.21.9..26.2:
     LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getPlainTextName(), $xDist, $yDist, $zDist);
     this.teleport(
         this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot()
     );
     return;
-insert @..1.20.6:
+anchor @26.3..:
+    LOGGER.warn("{} moved too quickly! {},{},{}", this.player.getPlainTextName(), xDist, yDist, zDist);
+    this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
+    return;
+insert @1.20.1..1.21.3:
     if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
             d, e, f, g, h)) {
     if (dev.shifu.event.PlayerEvents.failMoveLogWarning())
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
             d, d1, d2, f, f1)) {
     if (dev.shifu.event.PlayerEvents.failMoveLogWarning())
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
             targetX, targetY, targetZ, targetYRot, targetXRot)) {
@@ -101,23 +130,24 @@ insert-after:
 # CLIPPED_INTO_BLOCK は patches/expr/fail-move-clip.rules(移動を当てるかの条件の最後の項を発火に包む)。
 # MOVED_INTO_UNLOADED_CHUNK は Paper の設定(preventMovingIntoUnloadedChunks)が true のときだけ出る。
 # net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules(dev.shifu.event.UnloadedChunkMove)。
+versions: 1.20.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-vars: fail
-anchor @..1.20.6:
-    bl4 = true;
+vars: flag2 fail
+anchor @1.20.1..1.21.8:
+    $flag2 = true;
     LOGGER.warn("{} moved wrongly!", this.player.getName().getString());
-anchor @1.21.11..:
+anchor @1.21.9..:
     $fail = true;
     LOGGER.warn("{} moved wrongly!", this.player.getPlainTextName());
-insert @..1.20.6:
+insert @1.20.1..1.21.3:
     if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_WRONGLY,
             d, e, f, g, h)) {
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_WRONGLY,
             d, d1, d2, f, f1)) {
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.PlayerEvents.failMove(this.player,
             io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_WRONGLY,
             targetX, targetY, targetZ, targetYRot, targetXRot)) {
@@ -125,10 +155,11 @@ insert-after:
     }
 
 # PlayerFailMoveEvent(MOVED_WRONGLY)の警告。許されなかったときも、setLogWarning(false) なら出さない(Paper と同じ)。
+versions: 1.20.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor @..1.20.6:
+anchor @1.20.1..1.21.8:
     LOGGER.warn("{} moved wrongly!", this.player.getName().getString());
-anchor @1.21.11..:
+anchor @1.21.9..:
     LOGGER.warn("{} moved wrongly!", this.player.getPlainTextName());
 insert:
     if (dev.shifu.event.PlayerEvents.failMoveLogWarning())
@@ -138,33 +169,44 @@ insert:
 # onInteraction の側で出す(手の物が使えない世界のときは発火層が出さない)。
 # 読んだ位置(Paper 1.21.11): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
 #   (handleInteract)
-versions: ..1.21.11
+versions: 1.17..1.21.11
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.performInteraction(hand, Player::interactOn);
-insert @..1.20.6:
+insert @1.17..1.19.4:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, null)) {
+        return;
+    }
+insert @1.20..1.21.3:
     if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, entity, hand, null)) {
         return;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, null)) {
         return;
     }
 
-versions: ..1.21.11
+versions: 1.17..1.21.11
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor @..1.20.6:
-                            this.performInteraction(hand, (player, entityxx, handx) -> entityxx.interactAt(player, pos, handx));
-anchor @1.21.11..1.21.11:
+vars: interactionLocation
+anchor @1.17..1.19.4:
+                            this.performInteraction(hand, (player, entity, hand1) -> entity.interactAt(player, $interactionLocation, hand1));
+anchor @1.20..1.21.3:
+    this.performInteraction(hand, (player, entityxx, handx) -> entityxx.interactAt(player, $interactionLocation, handx));
+anchor @1.21.4..1.21.11:
     this.performInteraction(
-        hand, (player, entity, interactionHand) -> entity.interactAt(player, interactionLocation, interactionHand)
+        hand, (player, entity, interactionHand) -> entity.interactAt(player, $interactionLocation, interactionHand)
     );
-insert @..1.20.6:
-    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, entity, hand, pos)) {
+insert @1.17..1.19.4:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, $interactionLocation)) {
         return;
     }
-insert @1.21.11..1.21.11:
-    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, interactionLocation)) {
+insert @1.20..1.21.3:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, entity, hand, $interactionLocation)) {
+        return;
+    }
+insert @1.21.4..1.21.11:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, $interactionLocation)) {
         return;
     }
 
@@ -172,20 +214,54 @@ insert @1.21.11..1.21.11:
 # Paper 1.21.11 と同じく packet を dispatch して決める。
 versions: ..1.21.11
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
+anchor @..1.15.2:
+    Entity target = rpacket.getTarget(level);
+    this.player.resetLastActionTime();
+anchor @1.16.1..1.21.11:
     this.player.setShiftKeyDown(packet.isUsingSecondaryAction());
-insert-after @..1.20.6:
+insert-after @..1.15.2:
+    if (target == null) {
+        dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, rpacket, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+insert-after @1.16.1..1.19.4:
+    if (target == null) {
+        dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+insert-after @1.20..1.21.1:
     if (entity == null) {
         dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet, net.minecraft.world.InteractionHand.MAIN_HAND);
     }
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.3..1.21.3:
+    if (entity == null) {
+        dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet);
+    }
+insert-after @1.21.4..1.21.11:
     if (target == null) {
         dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet);
     }
 
+# PlayerPickItemEvent。持ち物の枠を手に取る直前。取り消されたら取らない。Paper 1.21.3 は handlePickItem で出す。
+# Paper はプラグインが変えた枠で pickSlot を呼ぶが、vanilla の pickSlot は置く枠を受けないので、変えた枠は効かない。
+# 読んだ位置(Paper 1.21.3): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(handlePickItem)
+versions: 1.20.1..1.21.3
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor @1.20.1..1.21.1:
+        this.player.getInventory().pickSlot(packet.getSlot());
+anchor @1.21.3..1.21.3:
+    public void handlePickItem(ServerboundPickItemPacket packet) {
+    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
+insert @1.20.1..1.21.1:
+    if (!dev.shifu.event.PlayerEvents.pickItem(this.player, packet.getSlot())) {
+        return;
+    }
+insert-after @1.21.3..1.21.3:
+    if (!dev.shifu.event.PlayerEvents.pickItem(this.player, packet.getSlot())) {
+        return;
+    }
+
 # PlayerInteractAtEntityEvent。相手に触る直前。取り消されたら、Paper と同じく手の物と相手の見た目を送り直す。
 # PlayerInteractEntityEvent は Player.interactOn の中で出している(Paper 26.3 と同じ)。
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     if (this.player.interactOn(target, hand, location) instanceof InteractionResult.Success success) {
@@ -195,7 +271,7 @@ insert:
     }
 
 # PlayerUseUnknownEntityEvent。相手が見つからないまま触った・殴ったとき。
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.player.setShiftKeyDown(packet.usingSecondaryAction());
@@ -204,9 +280,15 @@ insert-after:
         dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet.entityId(), false, packet.hand(), packet.location());
     }
 
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
+anchor @26.1.1..26.1.1:
+    public void handleAttack(final ServerboundAttackPacket packet) {
+        PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+        if (this.hasClientLoaded()) {
+            ServerLevel level = this.player.level();
+            Entity target = level.getEntityOrPart(packet.entityId());
+anchor @26.1.2..:
     public void handleAttack(final ServerboundAttackPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
         if (this.hasClientLoaded() && !this.player.isSpectator()) {
@@ -221,25 +303,27 @@ insert-after:
 # PlayerPickBlockEvent / PlayerPickEntityEvent。手に取る物が決まって、持ち物を探した直後。
 # 何から取ったかは手前で置き、tryPickItem の中で発火する。取り消されたら何もしない。
 # Paper の targetSlot(どの枠へ置くか)は vanilla の pickSlot の中なので効かない。
-versions: 1.21.11..
+versions: 1.21.4..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: includeData
 anchor:
     boolean $includeData = this.player.hasInfiniteMaterials() && packet.includeData();
-insert-after @1.21.11..1.21.11:
-    dev.shifu.event.PlayerEvents.pickFrom(serverLevel, blockPos, null, flag);
-insert-after @26.2..:
-    dev.shifu.event.PlayerEvents.pickFrom(level, pos, null, includeData);
+insert-after @1.21.4..1.21.11:
+    dev.shifu.event.PlayerEvents.pickFrom(serverLevel, blockPos, null, $includeData);
+insert-after @26.1.1..:
+    dev.shifu.event.PlayerEvents.pickFrom(level, pos, null, $includeData);
 
-versions: 1.21.11..
+versions: 1.21.4..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: entity level
-anchor:
+anchor @1.21.4..1.21.4:
+    Entity $entity = $level.getEntity(packet.id());
+anchor @1.21.5..:
     Entity $entity = $level.getEntityOrPart(packet.id());
 insert-after:
     dev.shifu.event.PlayerEvents.pickFrom($level, null, $entity, packet.includeData());
 
-versions: 1.21.11..
+versions: 1.21.4..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: slotWithExistingItem itemStack
 anchor:
@@ -251,13 +335,25 @@ insert-after:
     }
 
 # PlayerToggleSprintEvent。走り始め・やめの合図を受けた直後。
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor @1.21.3..1.21.3:
+    public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
+    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
+    this.player.resetLastActionTime();
+anchor @1.21.4..1.21.5:
+    public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
+    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
+    if (this.player.hasClientLoaded()) {
+anchor @1.21.6..1.21.10:
+    public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
+    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+    if (this.player.hasClientLoaded()) {
 anchor @1.21.11..1.21.11:
     public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
     PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
     if (this.hasClientLoaded()) {
-anchor @26.2..:
+anchor @26.1.1..:
     public void handlePlayerCommand(final ServerboundPlayerCommandPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
         if (this.hasClientLoaded()) {
@@ -267,7 +363,7 @@ insert-after:
     }
 
 # TradeSelectEvent。取引の一覧で選んだ直後。取り消されたら画面を送り直して止める。
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     int selection = packet.getItem();
@@ -277,22 +373,22 @@ insert-after:
         return;
     }
 
-# AsyncTabCompleteEvent。補完の要求が届いた直後、main へ渡す前(受信の担い手の上で出す。
-# main で呼び直されたときは発火層が出さずに通す)。
+# AsyncTabCompleteEvent。補完の要求が届いた直後(受信の担い手の上。26.3 の vanilla は main へ渡さない)。
 # プラグインが答えを出したら(isHandled)発火層が送って止める。答えを出さずに取り消したら止める。
 # Paper の補完の連打の切断は Paper の設定の挙動なので入れない。
-# 読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
-#   (handleCustomCommandSuggestions0。Paper は main へ渡さず TAB_COMPLETE_EXECUTOR で出す)
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor @..1.21.11:
     public void handleCustomCommandSuggestions(ServerboundCommandSuggestionPacket packet) {
-anchor @26.2..:
+anchor @26.1.1..26.2:
     public void handleCustomCommandSuggestions(final ServerboundCommandSuggestionPacket packet) {
-insert-after @..1.20.6:
+anchor @26.3..:
+    public void handleCustomCommandSuggestions(final ServerboundCommandSuggestionPacket packet) {
+        int clientId = packet.id();
+insert-after @..1.21.1:
     if (!dev.shifu.event.PlayerEvents.asyncTabComplete(this, this.server, this.player, packet)) {
         return;
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     if (!dev.shifu.event.PlayerEvents.asyncTabComplete(this, this.player, packet)) {
         return;
     }

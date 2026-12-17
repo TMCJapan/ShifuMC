@@ -3,20 +3,33 @@
 # handleStatisticsIncrease
 file: net/minecraft/stats/StatsCounter.java
 vars: result
-anchor:
+anchor @..1.15.2:
+    this.setValue(player, stat, this.getValue(stat) + value);
+anchor @1.16.1..:
     this.setValue(player, stat, $result);
-insert @..1.20.6:
+insert @..1.15.2:
     // CraftBukkit start - fire Statistic events
     // Shifu - 登録が無ければ組み立てない(Bukkit の統計の種類へ引き直すのも、知らない統計を
     // System.err へ書くのも handleStatisticsIncrease の中)
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerStatisticIncrementEvent.class)) {
-        org.bukkit.event.Cancellable cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.handleStatisticsIncrease(player, stat, this.getValue(stat), i);
+        org.bukkit.event.Cancellable cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.handleStatisticsIncrease(player, stat, this.getValue(stat), this.getValue(stat) + value);
         if (cancellable != null && cancellable.isCancelled()) {
             return;
         }
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.16.1..1.21.1:
+    // CraftBukkit start - fire Statistic events
+    // Shifu - 登録が無ければ組み立てない(Bukkit の統計の種類へ引き直すのも、知らない統計を
+    // System.err へ書くのも handleStatisticsIncrease の中)
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerStatisticIncrementEvent.class)) {
+        org.bukkit.event.Cancellable cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.handleStatisticsIncrease(player, stat, this.getValue(stat), $result);
+        if (cancellable != null && cancellable.isCancelled()) {
+            return;
+        }
+    }
+    // CraftBukkit end
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerStatisticIncrementEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire Statistic events
         org.bukkit.event.Cancellable cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.handleStatisticsIncrease(player, stat, this.getValue(stat), $result);

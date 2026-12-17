@@ -7,36 +7,38 @@
 # vanilla の行は 1 文字も変えていない。間に 1 行入れているだけ。
 
 # 組み込みのレジストリ(patches/sources/.../BuiltInRegistries.java.patch @@ -392)
-versions: ..1.20.6
+versions: 1.20.6..
 file: net/minecraft/core/registries/BuiltInRegistries.java
-anchor:
-    ResourceLocation resourceLocation = key.location();
-    LOADERS.put(resourceLocation, () -> initializer.run(registry));
-insert:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(registry.key(), registry);
-
-# Paper の API レジストリの初期化。Paper は vanilla のレジストリを作る場所で
-# PaperRegistryAccess に登録する。これが無いと CraftServer の構築子が
-# org.bukkit.Registry を初期化する時点で
-# 「RegistryKeyImpl[key=minecraft:attribute] points to a registry that is not available yet」
-# で落ちる。
-#
-# vanilla の行は 1 文字も変えていない。間に 1 行入れているだけ。
-
-# 組み込みのレジストリ(patches/sources/.../BuiltInRegistries.java.patch @@ -392)
-versions: 1.21.11..
-file: net/minecraft/core/registries/BuiltInRegistries.java
-vars: key name loader
-anchor:
+vars: registryKey bootstrap key name loader
+anchor @1.20.6..1.21.10:
+    ResourceLocation resourceLocation = $registryKey.location();
+    LOADERS.put(resourceLocation, () -> $bootstrap.run(registry));
+anchor @1.21.11..:
     Identifier $key = $name.identifier();
     LOADERS.put($key, () -> $loader.run(registry));
-insert:
+insert @1.20.6..1.21.5:
+    io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(registry.key(), registry);
+insert @1.21.6..:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(registry);
 
 # 中身を作る前に org.bukkit.Registry を読み込ませる(同 @@ -399)。
 # Paper の注記のとおり、CraftRegistry の実体はここで作られる。あとの
 # lockReferenceHolders から getRegistry で作らせると順番が合わない。
-versions: ..1.21.11
+versions: 1.20.6..1.21.1
+file: net/minecraft/core/registries/BuiltInRegistries.java
+anchor:
+    private static void createContents() {
+insert-after:
+    try {
+        Class.forName(org.bukkit.Registry.class.getName());
+    } catch (final ClassNotFoundException e) {
+        throw new RuntimeException(e);
+    }
+
+# 中身を作る前に org.bukkit.Registry を読み込ませる(同 @@ -399)。
+# Paper の注記のとおり、CraftRegistry の実体はここで作られる。あとの
+# lockReferenceHolders から getRegistry で作らせると順番が合わない。
+versions: 1.21.4..1.21.11
 file: net/minecraft/core/registries/BuiltInRegistries.java
 anchor:
     private static void createContents() {
@@ -50,7 +52,7 @@ insert-after:
 # 組み込みのレジストリを凍結するとき(同 @@ -399)。
 # Paper は if の外、ラムダの末尾に置く。アンカーの終わりが if の閉じ括弧なので
 # その後ろに入れる。
-versions: 1.21.11..
+versions: 1.21.4..
 file: net/minecraft/core/registries/BuiltInRegistries.java
 vars: key
 anchor:
@@ -60,25 +62,17 @@ insert-after:
     io.papermc.paper.registry.PaperRegistryAccess.instance().lockReferenceHolders(ResourceKey.createRegistryKey($key));
 
 # データパックから読むレジストリ(patches/sources/.../RegistryDataLoader.java.patch @@ -393, -316)
-versions: ..1.21.11
+versions: 1.20.6..1.21.11
 file: net/minecraft/resources/RegistryDataLoader.java
 vars: registryLifecycle
 anchor:
     WritableRegistry<T> writableRegistry = new MappedRegistry<>(this.key, $registryLifecycle);
-insert-after @..1.20.6:
+insert-after @1.20.6..1.21.5:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(this.key, writableRegistry);
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.6..1.21.11:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(writableRegistry);
 
-# 読み直せるレジストリ(patches/sources/.../ReloadableServerRegistries.java.patch)
-versions: ..1.20.6
-file: net/minecraft/server/ReloadableServerRegistries.java
-anchor:
-    Map<ResourceLocation, JsonElement> map = new HashMap<>();
-insert:
-    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(type.registryKey(), writableRegistry);
-
-versions: 1.21.11..1.21.11
+versions: 1.21.4..1.21.11
 file: net/minecraft/resources/RegistryDataLoader.java
 anchor:
     TagLoader.loadTagsForRegistry(resourceManager, registry);
@@ -86,7 +80,7 @@ insert:
     io.papermc.paper.registry.PaperRegistryAccess.instance().lockReferenceHolders(registry.key());
 
 # データパックから読むレジストリ(patches/sources/.../RegistryLoadTask.java.patch @@ -39)
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/resources/RegistryLoadTask.java
 anchor:
     this.concurrentRegistrationGetter = new ConcurrentHolderGetter<>(this.registryWriteLock, this.registry.createRegistrationLookup());
@@ -94,12 +88,34 @@ insert-after:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(this.registry);
 
 # 読み直せるレジストリ(patches/sources/.../ReloadableServerRegistries.java.patch)
-versions: 1.21.11..
+versions: 1.20.6..26.2
 file: net/minecraft/server/ReloadableServerRegistries.java
 vars: elements
-anchor:
+anchor @1.20.6..1.21.1:
+    Map<ResourceLocation, JsonElement> map = new HashMap<>();
+anchor @1.21.3..1.21.10:
+    Map<ResourceLocation, T> map = new HashMap<>();
+anchor @1.21.11..26.2:
     Map<Identifier, T> $elements = new HashMap<>();
-insert @1.21.11..1.21.11:
+insert @1.20.6..1.21.3:
+    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(type.registryKey(), writableRegistry);
+insert @1.21.4..1.21.5:
+    io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(lootDataType.registryKey(), writableRegistry);
+insert @1.21.6..1.21.11:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(writableRegistry);
-insert @26.2..:
+insert @26.1.1..26.2:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerReloadableRegistry(registry);
+
+# 読み直せるレジストリの規則は外した。26.3 は戦利品の表なども RegistryDataLoader(RELOADABLE_REGISTRIES)で読み、
+# 上の RegistryLoadTask の配線で登録される。Paper 26.3 も registerReloadableRegistry をどこからも呼ばない。
+
+# Paper の登録表の変更 API が、値の写しに使う Provider(patches/sources/.../RegistryDataLoader.java.patch @@ -278)。
+# Paper は createContext の中で作って無名クラスの外の局所変数に置く。Shifu は無名クラスが捕まえる値を増やさない
+# (公式の val$result を @Shadow する MOD が合わなくなる)ので、ここで作って発火層に預け、無名クラスの欄が受け取る
+versions: 26.3..
+file: net/minecraft/resources/RegistryDataLoader.java
+anchor:
+    newRegistriesAndLoaders.forEach(e -> result.put(e.registryKey(), e.concurrentRegistrationGetter));
+    return new RegistryOps.RegistryInfoLookup() {
+insert:
+    dev.shifu.event.ShifuEvents.registryProviderForBuilders(contextRegistries, newRegistriesAndLoaders);

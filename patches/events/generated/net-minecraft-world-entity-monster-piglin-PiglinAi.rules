@@ -1,23 +1,34 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityPickupItemEvent
+versions: 1.16.1..
 file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
 vars: item
-anchor @..1.21.11:
+anchor @1.16.1..1.21.11:
     ItemStack $item;
-anchor @26.2..:
+anchor @26.1.1..:
     if (itemEntity.getItem().is(Items.GOLD_NUGGET)) {
-insert @..1.20.6:
+insert @1.16.1..1.16.5:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(piglin, drop, drop.getItem().getItem() == Items.GOLD_NUGGET ? 0 : drop.getItem().getCount() - 1, false).isCancelled()) {
+            return;
+        }
+    }
+insert @1.17..1.21.1:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(piglin, drop, drop.getItem().is(Items.GOLD_NUGGET) ? 0 : drop.getItem().getCount() - 1, false).isCancelled()) {
             return;
         }
     }
+insert @1.21.3..1.21.10:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(piglin, itemEntity, itemEntity.getItem().is(Items.GOLD_NUGGET) ? 0 : itemEntity.getItem().getCount() - 1, false).isCancelled()) return; // Paper
+    }
 insert @1.21.11..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(piglin, itemEntity, itemEntity.getItem().is(Items.GOLD_NUGGET) ? 0 : itemEntity.getItem().getCount() - 1).isCancelled()) return; // Paper
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(body, itemEntity, itemEntity.getItem().is(Items.GOLD_NUGGET) ? 0 : itemEntity.getItem().getCount() - 1).isCancelled()) return; // Paper
     }

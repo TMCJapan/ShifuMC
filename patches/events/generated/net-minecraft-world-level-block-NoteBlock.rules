@@ -1,7 +1,7 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callBinaryRedstoneChange
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/level/block/NoteBlock.java
 anchor:
     if (signal) {
@@ -17,26 +17,43 @@ insert:
 # callNotePlayEvent
 file: net/minecraft/world/level/block/NoteBlock.java
 vars: pitch
-anchor @..1.20.6:
+anchor @..1.19.2:
+        int noteValue = state.getValue(NOTE);
+        float f = (float)Math.pow(2.0, (noteValue - 12) / 12.0);
+anchor @1.19.3..1.21.1:
     NoteBlockInstrument noteBlockInstrument = state.getValue(INSTRUMENT);
     float f;
-anchor @1.21.11..:
+anchor @1.21.3..:
     float $pitch;
-insert @1.21.11..1.21.11:
+insert @..1.19.2:
+    // Paper start - move NotePlayEvent call to fix instrument/note changes
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) {
+        org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(world, pos, state.getValue(INSTRUMENT), state.getValue(NOTE));
+        if (event.isCancelled()) return false;
+    }
+    // Paper end - move NotePlayEvent call to fix instrument/note changes
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - move NotePlayEvent call to fix instrument/note changes
+        org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(world, pos, noteBlockInstrument, state.getValue(NOTE));
+        if (event.isCancelled()) return false;
+        // Paper end - move NotePlayEvent call to fix instrument/note changes
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - move NotePlayEvent call to fix instrument/note changes
         org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(level, pos, noteBlockInstrument, state.getValue(NOTE));
         if (event.isCancelled()) return false;
         // Paper end - move NotePlayEvent call to fix instrument/note changes
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - move NotePlayEvent call to fix instrument/note changes
         org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(level, pos, instrument, state.getValue(NOTE));
         if (event.isCancelled()) return false;
         // Paper end - move NotePlayEvent call to fix instrument/note changes
     }
-insert-after @..1.20.6:
+insert-after @1.19.3..1.21.1:
     // Paper start - move NotePlayEvent call to fix instrument/note changes
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.NotePlayEvent.class)) {
         org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(world, pos, noteBlockInstrument, state.getValue(NOTE));

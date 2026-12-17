@@ -1,55 +1,82 @@
 # AnvilDamagedEvent。金床が傷む直前。登録があるときだけ組み直す。
 # 手で書いた規則。組み直した状態は vanilla の局所変数に書き戻す(別の BlockState に受けると、公式の
 # lambda にもある BlockState の局所変数が増え、MixinExtras の @Local BlockState が当たらない)。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/inventory/AnvilMenu.java
+vars: blockState2
 anchor:
-                BlockState blockState2 = AnvilBlock.damage(blockState);
-insert-after:
+                BlockState $blockState2 = AnvilBlock.damage(blockState);
+insert-after @..1.15.2:
     if (dev.shifu.event.ItemEvents.anvilDamagedListening()) {
-        blockState2 = dev.shifu.event.ItemEvents.anvilDamaged(this, blockState, blockState2);
-        if (blockState2 == blockState) {
+        $blockState2 = dev.shifu.event.ItemEvents.anvilDamaged(AnvilMenu.this, blockState, $blockState2);
+        if ($blockState2 == blockState) {
             return;
         }
     }
+insert-after @1.16.1..1.21.1:
+    if (dev.shifu.event.ItemEvents.anvilDamagedListening()) {
+        $blockState2 = dev.shifu.event.ItemEvents.anvilDamaged(this, blockState, $blockState2);
+        if ($blockState2 == blockState) {
+            return;
+        }
+    }
+
+# PrepareAnvilEvent。1.15.2 の Paper は createResult で結果の枠に置く 5 か所の代わりに callPrepareAnvilEvent を呼び、
+# イベントの結果を枠に置く。Shifu は vanilla が枠に置いた直後に出して置き直す(費用を 0 にする行より前。Paper と同じ)。
+#
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/inventory/AnvilMenu.java(createResult)
+versions: ..1.15.2
+file: net/minecraft/world/inventory/AnvilMenu.java
+anchor:
+    this.resultSlots.setItem(0, ItemStack.EMPTY);
+insert-after:
+    dev.shifu.event.ItemEvents.prepareAnvil(this, ItemStack.EMPTY);
+count: 4
+
+versions: ..1.15.2
+file: net/minecraft/world/inventory/AnvilMenu.java
+anchor:
+    this.resultSlots.setItem(0, itemStack);
+insert-after:
+    dev.shifu.event.ItemEvents.prepareAnvil(this, itemStack);
 
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # AnvilDamagedEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/inventory/AnvilMenu.java
 vars: newBlockState
 anchor:
     if ($newBlockState == null) {
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.block.AnvilDamagedEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - AnvilDamageEvent
-        com.destroystokyo.paper.event.block.AnvilDamagedEvent event = new com.destroystokyo.paper.event.block.AnvilDamagedEvent(getBukkitView(), blockState1 != null ? org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(blockState1) : null);
+        com.destroystokyo.paper.event.block.AnvilDamagedEvent event = new com.destroystokyo.paper.event.block.AnvilDamagedEvent(getBukkitView(), $newBlockState != null ? org.bukkit.craftbukkit.block.data.CraftBlockData.fromData($newBlockState) : null);
         if (!event.callEvent()) {
             return;
         } else if (event.getDamageState() == com.destroystokyo.paper.event.block.AnvilDamagedEvent.DamageState.BROKEN) {
-            blockState1 = null;
+            $newBlockState = null;
         } else {
-            blockState1 = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getDamageState().getMaterial().createBlockData()).getState().setValue(AnvilBlock.FACING, blockState.getValue(AnvilBlock.FACING));
+            $newBlockState = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getDamageState().getMaterial().createBlockData()).getState().setValue(AnvilBlock.FACING, blockState.getValue(AnvilBlock.FACING));
         }
         // Paper end - AnvilDamageEvent
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.block.AnvilDamagedEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - AnvilDamageEvent
-        com.destroystokyo.paper.event.block.AnvilDamagedEvent event = new com.destroystokyo.paper.event.block.AnvilDamagedEvent(getBukkitView(), newBlockState != null ? newBlockState.asBlockData() : null);
+        com.destroystokyo.paper.event.block.AnvilDamagedEvent event = new com.destroystokyo.paper.event.block.AnvilDamagedEvent(getBukkitView(), $newBlockState != null ? $newBlockState.asBlockData() : null);
         if (!event.callEvent()) {
             return;
         } else if (event.getDamageState() == com.destroystokyo.paper.event.block.AnvilDamagedEvent.DamageState.BROKEN) {
-            newBlockState = null;
+            $newBlockState = null;
         } else {
-            newBlockState = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getDamageState().getMaterial().createBlockData()).getState().setValue(AnvilBlock.FACING, state.getValue(AnvilBlock.FACING));
+            $newBlockState = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getDamageState().getMaterial().createBlockData()).getState().setValue(AnvilBlock.FACING, state.getValue(AnvilBlock.FACING));
         }
         // Paper end - AnvilDamageEvent
     }
 
 # callPrepareResultEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/inventory/AnvilMenu.java
 anchor:
     return true;

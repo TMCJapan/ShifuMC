@@ -1,43 +1,84 @@
 # LightningStrikeEvent(天候・スケルトンの罠・チャネリング・避雷針)。Paper は strikeLightning で出す。doEntityAddEventCalling は理由が
 # DEFAULT なら出さずに返すので、vanilla の addFreshEntity を通る落雷では出ていなかった。
 #
-# 読んだ位置(Paper 26.2): ServerLevel.java、SkeletonTrapGoal.java
+# 読んだ位置(Paper 1.15.2): ServerLevel.java、SkeletonTrapGoal.java、ThrownTrident.java、SummonCommand.java
+versions: ..1.15.2
 file: net/minecraft/server/level/ServerLevel.java
-anchor @..1.21.11:
+anchor:
+    this.addGlobalEntity(new LightningBolt(this, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5, flag));
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.WEATHER);
+
+versions: ..1.15.2
+file: net/minecraft/world/entity/animal/horse/SkeletonTrapGoal.java
+anchor @..1.14.4:
+    ((ServerLevel)this.horse.level).addGlobalEntity(new LightningBolt(this.horse.level, this.horse.x, this.horse.y, this.horse.z, true));
+anchor @1.15..1.15.2:
+    ((ServerLevel)this.horse.level).addGlobalEntity(new LightningBolt(this.horse.level, this.horse.getX(), this.horse.getY(), this.horse.getZ(), true));
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.TRAP);
+
+versions: ..1.15.2
+file: net/minecraft/world/entity/projectile/ThrownTrident.java
+anchor:
+    ((ServerLevel)this.level).addGlobalEntity(lightningBolt);
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.TRIDENT);
+
+versions: ..1.15.2
+file: net/minecraft/server/commands/SummonCommand.java
+anchor:
+    source.getLevel().addGlobalEntity(lightningBolt);
+insert:
+    dev.shifu.event.EntityEvents.lightningCause(org.bukkit.event.weather.LightningStrikeEvent.Cause.COMMAND);
+
+# LightningStrikeEvent(天候・スケルトンの罠・チャネリング・避雷針)。Paper は strikeLightning で出す。doEntityAddEventCalling は理由が
+# DEFAULT なら出さずに返すので、vanilla の addFreshEntity を通る落雷では出ていなかった。
+#
+# 読んだ位置(Paper 26.3): ServerLevel.java、SkeletonTrapGoal.java
+file: net/minecraft/server/level/ServerLevel.java
+anchor @..1.15.2:
+    public void addGlobalEntity(LightningBolt lightningBolt) {
+anchor @1.16.1..1.21.11:
     this.addFreshEntity(lightningBolt);
-anchor @26.2..:
+anchor @26.1.1..:
     this.addFreshEntity(bolt);
-insert @..1.21.11:
+insert @1.16.1..1.21.11:
     if (dev.shifu.event.EntityEvents.lightningStrike(lightningBolt, org.bukkit.event.weather.LightningStrikeEvent.Cause.WEATHER)) {
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EntityEvents.lightningStrike(bolt, org.bukkit.event.weather.LightningStrikeEvent.Cause.WEATHER)) {
-insert-after:
+insert-after @..1.15.2:
+    if (!dev.shifu.event.EntityEvents.lightningStrike(lightningBolt)) {
+        return;
+    }
+insert-after @1.16.1..:
     }
 
-file @..1.20.6: net/minecraft/world/entity/animal/horse/SkeletonTrapGoal.java
+versions: 1.16.1..
+file @1.16.1..1.21.10: net/minecraft/world/entity/animal/horse/SkeletonTrapGoal.java
 file @1.21.11..: net/minecraft/world/entity/animal/equine/SkeletonTrapGoal.java
-vars: level bolt
-anchor @..1.20.6:
-    serverLevel.addFreshEntity(lightningBolt);
-anchor @1.21.11..:
+vars: bolt level
+anchor @1.16.1..1.16.1:
+    this.horse.level.addFreshEntity($bolt);
+anchor @1.16.2..:
     $level.addFreshEntity($bolt);
-insert @..1.20.6:
-    if (dev.shifu.event.EntityEvents.lightningStrike(lightningBolt, org.bukkit.event.weather.LightningStrikeEvent.Cause.TRAP)) {
-insert @1.21.11..:
+insert:
     if (dev.shifu.event.EntityEvents.lightningStrike($bolt, org.bukkit.event.weather.LightningStrikeEvent.Cause.TRAP)) {
 insert-after:
     }
 
-versions: ..1.20.6
+versions: 1.16.1..1.20.6
 file: net/minecraft/world/entity/projectile/ThrownTrident.java
-anchor:
+anchor @1.16.1..1.19.4:
+    this.level.addFreshEntity(lightningBolt);
+anchor @1.20..1.20.6:
     this.level().addFreshEntity(lightningBolt);
 insert:
     if (dev.shifu.event.EntityEvents.lightningStrike(lightningBolt, org.bukkit.event.weather.LightningStrikeEvent.Cause.TRIDENT)) {
 insert-after:
     }
 
-versions: ..1.20.6
+versions: 1.17..1.20.6
 file: net/minecraft/world/level/block/LightningRodBlock.java
 anchor:
     world.addFreshEntity(lightningBolt);

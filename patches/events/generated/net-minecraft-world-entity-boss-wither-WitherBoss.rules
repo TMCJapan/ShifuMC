@@ -5,22 +5,35 @@ file: net/minecraft/world/entity/boss/wither/WitherBoss.java
 vars: i selected
 anchor:
     this.setAlternativeTarget($i, $selected.getId());
-insert @..1.20.6:
+insert @..1.21.1:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)
-            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(this, livingEntity2, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY).isCancelled()) continue; // CraftBukkit
-insert @1.21.11..:
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(this, $selected, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY).isCancelled()) continue; // CraftBukkit
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(this, $selected, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY).isCancelled()) continue; // CraftBukkit
     }
+count @..1.16.5: 2
 
 # callEntityChangeBlockEvent
 file: net/minecraft/world/entity/boss/wither/WitherBoss.java
-vars: destroyed
-anchor @..1.20.6:
+vars: destroyed level
+anchor @..1.14.4:
+    flag = this.level.destroyBlock(blockPos, true) || flag;
+anchor @1.15..1.19.4:
+    flag = this.level.destroyBlock(blockPos, true, this) || flag;
+anchor @1.20..1.21.1:
     bl = this.level().destroyBlock(blockPos, true, this) || bl;
-anchor @1.21.11..:
-    $destroyed = level.destroyBlock(blockPos, true, this) || $destroyed;
-insert @..1.21.11:
+anchor @1.21.3..:
+    $destroyed = $level.destroyBlock(blockPos, true, this) || $destroyed;
+insert @..1.20:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, blockState.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }
+insert @1.20.1..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, blockState.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state
@@ -28,7 +41,7 @@ insert @..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, state.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state

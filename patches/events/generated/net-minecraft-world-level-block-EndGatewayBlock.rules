@@ -1,21 +1,32 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/block/EndGatewayBlock.java
 anchor:
     if (entity.canUsePortal(false)
-insert:
+insert @1.21..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.4..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
 
 # EntityPortalEnterEvent
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/block/EndGatewayBlock.java
 anchor:
     entity.setAsInsidePortal(this, pos);
-insert:
+insert @1.21..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - call EntityPortalEnterEvent
+        org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, world), org.bukkit.PortalType.END_GATEWAY); // Paper - add portal type
+        if (!event.callEvent()) return;
+        // Paper end - call EntityPortalEnterEvent
+    }
+insert @1.21.4..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - call EntityPortalEnterEvent
         org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), org.bukkit.PortalType.END_GATEWAY); // Paper - add portal type

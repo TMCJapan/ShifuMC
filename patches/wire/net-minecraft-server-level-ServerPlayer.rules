@@ -3,14 +3,57 @@
 # CraftPlayer.displayName() と ChatProcessor がここを読む。null のままだと
 # チャットを送った瞬間に落ちる。vanilla の行は 1 文字も変えていない。
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
+anchor @..1.15.2:
+    this.advancements = minecraftServer.getPlayerList().getPlayerAdvancements(this);
+anchor @1.16.1..:
     this.advancements = server.getPlayerList().getPlayerAdvancements(this);
-insert-after:
+insert-after @..1.16.4:
+    this.displayName = this.getScoreboardName();
+    this.canPickUpLoot = true;
+    this.maxHealthCache = this.getMaxHealth();
+insert-after @1.16.5..1.16.5:
+    this.displayName = this.getScoreboardName();
+    this.adventure$displayName = net.kyori.adventure.text.Component.text(this.getScoreboardName());
+    this.canPickUpLoot = true;
+    this.maxHealthCache = this.getMaxHealth();
+insert-after @1.17..1.19.4:
+    this.displayName = this.getScoreboardName();
+    this.adventure$displayName = net.kyori.adventure.text.Component.text(this.getScoreboardName());
+    this.bukkitPickUpLoot = true;
+    this.maxHealthCache = this.getMaxHealth();
+insert-after @1.20..:
     this.displayName = this.getScoreboardName();
     this.adventure$displayName = net.kyori.adventure.text.Component.text(this.getScoreboardName());
     this.bukkitPickUpLoot = true;
 
+# クライアントの言語。Player.locale() がここを読む。
+# 入れないと、誰がどの言語で繋いでも常に既定の en_US になる。
+versions: 1.16.1..1.17.1
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.chatVisibility = packet.getChatVisibility();
+insert-after @1.16.1..1.16.4:
+    this.locale = packet.language; // 1.16.4 の packet は getter を持たない(Paper 1.16.4 と同じく欄を読む)
+insert-after @1.16.5..1.16.5:
+    this.locale = packet.language; // 1.16.5 の packet は getter を持たない(Paper 1.16.5 と同じく欄を読む)
+    this.adventure$locale = java.util.Objects.requireNonNullElse(net.kyori.adventure.translation.Translator.parseLocale(this.locale), java.util.Locale.US);
+insert-after @1.17..1.17.1:
+    this.locale = packet.getLanguage(); // 1.17.1 の packet は record でなく getter
+    this.adventure$locale = java.util.Objects.requireNonNullElse(net.kyori.adventure.translation.Translator.parseLocale(this.locale), java.util.Locale.US);
+
+# クライアントの言語。Player.locale() がここを読む。
+# 入れないと、誰がどの言語で繋いでも常に既定の en_US になる。
+# 1.20.1 の vanilla は言語を持たない(language の欄は 1.20.2 から)。CraftBukkit の locale の欄に入れる(1.19.4 の枝と同じ)。
+versions: 1.18..1.20.1
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.chatVisibility = packet.chatVisibility();
+insert-after:
+    this.locale = packet.language();
+    this.adventure$locale = java.util.Objects.requireNonNullElse(net.kyori.adventure.translation.Translator.parseLocale(this.locale), java.util.Locale.US);
+
 # クライアントの言語。Player.locale() がここを読む(同 patch:1346)。
+versions: 1.20.2..
 file: net/minecraft/server/level/ServerPlayer.java
 vars: information
 anchor:
@@ -26,7 +69,7 @@ insert-after:
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch
 file: net/minecraft/server/level/ServerPlayer.java
-anchor @..1.20.6:
+anchor @..1.21.10:
     public Component getTabListDisplayName() {
 anchor @1.21.11..:
     public @Nullable Component getTabListDisplayName() {
@@ -39,7 +82,7 @@ insert-after:
 #
 # vanilla は常に 0。Paper は listOrder を返す。既定は 0 なので、
 # 誰も入れなければ vanilla と同じ値になる。
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     public int getTabListOrder() {

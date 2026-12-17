@@ -5,15 +5,23 @@ file: net/minecraft/world/item/EndCrystalItem.java
 vars: crystal
 anchor:
     level.addFreshEntity($crystal);
-insert @..1.20.6:
+insert @..1.16.5:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
-            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, endCrystal).isCancelled()) {
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, $crystal).isCancelled()) {
+        if (context.getPlayer() != null) ((org.bukkit.entity.Player) context.getPlayer().getBukkitEntity()).updateInventory(); // Paper - Fix inventory desync
+        return InteractionResult.FAIL;
+    }
+    // CraftBukkit end
+insert @1.17..1.21.1:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, $crystal).isCancelled()) {
         if (context.getPlayer() != null) context.getPlayer().containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
         return InteractionResult.FAIL;
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, $crystal).isCancelled()) {

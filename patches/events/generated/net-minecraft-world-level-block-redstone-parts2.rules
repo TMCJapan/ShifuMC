@@ -13,31 +13,55 @@
 versions: ..1.21.11
 file: net/minecraft/world/level/block/DoorBlock.java
 vars: neighborBlock flag
-anchor:
+anchor @..1.16.5:
+    if (block != this && flag != state.getValue(POWERED)) {
+anchor @1.17..1.21.11:
     if (!this.defaultBlockState().is($neighborBlock) && $flag != state.getValue(POWERED)) {
-insert @..1.20.6:
+insert @..1.19.2:
     if (!dev.shifu.event.BlockEvents.doorPower(world, pos, state)) {
         return;
     }
-insert @1.21.11..1.21.11:
+insert @1.19.3..1.19.3:
+    if (!dev.shifu.event.BlockEvents.doorPower(world, pos, state, this.openSound, this.closeSound)) {
+        return;
+    }
+insert @1.19.4..1.19.4:
+    if (!dev.shifu.event.BlockEvents.doorPower(world, pos, state, this.type)) {
+        return;
+    }
+insert @1.20..1.21.3:
+    if (!dev.shifu.event.BlockEvents.doorPower(world, pos, state)) {
+        return;
+    }
+insert @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.doorPower(level, pos, state)) {
         return;
     }
 
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/level/block/TripWireHookBlock.java
-anchor:
+vars: bl4 bl5 bl2 bl3
+anchor @..1.18.2:
+    this.playSound(world, pos, flag1, flag2, attachedValue, poweredValue);
+anchor @1.19..1.20.2:
+    this.emitState(world, pos, $bl4, $bl5, $bl2, $bl3);
+anchor @1.20.4..1.21.1:
     emitState(world, pos, bl5, bl6, bl3, bl4);
 insert:
     if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) > 0) {
         return;
     }
 
-versions: ..1.20.6
-file: net/minecraft/world/level/block/LecternBlock.java
+versions: ..1.16.5
+file: net/minecraft/world/level/block/entity/ChestBlockEntity.java
 anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(powered)), 3);
-insert:
-    if (!dev.shifu.event.BlockEvents.lecternRedstone(world, pos, state.getValue(POWERED), powered)) {
-        return;
-    }
+    this.openCount++;
+insert-after:
+    dev.shifu.event.BlockEvents.trappedChestEntity(this, this.openCount - 1, this.openCount);
+
+versions: ..1.16.5
+file: net/minecraft/world/level/block/entity/ChestBlockEntity.java
+anchor:
+    this.openCount--;
+insert-after:
+    dev.shifu.event.BlockEvents.trappedChestEntity(this, this.openCount + 1, this.openCount);

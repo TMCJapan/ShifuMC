@@ -1,12 +1,30 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # StructuresLocateEvent
-versions: ..1.21.11
+versions: 1.18.2..1.21.11
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 vars: generatorState level
-anchor:
+anchor @1.18.2..1.18.2:
+    Set<Holder<Biome>> set = holderSet.stream().flatMap(holder1 -> holder1.value().biomes().stream()).collect(Collectors.toSet());
+anchor @1.19..1.19.2:
+    Map<StructurePlacement, Set<Holder<Structure>>> map = new Object2ObjectArrayMap<>();
+anchor @1.19.3..1.21.11:
     ChunkGeneratorStructureState $generatorState = $level.getChunkSource().getGeneratorState();
-insert @..1.20.6:
+insert @1.18.2..1.18.2:
+    final dev.shifu.event.BlockEvents.StructureSearch shifuSearch = dev.shifu.event.BlockEvents.structuresLocate(serverLevel, holderSet, center, radius, skipExistingChunks);
+    if (shifuSearch != null) {
+        if (shifuSearch.cancelled()) {
+            return null;
+        }
+        if (shifuSearch.result() != null) {
+            return shifuSearch.result();
+        }
+        center = shifuSearch.pos();
+        radius = shifuSearch.radius();
+        skipExistingChunks = shifuSearch.unexplored();
+        holderSet = shifuSearch.structures();
+    }
+insert @1.19..1.19.2:
     final dev.shifu.event.BlockEvents.StructureSearch shifuSearch = dev.shifu.event.BlockEvents.structuresLocate(world, structures, center, radius, skipReferencedStructures);
     if (shifuSearch != null) {
         if (shifuSearch.cancelled()) {
@@ -20,14 +38,97 @@ insert @..1.20.6:
         skipReferencedStructures = shifuSearch.unexplored();
         structures = shifuSearch.structures();
     }
+insert @1.19.3..1.21.1:
+    final dev.shifu.event.BlockEvents.StructureSearch shifuSearch = dev.shifu.event.BlockEvents.structuresLocate($level, structures, center, radius, skipReferencedStructures);
+    if (shifuSearch != null) {
+        if (shifuSearch.cancelled()) {
+            return null;
+        }
+        if (shifuSearch.result() != null) {
+            return shifuSearch.result();
+        }
+        center = shifuSearch.pos();
+        radius = shifuSearch.radius();
+        skipReferencedStructures = shifuSearch.unexplored();
+        structures = shifuSearch.structures();
+    }
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - StructuresLocateEvent
+        // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
+        // ここにラムダを足すと vanilla のラムダの番号が繰り下がり、並びを局所変数に置くと
+        // 公式にもある List の @Local の候補が増える。並びの詰め替えは発火層でやる
+        final org.bukkit.World bukkitWorld = $level.getWorld();
+        final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(center, $level);
+        if (structures.size() != 0) {
+            final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structures), radius, skipReferencedStructures);
+            if (!event.callEvent()) {
+                return null;
+            }
+            if (event.getResult() != null) {
+                return Pair.of(io.papermc.paper.util.MCUtil.toBlockPos(event.getResult().pos()), dev.shifu.event.ShifuEvents.nmsStructure($level, event.getResult().structure()));
+            }
+            center = org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(event.getOrigin());
+            radius = event.getRadius();
+            skipReferencedStructures = event.shouldFindUnexplored();
+            structures = dev.shifu.event.ShifuEvents.nmsStructures($level, event.getStructures());
+        }
+        // Paper end
+    }
+insert @1.21.4..1.21.9:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - StructuresLocateEvent
+        // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
+        // ここにラムダを足すと vanilla のラムダの番号が繰り下がり、並びを局所変数に置くと
+        // 公式にもある List の @Local の候補が増える。並びの詰め替えは発火層でやる
+        final org.bukkit.World bukkitWorld = $level.getWorld();
+        final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, $level);
+        if (structure.size() != 0) {
+            final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structure), searchRadius, skipKnownStructures);
+            if (!event.callEvent()) {
+                return null;
+            }
+            if (event.getResult() != null) {
+                return Pair.of(io.papermc.paper.util.MCUtil.toBlockPos(event.getResult().pos()), dev.shifu.event.ShifuEvents.nmsStructure($level, event.getResult().structure()));
+            }
+            pos = org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(event.getOrigin());
+            searchRadius = event.getRadius();
+            skipKnownStructures = event.shouldFindUnexplored();
+            structure = dev.shifu.event.ShifuEvents.nmsStructures($level, event.getStructures());
+        }
+        // Paper end
+    }
+insert @1.21.10..1.21.10:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - StructuresLocateEvent
+        // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
+        // ここにラムダを足すと vanilla のラムダの番号が繰り下がり、並びを局所変数に置くと
+        // 公式にもある List の @Local の候補が増える。並びの詰め替えは発火層でやる
+        final org.bukkit.World bukkitWorld = $level.getWorld();
+        final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, $level);
+        if (structure.size() != 0) {
+            final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structure), radius, skipKnownStructures);
+            if (!event.callEvent()) {
+                return null;
+            }
+            if (event.getResult() != null) {
+                return Pair.of(io.papermc.paper.util.MCUtil.toBlockPos(event.getResult().pos()), dev.shifu.event.ShifuEvents.nmsStructure($level, event.getResult().structure()));
+            }
+            pos = org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(event.getOrigin());
+            radius = event.getRadius();
+            skipKnownStructures = event.shouldFindUnexplored();
+            structure = dev.shifu.event.ShifuEvents.nmsStructures($level, event.getStructures());
+        }
+        // Paper end
+    }
 insert @1.21.11..1.21.11:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - StructuresLocateEvent
         // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
         // ここにラムダを足すと vanilla のラムダの番号が繰り下がり、並びを局所変数に置くと
         // 公式にもある List の @Local の候補が増える。並びの詰め替えは発火層でやる
-        final org.bukkit.World bukkitWorld = level.getWorld();
-        final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
+        final org.bukkit.World bukkitWorld = $level.getWorld();
+        final org.bukkit.Location origin = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, $level);
         if (structure.size() != 0) {
             final io.papermc.paper.event.world.StructuresLocateEvent event = new io.papermc.paper.event.world.StructuresLocateEvent(bukkitWorld, origin, dev.shifu.event.ShifuEvents.apiStructures(structure), radius, skipKnownStructures);
             if (!event.callEvent()) {
@@ -47,26 +148,51 @@ insert @1.21.11..1.21.11:
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # AsyncStructureSpawnEvent
+versions: 1.19.4..
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 vars: structureManager start centerChunk
-anchor:
+anchor @1.19.4..26.2:
     $structureManager.setStartForStructure(sectionPos, structure, $start, $centerChunk);
-insert @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.structureSpawn(structureAccessor, structure, structureStart, pos)) {
+anchor @26.3..:
+    structureManager.setStartForStructure(structure, start, centerChunk);
+insert @1.19.4..1.21.1:
+    if (!dev.shifu.event.BlockEvents.structureSpawn($structureManager, structure, $start, pos)) {
         return true;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        BoundingBox box = structureStart.getBoundingBox();
-        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), chunkPos.x, chunkPos.z);
+        BoundingBox box = $start.getBoundingBox();
+        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent($structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), pos.x, pos.z);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             return true;
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        BoundingBox box = $start.getBoundingBox();
+        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent($structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), chunkPos.x, chunkPos.z);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }
+insert @26.1.1..26.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        BoundingBox box = $start.getBoundingBox();
+        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent($structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), sourceChunkPos.x(), sourceChunkPos.z());
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }
+insert @26.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         BoundingBox box = start.getBoundingBox();

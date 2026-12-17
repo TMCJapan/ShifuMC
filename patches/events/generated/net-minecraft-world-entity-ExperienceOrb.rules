@@ -1,55 +1,129 @@
+# PlayerExpChangeEvent。経験値を渡す直前
+versions: ..1.16.5
+file: net/minecraft/world/entity/ExperienceOrb.java
+anchor:
+    player.giveExperiencePoints(this.value);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerExpChangeEvent.class)) {
+        player.giveExperiencePoints(dev.shifu.event.EntityEvents.expChange(player, this.value));
+    } else {
+insert-after:
+    }
+
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # ExperienceOrbMergeEvent
+versions: 1.17..
 file: net/minecraft/world/entity/ExperienceOrb.java
 vars: orb
 anchor:
     this.count = this.count + $orb.count;
-insert @..1.20.6:
+insert @1.17..1.21.1:
     // Paper start - call other merge event
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent.class)
-            && !new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent((org.bukkit.entity.ExperienceOrb) this.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) other.getBukkitEntity()).callEvent()) {
+            && !new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent((org.bukkit.entity.ExperienceOrb) this.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) $orb.getBukkitEntity()).callEvent()) {
         return;
     }
     // Paper end - call other merge event
-insert @1.21.11..:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - call other merge event
+        if (!new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent((org.bukkit.entity.ExperienceOrb) this.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) $orb.getBukkitEntity()).callEvent()) {
+            return;
+        }
+        // Paper end - call other merge event
+    }
+insert @1.21.4..:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - call orb merge event
-        if (!new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent((org.bukkit.entity.ExperienceOrb) this.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) orb.getBukkitEntity()).callEvent()) {
+        if (!new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent((org.bukkit.entity.ExperienceOrb) this.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) $orb.getBukkitEntity()).callEvent()) {
             return;
         }
         // Paper end - call orb merge event
     }
 
 # callPlayerItemMendEvent
-versions: 1.21.11..
 file: net/minecraft/world/entity/ExperienceOrb.java
-vars: repair
-anchor:
+vars: i repair
+anchor @..1.20.2:
+            int $i = Math.min(this.xpToDurability(this.value), itemStack.getDamageValue());
+anchor @1.20.4..1.20.6:
+            int i = Math.min(this.xpToDurability(amount), itemStack.getDamageValue());
+anchor @1.21..:
     itemStack.setDamageValue(itemStack.getDamageValue() - $repair);
-insert @1.21.11..1.21.11:
+insert @1.21..1.21.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) {
+        // 1.21 から直す量は j、使う経験値は Paper と同じ式で渡す。式は局所変数に置かない(上と同じ理由)
+        // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/ExperienceOrb.java:354-364
+        $repair = dev.shifu.event.ItemEvents.itemMend(player, this, itemStack, optional.get().inSlot(), $repair, $repair > 0 ? $repair * amount / i : 0);
+        if ($repair < 0) {
+            return amount;
+        }
+    }
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         // Paper start - mending event
-        final int consumedExperience = min > 0 ? min * value / i : 0;
-        org.bukkit.event.player.PlayerItemMendEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(player, this, itemStack, randomItemWith.get().inSlot(), min, consumedExperience);
+        final int consumedExperience = $repair > 0 ? $repair * amount / i : 0;
+        org.bukkit.event.player.PlayerItemMendEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(player, this, itemStack, optional.get().inSlot(), $repair, consumedExperience);
         // Paper end - mending event
-        min = event.getRepairAmount();
+        $repair = event.getRepairAmount();
+        if (event.isCancelled()) {
+            return amount;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Paper start - mending event
+        final int consumedExperience = $repair > 0 ? $repair * value / i : 0;
+        org.bukkit.event.player.PlayerItemMendEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(player, this, itemStack, randomItemWith.get().inSlot(), $repair, consumedExperience);
+        // Paper end - mending event
+        $repair = event.getRepairAmount();
         if (event.isCancelled()) {
             return value;
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         // Paper start - mending event
-        final int consumedExperience = repair > 0 ? repair * amount / toRepairFromXpAmount : 0;
-        org.bukkit.event.player.PlayerItemMendEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(player, this, itemStack, selected.get().inSlot(), repair, consumedExperience);
+        final int consumedExperience = $repair > 0 ? $repair * amount / toRepairFromXpAmount : 0;
+        org.bukkit.event.player.PlayerItemMendEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemMendEvent(player, this, itemStack, selected.get().inSlot(), $repair, consumedExperience);
         // Paper end - mending event
-        repair = event.getRepairAmount();
+        $repair = event.getRepairAmount();
         if (event.isCancelled()) {
             return amount;
         }
         // CraftBukkit end
+    }
+insert-after @..1.16.5:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) {
+        $i = dev.shifu.event.ItemEvents.itemMend(player, this, itemStack, randomItemWith.getKey(), $i);
+        if ($i < 0) {
+            $i = 0;
+        }
+    }
+insert-after @1.17..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) {
+        $i = dev.shifu.event.ItemEvents.itemMend(player, this, itemStack, randomItemWith.getKey(), $i);
+        if ($i < 0) {
+            return amount;
+        }
+    }
+insert-after @1.20..1.20.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) {
+        $i = dev.shifu.event.ItemEvents.itemMend(player, this, itemStack, entry.getKey(), $i);
+        if ($i < 0) {
+            return amount;
+        }
+    }
+insert-after @1.20.4..1.20.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemMendEvent.class)) {
+        i = dev.shifu.event.ItemEvents.itemMend(player, this, itemStack, entry.getKey(), i);
+        if (i < 0) {
+            return amount;
+        }
     }

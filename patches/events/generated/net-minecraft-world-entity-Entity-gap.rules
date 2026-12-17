@@ -1,25 +1,40 @@
 # Entity の発火のうち、26.3 で抜けていたもの。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
 
 # VehicleEnterEvent と EntityMountEvent。乗れると決まった直後、前の乗り物から降りる前。
 file: net/minecraft/world/entity/Entity.java
-anchor @..1.20.6:
+anchor @..1.15.2:
+    this.vehicle = entity;
+    this.vehicle.addPassenger(this);
+anchor @1.16.1..1.21.1:
                 this.setPose(Pose.STANDING);
                 this.vehicle = entity;
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.3:
     if (force || this.canRide(entity) && entity.canAddPassenger(this)) {
-anchor @26.2..:
+anchor @1.21.4..1.21.9:
+    if (force || this.canRide(vehicle) && vehicle.canAddPassenger(this)) {
+anchor @1.21.10..1.21.11:
+    if (force || this.canRide(entity) && entity.canAddPassenger(this)) {
+anchor @26.1.1..:
     if (force || this.canRide(entityToRide) && entityToRide.canAddPassenger(this)) {
-insert @..1.20.6:
+insert @..1.21.1:
     if (!dev.shifu.event.EntityEvents.mount(this, entity)) {
         return false;
     }
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.3..1.21.3:
     if (!dev.shifu.event.EntityEvents.mount(this, entity)) {
         return false;
     }
-insert-after @26.2..:
+insert-after @1.21.4..1.21.9:
+    if (!dev.shifu.event.EntityEvents.mount(this, vehicle)) {
+        return false;
+    }
+insert-after @1.21.10..1.21.11:
+    if (!dev.shifu.event.EntityEvents.mount(this, entity)) {
+        return false;
+    }
+insert-after @26.1.1..:
     if (!dev.shifu.event.EntityEvents.mount(this, entityToRide)) {
         return false;
     }
@@ -31,14 +46,14 @@ file: net/minecraft/world/entity/Entity.java
 anchor @..1.21.11:
     this.vehicle = null;
     entity.removePassenger(this);
-anchor @26.2..:
+anchor @26.1.1..:
     this.vehicle = null;
     oldVehicle.removePassenger(this);
 insert @..1.21.11:
     if (!dev.shifu.event.EntityEvents.dismount(this, entity)) {
         return;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (!dev.shifu.event.EntityEvents.dismount(this, oldVehicle)) {
         return;
     }
@@ -46,25 +61,50 @@ insert @26.2..:
 # VehicleBlockCollisionEvent。乗り物が横に壁へ当たったとき。Paper は動かす前の速度(originalMovement)を
 # 載せるが、Shifu は局所変数を足さない(MOD の @Local の候補が増える)ので、補正後の delta を載せる。
 file: net/minecraft/world/entity/Entity.java
-anchor @..1.20.6:
+vars: onBlock effectState delta movement
+anchor @..1.14.4:
+    if (this.makeStepSound() && (!this.onGround || !this.isSneaking() || !(this instanceof Player)) && !this.isPassenger()) {
+anchor @1.15..1.16.5:
+                if (this.onGround && !this.isSteppingCarefully()) {
+                    block.stepOn(this.level, onPos, this);
+anchor @1.17..1.18.2:
+                if (this.onGround && !this.isSteppingCarefully()) {
+                    block.stepOn(this.level, onPos, blockState, this);
+anchor @1.19..1.19.4:
+                if (this.onGround) {
+                    block.stepOn(this.level, onPosLegacy, blockState, this);
+anchor @1.20..1.20.6:
             this.setOnGroundWithKnownMovement(this.verticalCollisionBelow, vec3);
-anchor @1.21.11..1.21.11:
-    if (this.canSimulateMovement()) {
+anchor @1.21..1.21.1:
+    this.setOnGroundWithMovement(this.verticalCollisionBelow, vec3);
+anchor @1.21.3..1.21.4:
+    if (this.isControlledByLocalInstance()) {
     Block block = blockState.getBlock();
     if (movement.y != vec3.y) {
     block.updateEntityMovementAfterFallOn(this.level(), this);
     }
     }
+anchor @1.21.5..26.1.2:
+    if (this.canSimulateMovement()) {
+        Block $onBlock = $effectState.getBlock();
+        if ($delta.y != $movement.y) {
+            $onBlock.updateEntityMovementAfterFallOn(this.level(), this);
+        }
+    }
 anchor @26.2..:
     this.restituteMovementAfterCollisions(effectState, xCollision, zCollision, movement);
     }
-insert @..1.20.6:
+insert @..1.21.1:
     if (this.horizontalCollision) {
         dev.shifu.event.EntityEvents.vehicleBlockCollision(this, movement, vec3);
     }
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.3..1.21.4:
     if (this.horizontalCollision) {
         dev.shifu.event.EntityEvents.vehicleBlockCollision(this, movement, vec3);
+    }
+insert-after @1.21.5..26.1.2:
+    if (this.horizontalCollision) {
+        dev.shifu.event.EntityEvents.vehicleBlockCollision(this, $delta, $movement);
     }
 insert-after @26.2..:
     if (this.horizontalCollision) {
@@ -72,29 +112,50 @@ insert-after @26.2..:
     }
 
 # EntityTeleportEvent(EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。プレイヤー以外の
-# テレポート(門・コマンド)の直前。行き先が変われば作り直した行き先で teleport を呼び直す(中では出さない)。
-versions: 1.21.11..
+# テレポート(門・コマンド)の直前。行き先が変われば teleportTarget を入れ直す。teleport を呼び直すと
+# Fabric API の AFTER_ENTITY_CHANGE_WORLD(teleport の RETURN に当たる)が 2 回出る。
+versions: 1.21..1.21.3
 file: net/minecraft/world/entity/Entity.java
-anchor @1.21.11..1.21.11:
-    ServerLevel level = teleportTransition.newLevel();
-    boolean flag = level.dimension() != serverLevel.dimension();
-anchor @26.2..:
-    ServerLevel newLevel = transition.newLevel();
-    boolean otherDimension = newLevel.dimension() != serverLevel.dimension();
-insert @1.21.11..1.21.11:
-    if (dev.shifu.event.EntityEvents.entityTeleport(this, teleportTransition) != teleportTransition) {
-        return dev.shifu.event.EntityEvents.entityTeleportRedirected(this);
+anchor @1.21..1.21.1:
+    public Entity changeDimension(DimensionTransition teleportTarget) {
+    if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
+anchor @1.21.3..1.21.3:
+    ServerLevel serverLevel3 = teleportTarget.newLevel();
+    boolean bl = serverLevel3.dimension() != serverLevel.dimension();
+insert @1.21.3..1.21.3:
+    teleportTarget = dev.shifu.event.EntityEvents.entityTeleport(this, teleportTarget);
+    if (teleportTarget == null) {
+        return null;
     }
-insert @26.2..:
-    if (dev.shifu.event.EntityEvents.entityTeleport(this, transition) != transition) {
+insert-after @1.21..1.21.1:
+    teleportTarget = dev.shifu.event.EntityEvents.entityTeleport(this, teleportTarget);
+    if (teleportTarget == null) {
+        return null;
+    }
+
+# EntityTeleportEvent(EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。プレイヤー以外の
+# テレポート(門・コマンド)の直前。行き先が変われば作り直した行き先で teleport を呼び直す(中では出さない)。
+versions: 1.21.4..
+file: net/minecraft/world/entity/Entity.java
+vars: transition otherDimension
+anchor @1.21.4..1.21.11:
+    ServerLevel level = $transition.newLevel();
+    boolean $otherDimension = level.dimension() != serverLevel.dimension();
+anchor @26.1.1..:
+    ServerLevel newLevel = $transition.newLevel();
+    boolean $otherDimension = newLevel.dimension() != serverLevel.dimension();
+insert:
+    if (dev.shifu.event.EntityEvents.entityTeleport(this, $transition) != $transition) {
         return dev.shifu.event.EntityEvents.entityTeleportRedirected(this);
     }
 
 # PlayerUntrackEntityEvent。プレイヤーから見えなくなったとき(どの経路でもここを通る)。
+versions: 1.20.4..
 file: net/minecraft/world/entity/Entity.java
-anchor @..1.21.11:
-    public void stopSeenByPlayer(ServerPlayer player) {
-anchor @26.2..:
-    public void stopSeenByPlayer(final ServerPlayer player) {
+vars: player
+anchor @1.20.4..1.21.11:
+    public void stopSeenByPlayer(ServerPlayer $player) {
+anchor @26.1.1..:
+    public void stopSeenByPlayer(final ServerPlayer $player) {
 insert-after:
-    dev.shifu.event.PlayerEvents.untrackEntity(player, this);
+    dev.shifu.event.PlayerEvents.untrackEntity($player, this);

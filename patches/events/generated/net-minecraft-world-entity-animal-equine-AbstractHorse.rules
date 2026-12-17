@@ -1,13 +1,28 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callHorseJumpEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/equine/AbstractHorse.java
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/animal/horse/AbstractHorse.java
+file @1.21.11..: net/minecraft/world/entity/animal/equine/AbstractHorse.java
 anchor:
     this.allowStandSliding = true;
     this.standIfPossible();
     this.playJumpSound();
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.HorseJumpEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        float power;
+        if (height >= 90) {
+            power = 1.0F;
+        } else {
+            power = 0.4F + 0.4F * (float) height / 90.0F;
+        }
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callHorseJumpEvent(this, power)) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.HorseJumpEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         float power;
@@ -21,7 +36,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.HorseJumpEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         float power;

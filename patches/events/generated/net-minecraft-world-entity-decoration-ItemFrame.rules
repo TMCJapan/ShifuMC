@@ -1,47 +1,63 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerItemFrameChangeEvent, handleNonLivingEntityDamageEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/decoration/ItemFrame.java
-vars: source
+vars: level source
 anchor:
-    this.dropItem(level, $source.getEntity(), false);
-insert @1.21.11..1.21.11:
+    this.dropItem($level, $source.getEntity(), false);
+insert @1.21.3..1.21.11:
     if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire EntityDamageEvent
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, damageSource, amount, false) || this.isRemoved()) {
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, $source, amount, false) || this.isRemoved()) {
             return true;
         }
         // CraftBukkit end
         // Paper start - Add PlayerItemFrameChangeEvent
-        if (damageSource.getEntity() instanceof Player player) {
+        if ($source.getEntity() instanceof Player player) {
             var event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), this.getItem().asBukkitCopy(), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE);
             if (!event.callEvent()) return true; // return true here because you aren't cancelling the damage, just the change
             this.setItem(ItemStack.fromBukkitCopy(event.getItemStack()), false);
         }
         // Paper end - Add PlayerItemFrameChangeEvent
     }
-insert @26.2..:
+insert @26.1.1..26.2:
     if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire EntityDamageEvent
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage, false) || this.isRemoved()) {
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, $source, damage, false) || this.isRemoved()) {
             return true;
         }
         // CraftBukkit end
         // Paper start - Add PlayerItemFrameChangeEvent
-        if (source.getEntity() instanceof Player player) {
+        if ($source.getEntity() instanceof Player player) {
             var event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), this.getItem().asBukkitCopy(), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE);
             if (!event.callEvent()) return true; // return true here because you aren't cancelling the damage, just the change
             this.setItem(ItemStack.fromBukkitCopy(event.getItemStack()), false);
+        }
+        // Paper end - Add PlayerItemFrameChangeEvent
+    }
+insert @26.3..:
+    if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire EntityDamageEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, $source, damage, false) || this.isRemoved()) {
+            return true;
+        }
+        // CraftBukkit end
+        // Paper start - Add PlayerItemFrameChangeEvent
+        if ($source.getEntity() instanceof Player player) {
+            var event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(this.getItem()), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE);
+            if (!event.callEvent()) return true; // return true here because you aren't cancelling the damage, just the change
+            this.setItem(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()), false);
         }
         // Paper end - Add PlayerItemFrameChangeEvent
     }
 
 # PlayerItemFrameChangeEvent
+versions: 1.18..
 file: net/minecraft/world/entity/decoration/ItemFrame.java
 anchor:
     this.playSound(this.getRotateItemSound(), 1.0F, 1.0F);
-insert @..1.20.6:
+insert @1.18..1.21.1:
     // Paper start - Add PlayerItemFrameChangeEvent
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class)) {
         org.bukkit.inventory.ItemStack shifuFramed = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(this.getItem());
@@ -57,7 +73,7 @@ insert @..1.20.6:
         }
     }
     // Paper end - Add PlayerItemFrameChangeEvent
-insert @1.21.11..:
+insert @1.21.3..26.2:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerItemFrameChangeEvent
         io.papermc.paper.event.player.PlayerItemFrameChangeEvent event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), this.getItem().asBukkitCopy(), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.ROTATE);
@@ -65,5 +81,15 @@ insert @1.21.11..:
             return InteractionResult.FAIL;
         }
         setItem(ItemStack.fromBukkitCopy(event.getItemStack()), false, false);
+        // Paper end - Add PlayerItemFrameChangeEvent
+    }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerItemFrameChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add PlayerItemFrameChangeEvent
+        io.papermc.paper.event.player.PlayerItemFrameChangeEvent event = new io.papermc.paper.event.player.PlayerItemFrameChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.ItemFrame) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(this.getItem()), io.papermc.paper.event.player.PlayerItemFrameChangeEvent.ItemFrameChangeAction.ROTATE);
+        if (!event.callEvent()) {
+            return InteractionResult.FAIL;
+        }
+        setItem(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()), false, false);
         // Paper end - Add PlayerItemFrameChangeEvent
     }

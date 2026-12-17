@@ -1,30 +1,51 @@
-# PlayerInteractEvent の空中のクリック。Paper 1.20.6 は handleUseItem と handleAnimate で、目から線を引いて何にも
+# PlayerInteractEvent の空中のクリック。Paper 1.21.1 は handleUseItem と handleAnimate で、目から線を引いて何にも
 # 当たらなければ RIGHT_CLICK_AIR / LEFT_CLICK_AIR を出す。Shifu は出していなかった。
 # 名前の順で ServerGamePacketListenerImpl-swing.rules より先に当たるので、左クリックは腕振りの前に出る。
 #
-# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java
+# 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java
 #   (handleUseItem・handleAnimate)
 
 # PlayerInteractEvent(空中の右クリック)。手に持った物を使う直前
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-    InteractionResult interactionResult = this.player.gameMode.useItem(this.player, serverLevel, itemStack, interactionHand);
-insert:
+vars: serverLevel itemStack interactionHand
+anchor @..1.15.2:
+    this.player.gameMode.useItem(this.player, level, itemInHand, hand);
+anchor @1.16.1..1.21.1:
+    InteractionResult interactionResult = this.player.gameMode.useItem(this.player, $serverLevel, $itemStack, $interactionHand);
+insert @..1.14.3:
     if (dev.shifu.event.PlayerEvents.listeningInteract()) {
-        if (dev.shifu.event.PlayerEvents.useItemAir(this.player, serverLevel, itemStack, interactionHand)) {
+        if (dev.shifu.event.PlayerEvents.useItemAir(this.player, level, itemInHand, hand)) {
             return;
         }
-        itemStack = this.player.getItemInHand(interactionHand);
-        if (itemStack.isEmpty()) {
+    }
+insert @1.14.4..1.15.2:
+    if (dev.shifu.event.PlayerEvents.listeningInteract()) {
+        if (dev.shifu.event.PlayerEvents.useItemAir(this.player, level, itemInHand, hand)) {
+            return;
+        }
+        itemInHand = this.player.getItemInHand(hand);
+        if (itemInHand.isEmpty()) {
+            return;
+        }
+    }
+insert @1.16.1..1.21.1:
+    if (dev.shifu.event.PlayerEvents.listeningInteract()) {
+        if (dev.shifu.event.PlayerEvents.useItemAir(this.player, $serverLevel, $itemStack, $interactionHand)) {
+            return;
+        }
+        $itemStack = this.player.getItemInHand($interactionHand);
+        if ($itemStack.isEmpty()) {
             return;
         }
     }
 
 # PlayerInteractEvent(空中の左クリック)。腕振りのイベント(…-swing.rules)より先
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.player.swing(packet.getHand());
-insert:
+insert @..1.19.4:
+    dev.shifu.event.PlayerEvents.leftClickAir(this.player, this.player.level);
+insert @1.20..1.21.1:
     dev.shifu.event.PlayerEvents.leftClickAir(this.player, this.player.level());

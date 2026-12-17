@@ -1,17 +1,63 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callPlayerFishBucketEvent
-versions: 26.2..
-file: net/minecraft/world/entity/Bucketable.java
+versions: 1.17..
+file @1.17..26.1.2: net/minecraft/world/entity/animal/Bucketable.java
+file @26.2..: net/minecraft/world/entity/Bucketable.java
+vars: result itemStack bucket
 anchor:
-    ItemStack result = ItemUtils.createFilledResult(itemStack, player, bucket, false);
-insert:
+    ItemStack $result = ItemUtils.createFilledResult($itemStack, player, $bucket, false);
+insert @1.17..1.19.4:
+    if (!dev.shifu.event.PlayerEvents.bucketEntity(entity, player, $itemStack, $bucket, hand)) {
+        return Optional.of(InteractionResult.sidedSuccess(entity.level.isClientSide));
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.PlayerEvents.bucketEntity(entity, player, $itemStack, $bucket, hand)) {
+        return Optional.of(InteractionResult.sidedSuccess(entity.level().isClientSide));
+    }
+insert @1.21.3..1.21.6:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFishEvent.class))) { // Shifu - 登録が無ければ組み立てない
-        org.bukkit.event.player.PlayerBucketEntityEvent playerBucketFishEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(pickupEntity, player, itemStack, bucket, hand);
-        bucket = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(playerBucketFishEvent.getEntityBucket());
+        org.bukkit.event.player.PlayerBucketEntityEvent playerBucketFishEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(entity, player, $itemStack, $bucket, hand);
+        $bucket = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(playerBucketFishEvent.getEntityBucket());
         if (playerBucketFishEvent.isCancelled()) {
             // Paper start - Fix inventory desync
-            if (player.hasInfiniteMaterials() || itemStack.getCount() > 1) {
+            if (player.hasInfiniteMaterials() || $itemStack.getCount() > 1) {
+                player.containerMenu.sendAllDataToRemote();
+            } else {
+                player.containerMenu.sendAllDataToRemote();
+            }
+            // Paper end - Fix inventory desync
+            entity.resendPossiblyDesyncedEntityData((ServerPlayer) player); // Paper
+            return Optional.of(InteractionResult.FAIL);
+        }
+        entity.playSound(entity.getPickupSound(), 1.0F, 1.0F);
+        // CraftBukkit end
+    }
+insert @1.21.7..1.21.11:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFishEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.event.player.PlayerBucketEntityEvent playerBucketFishEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(entity, player, $itemStack, $bucket, hand);
+        $bucket = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(playerBucketFishEvent.getEntityBucket());
+        if (playerBucketFishEvent.isCancelled()) {
+            // Paper start - Fix inventory desync
+            if (player.hasInfiniteMaterials() || $itemStack.getCount() > 1) {
+                player.containerMenu.sendAllDataToRemote();
+            } else {
+                player.containerMenu.forceHeldSlot(hand);
+            }
+            // Paper end - Fix inventory desync
+            entity.resendPossiblyDesyncedEntityData((ServerPlayer) player); // Paper
+            return Optional.of(InteractionResult.FAIL);
+        }
+        entity.playSound(entity.getPickupSound(), 1.0F, 1.0F);
+        // CraftBukkit end
+    }
+insert @26.1.1..:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFishEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.event.player.PlayerBucketEntityEvent playerBucketFishEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerFishBucketEvent(pickupEntity, player, $itemStack, $bucket, hand);
+        $bucket = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(playerBucketFishEvent.getEntityBucket());
+        if (playerBucketFishEvent.isCancelled()) {
+            // Paper start - Fix inventory desync
+            if (player.hasInfiniteMaterials() || $itemStack.getCount() > 1) {
                 player.containerMenu.sendAllDataToRemote();
             } else {
                 player.containerMenu.forceHeldSlot(hand);

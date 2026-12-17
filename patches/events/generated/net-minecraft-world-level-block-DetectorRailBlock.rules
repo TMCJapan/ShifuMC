@@ -1,16 +1,26 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
+versions: 1.16.5..
 file: net/minecraft/world/level/block/DetectorRailBlock.java
-anchor @..1.20.6:
+vars: level
+anchor @1.16.5..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-anchor @1.21.11..:
+anchor @1.21.3..1.21.8:
+    if (!$level.isClientSide) {
+anchor @1.21.9..:
     if (!level.isClientSide()) {
-insert @1.21.11..:
+insert @1.21.3..1.21.8:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at($level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.9..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
-insert-after @..1.20.6:
+insert-after @1.16.5..1.21.1:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
 
@@ -19,37 +29,50 @@ file: net/minecraft/world/level/block/DetectorRailBlock.java
 vars: shouldBePressed wasPressed
 anchor:
     if ($shouldBePressed && !$wasPressed) {
-insert @..1.20.6:
+insert @..1.21.1:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)
-            && bl != bl2) {
+            && $wasPressed != $shouldBePressed) {
         org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
 
-        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, bl ? 15 : 0, bl2 ? 15 : 0);
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, $wasPressed ? 15 : 0, $shouldBePressed ? 15 : 0);
         world.getCraftServer().getPluginManager().callEvent(eventRedstone);
 
-        bl2 = eventRedstone.getNewCurrent() > 0;
+        $shouldBePressed = eventRedstone.getNewCurrent() > 0;
     }
     // CraftBukkit end
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        if (poweredValue != flag) {
-            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        if ($wasPressed != $shouldBePressed) {
+            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
 
-            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, poweredValue ? 15 : 0, flag ? 15 : 0);
-            level.getCraftServer().getPluginManager().callEvent(eventRedstone);
+            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, $wasPressed ? 15 : 0, $shouldBePressed ? 15 : 0);
+            world.getCraftServer().getPluginManager().callEvent(eventRedstone);
 
-            flag = eventRedstone.getNewCurrent() > 0;
+            $shouldBePressed = eventRedstone.getNewCurrent() > 0;
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if ($wasPressed != $shouldBePressed) {
+            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+
+            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, $wasPressed ? 15 : 0, $shouldBePressed ? 15 : 0);
+            level.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+            $shouldBePressed = eventRedstone.getNewCurrent() > 0;
+        }
+        // CraftBukkit end
+    }
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
 
         // Paper start - Call BlockRedstoneEvent
-        if (wasPressed != shouldBePressed) {
-            if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, shouldBePressed)) {
+        if ($wasPressed != $shouldBePressed) {
+            if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, $shouldBePressed)) {
                 return;
             }
         }

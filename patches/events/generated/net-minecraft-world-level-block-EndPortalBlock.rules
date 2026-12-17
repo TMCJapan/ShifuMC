@@ -1,33 +1,51 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
-versions: ..1.20.6
 file: net/minecraft/world/level/block/EndPortalBlock.java
-anchor:
+anchor @..1.15.2:
+    entity.changeDimension(world.dimension.getType() == DimensionType.THE_END ? DimensionType.OVERWORLD : DimensionType.THE_END);
+anchor @1.16.1..1.16.4:
+    ResourceKey<Level> resourceKey = world.dimension() == Level.END ? Level.OVERWORLD : Level.END;
+anchor @1.16.5..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-insert-after:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
-            && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
-
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
-
-# EntityInsideBlockEvent
-versions: 1.21.11..
-file: net/minecraft/world/level/block/EndPortalBlock.java
-anchor:
+anchor @1.21.3..:
     if (entity.canUsePortal(false)) {
-insert:
+insert @..1.16.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) {
+        new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
+                new org.bukkit.Location(world.getWorld(), pos.getX(), pos.getY(), pos.getZ())).callEvent();
+    }
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.4..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
+insert-after @1.16.5..1.21.1:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
+            && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
 
 # EntityPortalEnterEvent
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/block/EndPortalBlock.java
-vars: player
-anchor:
+vars: level player
+anchor @1.21..1.21.8:
+    if (!$level.isClientSide && $level.dimension() == Level.END && entity instanceof ServerPlayer serverPlayer && !serverPlayer.seenCredits) {
+anchor @1.21.9..:
     if (!level.isClientSide() && level.dimension() == Level.END && entity instanceof ServerPlayer $player && !$player.seenCredits) {
-insert @1.21.11..1.21.11:
+insert @1.21..1.21.8:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Entity in portal
+        org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, $level), org.bukkit.PortalType.ENDER); // Paper - add portal type
+        $level.getCraftServer().getPluginManager().callEvent(event);
+        if (event.isCancelled()) return; // Paper - make cancellable
+        // CraftBukkit end
+    }
+insert @1.21.9..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Entity in portal
         org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), org.bukkit.PortalType.ENDER); // Paper - add portal type
@@ -35,7 +53,7 @@ insert @1.21.11..1.21.11:
         if (event.isCancelled()) return; // Paper - make cancellable
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPortalEnterEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Entity in portal
         org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), org.bukkit.PortalType.ENDER); // Paper - add portal type
@@ -44,7 +62,7 @@ insert @26.2..:
     }
 
 # handlePortalEvents
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/level/block/EndPortalBlock.java
 anchor:
     return new TeleportTransition(

@@ -1,30 +1,35 @@
 # ChunkUnloadEvent。チャンクを読み捨てる直前(まだ読み込み済みのうち。main の上)。
 # isSaveChunk を false にされたら保存しない(Paper は mustNotSave で isUnsaved を偽にする)。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch(unloadCallback)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/chunk/LevelChunk.java.patch(unloadCallback)
 file: net/minecraft/server/level/ChunkMap.java
 vars: chunk
-anchor @..1.20.6:
-    if (chunk instanceof LevelChunk) {
-    ((LevelChunk)chunk).setLoaded(false);
+anchor @..1.14.1:
+    if (this.pendingUnloads.remove(l, chunkHolder) && chunkAccess != null) {
+anchor @1.14.2..1.20.6:
+    if ($chunk instanceof LevelChunk) {
+    ((LevelChunk)$chunk).setLoaded(false);
     }
 
-    this.save(chunk);
-anchor @1.21.11..:
+    this.save($chunk);
+anchor @1.21..:
     if ($chunk instanceof LevelChunk levelChunk) {
         levelChunk.setLoaded(false);
     }
 
     this.save($chunk);
-insert @..1.20.6:
-    final boolean shifuSaveChunk = dev.shifu.event.BlockEvents.chunkUnloading(chunk);
-insert @1.21.11..:
+insert @1.14.2..:
     final boolean shifuSaveChunk = dev.shifu.event.BlockEvents.chunkUnloading($chunk);
+insert-after @..1.14.1:
+    final boolean shifuSaveChunk = dev.shifu.event.BlockEvents.chunkUnloading(chunkAccess);
 
 # 保存の文だけを囲む(ChunkMap の中で 1 か所)
+versions: 1.17.1..
 file: net/minecraft/server/level/ChunkMap.java
 vars: chunk
-anchor:
+anchor @1.17.1..1.17.1:
+    this.save(chunk);
+anchor @1.18..:
     this.save($chunk);
 insert:
     if (shifuSaveChunk) {

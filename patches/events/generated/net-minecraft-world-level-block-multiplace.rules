@@ -6,45 +6,43 @@
 # 読んだ位置: paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:500
 # (callBlockMultiPlaceEvent)
 
-# ベッドの頭
-file: net/minecraft/world/level/block/BedBlock.java
-anchor @..1.20.6:
-            world.setBlock(blockPos, state.setValue(PART, BedPart.HEAD), 3);
-anchor @1.21.11..1.21.11:
-    level.setBlock(blockPos, state.setValue(PART, BedPart.HEAD), Block.UPDATE_ALL);
+# ベッドの頭。26.3 はベッドを置く処理を AbstractBedBlock(藁のベッドと共通)に移した
+file @..26.2: net/minecraft/world/level/block/BedBlock.java
+file @26.3..: net/minecraft/world/level/block/AbstractBedBlock.java
+vars: level otherPos
+anchor @..1.21.9:
+    $level.setBlock($otherPos, state.setValue(PART, BedPart.HEAD), 3);
+anchor @1.21.10..26.1.2:
+    $level.setBlock($otherPos, state.setValue(PART, BedPart.HEAD), Block.UPDATE_ALL);
 anchor @26.2..:
-    level.setBlockAndUpdate(otherPos, state.setValue(PART, BedPart.HEAD));
-insert @..1.20.6:
-    dev.shifu.event.ShifuEvents.capturePlace(world, blockPos);
-insert @1.21.11..1.21.11:
-    dev.shifu.event.ShifuEvents.capturePlace(level, blockPos);
-insert @26.2..:
-    dev.shifu.event.ShifuEvents.capturePlace(level, otherPos);
+    $level.setBlockAndUpdate($otherPos, state.setValue(PART, BedPart.HEAD));
+insert:
+    dev.shifu.event.ShifuEvents.capturePlace($level, $otherPos);
 
 # 扉の上半分
 file: net/minecraft/world/level/block/DoorBlock.java
-anchor @..1.20.6:
-        world.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
-anchor @1.21.11..1.21.11:
-    level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+vars: level
+anchor @..1.21.9:
+    $level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
+anchor @1.21.10..26.1.2:
+    $level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
 anchor @26.2..:
-    level.setBlockAndUpdate(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER));
-insert @..1.20.6:
-    dev.shifu.event.ShifuEvents.capturePlace(world, pos.above());
-insert @1.21.11..:
-    dev.shifu.event.ShifuEvents.capturePlace(level, pos.above());
+    $level.setBlockAndUpdate(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER));
+insert:
+    dev.shifu.event.ShifuEvents.capturePlace($level, pos.above());
 
 # 背の高い草・花の上半分
 file: net/minecraft/world/level/block/DoublePlantBlock.java
-anchor @..1.20.6:
-        world.setBlock(blockPos, copyWaterloggedFrom(world, blockPos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)), 3);
-anchor @1.21.11..1.21.11:
-    level.setBlock(blockPos, copyWaterloggedFrom(level, blockPos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)), Block.UPDATE_ALL);
+vars: level abovePos
+anchor @..1.17:
+        world.setBlock(pos.above(), this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER), 3);
+anchor @1.17.1..1.21.9:
+    $level.setBlock($abovePos, copyWaterloggedFrom($level, $abovePos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)), 3);
+anchor @1.21.10..26.1.2:
+    $level.setBlock($abovePos, copyWaterloggedFrom($level, $abovePos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)), Block.UPDATE_ALL);
 anchor @26.2..:
-    level.setBlockAndUpdate(abovePos, copyWaterloggedFrom(level, abovePos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)));
-insert @..1.20.6:
-    dev.shifu.event.ShifuEvents.capturePlace(world, blockPos);
-insert @1.21.11..1.21.11:
-    dev.shifu.event.ShifuEvents.capturePlace(level, blockPos);
-insert @26.2..:
-    dev.shifu.event.ShifuEvents.capturePlace(level, abovePos);
+    $level.setBlockAndUpdate($abovePos, copyWaterloggedFrom($level, $abovePos, this.defaultBlockState().setValue(HALF, DoubleBlockHalf.UPPER)));
+insert @..1.17:
+    dev.shifu.event.ShifuEvents.capturePlace(world, pos.above());
+insert @1.17.1..:
+    dev.shifu.event.ShifuEvents.capturePlace($level, $abovePos);

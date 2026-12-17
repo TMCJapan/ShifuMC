@@ -1,53 +1,140 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityChangeBlockEvent
-versions: ..1.20.6
 file: net/minecraft/world/entity/item/FallingBlockEntity.java
-anchor:
-    world.setBlock(pos, state.getFluidState().createLegacyBlock(), 3);
-insert:
+vars: level
+anchor @..1.18.1:
+                    this.level.removeBlock(blockPos, false);
+anchor @1.18.2..1.21.3:
+    $level.setBlock(pos, state.getFluidState().createLegacyBlock(), 3);
+anchor @1.21.4..1.21.9:
+    $level.setBlock(pos, blockState.getFluidState().createLegacyBlock(), 3);
+anchor @1.21.10..26.2:
+    level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, state.getFluidState().createLegacyBlock());
+insert @..1.15.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, Blocks.AIR.defaultBlockState()).isCancelled()) {
+        if (this.level.getBlockState(blockPos).getBlock() == block) {
+            ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().blockChanged(blockPos);
+        }
+
+        this.remove();
+        return;
+    }
+insert @1.16.1..1.16.5:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, Blocks.AIR.defaultBlockState()).isCancelled()) {
+        if (this.level.getBlockState(blockPos).is(block)) {
+            ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().blockChanged(blockPos);
+        }
+
+        this.remove();
+        return;
+    }
+insert @1.17..1.17.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, Blocks.AIR.defaultBlockState()).isCancelled()) {
+        if (this.level.getBlockState(blockPos).is(block)) {
+            ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().blockChanged(blockPos);
+        }
+
+        this.discard();
+        return;
+    }
+insert @1.18..1.18.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()).isCancelled()) {
+        if (this.level.getBlockState(blockPos).is(block)) {
+            ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().blockChanged(blockPos);
+        }
+        this.discard();
+        return;
+    }
+insert @1.18.2..1.20:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlockEntity, pos, state.getFluidState().createLegacyBlock()).isCancelled()) return fallingBlockEntity; // CraftBukkit
+insert @1.20.1..1.21.1:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
             && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlockEntity, pos, state.getFluidState().createLegacyBlock())) return fallingBlockEntity; // CraftBukkit
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlockEntity, pos, state.getFluidState().createLegacyBlock())) return fallingBlockEntity; // CraftBukkit
+    }
+insert @1.21.4..1.21.9:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlockEntity, pos, blockState.getFluidState().createLegacyBlock())) return fallingBlockEntity; // CraftBukkit
+    }
+insert @1.21.10..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlockEntity, pos, state.getFluidState().createLegacyBlock())) return fallingBlockEntity; // CraftBukkit
+    }
+insert @26.1.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.getFluidState().createLegacyBlock())) return entity; // CraftBukkit
+    }
 
-# callEntityChangeBlockEvent。落ちてきた砂などがブロックになる直前(Paper 1.20.6 の FallingBlockEntity.tick)。
-versions: ..1.20.6
+# callEntityChangeBlockEvent
 file: net/minecraft/world/entity/item/FallingBlockEntity.java
-anchor:
+vars: pos
+anchor @..1.19.4:
+    if (this.level.setBlock(blockPos, this.blockState, 3)) {
+anchor @1.20..1.21.9:
     if (this.level().setBlock(blockPos, this.blockState, 3)) {
-insert:
+anchor @1.21.10..26.2:
+    if (this.level().setBlock($pos, this.blockState, Block.UPDATE_ALL)) {
+anchor @26.3..:
+    if (this.level().setBlockAndUpdate(pos, this.blockState)) {
+insert @..1.16.5:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, this.blockState).isCancelled()) {
+            return;
+        }
+    }
+insert @1.17..1.20:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, this.blockState).isCancelled()) {
+            this.discard();
+            return;
+        }
+    }
+insert @1.20.1..1.20.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, this.blockState)) {
+            this.discard();
+            return;
+        }
+    }
+insert @1.20.4..1.21.1:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, this.blockState)) {
             this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             return;
         }
     }
-
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
-
-# callEntityChangeBlockEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/item/FallingBlockEntity.java
-anchor:
-    level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.9:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlockEntity, pos, state.getFluidState().createLegacyBlock())) return fallingBlockEntity; // CraftBukkit
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, this.blockState)) {
+            this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // SPIGOT-6586 called before the event in previous versions
+            return;
+        }
+        // CraftBukkit end
     }
-insert @26.2..:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.getFluidState().createLegacyBlock())) return entity; // CraftBukkit
-    }
-
-# callEntityChangeBlockEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/item/FallingBlockEntity.java
-vars: pos
-anchor:
-    if (this.level().setBlock($pos, this.blockState, Block.UPDATE_ALL)) {
-insert:
+insert @1.21.10..26.2:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, $pos, this.blockState)) {
+            this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // SPIGOT-6586 called before the event in previous versions
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, pos, this.blockState)) {
             this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // SPIGOT-6586 called before the event in previous versions
             return;
         }

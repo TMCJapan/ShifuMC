@@ -1,16 +1,29 @@
-# EntityInsideBlockEvent(作物。Paper 26.2 の entityInside の頭)。
+# EntityInsideBlockEvent(作物。Paper 26.3 の entityInside の頭)。
+versions: 1.16.5..
 file: net/minecraft/world/level/block/CropBlock.java
-anchor @..1.20.6:
+vars: level
+anchor @1.16.5..1.21.1:
     if (entity instanceof Ravager && world.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+anchor @1.21.3..1.21.10:
+    if ($level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
 anchor @1.21.11..:
     if (level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().get(GameRules.MOB_GRIEFING)) {
-insert @..1.20.6:
+insert @1.16.5..1.21.1:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) {
         return;
     }
-insert @1.21.11..:
+insert @1.21.3..1.21.10:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
+            && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at($level, pos)).callEvent()) {
+        return;
+    }
+insert @1.21.11..26.2:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) {
+        return;
+    }
+insert @26.3..:
+    if (!dev.shifu.event.BlockEvents.insideBlock(entity, level, pos)) {
         return;
     }

@@ -1,20 +1,22 @@
 # PlayerLecternPageChangeEvent と PlayerTakeLecternBookEvent。
-versions: ..1.20.6
+versions: 1.16.4..1.21.1
 file: net/minecraft/world/inventory/LecternMenu.java
+vars: k
 anchor:
-                    int k = this.lecternData.get(0);
-                    this.setData(0, k - 1);
+                    int $k = this.lecternData.get(0);
+                    this.setData(0, $k - 1);
 insert:
     if (!dev.shifu.event.ItemEvents.lecternPage(player, this.lectern,
             this.lecternData.get(0), this.lecternData.get(0) - 1)) {
         return false;
     }
 
-versions: ..1.20.6
+versions: 1.16.4..1.21.1
 file: net/minecraft/world/inventory/LecternMenu.java
+vars: j
 anchor:
-                    int j = this.lecternData.get(0);
-                    this.setData(0, j + 1);
+                    int $j = this.lecternData.get(0);
+                    this.setData(0, $j + 1);
 insert:
     if (!dev.shifu.event.ItemEvents.lecternPage(player, this.lectern,
             this.lecternData.get(0), this.lecternData.get(0) + 1)) {
@@ -24,15 +26,16 @@ insert:
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerTakeLecternBookEvent
+versions: 1.14.1..
 file: net/minecraft/world/inventory/LecternMenu.java
 vars: book
 anchor:
     ItemStack $book = this.lectern.removeItemNoUpdate(0);
-insert @..1.20.6:
+insert @1.14.1..1.21.1:
     if (!dev.shifu.event.ItemEvents.lecternTake(player, this.lectern)) {
         return false;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerTakeLecternBookEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Event for taking the book
         org.bukkit.event.player.PlayerTakeLecternBookEvent event = new org.bukkit.event.player.PlayerTakeLecternBookEvent(this.player, this.getBukkitView().getTopInventory().getHolder());
@@ -42,7 +45,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerTakeLecternBookEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Event for taking the book
         org.bukkit.event.player.PlayerTakeLecternBookEvent event = new org.bukkit.event.player.PlayerTakeLecternBookEvent(this.player, this.getBukkitView().getTopInventory().getHolder());

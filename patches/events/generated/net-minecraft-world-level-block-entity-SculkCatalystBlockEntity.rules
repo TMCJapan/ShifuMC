@@ -1,23 +1,26 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # sourceBlockOverride
+versions: 1.19..
 file: net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
 vars: entity level
-anchor:
+anchor @1.19..1.19.4:
+    blockEntity.sculkSpreader.updateCursors(world, pos, world.getRandom(), true);
+anchor @1.20..:
     $entity.catalystListener.getSculkSpreader().updateCursors($level, pos, $level.getRandom(), true);
-insert @..1.20.6:
+insert @1.19..1.21.1:
     dev.shifu.event.BlockEvents.sculkSourceArm(pos); // CraftBukkit - SPIGOT-7068: Add source block override
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockSpreadEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        org.bukkit.craftbukkit.event.CraftEventFactory.sourceBlockOverride = sculkCatalyst.getBlockPos(); // CraftBukkit - SPIGOT-7068: Add source block override, not the most elegant way but better than passing down a BlockPos up to five methods deep.
+        org.bukkit.craftbukkit.event.CraftEventFactory.sourceBlockOverride = $entity.getBlockPos(); // CraftBukkit - SPIGOT-7068: Add source block override, not the most elegant way but better than passing down a BlockPos up to five methods deep.
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockSpreadEvent.class)) { // Shifu - 登録が無ければ組み立てない
         org.bukkit.craftbukkit.event.CraftEventFactory.sourceBlockOverride = pos; // CraftBukkit - SPIGOT-7068: Add source block override, not the most elegant way but better than passing down a BlockPos up to five methods deep.
     }
-insert-after @..1.20.6:
+insert-after @1.19..1.21.1:
     dev.shifu.event.BlockEvents.sculkSourceDone(); // CraftBukkit
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockSpreadEvent.class)) {
         org.bukkit.craftbukkit.event.CraftEventFactory.sourceBlockOverride = null; // CraftBukkit
     }

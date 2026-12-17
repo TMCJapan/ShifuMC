@@ -1,12 +1,13 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityCollideWithEntityEvent, VehicleEntityCollisionEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/vehicle/AbstractMinecart.java
+file @1.21.11..: net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java
 vars: xa
 anchor:
     double $xa = entity.getX() - this.getX();
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
@@ -16,6 +17,16 @@ insert @1.21.11..1.21.11:
         if (!collisionEvent.callEvent()) return;
         // CraftBukkit end
     }
+insert @26.1.1..26.1.2:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
+            (org.bukkit.entity.Vehicle) this.getBukkitEntity(),
+            entity.getBukkitEntity()
+        );
+        if (!collisionEvent.callEvent()) return;
+    }
+    // CraftBukkit end
 insert @26.2..:
     // Paper start - Collision Events
     if (io.papermc.paper.event.entity.EntityCollideWithEntityEvent.getHandlerList().getRegisteredListeners().length != 0 &&

@@ -1,12 +1,33 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callBinaryRedstoneChange
-versions: 1.21.11..
 file: net/minecraft/world/level/block/PoweredRailBlock.java
-vars: shouldPower
-anchor:
+vars: level flag shouldPower
+anchor @..1.19.4:
+    $level.setBlock(pos, state.setValue(POWERED, flag), 3);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(POWERED, Boolean.valueOf($flag)), 3);
+anchor @1.21.5..1.21.9:
+    level.setBlock(pos, state.setValue(POWERED, flag), 3);
+anchor @1.21.10..26.2:
     level.setBlock(pos, state.setValue(POWERED, $shouldPower), Block.UPDATE_ALL);
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, state.setValue(POWERED, shouldPower));
+insert @..1.21.1:
+    if (!dev.shifu.event.BlockEvents.poweredRailRedstone($level, pos, state.getValue(POWERED))) {
+        return;
+    }
+insert @1.21.3..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        int power = $flag ? 15 : 0;
+        int newPower = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange($level, pos, power, 15 - power).getNewCurrent();
+        if (newPower == power) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.5..1.21.9:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         int power = flag ? 15 : 0;
@@ -16,7 +37,25 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @1.21.10..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        int power = $shouldPower ? 15 : 0;
+        int newPower = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, power, 15 - power).getNewCurrent();
+        if (newPower == power) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @26.1.1..26.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockRedstoneEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, $shouldPower)) {
+            return;
+        }
+        // Paper end - Call BlockRedstoneEvent
+    }
+insert @26.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockRedstoneEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, shouldPower)) {

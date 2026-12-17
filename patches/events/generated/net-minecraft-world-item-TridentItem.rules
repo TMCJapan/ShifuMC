@@ -2,20 +2,38 @@
 
 # callPlayerRiptideEvent
 file: net/minecraft/world/item/TridentItem.java
-vars: xd yd zd
-anchor @..1.20.6:
-    player.push((double)h, (double)k, (double)l);
-anchor @1.21.11..:
+vars: f f1 f2 j xd yd zd
+anchor @..1.19.4:
+                        player.push($f, $f1, $f2);
+anchor @1.20..1.21.3:
+    player.push((double)$j, (double)k, (double)l);
+anchor @1.21.4..:
     player.push($xd, $yd, $zd);
-insert @..1.20.6:
+insert @..1.20.2:
+    // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRiptideEvent.class)) {
-        org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, stack, (float) h, (float) k, (float) l); // CraftBukkit - PlayerRiptideEvent
+        org.bukkit.event.player.PlayerRiptideEvent shifuRiptide = new org.bukkit.event.player.PlayerRiptideEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack));
+        shifuRiptide.callEvent();
     }
-insert @1.21.11..1.21.11:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRiptideEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, stack, f, f1, f2)) return false; // Paper - Add player riptide event
+    // CraftBukkit end
+insert @1.20.4..1.21.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRiptideEvent.class)) {
+        org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, stack, (float) $j, (float) k, (float) l); // CraftBukkit - PlayerRiptideEvent
     }
-insert @26.2..:
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRiptideEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, itemStack, xd, yd, zd)) return false; // Paper - Add player riptide event
+        org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, stack, $j, k, l); // CraftBukkit(1.21.7 の Paper は取り消せない)
+    }
+insert @1.21.4..1.21.7:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRiptideEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, stack, $xd, $yd, $zd); // CraftBukkit(1.21.7 の Paper は取り消せない)
+    }
+insert @1.21.8..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRiptideEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, stack, $xd, $yd, $zd)) return false; // Paper - Add player riptide event
+    }
+insert @26.1.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerRiptideEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerRiptideEvent(player, itemStack, $xd, $yd, $zd)) return false; // Paper - Add player riptide event
     }

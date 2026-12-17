@@ -1,0 +1,39 @@
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# callPlayerBucketFillEvent
+versions: ..1.21.4
+file: net/minecraft/world/entity/animal/Cow.java
+anchor:
+    player.playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
+insert @..1.15.2:
+    if (!dev.shifu.event.PlayerEvents.bucketFill(player, this, itemInHand, Items.MILK_BUCKET, hand)) {
+        return false;
+    }
+insert @1.16.1..1.19.4:
+    if (!dev.shifu.event.PlayerEvents.bucketFill(player, this, itemInHand, Items.MILK_BUCKET, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.PlayerEvents.bucketFill(player, this, itemStack, Items.MILK_BUCKET, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.3..1.21.3:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFillEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Got milk?
+        org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent((ServerLevel) player.level(), player, this.blockPosition(), this.blockPosition(), null, itemStack, Items.MILK_BUCKET, hand);
+        if (event.isCancelled()) {
+            player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.4:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFillEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Got milk?
+        org.bukkit.event.player.PlayerBucketFillEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketFillEvent((ServerLevel) player.level(), player, this.blockPosition(), this.blockPosition(), null, itemInHand, Items.MILK_BUCKET, hand);
+        if (event.isCancelled()) {
+            player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }

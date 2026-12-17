@@ -8,31 +8,37 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/players/SleepStatus.java.patch
 
 # 何割が寝たかの判定
+versions: 1.17..
 file: net/minecraft/server/players/SleepStatus.java
 vars: deepSleepers sleepPercentageNeeded
 anchor:
     return $deepSleepers >= this.sleepersNeeded($sleepPercentageNeeded);
-insert @..1.20.6:
+insert @1.17..1.21.3:
     if (!dev.shifu.event.PlayerEvents.noneSleepIgnored(players)) {
-        return dev.shifu.event.PlayerEvents.enoughDeepSleeping(players, i, this.sleepersNeeded(percentage));
+        return dev.shifu.event.PlayerEvents.enoughDeepSleeping(players, $deepSleepers, this.sleepersNeeded($sleepPercentageNeeded));
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (!dev.shifu.event.PlayerEvents.noneSleepIgnored(sleepingPlayers)) {
-        return dev.shifu.event.PlayerEvents.enoughDeepSleeping(sleepingPlayers, i, this.sleepersNeeded(requiredSleepPercentage));
+        return dev.shifu.event.PlayerEvents.enoughDeepSleeping(sleepingPlayers, $deepSleepers, this.sleepersNeeded($sleepPercentageNeeded));
     }
-insert @26.2..:
+insert @26.1.1..:
     if (!dev.shifu.event.PlayerEvents.noneSleepIgnored(players)) {
-        return dev.shifu.event.PlayerEvents.enoughDeepSleeping(players, deepSleepers, this.sleepersNeeded(sleepPercentageNeeded));
+        return dev.shifu.event.PlayerEvents.enoughDeepSleeping(players, $deepSleepers, this.sleepersNeeded($sleepPercentageNeeded));
     }
 
 # 寝ている人数の数え上げ
+versions: 1.17..
 file: net/minecraft/server/players/SleepStatus.java
 vars: player
 anchor:
     if ($player.isSleeping()) {
         this.sleepingPlayers++;
     }
-insert:
+insert @1.17..1.19.4:
+    if (!$player.isSleeping() && $player.fauxSleeping) {
+        ++this.sleepingPlayers;
+    }
+insert @1.20..:
     if (!$player.isSleeping() && $player.fauxSleeping) {
         this.sleepingPlayers++;
     }

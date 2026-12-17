@@ -1,14 +1,39 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityChangeBlockEvent
+versions: 1.19.3..
 file: net/minecraft/world/item/PotionItem.java
 vars: pos
 anchor:
     level.playSound(null, $pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 1.0F, 1.0F);
-insert @..1.20.6:
+insert @1.19.3..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, $pos, Blocks.MUD.defaultBlockState()).isCancelled()) {
+        player.containerMenu.sendAllDataToRemote();
+        return InteractionResult.PASS;
+    }
+insert @1.20..1.20:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, blockPos, Blocks.MUD.defaultBlockState())) {
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, $pos, Blocks.MUD.defaultBlockState()).isCancelled()) {
+            player.containerMenu.sendAllDataToRemote();
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.20.1..1.20.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, $pos, Blocks.MUD.defaultBlockState())) {
+            player.containerMenu.sendAllDataToRemote();
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.20.5..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, $pos, Blocks.MUD.defaultBlockState())) {
             if (itemStack.getCount() > 1 || player.hasInfiniteMaterials()) {
                 player.containerMenu.sendAllDataToRemote();
             } else {
@@ -18,10 +43,23 @@ insert @..1.20.6:
         }
         // Paper end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.6:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, Blocks.MUD.defaultBlockState())) {
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, $pos, Blocks.MUD.defaultBlockState())) {
+            if (itemInHand.getCount() > 1 || player.hasInfiniteMaterials()) {
+                player.containerMenu.sendAllDataToRemote();
+            } else {
+                player.containerMenu.sendAllDataToRemote();
+            }
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.21.7..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, $pos, Blocks.MUD.defaultBlockState())) {
             if (itemInHand.getCount() > 1 || player.hasInfiniteMaterials()) {
                 player.containerMenu.sendAllDataToRemote();
             } else {
@@ -31,10 +69,10 @@ insert @1.21.11..1.21.11:
         }
         // Paper end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, pos, Blocks.MUD.defaultBlockState())) {
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, $pos, Blocks.MUD.defaultBlockState())) {
             if (itemStack.getCount() > 1 || player.hasInfiniteMaterials()) {
                 player.containerMenu.sendAllDataToRemote();
             } else {

@@ -1,36 +1,46 @@
-# EntityChangeBlockEvent(銅のゴーレムが像になる・斧で像から戻す)。Paper 26.2 は CopperGolem.turnToStatue と
+# EntityChangeBlockEvent(銅のゴーレムが像になる・斧で像から戻す)。Paper 26.3 は CopperGolem.turnToStatue と
 # WeatheringCopperGolemStatueBlock.useItemOn で出すが、Shifu の規則に無かった。像になるときは向きを置く式の中で
 # 乱数から引くので、像のポーズ変え(block-change.rules)と同じく置いてから出し、取り消されたら控えに戻す。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/entity/animal/golem/CopperGolem.java.patch(turnToStatue)、net/minecraft/world/level/block/WeatheringCopperGolemStatueBlock.java.patch(useItemOn)
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/animal/golem/CopperGolem.java.patch(turnToStatue)、net/minecraft/world/level/block/WeatheringCopperGolemStatueBlock.java.patch(useItemOn)
 
 # 像を置く前の控え
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/golem/CopperGolem.java
-anchor:
+versions: 1.21.9..
+file @1.21.9..1.21.10: net/minecraft/world/entity/animal/coppergolem/CopperGolem.java
+file @1.21.11..: net/minecraft/world/entity/animal/golem/CopperGolem.java
+anchor @1.21.9..26.2:
     level.setBlock(
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    level.setBlockAndUpdate(
+insert @1.21.9..1.21.11:
     final org.bukkit.craftbukkit.block.CraftBlockState shifuStatue = dev.shifu.event.ShifuEvents.blockChangeBefore(level, blockPos, org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList());
-insert @26.2..:
+insert @26.1.1..:
     final org.bukkit.craftbukkit.block.CraftBlockState shifuStatue = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList());
 
 # 置いたあとに出す。取り消されたら控えに戻して、ゴーレムを残す
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/golem/CopperGolem.java
-anchor:
+versions: 1.21.9..
+file @1.21.9..1.21.10: net/minecraft/world/entity/animal/coppergolem/CopperGolem.java
+file @1.21.11..: net/minecraft/world/entity/animal/golem/CopperGolem.java
+anchor @1.21.9..1.21.9:
+    3
+    );
+anchor @1.21.10..26.2:
     Block.UPDATE_ALL
     );
-insert-after @1.21.11..1.21.11:
+anchor @26.3..:
+    .setValue(CopperGolemStatueBlock.FACING, Direction.fromYRot(this.getYRot()))
+    );
+insert-after @1.21.9..1.21.11:
     if (!dev.shifu.event.ShifuEvents.entityChangeBlock(level, blockPos, shifuStatue, net.minecraft.world.level.block.Block.UPDATE_ALL, this)) {
         return;
     }
-insert-after @26.2..:
+insert-after @26.1.1..:
     if (!dev.shifu.event.ShifuEvents.entityChangeBlock(level, pos, shifuStatue, net.minecraft.world.level.block.Block.UPDATE_ALL, this)) {
         return;
     }
 
 # 斧で像から戻す。道具を傷める前に出す
-versions: 1.21.11..
+versions: 1.21.9..
 file: net/minecraft/world/level/block/WeatheringCopperGolemStatueBlock.java
 vars: itemStack
 anchor:

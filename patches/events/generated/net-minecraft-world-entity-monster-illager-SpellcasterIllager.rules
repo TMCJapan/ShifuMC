@@ -1,11 +1,16 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # handleEntitySpellCastEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/illager/SpellcasterIllager.java
+versions: 1.16.2..
+file @1.16.2..1.21.10: net/minecraft/world/entity/monster/SpellcasterIllager.java
+file @1.21.11..: net/minecraft/world/entity/monster/illager/SpellcasterIllager.java
 anchor:
     this.performSpellCasting();
-insert:
+insert @1.16.2..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.spellCast(SpellcasterIllager.this, this.getSpell())) {
+        return;
+    }
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntitySpellCastEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleEntitySpellCastEvent(SpellcasterIllager.this, this.getSpell())) {

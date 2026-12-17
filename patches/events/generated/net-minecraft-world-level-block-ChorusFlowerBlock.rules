@@ -1,18 +1,33 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityChangeBlockEvent
+versions: 1.18..
 file: net/minecraft/world/level/block/ChorusFlowerBlock.java
 vars: level pos
 anchor:
     $level.destroyBlock($pos, true, projectile);
-insert @..1.20.6:
+insert @1.18..1.19.4:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
-            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, blockPos, state.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, $pos, state.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
         return;
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.20..1.20:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, $pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()).isCancelled()) {
+        return;
+    }
+    // CraftBukkit end
+insert @1.20.1..1.21.1:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)
+            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, $pos, state.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state
+        return;
+    }
+    // CraftBukkit end
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, $pos, state.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state

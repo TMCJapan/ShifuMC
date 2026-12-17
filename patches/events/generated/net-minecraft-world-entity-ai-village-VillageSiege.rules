@@ -1,9 +1,16 @@
 # ServerExceptionEvent。村の襲撃でゾンビを作れなかったとき。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/ai/village/VillageSiege.java
-anchor:
+vars: var5
+anchor @..1.16.1:
+    $var5.printStackTrace();
+anchor @1.16.2..1.21.1:
                 LOGGER.warn("Failed to create zombie for village siege at {}", vec3, var5);
-insert-after:
+insert-after @..1.16.1:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.server.ServerExceptionEvent.class)) {
+        com.destroystokyo.paper.exception.ServerInternalException.reportInternalException($var5);
+    }
+insert-after @1.16.2..1.21.1:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.server.ServerExceptionEvent.class)) {
         com.destroystokyo.paper.exception.ServerInternalException.reportInternalException(var5);
     }

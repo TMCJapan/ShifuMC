@@ -1,10 +1,70 @@
 # PigZombieAngerEvent。怒りの長さを決めるとき。
 # 登録があるときだけ引き直す(乱数を 2 度引かないため)。
-versions: ..1.20.6
+versions: ..1.15.2
+file: net/minecraft/world/entity/monster/PigZombie.java
+anchor @..1.14.2:
+    private void method_7077(Entity entity) {
+anchor @1.14.3..1.14.4:
+    private boolean makeAngry(Entity entity) {
+anchor @1.15..1.15.2:
+    private boolean makeAngry(LivingEntity livingEntity) {
+insert-after @..1.14.2:
+    // 1.14.2 の怒りは void(intermediary の名前の method_7077)で、長さを式で直に引く
+    if (dev.shifu.event.AnimalEvents.pigZombieAngerListening()) {
+        Integer shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this, entity, 400 + this.random.nextInt(400));
+        if (shifuAnger == null) {
+            return;
+        }
+        this.angerTime = shifuAnger;
+        this.playAngrySoundIn = this.random.nextInt(40);
+        if (entity instanceof LivingEntity) {
+            this.setLastHurtByMob((LivingEntity) entity);
+        }
+        return;
+    }
+insert-after @1.14.3..1.14.4:
+    if (dev.shifu.event.AnimalEvents.pigZombieAngerListening()) {
+        Integer shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this, entity, this.getAngerTime());
+        if (shifuAnger == null) {
+            return false;
+        }
+        this.angerTime = shifuAnger;
+        this.playAngrySoundIn = this.random.nextInt(40);
+        if (entity instanceof LivingEntity) {
+            this.setLastHurtByMob((LivingEntity) entity);
+        }
+        return true;
+    }
+insert-after @1.15..1.15.2:
+    if (dev.shifu.event.AnimalEvents.pigZombieAngerListening()) {
+        Integer shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this, livingEntity, this.getAngerTime());
+        if (shifuAnger == null) {
+            return false;
+        }
+        this.angerTime = shifuAnger;
+        this.playAngrySoundIn = this.random.nextInt(40);
+        this.setLastHurtByMob(livingEntity);
+        return true;
+    }
+
+# PigZombieAngerEvent。怒りの長さを決めるとき。
+# 登録があるときだけ引き直す(乱数を 2 度引かないため)。
+versions: 1.16.1..1.21.1
 file: net/minecraft/world/entity/monster/ZombifiedPiglin.java
 anchor:
     public void startPersistentAngerTimer() {
-insert-after:
+insert-after @1.16.1..1.16.5:
+    if (dev.shifu.event.AnimalEvents.pigZombieAngerListening()) {
+        Integer shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this,
+                ZombifiedPiglin.PERSISTENT_ANGER_TIME.randomValue(this.random));
+        if (shifuAnger == null) {
+            this.setPersistentAngerTarget(null);
+            return;
+        }
+        this.setRemainingPersistentAngerTime(shifuAnger);
+        return;
+    }
+insert-after @1.17..1.21.1:
     if (dev.shifu.event.AnimalEvents.pigZombieAngerListening()) {
         Integer shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this,
                 ZombifiedPiglin.PERSISTENT_ANGER_TIME.sample(this.random));

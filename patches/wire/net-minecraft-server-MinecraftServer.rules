@@ -1,17 +1,7 @@
 # Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
 
-# 毎 tick のスケジューラ実行
-versions: ..1.20.6
-file: net/minecraft/server/MinecraftServer.java
-anchor:
-    this.getPlayerList().getPlayers().forEach(player -> player.connection.suspendFlushing());
-insert-after:
-    this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
-
-# Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
-
 # Paper は createLevels に相当する場所で this.server.scoreboardManager = new CraftScoreboardManager(t
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
             this.stopwatches = this.savedDataStorage.computeIfAbsent(Stopwatches.TYPE);
@@ -19,17 +9,27 @@ insert-after:
     this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, overworld.getScoreboard());
 
 # 毎 tick のスケジューラ実行
-versions: 1.21.11..
 file: net/minecraft/server/MinecraftServer.java
-anchor @1.21.11..1.21.11:
+vars: shouldKeepTicking
+anchor @..1.16.5:
+    protected void tickChildren(BooleanSupplier $shouldKeepTicking) {
+anchor @1.17..1.20.1:
+    public void tickChildren(BooleanSupplier shouldKeepTicking) {
+anchor @1.20.2..1.20.2:
+    this.getPlayerList().getPlayers().forEach(serverPlayerx -> serverPlayerx.connection.suspendFlushing());
+anchor @1.20.4..1.21.3:
+    this.getPlayerList().getPlayers().forEach(player -> player.connection.suspendFlushing());
+anchor @1.21.4..1.21.11:
     this.getPlayerList().getPlayers().forEach(serverPlayer1 -> serverPlayer1.connection.suspendFlushing());
-anchor @26.2..:
+anchor @26.1.1..:
             this.getPlayerList().getPlayers().forEach(playerx -> playerx.connection.suspendFlushing());
-insert-after:
+insert-after @..1.21.1:
+    this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
+insert-after @1.21.3..:
     this.server.getScheduler().mainThreadHeartbeat();
 
 # pause-when-empty-seconds で止まっている間のスケジューラ実行
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
                     this.tickConnection();
@@ -38,7 +38,7 @@ insert:
     this.server.getScheduler().mainThreadHeartbeat();
 
 # 検証で足した 1 件
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
                     this.tickConnection();
@@ -48,35 +48,51 @@ insert:
 
 # 起動中に積まれた 1 tick 遅延のタスクを、最初の tick の前に 1 回流す
 file: net/minecraft/server/MinecraftServer.java
-anchor:
+anchor @..1.19.3:
+                this.updateStatusIcon(this.status);
+anchor @1.19.4..:
                 this.statusIcon = this.loadStatusIcon().orElse(null);
                 this.status = this.buildServerStatus();
-insert-after @..1.20.6:
+insert-after @..1.21.1:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     this.server.getScheduler().mainThreadHeartbeat();
 
 # 停止時のプラグイン無効化。Paper と同じく、非同期タスクの終わりを最大 5 秒待つ
 file: net/minecraft/server/MinecraftServer.java
 anchor:
             LOGGER.info("Stopping server");
-insert-after:
+insert-after @..1.14.4:
+    if (this.server != null) {
+        this.server.disablePlugins(); // 1.14.4 の CraftServer に waitForAsyncTasksShutdown は無い
+    }
+insert-after @1.15..1.15.1:
+    if (this.server != null) {
+        this.server.disablePlugins();
+    }
+insert-after @1.15.2..:
     if (this.server != null) {
         this.server.disablePlugins();
         this.server.waitForAsyncTasksShutdown();
     }
 
-# MinecraftServer.hasStopped を立てる。1.20.6 は stopServer の末尾が storageSource.close()
-versions: ..1.20.6
+# MinecraftServer.hasStopped を立てる
+versions: ..1.21.8
 file: net/minecraft/server/MinecraftServer.java
-anchor:
+anchor @..1.15.2:
+    if (this.snooper.isStarted()) {
+    this.snooper.interrupt();
+    }
+anchor @1.16.1..1.21.1:
             LOGGER.error("Failed to unlock level {}", this.storageSource.getLevelId(), var4);
     }
+anchor @1.21.3..1.21.8:
+    public void stopServer() {
 insert-after:
     synchronized (this.stopLock) { this.hasStopped = true; }
 
 # MinecraftServer.hasStopped を立てる
-versions: 1.21.11..
+versions: 1.21.9..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
             this.packetProcessor.close();
@@ -84,7 +100,7 @@ insert:
     synchronized (this.stopLock) { this.hasStopped = true; }
 
 # メインスレッド待ちのタスク列 (processQueue) を毎 tick 流す
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
             profiler.push("levels");
@@ -94,7 +110,9 @@ insert:
 # MinecraftServer.currentTick を進める
 file: net/minecraft/server/MinecraftServer.java
 vars: sprinting thisTickNanos
-anchor:
+anchor @..1.20.2:
+    this.tickCount++;
+anchor @1.20.4..:
                     boolean $sprinting = $thisTickNanos == 0L;
 insert:
     ++MinecraftServer.currentTick;
@@ -103,7 +121,7 @@ insert:
 file: net/minecraft/server/MinecraftServer.java
 anchor @..1.21.11:
     super("Server");
-anchor @26.2..:
+anchor @26.1.1..:
             super("Server", propagatesCrashes);
 insert-after:
     SERVER = this;
@@ -111,8 +129,13 @@ insert-after:
 # Bukkit のスコアボード。主世界のデータを読んだ直後に作る
 versions: ..1.21.11
 file: net/minecraft/server/MinecraftServer.java
-anchor @..1.20.6:
-    this.readScoreboard(dimensionDataStorage);
+vars: dimensionDataStorage dataStorage
+anchor @..1.14.4:
+    this.readScoreboard(serverLevel.getDataStorage());
+anchor @1.15..1.21.1:
+    this.readScoreboard($dimensionDataStorage);
+anchor @1.21.3..1.21.10:
+    this.commandStorage = new CommandStorage($dataStorage);
 anchor @1.21.11..1.21.11:
     this.stopwatches = dataStorage.computeIfAbsent(Stopwatches.TYPE);
 insert-after:
@@ -122,23 +145,26 @@ insert-after:
 # (patches/sources/net/minecraft/server/Services.java.patch:38, MinecraftServer.java.patch:252)。
 # アダプタ層(CraftWorld, ChatProcessor)が paperConfig() と GlobalConfiguration.get() を読む。
 # 引数は PlayerList の配線と同じ static から取る(順序に依らない)。
+versions: 1.19..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.serverThread = serverThread;
     this.executor = Util.backgroundExecutor();
-insert @..1.21.11:
+insert @1.19..1.21.11:
     this.paperConfigurations = dev.shifu.event.ShifuBootstrap.paperConfigurations(dev.shifu.event.ShifuBootstrap.options);
-insert @26.2..:
+insert @26.1.1..:
     this.paperConfigurations = dev.shifu.event.ShifuBootstrap.paperConfigurations(MinecraftServer.shifuOptions);
 
 # watchdog に tick を知らせる。止めるのは stopServer の先頭
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/MinecraftServer.java.patch:575,972
 file: net/minecraft/server/MinecraftServer.java
-vars: hasTimeLeft
-anchor @..1.21.11:
+vars: shouldKeepTicking hasTimeLeft
+anchor @..1.16.5:
+    protected void tickServer(BooleanSupplier $shouldKeepTicking) {
+anchor @1.17..1.21.11:
     public void tickServer(BooleanSupplier $hasTimeLeft) {
-anchor @26.2..:
+anchor @26.1.1..:
     protected void tickServer(final BooleanSupplier haveTime) {
 insert-after:
     if (dev.shifu.event.ShifuBootstrap.watchdog) {
@@ -151,6 +177,52 @@ anchor:
 insert:
     org.spigotmc.WatchdogThread.doStop();
 
+# ServerLevel.hasEntityMoveEvent(EntityMoveEvent に登録があるかを世界ごとに控える欄)は入れない。
+# 読むのは LivingEntity の EntityMoveEvent の差し込みだけで、そちらは登録の有無を直に見る
+# (patches/events/generated/net-minecraft-world-entity-LivingEntity.rules)。Paper と同じく
+# tick ごとに全部の世界を回して入れていたので、登録が無くても毎 tick ループが 1 つ増えていた。
+
+# CraftServer.setVanillaCommands が読む Paper の欄。Paper は構築子で ServerResources の commands を入れる。
+# 再読み込みでは resources を差し替えるので、そこでも入れ直す
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:429, 449
+versions: ..1.15.2
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.commands = commands;
+insert-after:
+    this.vanillaCommandDispatcher = commands; // CraftBukkit
+
+# ServerLevel.hasEntityMoveEvent(EntityMoveEvent に登録があるかを世界ごとに控える欄)は入れない。
+# 読むのは LivingEntity の EntityMoveEvent の差し込みだけで、そちらは登録の有無を直に見る
+# (patches/events/generated/net-minecraft-world-entity-LivingEntity.rules)。Paper と同じく
+# tick ごとに全部の世界を回して入れていたので、登録が無くても毎 tick ループが 1 つ増えていた。
+
+# CraftServer.setVanillaCommands が読む Paper の欄。Paper は構築子で ServerResources の commands を入れる。
+# 再読み込みでは resources を差し替えるので、そこでも入れ直す
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:429, 449
+versions: 1.16.1..1.16.5
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.packRepository = packRepository;
+    this.resources = serverResources;
+insert-after:
+    this.vanillaCommandDispatcher = serverResources.getCommands(); // CraftBukkit
+
+# ServerLevel.hasEntityMoveEvent(EntityMoveEvent に登録があるかを世界ごとに控える欄)は入れない。
+# 読むのは LivingEntity の EntityMoveEvent の差し込みだけで、そちらは登録の有無を直に見る
+# (patches/events/generated/net-minecraft-world-entity-LivingEntity.rules)。Paper と同じく
+# tick ごとに全部の世界を回して入れていたので、登録が無くても毎 tick ループが 1 つ増えていた。
+
+# CraftServer.setVanillaCommands が読む Paper の欄。Paper は構築子で dataPackResources().commands を入れる。
+# 再読み込みでは resources を差し替えるので、そこでも入れ直す
+versions: 1.17..1.18.1
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.packRepository = dataPackManager;
+    this.resources = serverResourceManager;
+insert-after:
+    this.vanillaCommandDispatcher = serverResourceManager.getCommands(); // CraftBukkit
+
 # データパックを読み直すと Commands が作り直される。Paper はその直前にプラグインの
 # コマンドのノードを新しい dispatcher へ移し、読み直しのあとで COMMANDS(RELOAD) を出して
 # syncCommands している。
@@ -158,16 +230,99 @@ insert:
 #
 # どれも入っていなかったときは、/datapack enable と /reload のあと、plugin.yml のコマンドも
 # Brigadier API のコマンドも dispatcher と CommandMap の両方から消えて、再起動まで戻らなかった。
+
+# 1.19.4 / 1.18.2 / 1.17.1 の CraftServer.syncCommands は dispatcher を組み直す側なので、
+# 読み直しのあとに 1 回呼ぶ(CraftBukkit の SPIGOT-5884 と同じ位置)。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2122-2123
+# 1.17.1 の構築子と読み直しは、どちらも this.resources = serverResourceManager; の次に同じ代入を足す。
+# verify_additive.py は足した行を字面で規則に当てるので、構築子の規則の 1 行が読み直しの側にも当たり、
+# 残りの syncCommands が説明の付かない文になる。読み直しの側は注記を変えて字面を分ける
+versions: 1.16.1..1.17.1
+file: net/minecraft/server/MinecraftServer.java
+vars: datapacks
+anchor:
+    this.packRepository.setSelected($datapacks);
+    this.worldData.setDataPackConfig(getSelectedPacks(this.packRepository));
+insert @1.16.1..1.16.5:
+    this.vanillaCommandDispatcher = serverResources.getCommands(); // CraftBukkit - 読み直し
+    this.server.syncCommands();
+insert @1.17..1.17.1:
+    this.vanillaCommandDispatcher = serverResourceManager.getCommands(); // CraftBukkit - 読み直し
+    this.server.syncCommands();
+
+versions: 1.18..1.18.1
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+                this.resources.close();
+                this.resources = serverResourceManager;
+insert-after:
+    this.vanillaCommandDispatcher = serverResourceManager.getCommands(); // CraftBukkit
+
+# ServerLevel.hasEntityMoveEvent(EntityMoveEvent に登録があるかを世界ごとに控える欄)は入れない。
+# 読むのは LivingEntity の EntityMoveEvent の差し込みだけで、そちらは登録の有無を直に見る
+# (patches/events/generated/net-minecraft-world-entity-LivingEntity.rules)。Paper と同じく
+# tick ごとに全部の世界を回して入れていたので、登録が無くても毎 tick ループが 1 つ増えていた。
+
+# データパックを読み直すと Commands が作り直される。1.20.5 の Paper は読み直しのあとで syncCommands を呼び、
+# CraftServer.syncCommands がプラグインのコマンドを新しい dispatcher に組み直す(1.19.4 の枝と同じ形)。
+# vanilla のコマンドの包みは CraftServer.setVanillaCommands が vanillaCommandDispatcher から作る。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:396, 2305-2307
+versions: 1.18.2..1.20.5
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.resources = new MinecraftServer.ReloadableResources(saveLoader.resourceManager(), saveLoader.dataPackResources());
+insert-after:
+    this.vanillaCommandDispatcher = saveLoader.dataPackResources().commands; // CraftBukkit
+
+versions: 1.18.2..1.19.4
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    this.resources = resourceManagerHolder;
+insert-after:
+    this.vanillaCommandDispatcher = resourceManagerHolder.managers().commands; // CraftBukkit
+
+# データパックを読み直すと Commands が作り直される。Paper はその直前にプラグインの
+# コマンドのノードを新しい dispatcher へ移し、読み直しのあとで COMMANDS(RELOAD) を出して
+# syncCommands している。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
+#
+# どれも入っていなかったときは、/datapack enable と /reload のあと、plugin.yml のコマンドも
+# Brigadier API のコマンドも dispatcher と CommandMap の両方から消えて、再起動まで戻らなかった。
+
+# 1.19.4 / 1.18.2 の CraftServer.syncCommands は dispatcher を組み直す側なので、
+# 読み直しのあとに 1 回呼ぶ(CraftBukkit の SPIGOT-5884 と同じ位置)。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2062
+versions: 1.18..1.19.4
+file: net/minecraft/server/MinecraftServer.java
+anchor @1.18..1.18.1:
+    this.resources.close();
+    this.resources = serverResourceManager;
+anchor @1.18.2..1.19.4:
+    this.resources = resourceManagerHolder;
+insert-after:
+    this.server.syncCommands();
+
+# データパックを読み直すと Commands が作り直される。Paper はその直前にプラグインの
+# コマンドのノードを新しい dispatcher へ移し、読み直しのあとで COMMANDS(RELOAD) を出して
+# syncCommands している。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2301, 2325-2330
+#
+# どれも入っていなかったときは、/datapack enable と /reload のあと、plugin.yml のコマンドも
+# Brigadier API のコマンドも dispatcher と CommandMap の両方から消えて、再起動まで戻らなかった。
+versions: 1.20..
 file: net/minecraft/server/MinecraftServer.java
 vars: newResources
 anchor:
     this.resources.close();
     this.resources = $newResources;
-insert @..1.21.11:
+insert @1.20.6..1.21.11:
     io.papermc.paper.command.brigadier.PaperBrigadier.moveBukkitCommands(this.resources.managers().getCommands(), $newResources.managers().commands);
-insert @26.2..:
-    io.papermc.paper.command.brigadier.PaperBrigadier.moveBukkitCommands(this.resources.managers().getCommands(), newResources.managers().getCommands());
+insert @26.1.1..:
+    io.papermc.paper.command.brigadier.PaperBrigadier.moveBukkitCommands(this.resources.managers().getCommands(), $newResources.managers().getCommands());
+insert-after @1.20..1.20.5:
+    this.server.syncCommands(); // SPIGOT-5884: Lost on reload
 
+versions: 1.20.6..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.structureTemplateManager.onResourceManagerReload(this.resources.resourceManager);
@@ -186,9 +341,11 @@ insert-after:
 # 読んだ位置(Paper 1.21.11): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch(tickChildren の CraftBukkit start)
 versions: ..1.21.11
 file: net/minecraft/server/MinecraftServer.java
-anchor @..1.20.6:
+anchor @..1.21.1:
         this.profiler.popPush("levels");
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.8:
+    profilerFiller.popPush("levels");
+anchor @1.21.9..1.21.11:
     profilerFiller.popPush("levels");
     this.updateEffectiveRespawnData();
 insert-after:

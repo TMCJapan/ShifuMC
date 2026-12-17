@@ -4,7 +4,44 @@
 # 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/chunk/LevelChunk.java(loadCallback)
 versions: ..1.20.6
 file: net/minecraft/server/level/ChunkMap.java
-anchor:
-    levelChunk.registerTickContainerInLevel(this.level);
-insert-after:
-    dev.shifu.event.BlockEvents.chunkLoaded(this.level, levelChunk, !(protoChunk2 instanceof ImposterProtoChunk));
+vars: levelChunk
+anchor @..1.16.5:
+    if (list != null) {
+    list.forEach(wrapped::removeEntity);
+    }
+anchor @1.17..1.17.1:
+    $levelChunk.registerAllBlockEntitiesAfterLevelLoad();
+anchor @1.18..1.20.6:
+    $levelChunk.registerTickContainerInLevel(this.level);
+insert-after @..1.16.5:
+    dev.shifu.event.BlockEvents.chunkLoaded(this.level, wrapped, !(chunkAccess instanceof ImposterProtoChunk));
+insert-after @1.17..1.18:
+    dev.shifu.event.BlockEvents.chunkLoaded(this.level, $levelChunk, !(protoChunk instanceof ImposterProtoChunk));
+insert-after @1.18.1..1.19.4:
+    dev.shifu.event.BlockEvents.chunkLoaded(this.level, $levelChunk, !(protoChunk1 instanceof ImposterProtoChunk));
+insert-after @1.20..1.20.6:
+    dev.shifu.event.BlockEvents.chunkLoaded(this.level, $levelChunk, !(protoChunk2 instanceof ImposterProtoChunk));
+
+# 1.17 は this.save(chunkAccess) が保存の一回り(saveAllChunks)にもあるので、次の行まで見て絞る。
+# 閉じ括弧は次の行の前に足す
+versions: ..1.17
+file: net/minecraft/server/level/ChunkMap.java
+vars: pos
+anchor @..1.16.5:
+    this.save(chunkAccess);
+    if (this.entitiesInLevel.remove($pos) && chunkAccess instanceof LevelChunk) {
+anchor @1.17..1.17:
+    this.save(chunkAccess);
+    if (this.entitiesInLevel.remove(pos) && chunkAccess instanceof LevelChunk levelChunk) {
+insert:
+    if (shifuSaveChunk) {
+
+versions: ..1.17
+file: net/minecraft/server/level/ChunkMap.java
+vars: pos
+anchor @..1.16.5:
+    if (this.entitiesInLevel.remove($pos) && chunkAccess instanceof LevelChunk) {
+anchor @1.17..1.17:
+    if (this.entitiesInLevel.remove(pos) && chunkAccess instanceof LevelChunk levelChunk) {
+insert:
+    }

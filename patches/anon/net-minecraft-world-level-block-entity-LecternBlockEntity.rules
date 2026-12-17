@@ -1,7 +1,8 @@
 # vanilla の中の無名クラスへの追加。型の名前が無いので hand では届かない。
 
-# そのまま通す
-versions: ..1.20.6
+# LecternMenu に渡す入れ物。getContainerSize の後ろに、Paper が Container に足した
+# 抽象メソッドの実装(Paper 1.19.4 の LecternInventory と同じ)と shifuLectern を置く
+versions: ..1.19.4
 file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
 anchor:
     public final Container bookAccess = new Container() {
@@ -9,7 +10,166 @@ anchor:
     public int getContainerSize() {
     return 1;
     }
-insert-after:
+insert-after @..1.15.2:
+    // CraftBukkit start - Paper 1.15.2 の LecternInventory と同じ
+    public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
+    private int maxStack = 1;
+
+    @Override
+    public java.util.List<ItemStack> getContents() {
+        return java.util.Arrays.asList(LecternBlockEntity.this.book);
+    }
+
+    @Override
+    public void onOpen(org.bukkit.craftbukkit.entity.CraftHumanEntity who) {
+        this.transaction.add(who);
+    }
+
+    @Override
+    public void onClose(org.bukkit.craftbukkit.entity.CraftHumanEntity who) {
+        this.transaction.remove(who);
+    }
+
+    @Override
+    public java.util.List<org.bukkit.entity.HumanEntity> getViewers() {
+        return this.transaction;
+    }
+
+    @Override
+    public void setMaxStackSize(int i) {
+        this.maxStack = i;
+    }
+
+    @Override
+    public org.bukkit.Location getLocation() {
+        return new org.bukkit.Location(LecternBlockEntity.this.level.getWorld(),
+                LecternBlockEntity.this.worldPosition.getX(),
+                LecternBlockEntity.this.worldPosition.getY(),
+                LecternBlockEntity.this.worldPosition.getZ());
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryHolder getOwner() {
+        return (org.bukkit.block.Lectern) LecternBlockEntity.this.getOwner();
+    }
+    // CraftBukkit end
+
+    @Override
+    public LecternBlockEntity shifuLectern() {
+        return LecternBlockEntity.this;
+    }
+insert-after @1.16.1..1.19.3:
+    // CraftBukkit start - Paper 1.19.4 の LecternInventory と同じ
+    public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
+    private int maxStack = 1;
+
+    @Override
+    public java.util.List<ItemStack> getContents() {
+        return java.util.Arrays.asList(LecternBlockEntity.this.book);
+    }
+
+    @Override
+    public void onOpen(org.bukkit.craftbukkit.entity.CraftHumanEntity who) {
+        this.transaction.add(who);
+    }
+
+    @Override
+    public void onClose(org.bukkit.craftbukkit.entity.CraftHumanEntity who) {
+        this.transaction.remove(who);
+    }
+
+    @Override
+    public java.util.List<org.bukkit.entity.HumanEntity> getViewers() {
+        return this.transaction;
+    }
+
+    @Override
+    public void setMaxStackSize(int i) {
+        this.maxStack = i;
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryHolder getOwner() {
+        return null;
+    }
+
+    @Override
+    public org.bukkit.Location getLocation() {
+        if (LecternBlockEntity.this.level == null) return null;
+        return new org.bukkit.Location(LecternBlockEntity.this.level.getWorld(),
+                LecternBlockEntity.this.worldPosition.getX(),
+                LecternBlockEntity.this.worldPosition.getY(),
+                LecternBlockEntity.this.worldPosition.getZ());
+    }
+    // CraftBukkit end
+
+    @Override
+    public LecternBlockEntity shifuLectern() {
+        return LecternBlockEntity.this;
+    }
+insert-after @1.19.4..1.19.4:
+    // CraftBukkit start - Paper 1.19.4 の LecternInventory と同じ
+    public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
+    private int maxStack = 1;
+
+    @Override
+    public java.util.List<ItemStack> getContents() {
+        return java.util.Arrays.asList(LecternBlockEntity.this.book);
+    }
+
+    @Override
+    public void onOpen(org.bukkit.craftbukkit.entity.CraftHumanEntity who) {
+        this.transaction.add(who);
+    }
+
+    @Override
+    public void onClose(org.bukkit.craftbukkit.entity.CraftHumanEntity who) {
+        this.transaction.remove(who);
+    }
+
+    @Override
+    public java.util.List<org.bukkit.entity.HumanEntity> getViewers() {
+        return this.transaction;
+    }
+
+    @Override
+    public void setMaxStackSize(int i) {
+        this.maxStack = i;
+    }
+
+    @Override
+    public org.bukkit.inventory.InventoryHolder getOwner() {
+        return null;
+    }
+
+    @Override
+    public org.bukkit.Location getLocation() {
+        if (LecternBlockEntity.this.level == null) return null;
+        return org.bukkit.craftbukkit.util.CraftLocation.toBukkit(LecternBlockEntity.this.worldPosition, LecternBlockEntity.this.level.getWorld());
+    }
+    // CraftBukkit end
+
+    @Override
+    public LecternBlockEntity shifuLectern() {
+        return LecternBlockEntity.this;
+    }
+
+# vanilla の中の無名クラスへの追加。型の名前が無いので hand では届かない。
+
+# そのまま通す
+versions: 1.20..
+file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
+anchor @1.20..1.21.3:
+    public final Container bookAccess = new Container() {
+    @Override
+    public int getContainerSize() {
+    return 1;
+    }
+anchor @1.21.4..:
+            public int getContainerSize() {
+                return 1;
+            }
+insert-after @1.20..1.21.1:
             public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
 
             @Override
@@ -49,32 +209,47 @@ insert-after:
 
                 return org.bukkit.craftbukkit.util.CraftLocation.toBukkit(LecternBlockEntity.this.worldPosition, LecternBlockEntity.this.level);
             }
+insert-after @1.21.3..1.21.10:
+            public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
 
-# LecternMenu にも同じ getContainerSize があるので、欄の宣言から数えて 1 つに絞る
-versions: ..1.20.6
-file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
-anchor:
-    public final Container bookAccess = new Container() {
-    @Override
-    public int getContainerSize() {
-    return 1;
-    }
-insert-after:
-    @Override
-    public LecternBlockEntity shifuLectern() {
-        return LecternBlockEntity.this;
-    }
-
-# vanilla の中の無名クラスへの追加。型の名前が無いので hand では届かない。
-
-# そのまま通す
-versions: 1.21.11..
-file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
-anchor:
-            public int getContainerSize() {
-                return 1;
+            @Override
+            public java.util.List<ItemStack> getContents() {
+                return java.util.List.of(LecternBlockEntity.this.book);
             }
-insert-after:
+
+            @Override
+            public void onOpen(final org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
+                this.transaction.add(player);
+            }
+
+            @Override
+            public void onClose(final org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
+                this.transaction.remove(player);
+            }
+
+            @Override
+            public java.util.List<org.bukkit.entity.HumanEntity> getViewers() {
+                return this.transaction;
+            }
+
+            @Override
+            public @javax.annotation.Nullable org.bukkit.inventory.InventoryHolder getOwner() {
+                return LecternBlockEntity.this.getOwner();
+            }
+
+            @Override
+            public void setMaxStackSize(final int size) {
+            }
+
+            @Override
+            public @javax.annotation.Nullable org.bukkit.Location getLocation() {
+                if (LecternBlockEntity.this.level == null) {
+                    return null;
+                }
+
+                return org.bukkit.craftbukkit.util.CraftLocation.toBukkit(LecternBlockEntity.this.worldPosition, LecternBlockEntity.this.level);
+            }
+insert-after @1.21.11..:
             public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
 
             @Override
@@ -115,7 +290,22 @@ insert-after:
                 return org.bukkit.craftbukkit.util.CraftLocation.toBukkit(LecternBlockEntity.this.worldPosition, LecternBlockEntity.this.level);
             }
 
-versions: 1.21.11..
+# 同じく bookAccess の行から数えて 1 つに定める
+versions: 1.20..1.21.3
+file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
+anchor:
+    public final Container bookAccess = new Container() {
+    @Override
+    public int getContainerSize() {
+    return 1;
+    }
+insert-after:
+    @Override
+    public LecternBlockEntity shifuLectern() {
+        return LecternBlockEntity.this;
+    }
+
+versions: 1.21.4..
 file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
 anchor:
             @Override

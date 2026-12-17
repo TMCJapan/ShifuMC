@@ -1,0 +1,35 @@
+# Player.getCompassTarget() が読む欄。CraftBukkit は「ここでは直に入れず、
+# packet を送るところで入れる」形にしている(CraftPlayer.setCompassTarget の注記)。
+# 入れないと getCompassTarget() が null を返す。
+versions: ..1.20.1
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+vars: listener callbacks
+anchor @..1.19:
+    public void send(Packet<?> packet, @Nullable GenericFutureListener<? extends Future<? super Void>> $listener) {
+anchor @1.19.1..1.20.1:
+    public void send(Packet<?> packet, @Nullable PacketSendListener $callbacks) {
+insert-after @..1.15.2:
+    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetSpawnPositionPacket shifuSpawn && this.player != null) {
+        this.player.compassTarget = new org.bukkit.Location(this.player.level.getWorld(),
+                shifuSpawn.pos.getX(), shifuSpawn.pos.getY(), shifuSpawn.pos.getZ());
+    }
+insert-after @1.16.1..1.16.5:
+    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket shifuSpawn && this.player != null) {
+        this.player.compassTarget = new org.bukkit.Location(this.player.level.getWorld(),
+                shifuSpawn.pos.getX(), shifuSpawn.pos.getY(), shifuSpawn.pos.getZ());
+    }
+insert-after @1.17..1.19.3:
+    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket shifuSpawn && this.player != null) {
+        this.player.compassTarget = new org.bukkit.Location(this.player.level.getWorld(),
+                shifuSpawn.getPos().getX(), shifuSpawn.getPos().getY(), shifuSpawn.getPos().getZ());
+    }
+insert-after @1.19.4..1.19.4:
+    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket shifuSpawn && this.player != null) {
+        this.player.compassTarget = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(
+                shifuSpawn.getPos(), this.player.level.getWorld());
+    }
+insert-after @1.20..1.20.1:
+    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket shifuSpawn && this.player != null) {
+        this.player.compassTarget = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(
+                shifuSpawn.getPos(), this.player.level().getWorld());
+    }

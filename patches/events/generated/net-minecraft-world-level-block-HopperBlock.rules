@@ -1,17 +1,28 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
+versions: 1.16.5..
 file: net/minecraft/world/level/block/HopperBlock.java
-anchor @..1.20.6:
+vars: level
+anchor @1.16.5..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.11:
+    BlockEntity blockEntity = $level.getBlockEntity(pos);
+anchor @26.1.1..26.1.2:
     BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof HopperBlockEntity) {
 anchor @26.2..:
     if (level.getBlockEntity(pos) instanceof HopperBlockEntity hopperBlockEntity) {
-insert @1.21.11..:
+insert @1.21.3..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at($level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
-insert-after @..1.20.6:
+insert-after @1.16.5..1.21.1:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent

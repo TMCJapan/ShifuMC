@@ -1,27 +1,7 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
-# handleBellRingEvent
-versions: ..1.21.11
-file: net/minecraft/world/level/block/BellBlock.java
-anchor:
-    ((BellBlockEntity)blockEntity).onHit(direction);
-insert @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.bellRing(world, pos, direction, entity)) {
-        return false;
-    }
-insert @1.21.11..1.21.11:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.block.BellRingEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        // CraftBukkit start
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBellRingEvent(level, pos, direction, entity)) {
-            return false;
-        }
-        // CraftBukkit end
-    }
-
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
-
 # callBinaryRedstoneChange
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/level/block/BellBlock.java
 anchor:
     if (signal) {
@@ -35,11 +15,37 @@ insert:
     }
 
 # handleBellRingEvent
-versions: 26.2..
+versions: 1.16.2..
 file: net/minecraft/world/level/block/BellBlock.java
-anchor:
+anchor @1.16.2..26.1.2:
+    ((BellBlockEntity)blockEntity).onHit(direction);
+anchor @26.2..:
     bellBlockEntity.onHit(direction);
-insert:
+insert @1.16.2..1.16.5:
+    if (!dev.shifu.event.BlockEvents.bellRing(world, pos, direction, null)) {
+        return false;
+    }
+insert @1.17..1.21.1:
+    if (!dev.shifu.event.BlockEvents.bellRing(world, pos, direction, entity)) {
+        return false;
+    }
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.block.BellRingEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBellRingEvent(world, pos, direction, entity)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.block.BellRingEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBellRingEvent(level, pos, direction, entity)) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.block.BellRingEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBellRingEvent(level, pos, direction, ringingEntity)) {

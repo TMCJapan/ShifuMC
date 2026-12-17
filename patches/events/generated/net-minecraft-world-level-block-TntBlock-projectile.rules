@@ -1,11 +1,11 @@
-# EntityChangeBlockEvent(燃えている飛び道具が TNT に当たって点く)。Paper 26.2 は prime に渡す Supplier の中で、
+# EntityChangeBlockEvent(燃えている飛び道具が TNT に当たって点く)。Paper 26.3 は prime に渡す Supplier の中で、
 # TNTPrimeEvent(PROJECTILE)の前に出すが、Shifu の規則に無かった。理由(block.rules)と同じく呼ぶ直前に置き、
 # prime の中の ShifuEvents.tntPrime で出す。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/block/TntBlock.java.patch(onProjectileHit)
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/TntBlock.java.patch(onProjectileHit)
 
 # 飛び道具を置く(理由を置く規則のあと)
-versions: 1.21.11..
+versions: 1.21.5..
 file: net/minecraft/world/level/block/TntBlock.java
 anchor:
     if (projectile.isOnFire()
@@ -13,13 +13,21 @@ insert:
     dev.shifu.event.ShifuEvents.tntProjectile(projectile);
 
 # prime まで行かなかったときに残さない
-versions: 1.21.11..
+versions: 1.21.5..
 file: net/minecraft/world/level/block/TntBlock.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.5..1.21.11:
     level.removeBlock(blockPos, false);
     }
-anchor @26.2..:
+anchor @26.1.1..26.1.2:
+    && prime(level, pos, owner instanceof LivingEntity ? (LivingEntity)owner : null)) {
+    level.removeBlock(pos, false);
+    }
+anchor @26.2..26.2:
     && prime(level, pos, owner instanceof LivingEntity livingEntity ? livingEntity : null)) {
+    level.removeBlock(pos, false);
+    }
+anchor @26.3..:
+    )) {
     level.removeBlock(pos, false);
     }
 insert-after:

@@ -1,5 +1,24 @@
 # EntityPathfindEvent。道を引く直前。
-versions: ..1.20.6
+versions: ..1.14.3
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+        return this.createPath(blockPos, f, f1, f2, 8, false);
+insert:
+    if (!dev.shifu.event.EntityEvents.pathfind(this.mob, blockPos, null)) {
+        return null;
+    }
+
+versions: ..1.14.3
+file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+anchor:
+    return this.createPath(blockPos, d, d1, d2, 16, true);
+insert:
+    if (!dev.shifu.event.EntityEvents.pathfind(this.mob, blockPos, entity)) {
+        return null;
+    }
+
+# EntityPathfindEvent。道を引く直前。
+versions: 1.14.4..1.21.1
 file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
 anchor:
         return this.createPath(ImmutableSet.of(target), 8, false, distance);
@@ -8,11 +27,17 @@ insert:
         return null;
     }
 
-versions: ..1.20.6
+versions: 1.14.4..1.21.1
 file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
-anchor:
+anchor @1.14.4..1.15.2:
+    return this.createPath(ImmutableSet.of(new BlockPos(entity)), 16, true, distance);
+anchor @1.16.1..1.21.1:
         return this.createPath(ImmutableSet.of(entity.blockPosition()), 16, true, distance);
-insert:
+insert @1.14.4..1.15.2:
+    if (!dev.shifu.event.EntityEvents.pathfind(this.mob, new BlockPos(entity), entity)) {
+        return null;
+    }
+insert @1.16.1..1.21.1:
     if (!dev.shifu.event.EntityEvents.pathfind(this.mob, entity.blockPosition(), entity)) {
         return null;
     }

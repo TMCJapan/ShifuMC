@@ -2,9 +2,13 @@
 
 # PlayerVelocityEvent
 file: net/minecraft/server/level/ServerEntity.java
-anchor:
+anchor @..1.19.4:
+            this.broadcastAndSend(new ClientboundSetEntityMotionPacket(this.entity));
+anchor @1.20..26.2:
     this.entity.hurtMarked = false;
-insert @..1.20.6:
+anchor @26.3..:
+    this.entity.syncVelocity = false;
+insert @..1.21.1:
     // CraftBukkit start - Create PlayerVelocity event
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerVelocityEvent.class)) {
         boolean cancelled = false;
@@ -26,7 +30,7 @@ insert @..1.20.6:
         }
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerVelocityEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Create PlayerVelocity event
         boolean cancelled = false;

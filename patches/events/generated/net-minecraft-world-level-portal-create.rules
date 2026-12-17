@@ -5,58 +5,110 @@
 # 外されたブロックも)前の状態に戻す。end の足場は vanilla がブロックを壊して落としたあとなので、
 # 落ちた物は戻らない。誰が作ったか(entity)は、門を通った個体を呼ぶ側で置く(火を付けた人は渡さない)。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/portal/PortalShape.java.patch、
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/portal/PortalShape.java.patch、
 #   PortalForcer.java.patch、levelgen/feature/EndPlatformFeature.java.patch、block/EndPortalBlock.java.patch
 
 # 火を付けて門ができたとき(FIRE)
-file: net/minecraft/world/level/portal/PortalShape.java
-anchor @..1.20.6:
+file @..1.16.1: net/minecraft/world/level/block/NetherPortalBlock.java
+file @1.16.2..: net/minecraft/world/level/portal/PortalShape.java
+vars: level
+anchor @..1.21.1:
     public void createPortalBlocks() {
-anchor @1.21.11..1.21.11:
-    public void createPortalBlocks(LevelAccessor level) {
-anchor @26.2..:
+anchor @1.21.3..1.21.11:
+    public void createPortalBlocks(LevelAccessor $level) {
+anchor @26.1.1..:
     public void createPortalBlocks(final LevelAccessor level) {
-insert-after @..1.20.6:
+insert-after @..1.21.1:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
             dev.shifu.event.BlockEvents.portalCapture(this.level, this.bottomLeft,
                     this.bottomLeft.relative(Direction.UP, this.height - 1).relative(this.rightDir, this.width - 1));
-insert-after @1.21.11..:
+insert-after @1.21.3..1.21.11:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalCapture($level, this.bottomLeft,
+                    this.bottomLeft.relative(Direction.UP, this.height - 1).relative(this.rightDir, this.width - 1));
+insert-after @26.1.1..:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
             dev.shifu.event.BlockEvents.portalCapture(level, this.bottomLeft,
                     this.bottomLeft.relative(Direction.UP, this.height - 1).relative(this.rightDir, this.width - 1));
 
+versions: ..1.16.1
+file: net/minecraft/world/level/block/NetherPortalBlock.java
+anchor:
+    this.level.setBlock(blockPos.above(i1), Blocks.NETHER_PORTAL.defaultBlockState().setValue(NetherPortalBlock.AXIS, this.axis), 18);
+    }
+    }
+insert-after:
+    dev.shifu.event.BlockEvents.portalCreated(this.level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE, null);
+
+# エンドの足場(END_PLATFORM)。この版の vanilla はプレイヤーの changeDimension の中で置く
+versions: ..1.15.2
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    for (int i3 = -2; i3 <= 2; i3++) {
+insert:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
+            dev.shifu.event.BlockEvents.portalCapture(level1, new BlockPos(floor - 2, i - 1, floor1 - 2), new BlockPos(floor + 2, i + 2, floor1 + 2));
+
+versions: ..1.15.2
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.moveTo(floor, i, floor1, f1, 0.0F);
+insert:
+    dev.shifu.event.BlockEvents.portalCreated(level1, shifuPlatform, org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM, this);
+
+versions: 1.16.2..
 file: net/minecraft/world/level/portal/PortalShape.java
-vars: portalState
-anchor @..1.20.6:
+vars: level portalState
+anchor @1.16.2..1.20.2:
+    .forEach(blockPos -> this.level.setBlock(blockPos, blockState, 18));
+anchor @1.20.4..1.21.1:
     .forEach(pos -> this.level.setBlock(pos, blockState, 18));
-anchor @1.21.11..:
-    .forEach(pos -> level.setBlock(pos, $portalState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
-insert-after @..1.20.6:
+anchor @1.21.3..1.21.9:
+    .forEach(pos -> $level.setBlock(pos, blockState, 18));
+anchor @1.21.10..:
+    .forEach(pos -> $level.setBlock(pos, $portalState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+insert-after @1.16.2..1.21.1:
     dev.shifu.event.BlockEvents.portalCreated(this.level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE);
-insert-after @1.21.11..:
-    dev.shifu.event.BlockEvents.portalCreated(level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE);
+insert-after @1.21.3..:
+    dev.shifu.event.BlockEvents.portalCreated($level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE);
 
 # 行き先に門を作るとき(NETHER_PAIR)。置く範囲は vanilla と同じ式で決める(足場と枠を含む)
+versions: 1.16.2..
 file: net/minecraft/world/level/portal/PortalForcer.java
-vars: closestFullDistanceSqr minStartY
-anchor @..1.20.6:
+vars: o closestFullDistanceSqr minStartY
+anchor @1.16.2..1.16.5:
     if (d == -1.0) {
-    int o = Math.max(this.level.getMinBuildHeight() - -1, 70);
-anchor @1.21.11..:
+    blockPos1 = new BlockPos(blockPos.getX(), Mth.clamp(blockPos.getY(), 70, this.level.getHeight() - 10), blockPos.getZ()).immutable();
+anchor @1.17..1.21.1:
+    if (d == -1.0) {
+    int $o = Math.max(this.level.getMinBuildHeight() - -1, 70);
+anchor @1.21.3..:
     if ($closestFullDistanceSqr == -1.0) {
         int $minStartY = Math.max(this.level.getMinY() - -1, 70);
-insert @..1.20.6:
+insert @1.16.2..1.17.1:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalForcerCapture(this.level, blockPos1, d, blockPos, direction, i);
+insert @1.18..1.20.6:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
             dev.shifu.event.BlockEvents.portalForcerCapture(this.level, blockPos, d, pos, direction, i);
-insert @1.21.11..1.21.11:
+insert @1.21..1.21.1:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
             dev.shifu.event.BlockEvents.portalForcerCapture(this.level, blockPos, d,
-                    pos, direction, min);
-insert @26.2..:
+                    pos, direction, i);
+insert @1.21.3..1.21.3:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
-            dev.shifu.event.BlockEvents.portalForcerCapture(this.level, closestFullPosition, closestFullDistanceSqr,
+            dev.shifu.event.BlockEvents.portalForcerCapture(this.level, blockPos, $closestFullDistanceSqr,
+                    pos, direction, i);
+insert @1.21.4..1.21.11:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalForcerCapture(this.level, blockPos, $closestFullDistanceSqr,
+                    pos, direction, min);
+insert @26.1.1..:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPortal =
+            dev.shifu.event.BlockEvents.portalForcerCapture(this.level, closestFullPosition, $closestFullDistanceSqr,
                     origin, direction, maxPlaceableY);
 
+versions: 1.16.2..
 file: net/minecraft/world/level/portal/PortalForcer.java
 vars: closestFullPosition
 anchor:
@@ -67,7 +119,7 @@ insert:
         return Optional.empty();
     }
 
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/block/NetherPortalBlock.java
 vars: createdExit newLevel approximateExitPos sourcePortalAxis
 anchor:
@@ -78,26 +130,39 @@ insert-after:
     dev.shifu.event.BlockEvents.portalEntity(null);
 
 # end の足場(END_PLATFORM)。Paper は門を通った個体があるときだけ出す(世界の生成では出さない)
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/levelgen/feature/EndPlatformFeature.java
-anchor @1.21.11..1.21.11:
-    public static void createEndPlatform(ServerLevelAccessor level, BlockPos pos, boolean dropBlocks) {
+vars: level dropBlocks
+anchor @1.21..1.21.11:
+    public static void createEndPlatform(ServerLevelAccessor $level, BlockPos pos, boolean $dropBlocks) {
     BlockPos.MutableBlockPos mutableBlockPos = pos.mutable();
-anchor @26.2..:
+anchor @26.1.1..:
     public static void createEndPlatform(final ServerLevelAccessor newLevel, final BlockPos origin, final boolean dropResources) {
         BlockPos.MutableBlockPos pos = origin.mutable();
-insert-after @1.21.11..1.21.11:
+insert-after @1.21..1.21.11:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
-            dev.shifu.event.BlockEvents.endPlatformCapture(level, pos);
-insert-after @26.2..:
+            dev.shifu.event.BlockEvents.endPlatformCapture($level, pos);
+insert-after @26.1.1..:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
             dev.shifu.event.BlockEvents.endPlatformCapture(newLevel, origin);
 
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/levelgen/feature/EndPlatformFeature.java
 vars: newLevel
-anchor:
+anchor @1.21..1.21.9:
+    $newLevel.setBlock(blockPos, block.defaultBlockState(), 3);
+    }
+    }
+    }
+    }
+anchor @1.21.10..26.2:
     $newLevel.setBlock(blockPos, block.defaultBlockState(), Block.UPDATE_ALL);
+    }
+    }
+    }
+    }
+anchor @26.3..:
+    $newLevel.setBlockAndUpdate(blockPos, block.defaultBlockState());
     }
     }
     }
@@ -106,7 +171,7 @@ insert-after:
     dev.shifu.event.BlockEvents.portalCreated($newLevel, shifuPlatform,
             org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);
 
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/level/block/EndPortalBlock.java
 vars: newLevel spawnPos
 anchor:

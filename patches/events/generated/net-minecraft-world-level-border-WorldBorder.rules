@@ -1,5 +1,5 @@
 # WorldBorderBoundsChangeEvent と WorldBorderCenterChangeEvent。
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/world/level/border/WorldBorder.java
 anchor:
         this.extent = new WorldBorder.StaticBorderExtent(size);
@@ -8,7 +8,7 @@ insert:
         return;
     }
 
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/world/level/border/WorldBorder.java
 anchor:
         this.extent = (WorldBorder.BorderExtent)(fromSize == toSize
@@ -17,7 +17,7 @@ insert:
         return;
     }
 
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/world/level/border/WorldBorder.java
 anchor:
         this.centerX = x;
@@ -25,15 +25,4 @@ anchor:
 insert:
     if (!dev.shifu.event.BlockEvents.borderCenter(this.world, this.centerX, this.centerZ, x, z)) {
         return;
-    }
-
-# WorldBorderBoundsChangeFinishEvent。移動が終わった直後。
-versions: ..1.20.6
-file: net/minecraft/world/level/border/WorldBorder.java
-anchor:
-            return (WorldBorder.BorderExtent)(this.getLerpRemainingTime() <= 0L ? WorldBorder.this.new StaticBorderExtent(this.to) : this);
-insert:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.class)
-            && this.getLerpRemainingTime() <= 0L) {
-        dev.shifu.event.BlockEvents.borderFinish(WorldBorder.this.world, this.from, this.to, this.lerpDuration);
     }

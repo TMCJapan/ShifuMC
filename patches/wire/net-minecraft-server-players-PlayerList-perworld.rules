@@ -4,10 +4,10 @@
 # createWorld で作った世界へ入ったプレイヤーには、Paper と同じくその世界の時計を送る(hand の ServerLevel.shifuOwnClockManager)。
 # vanilla の行は変えずに else の側に置く。主世界と地獄・果ては欄が null で、vanilla の行を通る(今と同じ)。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:745
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:747
 #     player.connection.send(level.clockManager().createFullSyncPacket(player)); // Paper - per-world time; per-player time
-versions: 26.2..
+versions: 26.1.2..
 file: net/minecraft/server/players/PlayerList.java
 anchor:
     player.connection.send(this.server.clockManager().createFullSyncPacket());
@@ -20,13 +20,17 @@ insert:
 # createWorld で作った世界はゲームルールを自分で持つので、移った先で値が違うことがある。作った世界が無ければ何もしない(今と同じ)。
 # Paper は sendAllPlayerInfo の終わりで、どの世界でも送る。vanilla で sendAllPlayerInfo を呼ぶのは、次元を移る ServerPlayer.teleport だけ。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:778-784
-# 読んだ位置(vanilla 26.2): <PW>/paper-server/src/minecraft/java HEAD net/minecraft/server/level/ServerPlayer.java:1142
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:783-789
+# 読んだ位置(vanilla 26.3): <PW>/paper-server/src/minecraft/java HEAD net/minecraft/server/level/ServerPlayer.java:1188
 file: net/minecraft/server/players/PlayerList.java
-anchor @..1.20.6:
+anchor @..1.16.5:
+    player.connection.send(new ClientboundSetCarriedItemPacket(player.inventory.selected));
+anchor @1.17..1.21.1:
     player.connection.send(new ClientboundSetCarriedItemPacket(player.getInventory().selected));
-anchor @1.21.11..:
+anchor @1.21.3..1.21.4:
+    player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().selected));
+anchor @1.21.5..:
     player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
 insert-after:
     this.shifuSendLevelGameRules(player);
@@ -34,60 +38,79 @@ insert-after:
 # 同じものをリスポーンでも送る。Paper はリスポーンの setHealth の直後に sendAllPlayerInfo を呼ぶ。vanilla の respawn は呼ばない。
 # この行の直後には PlayerPostRespawnEvent の発火(patches/events の insert-after)があるので、その前に送るよう setHealth の前に置く。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:536
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:538
 #     this.sendAllPlayerInfo(serverPlayer); // Update health
 file: net/minecraft/server/players/PlayerList.java
 vars: player
-anchor @..1.20.6:
+anchor @..1.21.1:
     serverPlayer.setHealth(serverPlayer.getHealth());
-anchor @1.21.11..:
+anchor @1.21.3..:
     $player.setHealth($player.getHealth());
-insert @..1.20.6:
+insert @..1.21.1:
     this.shifuSendLevelGameRules(serverPlayer);
-insert @1.21.11..:
+insert @1.21.3..:
     this.shifuSendLevelGameRules($player);
 
 # per-world のとき、世界に入ったプレイヤーに、その世界の境界を送る。Paper と同じ。vanilla(既定)のときは vanilla の行のまま
 # 主世界の境界を送る。
-# 1.20.6 の vanilla は地獄と果ての境界を主世界の境界に従わせる(DelegateBorderChangeListener)ので、主世界の境界を送れば足りる。
+# 1.21.8 の vanilla は地獄と果ての境界を主世界の境界に従わせる(DelegateBorderChangeListener)ので、主世界の境界を送れば足りる。
 # per-world の地獄と果ては自分の世界データの境界を持つ(hand の MinecraftServer.shifuInitOwnDataLevel)ので、主世界の境界を送ると
 # プレイヤーの画面の境界がその世界のものとずれる。
 # per-world のときは createWorld の世界にもその世界の境界を送る(Paper と同じ。vanilla のときは今のまま主世界の境界)。
-# 局所変数は足さない(vanilla の worldBorder に入れ直す)。
+# 呼ばれるのは参加(placeNewPlayer)、リスポーン、次元を移る ServerPlayer.teleport で、どれも player.level() が level と同じ世界に
+# なってから呼ぶ。局所変数は足さない(vanilla の worldBorder に入れ直す)。
 #
-# 読んだ位置(Paper 1.20.6):
-#   Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/server/players/PlayerList.java:1271-1274
-#     WorldBorder worldborder = player.level().getWorldBorder(); // CraftBukkit
-# 読んだ位置(vanilla): vanilla-src/minecraft/java 194efd5 net/minecraft/server/players/PlayerList.java:694-696
-versions: ..1.20.6
+# 読んだ位置(Paper 1.21.8):
+#   Paper paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:873-876
+#     WorldBorder worldBorder = player.level().getWorldBorder(); // CraftBukkit
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java 8041d97 net/minecraft/server/players/PlayerList.java:238、455、666-668、
+#   net/minecraft/server/level/ServerPlayer.java:1046、1054
+versions: ..1.21.8
 file: net/minecraft/server/players/PlayerList.java
-anchor:
+anchor @..1.15.2:
+    WorldBorder worldBorder = this.server.getLevel(DimensionType.OVERWORLD).getWorldBorder();
+anchor @1.16.1..1.21.8:
     WorldBorder worldBorder = this.server.overworld().getWorldBorder();
-insert-after:
+insert-after @..1.19.4:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        worldBorder = player.level.getWorldBorder();
+    }
+insert-after @1.20..1.21.8:
     if (dev.shifu.event.ShifuBootstrap.perWorldData) {
         worldBorder = player.level().getWorldBorder();
     }
 
 # per-world のとき、世界の境界の listener を、その境界に従う世界のプレイヤーにだけ送るものにする
 # (hand の PlayerList.shifuAddLevelBorderListener)。vanilla(既定)のときは vanilla の行がそのまま走る。
-# 1.20.6 の vanilla の listener は全てのプレイヤーへ送る。地獄と果ては主世界の境界に従う(DelegateBorderChangeListener)ので、
+# 1.21.8 の vanilla の listener は全てのプレイヤーへ送る。地獄と果ては主世界の境界に従う(DelegateBorderChangeListener)ので、
 # vanilla ではそれで足りる。per-world の地獄と果ては自分の境界を持つので、主世界の境界が変わったときに地獄のプレイヤーへ送ると、
 # 画面の境界がずれる。
-# vanilla が呼ぶのは createLevels の主世界だけ。per-world の地獄と果ては hand の MinecraftServer.shifuInitOwnDataLevel が呼ぶ。
+# vanilla が呼ぶのは createLevels の主世界だけ。per-world の地獄と果ては hand の MinecraftServer.shifuInitOwnDataLevel が、
+# createWorld の世界は hand の MinecraftServer.initWorld が呼ぶ。
 #
-# 読んだ位置(Paper 1.20.6):
-#   Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/world/level/Level.java:252-285
-#   Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/server/players/PlayerList.java:525-526
+# 読んだ位置(Paper 1.21.8):
+#   Paper paper-server/patches/sources/net/minecraft/world/level/Level.java.patch:126-159
+#   Paper paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:308-309
 #     if (this.playerIo != null) return; // CraftBukkit
-# 読んだ位置(vanilla): vanilla-src/minecraft/java 194efd5 net/minecraft/server/players/PlayerList.java:293-328、
-#   net/minecraft/server/MinecraftServer.java:389
-versions: ..1.20.6
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java 8041d97 net/minecraft/server/players/PlayerList.java:269-304、
+#   net/minecraft/server/MinecraftServer.java:407
+versions: ..1.21.8
 file: net/minecraft/server/players/PlayerList.java
-anchor:
-    public void addWorldborderListener(ServerLevel world) {
-insert-after:
+vars: level
+anchor @..1.15.2:
+    this.playerIo = world.getLevelStorage();
+anchor @1.16.1..1.17.1:
+    public void setLevel(ServerLevel world) {
+anchor @1.18..1.21.8:
+    public void addWorldborderListener(ServerLevel $level) {
+insert-after @..1.17.1:
     if (dev.shifu.event.ShifuBootstrap.perWorldData) {
         this.shifuAddLevelBorderListener(world);
+        return;
+    }
+insert-after @1.18..1.21.8:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.shifuAddLevelBorderListener($level);
         return;
     }

@@ -1,11 +1,27 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInteractEvent, callPlayerInteractEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/block/TurtleEggBlock.java
 anchor:
     this.decreaseEggs(serverLevel, pos, state);
-insert:
+insert @1.21.3..1.21.3:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Step on eggs
+        org.bukkit.event.Cancellable cancellable;
+        if (entity instanceof Player) {
+            cancellable = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent((Player) entity, org.bukkit.event.block.Action.PHYSICAL, pos, null, null, null);
+        } else {
+            cancellable = new org.bukkit.event.entity.EntityInteractEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos));
+            world.getCraftServer().getPluginManager().callEvent((org.bukkit.event.entity.EntityInteractEvent) cancellable);
+        }
+
+        if (cancellable.isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Step on eggs
         org.bukkit.event.Cancellable cancellable;
@@ -30,28 +46,40 @@ file: net/minecraft/world/level/block/TurtleEggBlock.java
 vars: level
 anchor:
     $level.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
-insert @..1.20.6:
+insert @..1.21.1:
     // CraftBukkit start - Call BlockFadeEvent
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFadeEvent.class)
-            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(world, pos, Blocks.AIR.defaultBlockState()).isCancelled()) {
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent($level, pos, Blocks.AIR.defaultBlockState()).isCancelled()) {
         return;
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFadeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call BlockFadeEvent
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, Blocks.AIR.defaultBlockState()).isCancelled()) {
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent($level, pos, Blocks.AIR.defaultBlockState()).isCancelled()) {
             return;
         }
         // CraftBukkit end
     }
 
-# PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。卵を踏んで減らす直前(Paper 1.20.6 の destroyEgg)。
-versions: ..1.20.6
+# PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。卵を踏んで減らす直前(Paper 1.21.1 の destroyEgg)。
+versions: ..1.21.1
 file: net/minecraft/world/level/block/TurtleEggBlock.java
-anchor:
+anchor @..1.15.2:
+    if (!world.isClientSide && world.random.nextInt(inverseChance) == 0) {
+anchor @1.16.1..1.16.5:
+    if (blockState.is(Blocks.TURTLE_EGG)) {
+anchor @1.17..1.21.1:
     if (!world.isClientSide && world.random.nextInt(inverseChance) == 0 && state.is(Blocks.TURTLE_EGG)) {
-insert-after:
+insert-after @..1.15.2:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        return;
+    }
+insert-after @1.16.1..1.16.5:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, blockPos)) {
+        return;
+    }
+insert-after @1.17..1.21.1:
     if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
         return;
     }

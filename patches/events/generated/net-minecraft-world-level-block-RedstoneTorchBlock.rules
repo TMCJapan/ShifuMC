@@ -1,15 +1,31 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callBinaryRedstoneChange
-versions: 1.21.11..
 file: net/minecraft/world/level/block/RedstoneTorchBlock.java
-anchor:
-    level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL);
-insert @1.21.11..1.21.11:
-    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 15, 0) != 0) {
+vars: level
+anchor @..1.19.4:
+    $level.setBlock(pos, state.setValue(LIT, false), 3);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(false)), 3);
+anchor @1.21.5..1.21.9:
+    $level.setBlock(pos, state.setValue(LIT, false), 3);
+anchor @1.21.10..26.2:
+    $level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL);
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, state.setValue(LIT, false));
+insert @..1.21.11:
+    if (dev.shifu.event.BlockEvents.redstonePower($level, pos, 15, 0) != 0) {
         return;
     }
-insert @26.2..:
+insert @26.1.1..26.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockRedstoneEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange($level, pos, false)) {
+            return;
+        }
+        // Paper end - Call BlockRedstoneEvent
+    }
+insert @26.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockRedstoneEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, false)) {
@@ -19,15 +35,31 @@ insert @26.2..:
     }
 
 # callBinaryRedstoneChange
-versions: 1.21.11..
 file: net/minecraft/world/level/block/RedstoneTorchBlock.java
-anchor:
-    level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
-insert @1.21.11..1.21.11:
-    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 0, 15) != 15) {
+vars: level
+anchor @..1.19.4:
+    $level.setBlock(pos, state.setValue(LIT, true), 3);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(true)), 3);
+anchor @1.21.5..1.21.9:
+    $level.setBlock(pos, state.setValue(LIT, true), 3);
+anchor @1.21.10..26.2:
+    $level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, state.setValue(LIT, true));
+insert @..1.21.11:
+    if (dev.shifu.event.BlockEvents.redstonePower($level, pos, 0, 15) != 15) {
         return;
     }
-insert @26.2..:
+insert @26.1.1..26.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockRedstoneEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange($level, pos, true)) {
+            return;
+        }
+        // Paper end - Call BlockRedstoneEvent
+    }
+insert @26.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockRedstoneEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, true)) {

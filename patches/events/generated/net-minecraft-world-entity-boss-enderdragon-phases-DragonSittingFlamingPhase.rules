@@ -1,7 +1,9 @@
 # EnderDragonFlameEvent。ドラゴンが炎の雲を置く直前。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase.java
-anchor:
+anchor @..1.19.4:
+            this.dragon.level.addFreshEntity(this.flame);
+anchor @1.20..1.21.1:
             this.dragon.level().addFreshEntity(this.flame);
 insert:
     if (!dev.shifu.event.EntityEvents.dragonFlame(this.dragon, this.flame)) {
@@ -12,10 +14,11 @@ insert:
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EnderDragonFlameEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/boss/enderdragon/phases/DragonSittingFlamingPhase.java
+vars: level
 anchor:
-    level.addFreshEntity(this.flame);
+    $level.addFreshEntity(this.flame);
 insert:
     if (!dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EnderDragonFlameEvent.class) || (new com.destroystokyo.paper.event.entity.EnderDragonFlameEvent((org.bukkit.entity.EnderDragon) this.dragon.getBukkitEntity(), (org.bukkit.entity.AreaEffectCloud) this.flame.getBukkitEntity()).callEvent())) { // Paper - EnderDragon Events
 insert-after:

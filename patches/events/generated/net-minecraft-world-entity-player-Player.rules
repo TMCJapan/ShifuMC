@@ -1,10 +1,20 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerDeepSleepEvent
+versions: 1.16.5..
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     if (this.sleepCounter > 100) {
-insert @..1.20.6:
+insert @1.16.5..1.16.5:
+    // Paper start - Add PlayerDeepSleepEvent
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerDeepSleepEvent.class)
+            && this.sleepCounter == 100 /* SLEEP_DURATION */) {
+        if (!new io.papermc.paper.event.player.PlayerDeepSleepEvent((org.bukkit.entity.Player) getBukkitEntity()).callEvent()) {
+            this.sleepCounter = Integer.MIN_VALUE;
+        }
+    }
+    // Paper end - Add PlayerDeepSleepEvent
+insert @1.17..1.21.1:
     // Paper start - Add PlayerDeepSleepEvent
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerDeepSleepEvent.class)
             && this.sleepCounter == SLEEP_DURATION) {
@@ -13,7 +23,7 @@ insert @..1.20.6:
         }
     }
     // Paper end - Add PlayerDeepSleepEvent
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerDeepSleepEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerDeepSleepEvent
         if (this.sleepCounter == SLEEP_DURATION) {
@@ -25,9 +35,55 @@ insert @1.21.11..:
     }
 
 # callToggleGlideEvent
-versions: 1.21.11..
+# 1.21.4 は stopFallFlying にも同じ setSharedFlag(7, true) があるので、startFallFlying の見出しの行で定める。
+# 1 つめの規則は見出しのすぐ後ろ(setSharedFlag の前)、2 つめは setSharedFlag の後ろに置く
+versions: 1.15..1.21.4
 file: net/minecraft/world/entity/player/Player.java
 anchor:
+    public void startFallFlying() {
+insert-after @1.15..1.21.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, true).isCancelled()) {
+        this.setSharedFlag(7, true);
+        this.setSharedFlag(7, false);
+        return;
+    }
+insert-after @1.21.3..1.21.4:
+    // CraftBukkit start
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, true).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+
+versions: 1.21.3..1.21.4
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    public void startFallFlying() {
+    this.setSharedFlag(7, true);
+insert-after:
+    } else {
+        // SPIGOT-5542: must toggle like below
+        this.setSharedFlag(Entity.FLAG_FALL_FLYING, true);
+        this.setSharedFlag(Entity.FLAG_FALL_FLYING, false);
+    }
+    // CraftBukkit end
+
+# callToggleGlideEvent(stopFallFlying。1.21.4 の Paper はここでも出す)
+versions: 1.21.3..1.21.4
+file: net/minecraft/world/entity/player/Player.java
+anchor:
+    this.setSharedFlag(7, true);
+    this.setSharedFlag(7, false);
+insert:
+    // CraftBukkit start
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callToggleGlideEvent(this, false).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert-after:
+    }
+    // CraftBukkit end
+
+# callToggleGlideEvent
+versions: 1.21.5..
+file: net/minecraft/world/entity/player/Player.java
+anchor @1.21.5..1.21.9:
+    this.setSharedFlag(7, true);
+anchor @1.21.10..:
     this.setSharedFlag(Entity.FLAG_FALL_FLYING, true);
 insert:
     // CraftBukkit start

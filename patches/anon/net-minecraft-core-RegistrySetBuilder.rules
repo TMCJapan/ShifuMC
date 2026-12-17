@@ -1,7 +1,7 @@
 # vanilla の中の無名クラスへの追加。型の名前が無いので hand では届かない。
 
 # lookupFromMap が返す EmptyTagRegistryLookup の無名クラス(RegistrySetBuilder$2)が、shim の足した HolderLoo
-versions: 1.21.11..
+versions: 1.21.6..26.2
 file: net/minecraft/core/RegistrySetBuilder.java
 anchor:
     @Override
@@ -13,12 +13,12 @@ insert:
     }
 
 # buildProviderWithContext の中の createSerializationContext が作る RegistryOps.RegistryInfoLookup
-versions: 1.21.11..
+versions: 1.21.6..26.2
 file: net/minecraft/core/RegistrySetBuilder.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.6..1.21.11:
     @Override
     public <T> Optional<RegistryOps.RegistryInfo<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
-anchor @26.2..:
+anchor @26.1.1..26.2:
     @Override
     public <T> Optional<RegistryOps.RegistryInfo<T>> lookup(final ResourceKey<? extends Registry<? extends T>> registryKey) {
 insert:
@@ -26,3 +26,8 @@ insert:
     public HolderLookup.Provider lookupForValueCopyViaBuilders() {
         throw new UnsupportedOperationException("Not implemented");
     }
+
+# vanilla の中の無名クラスへの追加。型の名前が無いので hand では届かない。
+
+# RegistrySetBuilder の 2 つの規則は外した。26.3 の RegistrySetBuilder に、HolderLookup.RegistryLookup と
+# RegistryOps.RegistryInfoLookup を作る無名クラスは無い(Paper 26.3 もこのファイルを書き換えていない)。

@@ -1,7 +1,7 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/level/block/LilyPadBlock.java
 anchor:
     super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
@@ -12,13 +12,23 @@ insert:
 
 # callEntityChangeBlockEvent
 file @..1.21.11: net/minecraft/world/level/block/WaterlilyBlock.java
-file @26.2..: net/minecraft/world/level/block/LilyPadBlock.java
+file @26.1.1..: net/minecraft/world/level/block/LilyPadBlock.java
 vars: level
-anchor @..1.21.11:
+anchor @..1.14.4:
+    world.destroyBlock(new BlockPos(pos), true);
+anchor @1.15..26.2:
     $level.destroyBlock(new BlockPos(pos), true, entity);
-anchor @26.2..:
-    level.destroyBlock(new BlockPos(pos), true, entity);
-insert:
+anchor @26.3..:
+    level.destroyBlock(pos.immutable(), true, entity);
+insert @..1.20:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.20.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state

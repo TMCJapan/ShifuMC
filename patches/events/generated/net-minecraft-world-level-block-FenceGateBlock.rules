@@ -5,36 +5,50 @@ file: net/minecraft/world/level/block/FenceGateBlock.java
 vars: hasNeighborSignal
 anchor @..1.21.11:
     if (state.getValue(POWERED) != $hasNeighborSignal) {
-anchor @26.2..:
+anchor @26.1.1..:
     level.setBlock(pos, state.setValue(POWERED, hasPower).setValue(OPEN, hasPower), Block.UPDATE_CLIENTS);
-insert @..1.20.6:
+insert @..1.21.1:
     // CraftBukkit start
     // Shifu - 前の値は登録があるときだけ読む
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)
-            && state.getValue(FenceGateBlock.POWERED) != bl) {
-        int newPower = bl ? 15 : 0;
+            && state.getValue(FenceGateBlock.POWERED) != $hasNeighborSignal) {
+        int newPower = $hasNeighborSignal ? 15 : 0;
         int oldPower = state.getValue(FenceGateBlock.POWERED) ? 15 : 0;
         org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
         org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(bukkitBlock, oldPower, newPower);
         world.getCraftServer().getPluginManager().callEvent(eventRedstone);
-        bl = eventRedstone.getNewCurrent() > 0;
+        $hasNeighborSignal = eventRedstone.getNewCurrent() > 0;
     }
     // CraftBukkit end
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         // Shifu - 局所変数にしない。公式にも boolean があると @Local boolean の候補が増えて mixin が当たらない
-        if (state.getValue(FenceGateBlock.POWERED) != hasNeighborSignal) {
-            int newPower = hasNeighborSignal ? 15 : 0;
+        if (state.getValue(FenceGateBlock.POWERED) != $hasNeighborSignal) {
+            int newPower = $hasNeighborSignal ? 15 : 0;
+            int oldPower = state.getValue(FenceGateBlock.POWERED) ? 15 : 0;
+            org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(bukkitBlock, oldPower, newPower);
+            world.getCraftServer().getPluginManager().callEvent(eventRedstone);
+            $hasNeighborSignal = eventRedstone.getNewCurrent() > 0;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Shifu - 局所変数にしない。公式にも boolean があると @Local boolean の候補が増えて mixin が当たらない
+        if (state.getValue(FenceGateBlock.POWERED) != $hasNeighborSignal) {
+            int newPower = $hasNeighborSignal ? 15 : 0;
             int oldPower = state.getValue(FenceGateBlock.POWERED) ? 15 : 0;
             org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
             org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(bukkitBlock, oldPower, newPower);
             level.getCraftServer().getPluginManager().callEvent(eventRedstone);
-            hasNeighborSignal = eventRedstone.getNewCurrent() > 0;
+            $hasNeighborSignal = eventRedstone.getNewCurrent() > 0;
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockRedstoneEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, hasPower)) {

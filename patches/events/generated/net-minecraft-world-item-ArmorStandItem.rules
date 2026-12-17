@@ -3,17 +3,35 @@
 # callEntityPlaceEvent
 file: net/minecraft/world/item/ArmorStandItem.java
 vars: entity
-anchor:
+anchor @..1.16.1:
+    level.addFreshEntity(armorStand);
+anchor @1.16.2..:
     serverLevel.addFreshEntityWithPassengers($entity);
-insert @..1.20.6:
+insert @..1.16.1:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
             && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, armorStand).isCancelled()) {
+        if (context.getPlayer() != null) ((org.bukkit.entity.Player) context.getPlayer().getBukkitEntity()).updateInventory(); // Paper - Fix inventory desync
+        return InteractionResult.FAIL;
+    }
+    // CraftBukkit end
+insert @1.16.2..1.16.5:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, $entity).isCancelled()) {
+        if (context.getPlayer() != null) ((org.bukkit.entity.Player) context.getPlayer().getBukkitEntity()).updateInventory(); // Paper - Fix inventory desync
+        return InteractionResult.FAIL;
+    }
+    // CraftBukkit end
+insert @1.17..1.21.1:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, $entity).isCancelled()) {
         if (context.getPlayer() != null) context.getPlayer().containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
         return InteractionResult.FAIL;
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPlaceEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(context, $entity).isCancelled()) {

@@ -1,0 +1,25 @@
+versions: ..1.16.1
+file: net/minecraft/world/entity/Entity.java
+vars: destination
+anchor:
+    heightmapPos = $destination.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, $destination.getSharedSpawnPos());
+insert-after:
+    heightmapPos = dev.shifu.event.BlockEvents.portalPos(this, heightmapPos);
+
+versions: ..1.16.1
+file: net/minecraft/world/entity/Entity.java
+anchor @..1.15.2:
+    heightmapPos = level1.getDimensionSpecificSpawn();
+anchor @1.16.1..1.16.1:
+    heightmapPos = ServerLevel.END_SPAWN_POINT;
+insert-after:
+    heightmapPos = dev.shifu.event.BlockEvents.portalPos(this, heightmapPos);
+
+versions: ..1.16.1
+file: net/minecraft/world/entity/Entity.java
+anchor @..1.14.4:
+    heightmapPos = new BlockPos(d, this.y, d1);
+anchor @1.15..1.16.1:
+    heightmapPos = new BlockPos(x, this.getY(), z);
+insert-after:
+    heightmapPos = dev.shifu.event.BlockEvents.portalPos(this, heightmapPos);

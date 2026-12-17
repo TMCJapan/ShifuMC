@@ -7,15 +7,18 @@
 # 発火層は dev.shifu.event.ShifuBootstrap の orderStartupWorlds。CraftServer の側は shifuOrderWorlds
 # (patches/adapter/org-bukkit-craftbukkit-CraftServer-worldorder.rules)。
 #
-# 読んだ位置(Paper 26.2):
+# 読んだ位置(Paper 26.3):
 #   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:127
 #     for (final LevelStem stem : levelStemRegistry) {
+versions: 1.18.2..
 file: net/minecraft/server/MinecraftServer.java
-anchor @..1.20.6:
+anchor @1.18.2..1.21.8:
         this.createLevels(chunkProgressListener);
-anchor @1.21.11..:
+anchor @1.21.9..:
         this.createLevels();
-insert-after @..1.20.6:
+insert-after @1.18.2..1.19.2:
+    dev.shifu.event.ShifuBootstrap.orderStartupWorlds(this, this.worldData.worldGenSettings().dimensions());
+insert-after @1.19.3..1.21.1:
     dev.shifu.event.ShifuBootstrap.orderStartupWorlds(this, this.registries.compositeAccess().registryOrThrow(Registries.LEVEL_STEM));
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     dev.shifu.event.ShifuBootstrap.orderStartupWorlds(this, this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM));

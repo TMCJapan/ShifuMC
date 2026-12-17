@@ -26,9 +26,13 @@
 #   paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch:667
 #   paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:721
 file: net/minecraft/server/level/ServerLevel.java
-anchor:
+anchor @..1.14.4:
+    ChunkAccess chunk = this.getChunk(Mth.floor(entity.x / 16.0), Mth.floor(entity.z / 16.0), ChunkStatus.FULL, entity.forcedLoading);
+anchor @1.15..1.16.5:
+    ChunkAccess chunk = this.getChunk(Mth.floor(entity.getX() / 16.0), Mth.floor(entity.getZ() / 16.0), ChunkStatus.FULL, entity.forcedLoading);
+anchor @1.17..:
     return this.entityManager.addNewEntity(entity);
-insert @..1.20.6:
+insert @..1.21.1:
     if (dev.shifu.event.ShifuEvents.entityAddListening()
             && !dev.shifu.event.ShifuEvents.teleportAdding()
             && !org.bukkit.craftbukkit.event.CraftEventFactory.doEntityAddEventCalling(
@@ -38,7 +42,7 @@ insert @..1.20.6:
                     : org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT)) {
         return false;
     }
-insert @1.21.11..:
+insert @1.21.3..:
     if (!dev.shifu.event.ShifuEvents.addEntityGoesOn(entity)) {
         return true;
     }
@@ -59,6 +63,7 @@ insert @1.21.11..:
 # addEntity を前後で挟んで印を付け、上の差し込みはその間は発火しない。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch(addDuringTeleport、addEntity)
+versions: 1.17..
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     this.addEntity(entity);

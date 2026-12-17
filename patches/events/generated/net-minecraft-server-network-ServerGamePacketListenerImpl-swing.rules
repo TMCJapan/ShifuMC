@@ -1,5 +1,5 @@
 # PlayerArmSwingEvent(PlayerAnimationEvent)と PlayerSwapHandItemsEvent。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
         this.player.swing(packet.getHand());
@@ -8,12 +8,17 @@ insert:
         return;
     }
 
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
-                    ItemStack itemStack = this.player.getItemInHand(InteractionHand.OFF_HAND);
+vars: itemStack
+anchor @..1.15.2:
+    ItemStack itemInHand = this.player.getItemInHand(InteractionHand.OFF_HAND);
+    this.player.setItemInHand(InteractionHand.OFF_HAND, this.player.getItemInHand(InteractionHand.MAIN_HAND));
+    this.player.setItemInHand(InteractionHand.MAIN_HAND, itemInHand);
+anchor @1.16.1..1.21.1:
+                    ItemStack $itemStack = this.player.getItemInHand(InteractionHand.OFF_HAND);
                     this.player.setItemInHand(InteractionHand.OFF_HAND, this.player.getItemInHand(InteractionHand.MAIN_HAND));
-                    this.player.setItemInHand(InteractionHand.MAIN_HAND, itemStack);
+                    this.player.setItemInHand(InteractionHand.MAIN_HAND, $itemStack);
                     this.player.stopUsingItem();
 insert:
     org.bukkit.event.player.PlayerSwapHandItemsEvent shifuSwap =

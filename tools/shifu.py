@@ -3,6 +3,7 @@
     python tools/shifu.py resolve <版> [--tree <木>] [--check]
     python tools/shifu.py apply <版> <木>
     python tools/shifu.py lint
+    python tools/shifu.py pretree <版> <出力の木> [--old <木>] [--work <作業場所>]
 
 resolve は <木> で anchor を照合して versions/<版>/anchors.lock を書く。--check は書かずに
 差だけ出し、違えば 1 で終わる。<木> は書式 A の前の段(access、shim、hand)まで当てた木。
@@ -10,6 +11,8 @@ resolve は <木> で anchor を照合して versions/<版>/anchors.lock を書�
 
 apply は lock の anchor で書式 A の規則(patches/anon、wire、events)を当てる。
 <木> は resolve に渡したのと同じ段の木。
+
+pretree は書式 A の前の段まで当てた木を作る(tools/rules/pretree.py)。
 """
 
 import difflib
@@ -21,6 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "rules"))
 
 import anchors  # noqa: E402
+import pretree  # noqa: E402
 import rulefile  # noqa: E402
 
 PATCHES = os.path.join(ROOT, "patches")
@@ -137,7 +141,7 @@ def cmd_lint(args):
 
 
 def main():
-    commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint}
+    commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "pretree": pretree.main}
 
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         print(__doc__, file=sys.stderr)

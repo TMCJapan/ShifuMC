@@ -2,34 +2,91 @@
 # ウィザー、巣を出るハチ)。取り消されると entity-spawn.rules の差し込みが false を返し、
 # CraftEventFactory.doEntityAddEventCalling が実体を discard する。登録が無ければ発火層は vanilla のまま返す。
 
+# カボチャで組んだゴーレム(CreatureSpawnEvent の取り消し)。vanilla は型のブロックを消してから足す。登録があれば
+# 消すのを追加のあとへ回し(EntityEvents.patternDefer)、足したあと EntityEvents.golemCancelled が、取り消されていれば
+# 何も消さずに抜けさせ(進捗と updatePatternBlocks も飛ばす)、通っていれば vanilla と同じく型のブロックを消す。
+# Paper は足してから消し、追加に失敗したらブロックを消す前に抜ける(CreatureSpawnEvent のときに型のブロックが残る)。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server@4d7b9a645 src/main/java/net/minecraft/world/level/block/CarvedPumpkinBlock.java:86,124
+versions: ..1.19.2
+file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
+anchor:
+    for (int i = 0; i < this.getOrCreateSnowGolemFull().getHeight(); i++) {
+        BlockInWorld block = blockPatternMatch.getBlock(0, i, 0);
+        world.setBlock(block.getPos(), Blocks.AIR.defaultBlockState(), 2);
+        world.levelEvent(2001, block.getPos(), Block.getId(block.getState()));
+    }
+insert:
+    if (!dev.shifu.event.EntityEvents.patternDefer(blockPatternMatch)) {
+insert-after:
+    }
+
+versions: ..1.19.2
+file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
+anchor:
+    world.addFreshEntity(snowGolem);
+insert-after:
+    if (dev.shifu.event.EntityEvents.golemCancelled(world, blockPatternMatch, snowGolem)) {
+        return;
+    }
+
+versions: ..1.19.2
+file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
+anchor:
+    for (int i = 0; i < this.getOrCreateIronGolemFull().getWidth(); i++) {
+        for (int i2 = 0; i2 < this.getOrCreateIronGolemFull().getHeight(); i2++) {
+            BlockInWorld block2 = blockPatternMatch.getBlock(i, i2, 0);
+            world.setBlock(block2.getPos(), Blocks.AIR.defaultBlockState(), 2);
+            world.levelEvent(2001, block2.getPos(), Block.getId(block2.getState()));
+        }
+    }
+insert:
+    if (!dev.shifu.event.EntityEvents.patternDefer(blockPatternMatch)) {
+insert-after:
+    }
+
+versions: ..1.19.2
+file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
+anchor:
+    world.addFreshEntity(ironGolem);
+insert-after:
+    if (dev.shifu.event.EntityEvents.golemCancelled(world, blockPatternMatch, ironGolem)) {
+        return;
+    }
+
+# 湧きを CreatureSpawnEvent で取り消したときに、vanilla が追加の前に済ませた変化を戻す(カボチャのゴーレム、
+# ウィザー、巣を出るハチ)。取り消されると entity-spawn.rules の差し込みが false を返し、
+# CraftEventFactory.doEntityAddEventCalling が実体を discard する。登録が無ければ発火層は vanilla のまま返す。
+
 # カボチャで組んだゴーレム(CreatureSpawnEvent の取り消し)。登録があれば、型のブロックを消すのを追加のあとへ回してある
 # (block-more.rules の EntityConstructEvent の規則が EntityEvents.patternDefer で clearPatternBlocks を飛ばす)。
 # 足したあと EntityEvents.golemCancelled が、取り消されていれば何も消さずに抜けさせ、通っていれば型のブロックを消す。
 # Paper は足してから消し、追加に失敗したらブロックを消す前に抜ける。
 #
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b12 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch
+# 読んだ位置(Paper 26.3): paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch
+versions: 1.19.3..
 file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
 vars: level golem
 anchor:
     $level.addFreshEntity($golem);
-insert-after @..1.20.6:
-    if (dev.shifu.event.EntityEvents.golemCancelled(world, patternResult, entity)) {
+insert-after @1.19.3..1.21.3:
+    if (dev.shifu.event.EntityEvents.golemCancelled($level, patternResult, $golem)) {
         return;
     }
-insert-after @1.21.11..1.21.11:
-    if (dev.shifu.event.EntityEvents.golemCancelled(level, patternMatch, golem)) {
+insert-after @1.21.4..1.21.11:
+    if (dev.shifu.event.EntityEvents.golemCancelled($level, patternMatch, $golem)) {
         return;
     }
-insert-after @26.2..:
-    if (dev.shifu.event.EntityEvents.golemCancelled(level, match, golem)) {
+insert-after @26.1.1..:
+    if (dev.shifu.event.EntityEvents.golemCancelled($level, match, $golem)) {
         return;
     }
 
 # 銅のゴーレム。取り消されたら、銅のブロックを箱に替えるのと copperGolem.spawn を飛ばす
 # (Paper は spawnGolemInWorld のあと !copperGolem.valid で抜ける)。
 #
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b12 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch
-versions: 1.21.11..
+# 読んだ位置(Paper 26.3): paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/CarvedPumpkinBlock.java.patch
+versions: 1.21.9..
 file: net/minecraft/world/level/block/CarvedPumpkinBlock.java
 vars: copperGolemMatch
 anchor:
@@ -44,7 +101,7 @@ insert-after:
 # 取り消されて実体が消えていれば何も消さずに抜け、通っていれば型のブロックを消して進捗を付ける(EntityEvents.witherBuilt)。
 # Paper は足してから消して進捗を付け、追加に失敗したらブロックを消す前に抜ける。
 #
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b12 patches/sources/net/minecraft/world/level/block/WitherSkullBlock.java.patch
+# 読んだ位置(Paper 26.3): paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/WitherSkullBlock.java.patch
 file: net/minecraft/world/level/block/WitherSkullBlock.java
 vars: player level
 anchor:
@@ -53,7 +110,7 @@ anchor:
     }
 insert @..1.21.11:
     if (!dev.shifu.event.EntityEvents.patternDefer(blockPatternMatch)) {
-insert @26.2..:
+insert @26.1.1..:
     if (!dev.shifu.event.EntityEvents.patternDefer(match)) {
 insert-after:
     }
@@ -66,8 +123,8 @@ insert-after @..1.21.11:
     if (dev.shifu.event.EntityEvents.witherBuilt($level, blockPatternMatch, witherBoss)) {
         return;
     }
-insert-after @26.2..:
-    if (dev.shifu.event.EntityEvents.witherBuilt(level, match, witherBoss)) {
+insert-after @26.1.1..:
+    if (dev.shifu.event.EntityEvents.witherBuilt($level, match, witherBoss)) {
         return;
     }
 
@@ -76,14 +133,17 @@ insert-after @26.2..:
 # 蜂蜜を渡す前に巣の状態を控え(EntityEvents.hiveHoney)、追加の値を patches/expr/spawn-cancel.rules で
 # EntityEvents.hiveReleased に渡して、取り消されていれば戻す。Paper は追加を前に出し、失敗したら false を返す。
 #
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b12 patches/sources/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java.patch
+# 読んだ位置(Paper 26.3): paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java.patch
+versions: 1.15.1..
 file: net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
 vars: bee
 anchor:
     $bee.dropOffNectar();
-insert @..1.20.6:
+insert @1.15.1..1.16.5:
+    dev.shifu.event.EntityEvents.hiveHoney(this.level, this.getBlockPos());
+insert @1.17..1.21.3:
     dev.shifu.event.EntityEvents.hiveHoney(world, pos);
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     dev.shifu.event.EntityEvents.hiveHoney(level, pos);
-insert @26.2..:
+insert @26.1.1..:
     dev.shifu.event.EntityEvents.hiveHoney(level, blockPos);

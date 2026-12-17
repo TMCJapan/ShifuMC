@@ -2,18 +2,22 @@
 
 # EnderDragonShootFireballEvent
 file: net/minecraft/world/entity/boss/enderdragon/phases/DragonStrafePlayerPhase.java
-vars: entity
-anchor @..1.20.6:
-    this.dragon.level().addFreshEntity(dragonFireball);
-anchor @1.21.11..:
-    level.addFreshEntity($entity);
-insert @..1.20.6:
+vars: entity level
+anchor @..1.19.4:
+    this.dragon.level.addFreshEntity($entity);
+anchor @1.20..1.21.1:
+    this.dragon.level().addFreshEntity($entity);
+anchor @1.21.3..:
+    $level.addFreshEntity($entity);
+insert @..1.21.1:
     // Paper は音を発火のあとへ移すが、vanilla の行は動かさないので鳴らす位置はそのまま
     if (!dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent.class)
-            || new com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent((org.bukkit.entity.EnderDragon) this.dragon.getBukkitEntity(), (org.bukkit.entity.DragonFireball) dragonFireball.getBukkitEntity()).callEvent()) { // Paper - EnderDragon Events
-insert @1.21.11..:
+            || new com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent((org.bukkit.entity.EnderDragon) this.dragon.getBukkitEntity(), (org.bukkit.entity.DragonFireball) $entity.getBukkitEntity()).callEvent()) { // Paper - EnderDragon Events
+insert @1.21.3..:
     if (!dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent.class) || (new com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent((org.bukkit.entity.EnderDragon) this.dragon.getBukkitEntity(), (org.bukkit.entity.DragonFireball) $entity.getBukkitEntity()).callEvent())) { // Paper - EnderDragon Events
-insert-after @..1.20.6:
-    } else dragonFireball.discard(null); // Paper - EnderDragon Events
-insert-after @1.21.11..:
+insert-after @..1.16.5:
+    } else $entity.remove(); // Paper - EnderDragon Events
+insert-after @1.17..1.20.2:
+    } else $entity.discard(); // Paper - EnderDragon Events
+insert-after @1.20.4..:
     } else $entity.discard(null); // Paper - EnderDragon Events

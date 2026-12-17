@@ -10,11 +10,14 @@
 #   Paper paper-server/patches/sources/net/minecraft/server/Main.java.patch:178-186
 #   Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:7
 #     primaryLevelData.pdc = (Tag) dynamic.getElement("BukkitValues", null); // CraftBukkit - Add PDC to world
-versions: ..1.21.11
+versions: 1.18.1..1.21.11
 file: net/minecraft/server/Main.java
+vars: frozen worldData
 anchor:
-    levelStorageAccess.saveDataTag(frozen, worldData);
-insert @..1.20.6:
-    dev.shifu.event.ShifuBootstrap.keepWorldPdc(worldData, dynamic5);
-insert @1.21.11..1.21.11:
-    dev.shifu.event.ShifuBootstrap.keepWorldPdc(worldData, dynamic);
+    levelStorageAccess.saveDataTag($frozen, $worldData);
+insert @1.18.1..1.20.2:
+    dev.shifu.event.ShifuBootstrap.keepWorldPdc($worldData, levelStorageAccess);
+insert @1.20.4..1.21.3:
+    dev.shifu.event.ShifuBootstrap.keepWorldPdc($worldData, dynamic5);
+insert @1.21.4..1.21.11:
+    dev.shifu.event.ShifuBootstrap.keepWorldPdc($worldData, dynamic);

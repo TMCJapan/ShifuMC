@@ -5,20 +5,65 @@
 # (Paper は internalTeleport。PlayerTeleportEvent を出さないよう silentTeleport を置く)、乗り物は位置を送り直す。
 # プレイヤーを止めるときは PlayerFailMoveEvent(MOVED_INTO_UNLOADED_CHUNK)を出す。
 #
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b1 patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:265(乗り物)、776(プレイヤー)、778(PlayerFailMoveEvent)
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:266(乗り物)、766(プレイヤー)、768(PlayerFailMoveEvent)
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor @..1.20.6:
+vars: isFallFlying
+anchor @..1.14.2:
+    if (!this.player.isChangingDimension()
+    && (!this.player.getLevel().getGameRules().getBoolean("disableElytraMovementCheck") || !this.player.isFallFlying())) {
+anchor @1.14.3..1.19.4:
+    if (!this.player.isChangingDimension()
+    && (
+    !this.player.getLevel().getGameRules().getBoolean(GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK)
+    || !this.player.isFallFlying()
+    )) {
+anchor @1.20..1.20.2:
+    if (!this.player.isChangingDimension()
+    && (!this.player.level().getGameRules().getBoolean(GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK) || !this.player.isFallFlying())
+    )
+    {
+anchor @1.20.4..1.20.4:
+    if (!this.player.isChangingDimension()
+    && (
+    !this.player.level().getGameRules().getBoolean(GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK)
+    || !this.player.isFallFlying()
+    )) {
+anchor @1.20.5..1.21.1:
     if (!this.player.isChangingDimension()
     && (!this.player.level().getGameRules().getBoolean(GameRules.RULE_DISABLE_ELYTRA_MOVEMENT_CHECK) || !bl)) {
-anchor @1.21.11..:
-    if (this.shouldCheckPlayerMovement(isFallFlying)) {
-insert @..1.20.6:
+anchor @1.21.3..:
+    if (this.shouldCheckPlayerMovement($isFallFlying)) {
+insert @..1.14.4:
+    if (dev.shifu.event.UnloadedChunkMove.player(this.player, x, y, z, yRot, xRot)) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.teleport(this.player.x, this.player.y, this.player.z, this.player.yRot, this.player.xRot);
+        return;
+    }
+insert @1.15..1.16.5:
+    if (dev.shifu.event.UnloadedChunkMove.player(this.player, x1, y2, z1, yRot, xRot)) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.yRot, this.player.xRot);
+        return;
+    }
+insert @1.17..1.19.4:
+    if (dev.shifu.event.UnloadedChunkMove.player(this.player, d, d1, d2, f, f1)) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
+        return;
+    }
+insert @1.20..1.21.3:
     if (dev.shifu.event.UnloadedChunkMove.player(this.player, d, e, f, g, h)) {
         dev.shifu.event.ShifuEvents.silentTeleport(this);
         this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
         return;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.4:
+    if (dev.shifu.event.UnloadedChunkMove.player(this.player, d, d1, d2, f, f1)) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
+        return;
+    }
+insert @1.21.5..1.21.11:
     if (dev.shifu.event.UnloadedChunkMove.player(this.player, d, d1, d2, f, f1)) {
         dev.shifu.event.ShifuEvents.silentTeleport(this);
         this.teleport(
@@ -26,7 +71,7 @@ insert @1.21.11..1.21.11:
         );
         return;
     }
-insert @26.2..:
+insert @26.1.1..26.2:
     if (dev.shifu.event.UnloadedChunkMove.player(this.player, targetX, targetY, targetZ, targetYRot, targetXRot)) {
         dev.shifu.event.ShifuEvents.silentTeleport(this);
         this.teleport(
@@ -34,22 +79,48 @@ insert @26.2..:
         );
         return;
     }
+insert @26.3..:
+    if (dev.shifu.event.UnloadedChunkMove.player(this.player, targetX, targetY, targetZ, targetYRot, targetXRot)) {
+        dev.shifu.event.ShifuEvents.silentTeleport(this);
+        this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.getYRot(), this.player.getXRot());
+        return;
+    }
 
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: movedDist expectedDist
 anchor:
     if ($movedDist - $expectedDist > 100.0 && !this.isSingleplayerOwner()) {
-insert @..1.20.6:
+insert @..1.14.4:
+    if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, rootVehicle, x, y, z)) {
+        this.connection.send(new ClientboundMoveVehiclePacket(rootVehicle));
+        return;
+    }
+insert @1.15..1.16.5:
+    if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, rootVehicle, x1, y1, z1)) {
+        this.connection.send(new ClientboundMoveVehiclePacket(rootVehicle));
+        return;
+    }
+insert @1.17..1.19.4:
+    if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, rootVehicle, d, d1, d2)) {
+        this.connection.send(new ClientboundMoveVehiclePacket(rootVehicle));
+        return;
+    }
+insert @1.20..1.20.1:
+    if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, entity, g, h, i)) {
+        this.connection.send(new ClientboundMoveVehiclePacket(entity));
+        return;
+    }
+insert @1.20.2..1.21.3:
     if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, entity, g, h, i)) {
         this.send(new ClientboundMoveVehiclePacket(entity));
         return;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, rootVehicle, d, d1, d2)) {
         this.send(ClientboundMoveVehiclePacket.fromEntity(rootVehicle));
         return;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.UnloadedChunkMove.vehicle(this.player, vehicle, targetX, targetY, targetZ)) {
         this.send(ClientboundMoveVehiclePacket.fromEntity(vehicle));
         return;

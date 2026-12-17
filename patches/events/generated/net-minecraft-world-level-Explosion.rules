@@ -2,11 +2,35 @@
 # 1.20.6 の爆発は ServerExplosion ではなく Explosion。
 
 # callEntityKnockbackEvent
-versions: ..1.20.6
+versions: 1.20.4..1.21.1
 file: net/minecraft/world/level/Explosion.java
 anchor:
     entity.setDeltaMovement(entity.getDeltaMovement().add(vec32));
-insert:
+insert @1.20.4..1.20.5:
+    // CraftBukkit start - Call EntityKnockbackEvent
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class)
+            || dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class))
+            && entity instanceof LivingEntity) {
+        org.bukkit.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), this.source, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.EXPLOSION, ad, vec32, entity.getDeltaMovement().add(vec32).x, entity.getDeltaMovement().add(vec32).y, entity.getDeltaMovement().add(vec32).z);
+
+        // SPIGOT-7640: Need to subtract entity movement from the event result,
+        // since the code below (the setDeltaMovement call as well as the hitPlayers map)
+        // want the vector to be the relative velocity will the event provides the absolute velocity
+        vec32 = (event.isCancelled()) ? Vec3.ZERO : new Vec3(event.getFinalKnockback().getX(), event.getFinalKnockback().getY(), event.getFinalKnockback().getZ()).subtract(entity.getDeltaMovement());
+        // Paper start - call EntityKnockbackByEntityEvent for explosions
+        if (this.damageSource.getEntity() != null || this.source != null) {
+            final org.bukkit.entity.Entity hitBy = this.damageSource.getEntity() != null ? this.damageSource.getEntity().getBukkitEntity() : this.source.getBukkitEntity();
+            com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent paperEvent = new com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent(((LivingEntity) entity).getBukkitLivingEntity(), hitBy, (float) event.getForce(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(vec32));
+            if (!paperEvent.callEvent()) {
+                continue;
+            }
+            vec32 = org.bukkit.craftbukkit.util.CraftVector.toNMS(paperEvent.getAcceleration());
+        }
+        // Paper end - call EntityKnockbackByEntityEvent for explosions
+    }
+    // CraftBukkit end
+insert @1.20.6..1.20.6:
     // CraftBukkit start - Call EntityKnockbackEvent
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class)
             && entity instanceof LivingEntity) {
@@ -16,16 +40,37 @@ insert:
         // Paper end - knockback events
     }
     // CraftBukkit end
+insert @1.21..1.21.1:
+    // CraftBukkit start - Call EntityKnockbackEvent
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class)
+            && entity instanceof LivingEntity) {
+        // Paper start - knockback events
+        io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, ad, vec32); // 1.21.1 は爆発の元も渡す(読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/Explosion.java:604)
+        vec32 = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toNMS(event.getKnockback());
+        // Paper end - knockback events
+    }
+    // CraftBukkit end
 
 # callBlockIgniteEvent
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/level/Explosion.java
-anchor:
-    this.level.setBlockAndUpdate(blockPos2, BaseFireBlock.getState(this.level, blockPos2));
-insert:
+vars: blockPos22 blockPos2
+anchor @..1.15.2:
+    this.level.setBlockAndUpdate($blockPos22, Blocks.FIRE.defaultBlockState());
+anchor @1.16.1..1.21.1:
+    this.level.setBlockAndUpdate($blockPos2, BaseFireBlock.getState(this.level, $blockPos2));
+insert @..1.15.2:
     // CraftBukkit start - Ignition by explosion
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
-            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, blockPos2, this).isCancelled()) {
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, $blockPos22.getX(), $blockPos22.getY(), $blockPos22.getZ(), this).isCancelled()) {
+insert @1.16.1..1.20.2:
+    // CraftBukkit start - Ignition by explosion
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, $blockPos2.getX(), $blockPos2.getY(), $blockPos2.getZ(), this).isCancelled()) {
+insert @1.20.4..1.21.1:
+    // CraftBukkit start - Ignition by explosion
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, $blockPos2, this).isCancelled()) {
 insert-after:
     }
     // CraftBukkit end

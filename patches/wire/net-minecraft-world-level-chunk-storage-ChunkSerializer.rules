@@ -11,20 +11,37 @@
 #
 # 読んだ位置(Paper 1.20.6):
 #   Paper-Server src/main/java/net/minecraft/world/level/chunk/storage/ChunkSerializer.java:317,628
-versions: ..1.20.6
+versions: 1.16.3..1.21.1
 file: net/minecraft/world/level/chunk/storage/ChunkSerializer.java
+vars: bl
 anchor:
-    chunkAccess.setLightCorrect(bl);
-insert:
+    chunkAccess.setLightCorrect($bl);
+insert @1.16.3..1.17.1:
+    if (chunkAccess instanceof LevelChunk && compound.get("ChunkBukkitValues") instanceof CompoundTag) {
+        ((LevelChunk) chunkAccess).persistentDataContainer.putAll(compound.getCompound("ChunkBukkitValues"));
+    }
+insert @1.18..1.21.1:
     if (nbt.get("ChunkBukkitValues") instanceof CompoundTag) {
         chunkAccess.persistentDataContainer.putAll(nbt.getCompound("ChunkBukkitValues"));
     }
 
-versions: ..1.20.6
+versions: 1.16.3..1.17.1
 file: net/minecraft/world/level/chunk/storage/ChunkSerializer.java
+anchor @1.16.3..1.16.5:
+    compoundTag1.put("Structures", packStructureData(pos, chunk.getAllStarts(), chunk.getAllReferences()));
+anchor @1.17..1.17.1:
+    compoundTag1.put("Structures", packStructureData(world, pos, chunk.getAllStarts(), chunk.getAllReferences()));
+insert-after:
+    if (chunk instanceof LevelChunk && !((LevelChunk) chunk).persistentDataContainer.isEmpty()) {
+        compoundTag1.put("ChunkBukkitValues", ((LevelChunk) chunk).persistentDataContainer.toTagCompound());
+    }
+
+versions: 1.18..1.21.1
+file: net/minecraft/world/level/chunk/storage/ChunkSerializer.java
+vars: chunkPos
 anchor:
     compoundTag.put(
-        "structures", packStructureData(StructurePieceSerializationContext.fromLevel(world), chunkPos, chunk.getAllStarts(), chunk.getAllReferences())
+        "structures", packStructureData(StructurePieceSerializationContext.fromLevel(world), $chunkPos, chunk.getAllStarts(), chunk.getAllReferences())
     );
 insert-after:
     if (!chunk.persistentDataContainer.isEmpty()) {

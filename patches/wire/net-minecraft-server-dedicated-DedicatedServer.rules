@@ -6,16 +6,35 @@
 # SpigotWorldConfig を先に要求するので、ここでも先に読む。
 # Paper 独自のコマンド(/paper など)も、Paper と同じくプラグインを読む前に登録する。
 file: net/minecraft/server/dedicated/DedicatedServer.java
-anchor:
+anchor @..1.15.2:
+    this.setPlayerList(new DedicatedPlayerList(this));
+anchor @1.16.1..1.18.1:
+            this.setPlayerList(new DedicatedPlayerList(this, this.registryHolder, this.playerDataStorage));
+anchor @1.18.2..1.19.2:
+            this.setPlayerList(new DedicatedPlayerList(this, this.registryAccess(), this.playerDataStorage));
+anchor @1.19.3..:
     this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
-insert-after @..1.20.6:
+insert-after @..1.18.2:
+    org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
+    dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
+    this.server.loadPlugins();
+    dev.shifu.event.ShifuBootstrap.startWatchdog(this.server);
+    this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
+insert-after @1.19..1.20.5:
+    org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
+    dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
+    io.papermc.paper.command.PaperCommands.registerCommands(this);
+    this.server.loadPlugins();
+    dev.shifu.event.ShifuBootstrap.startWatchdog(this.server);
+    this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
+insert-after @1.20.6..1.21.1:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
     dev.shifu.command.PaperOwnCommands.beforePlugins(this, this.getCommands().getDispatcher());
     this.server.loadPlugins();
     dev.shifu.event.ShifuBootstrap.startWatchdog(this.server);
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
     dev.shifu.command.PaperOwnCommands.beforePlugins(this, this.getCommands().getDispatcher());
@@ -33,7 +52,12 @@ file: net/minecraft/server/dedicated/DedicatedServer.java
 vars: time
 anchor:
     LOGGER.info("Done ({})! For help, type \"help\"", $time);
-insert:
+insert @..1.20.5:
+    this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
+    this.server.getCommandMap().registerServerAliases();
+    ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
+    this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
+insert @1.20.6..:
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
     dev.shifu.command.PaperOwnCommands.afterPlugins(this.getCommands().getDispatcher());
     io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid();
@@ -45,10 +69,17 @@ insert:
 # stop のあと JVM を終える(stopServer の末尾)。理由は ShifuBootstrap.exitAfterServerThread。
 # Paper は同じ位置で System.exit している(patches/sources/.../DedicatedServer.java.patch)。
 file: net/minecraft/server/dedicated/DedicatedServer.java
-anchor @..1.21.11:
+anchor @..1.15.2:
+    super.stopServer();
+    Util.shutdownBackgroundExecutor();
+anchor @1.16.1..1.21.11:
     super.stopServer();
     Util.shutdownExecutors();
-anchor @26.2..:
+anchor @26.1.1..26.1.1:
+                LOGGER.error("Interrupted while stopping the management server", (Throwable)var2);
+            }
+        }
+anchor @26.1.2..:
                 LOGGER.error("Interrupted while stopping the management server", e);
             }
         }
@@ -65,9 +96,13 @@ insert-after:
 #            worldedit@7.4.5 worldedit-bukkit/adapters/.../PaperweightAdapter.java:1228-1252
 # WatchdogThread の作成は GlobalConfiguration.get() を読むので、設定が入ったあとに置く。
 # プラグインが無ければ起動しない(理由は ShifuBootstrap.startWatchdog)。
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/dedicated/DedicatedServer.java
-anchor:
+anchor @1.21.3..1.21.8:
+    this.tickTimeLogger = new RemoteSampleLogger(
+    TpsDebugDimensions.values().length, this.debugSampleSubscriptionTracker, RemoteDebugSampleType.TICK_TIME
+    );
+anchor @1.21.9..:
     this.tickTimeLogger = new RemoteSampleLogger(TpsDebugDimensions.values().length, this.debugSubscribers(), RemoteDebugSampleType.TICK_TIME);
 insert:
     dev.shifu.event.ShifuBootstrap.startWatchdog(this.server);
@@ -98,7 +133,31 @@ insert-after:
 file: net/minecraft/server/dedicated/DedicatedServer.java
 anchor @..1.21.11:
     thread.setDaemon(true);
-anchor @26.2..:
+anchor @26.1.1..:
     consoleThread.setDaemon(true);
 insert:
     dev.shifu.event.ShifuBootstrap.forwardPluginLogs();
+
+# mojang API の brigadier の provider を初期化する。Paper と同じく setPvpAllowed の前。
+# Paper はその直前で PaperCommands.registerCommands(/paper など)も呼ぶ。ここで呼ぶと CraftServer を作る前
+# (Shifu は vanilla の位置で setPlayerList する)に PaperCommand が Bukkit.getServer() を読んで起動が落ちるので、
+# Shifu は setPlayerList の次の塊で、プラグインを読む前に呼ぶ。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServer.java:219-225
+versions: 1.19..1.19.3
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor:
+        this.setPvpAllowed(properties.pvp);
+insert:
+    io.papermc.paper.brigadier.PaperBrigadierProviderImpl.INSTANCE.getClass(); // Paper - init PaperBrigadierProvider
+
+# mojang API の brigadier の provider を初期化する(1.20.5 は brigadier の命令の API の前)。Paper と同じく setPvpAllowed の前。
+# Paper はその直前で PaperCommands.registerCommands(/paper など)も呼ぶ。ここで呼ぶと CraftServer を作る前
+# (Shifu は vanilla の位置で setPlayerList する)に PaperCommand が Bukkit.getServer() を読んで起動が落ちるので、
+# Shifu は setPlayerList の次の塊で、プラグインを読む前に呼ぶ。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServer.java:233-236
+versions: 1.20..1.20.5
+file: net/minecraft/server/dedicated/DedicatedServer.java
+anchor:
+    this.setPvpAllowed(dedicatedServerProperties.pvp);
+insert:
+    io.papermc.paper.brigadier.PaperBrigadierProviderImpl.INSTANCE.getClass(); // Paper - init PaperBrigadierProvider

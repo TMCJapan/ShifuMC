@@ -1,11 +1,73 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # BlockDispenseEvent
-versions: 1.21.11..1.21.11
+versions: 1.21.3..1.21.11
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
     try {
-insert:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        ServerLevel serverLevel = pointer.level();
+        // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, pointer.pos());
+        org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack.copyWithCount(1));
+
+        org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0));
+        serverLevel.getCraftServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled()) {
+            return stack;
+        }
+
+        boolean shrink = true;
+        if (!event.getItem().equals(craftItem)) {
+            shrink = false;
+            // Chain to handler for new item
+            // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+            // (写しを 2 回作る。中身は同じなので getDispenseBehavior の答えも同じ)
+            DispenseItemBehavior dispenseBehavior = DispenserBlock.getDispenseBehavior(pointer, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+            if (dispenseBehavior != DispenseItemBehavior.NOOP && dispenseBehavior != this) {
+                dispenseBehavior.dispense(pointer, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+                return stack;
+            }
+            // Paper start - track changed items in the dispense event
+            entityType = ((SpawnEggItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem()).getType(org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem())); // unwrap is safe because the stack won't be modified
+            // Paper end - track changed item from dispense event
+        }
+    }
+insert @1.21.4..1.21.8:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        ServerLevel serverLevel = blockSource.level();
+        // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, blockSource.pos());
+        org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item.copyWithCount(1));
+
+        org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0));
+        serverLevel.getCraftServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled()) {
+            return item;
+        }
+
+        boolean shrink = true;
+        if (!event.getItem().equals(craftItem)) {
+            shrink = false;
+            // Chain to handler for new item
+            // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+            // (写しを 2 回作る。中身は同じなので getDispenseBehavior の答えも同じ)
+            DispenseItemBehavior dispenseBehavior = DispenserBlock.getDispenseBehavior(blockSource, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+            if (dispenseBehavior != DispenseItemBehavior.NOOP && dispenseBehavior != this) {
+                dispenseBehavior.dispense(blockSource, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+                return item;
+            }
+            // Paper start - track changed items in the dispense event
+            type = ((SpawnEggItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem()).getType(blockSource.level().registryAccess(), org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem())); // unwrap is safe because the stack won't be modified
+            // Paper end - track changed item from dispense event
+        }
+    }
+insert @1.21.9..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         ServerLevel serverLevel = blockSource.level();
@@ -40,26 +102,65 @@ insert:
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # BlockDispenseEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 vars: bucket target
 anchor:
     if ($bucket.emptyContents(null, level, $target, null)) {
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        BlockState state = level.getBlockState(blockPos);
+        BlockState state = level.getBlockState($target);
         // Paper start - correctly check if the bucket place will succeed
         /* Taken from SolidBucketItem#emptyContents */
-        boolean willEmptyContentsSolidBucketItem = dispensibleContainerItem instanceof net.minecraft.world.item.SolidBucketItem && level.isInWorldBounds(blockPos) && state.isAir();
+        boolean willEmptyContentsSolidBucketItem = $bucket instanceof net.minecraft.world.item.SolidBucketItem && level.isInWorldBounds($target) && state.isAir();
         /* Taken from BucketItem#emptyContents */
-        boolean willEmptyBucketItem = dispensibleContainerItem instanceof final net.minecraft.world.item.BucketItem bucketItem && bucketItem.content instanceof net.minecraft.world.level.material.FlowingFluid && (state.isAir() || state.canBeReplaced(bucketItem.content) || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(null, level, blockPos, state, bucketItem.content)));
+        boolean willEmptyBucketItem = $bucket instanceof final net.minecraft.world.item.BucketItem bucketItem && bucketItem.content instanceof net.minecraft.world.level.material.FlowingFluid && (state.isAir() || state.canBeReplaced(bucketItem.content) || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(null, level, $target, state, bucketItem.content)));
+        if (willEmptyContentsSolidBucketItem || willEmptyBucketItem) {
+        // Paper end - correctly check if the bucket place will succeed
+            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pointer.pos());
+            org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack.copyWithCount(1)); // Paper - single item in event
+
+            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit($target));
+            level.getCraftServer().getPluginManager().callEvent(event);
+
+            if (event.isCancelled()) {
+                return stack;
+            }
+
+            if (!event.getItem().equals(craftItem)) {
+                // Chain to handler for new item
+                // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+                // (写しを 2 回作る。中身は同じなので getDispenseBehavior の答えも同じ)
+                DispenseItemBehavior dispenseBehavior = DispenserBlock.getDispenseBehavior(pointer, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+                if (dispenseBehavior != DispenseItemBehavior.NOOP && dispenseBehavior != this) {
+                    dispenseBehavior.dispense(pointer, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+                    return stack;
+                }
+            }
+
+            // Paper start - track changed item from dispense event
+            // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+            $bucket = (DispensibleContainerItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem(); // unwrap is safe here as the stack isn't mutated
+            // Paper end - track changed item from dispense event
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        BlockState state = level.getBlockState($target);
+        // Paper start - correctly check if the bucket place will succeed
+        /* Taken from SolidBucketItem#emptyContents */
+        boolean willEmptyContentsSolidBucketItem = $bucket instanceof net.minecraft.world.item.SolidBucketItem && level.isInWorldBounds($target) && state.isAir();
+        /* Taken from BucketItem#emptyContents */
+        boolean willEmptyBucketItem = $bucket instanceof final net.minecraft.world.item.BucketItem bucketItem && bucketItem.content instanceof net.minecraft.world.level.material.FlowingFluid && (state.isAir() || state.canBeReplaced(bucketItem.content) || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(null, level, $target, state, bucketItem.content)));
         if (willEmptyContentsSolidBucketItem || willEmptyBucketItem) {
         // Paper end - correctly check if the bucket place will succeed
             org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, blockSource.pos());
             org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item.copyWithCount(1)); // Paper - single item in event
 
-            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(blockPos));
+            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit($target));
             level.getCraftServer().getPluginManager().callEvent(event);
 
             if (event.isCancelled()) {
@@ -79,26 +180,26 @@ insert @1.21.11..1.21.11:
 
             // Paper start - track changed item from dispense event
             // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
-            dispensibleContainerItem = (DispensibleContainerItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem(); // unwrap is safe here as the stack isn't mutated
+            $bucket = (DispensibleContainerItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem(); // unwrap is safe here as the stack isn't mutated
             // Paper end - track changed item from dispense event
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..26.2:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        BlockState state = level.getBlockState(target);
+        BlockState state = level.getBlockState($target);
         // Paper start - correctly check if the bucket place will succeed
         /* Taken from SolidBucketItem#emptyContents */
-        boolean willEmptyContentsSolidBucketItem = bucket instanceof net.minecraft.world.item.SolidBucketItem && level.isInWorldBounds(target) && state.isAir();
+        boolean willEmptyContentsSolidBucketItem = $bucket instanceof net.minecraft.world.item.SolidBucketItem && level.isInWorldBounds($target) && state.isAir();
         /* Taken from BucketItem#emptyContents */
-        boolean willEmptyBucketItem = bucket instanceof final net.minecraft.world.item.BucketItem bucketItem && bucketItem.getContent() instanceof net.minecraft.world.level.material.FlowingFluid && (state.isAir() || state.canBeReplaced(bucketItem.getContent()) || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(null, level, target, state, bucketItem.getContent())));
+        boolean willEmptyBucketItem = $bucket instanceof final net.minecraft.world.item.BucketItem bucketItem && bucketItem.getContent() instanceof net.minecraft.world.level.material.FlowingFluid && (state.isAir() || state.canBeReplaced(bucketItem.getContent()) || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(null, level, $target, state, bucketItem.getContent())));
         if (willEmptyContentsSolidBucketItem || willEmptyBucketItem) {
         // Paper end - correctly check if the bucket place will succeed
             org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
             org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(dispensed.copyWithCount(1)); // Paper - single item in event
 
-            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(target));
+            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit($target));
             level.getCraftServer().getPluginManager().callEvent(event);
 
             if (event.isCancelled()) {
@@ -118,48 +219,109 @@ insert @26.2..:
 
             // Paper start - track changed item from dispense event
             // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
-            bucket = (DispensibleContainerItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem(); // unwrap is safe here as the stack isn't mutated
+            $bucket = (DispensibleContainerItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem(); // unwrap is safe here as the stack isn't mutated
+            // Paper end - track changed item from dispense event
+        }
+        // CraftBukkit end
+    }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        BlockState state = level.getBlockState($target);
+        // Paper start - correctly check if the bucket place will succeed
+        /* Taken from SolidBucketItem#emptyContents */
+        boolean willEmptyContentsSolidBucketItem = $bucket instanceof net.minecraft.world.item.SolidBucketItem && level.isInWorldBounds($target) && state.isAir();
+        /* Taken from BucketItem#emptyContents */
+        boolean willEmptyBucketItem = $bucket instanceof final net.minecraft.world.item.BucketItem bucketItem && bucketItem.getContent() instanceof net.minecraft.world.level.material.FlowingFluid && (state.isAir() || state.canBeReplaced(bucketItem.getContent()) || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(null, level, $target, state, bucketItem.getContent())));
+        if (willEmptyContentsSolidBucketItem || willEmptyBucketItem) {
+        // Paper end - correctly check if the bucket place will succeed
+            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
+            org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = (org.bukkit.craftbukkit.inventory.CraftItemStack) org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed.copyWithCount(1)); // Paper - single item in event
+
+            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit($target));
+            level.getCraftServer().getPluginManager().callEvent(event);
+
+            if (event.isCancelled()) {
+                return dispensed;
+            }
+
+            if (!event.getItem().equals(craftItem)) {
+                // Chain to handler for new item
+                // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+                // (写しを 2 回作る。中身は同じなので getDispenseBehavior の答えも同じ)
+                DispenseItemBehavior dispenseBehavior = DispenserBlock.getDispenseBehavior(source, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+                if (dispenseBehavior != DispenseItemBehavior.NOOP && dispenseBehavior != this) {
+                    dispenseBehavior.dispense(source, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+                    return dispensed;
+                }
+            }
+
+            // Paper start - track changed item from dispense event
+            // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+            $bucket = (DispensibleContainerItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem(); // unwrap is safe here as the stack isn't mutated
             // Paper end - track changed item from dispense event
         }
         // CraftBukkit end
     }
 
 # handleBlockDispenseEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 vars: source dispensed targetType
 anchor:
     return this.consumeWithRemainder($source, $dispensed, new ItemStack($targetType));
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
         // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
-        // handleBlockDispenseEvent は null か、渡した item をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(blockSource, blockPos, item, this) != null) {
-            return item;
+        // handleBlockDispenseEvent は null か、渡した stack をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent($source, blockPos, $dispensed, this) != null) {
+            return $dispensed;
         }
         // Paper end - Call BlockDispenseEvent
         itemStack = bucketPickup.pickupBlock(null, levelAccessor, blockPos, blockState); // CraftBukkit - from above
     }
-insert @26.2..:
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockDispenseEvent
+        // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+        // handleBlockDispenseEvent は null か、渡した item をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent($source, blockPos, $dispensed, this) != null) {
+            return $dispensed;
+        }
+        // Paper end - Call BlockDispenseEvent
+        itemStack = bucketPickup.pickupBlock(null, levelAccessor, blockPos, blockState); // CraftBukkit - from above
+    }
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
         // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
         // handleBlockDispenseEvent は null か、渡した dispensed をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2249)
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(source, target, dispensed, this) != null) {
-            return dispensed;
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent($source, target, $dispensed, this) != null) {
+            return $dispensed;
         }
         // Paper end - Call BlockDispenseEvent
         pickup = bucket.pickupBlock(null, level, target, blockState); // CraftBukkit - from above
     }
 
 # handleBlockDispenseEvent
-versions: 1.21.11..1.21.11
+versions: 1.21.3..1.21.11
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
     BlockState blockState = serverLevel.getBlockState(blockPos);
     if (BaseFireBlock.canBePlacedAt(serverLevel, blockPos, direction)) {
-insert:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockDispenseEvent
+        // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+        // handleBlockDispenseEvent は null か、渡した item をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(pointer, blockPos, stack, this) != null) {
+            this.setSuccess(false);
+            return stack;
+        }
+        // Paper end - Call BlockDispenseEvent
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
         // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
@@ -171,43 +333,39 @@ insert:
         // Paper end - Call BlockDispenseEvent
     }
 
-# callBlockIgniteEvent
-versions: ..1.21.11
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-vars: serverLevel
-anchor:
-    $serverLevel.setBlockAndUpdate(blockPos, BaseFireBlock.getState($serverLevel, blockPos));
-    $serverLevel.gameEvent(null, GameEvent.BLOCK_PLACE, blockPos);
-insert @..1.20.6:
-    // CraftBukkit start - Ignition by dispensing flint and steel
-    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, pointer.pos()).isCancelled())) { // Shifu - 登録が無ければ組み立てない
-insert @1.21.11..1.21.11:
-    // CraftBukkit start - Ignition by dispensing flint and steel
-    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(serverLevel, blockPos, blockSource.pos()).isCancelled())) { // Shifu - 登録が無ければ組み立てない
-insert-after:
-    }
-    // CraftBukkit end
-
 # handleBlockDispenseEvent
-versions: 1.21.11..1.21.11
+versions: 1.21.3..1.21.11
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+vars: item
 anchor:
-    if (!BoneMealItem.growCrop(item, level, blockPos) && !BoneMealItem.growWaterPlant(item, level, blockPos, null)) {
-insert:
+    if (!BoneMealItem.growCrop($item, level, blockPos) && !BoneMealItem.growWaterPlant($item, level, blockPos, null)) {
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockDispenseEvent
+        // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+        // handleBlockDispenseEvent は null か、渡した stack をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(pointer, blockPos, $item, this) != null) {
+            this.setSuccess(false);
+            return $item;
+        }
+        // Paper end - Call BlockDispenseEvent
+        level.captureTreeGeneration = true; // CraftBukkit
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
         // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
         // handleBlockDispenseEvent は null か、渡した item をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(blockSource, blockPos, item, this) != null) {
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(blockSource, blockPos, $item, this) != null) {
             this.setSuccess(false);
-            return item;
+            return $item;
         }
         // Paper end - Call BlockDispenseEvent
         level.captureTreeGeneration = true; // CraftBukkit
     }
 
 # handleBlockDispenseEvent
-versions: 1.21.11..1.21.11
+versions: 1.21.4..1.21.11
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
     if (blockState.is(
@@ -223,11 +381,23 @@ insert:
     }
 
 # handleBlockDispenseEvent
-versions: 1.21.11..1.21.11
+versions: 1.21.3..1.21.11
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
-anchor:
+anchor @1.21.3..1.21.8:
+    if (!serverLevel.isClientSide) {
+anchor @1.21.9..1.21.11:
     if (!serverLevel.isClientSide()) {
-insert:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockDispenseEvent
+        // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+        // handleBlockDispenseEvent は null か、渡した item をそのまま返す(読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:2247)
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(pointer, blockPos2, stack, this) != null) {
+            return stack;
+        }
+        // Paper end - Call BlockDispenseEvent
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
         // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
@@ -239,7 +409,7 @@ insert:
     }
 
 # handleBlockDispenseEvent
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
     if (!level.isClientSide()) {

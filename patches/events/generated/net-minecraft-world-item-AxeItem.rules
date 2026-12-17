@@ -1,12 +1,29 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityChangeBlockEvent
+versions: 1.19.2..26.2
 file: net/minecraft/world/item/AxeItem.java
-anchor @..1.21.11:
+anchor @1.19.2..26.1.2:
     if (player instanceof ServerPlayer) {
-anchor @26.2..:
+anchor @26.2..26.2:
     if (player instanceof ServerPlayer serverPlayer) {
-insert @..1.20.6:
+insert @1.19.2..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, optional1.get()).isCancelled()) {
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.20..1.20:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, blockPos, optional.get()).isCancelled()) {
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.20.1..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityChangeBlockEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, blockPos, optional.get())) {
@@ -14,7 +31,7 @@ insert @..1.20.6:
         }
         // Paper end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityChangeBlockEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, optional.get())) {
@@ -22,7 +39,7 @@ insert @1.21.11..1.21.11:
         }
         // Paper end
     }
-insert @26.2..:
+insert @26.1.1..26.2:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityChangeBlockEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, pos, newBlock.get())) {
@@ -30,3 +47,7 @@ insert @26.2..:
         }
         // Paper end
     }
+
+# EntityChangeBlockEvent(斧で皮を剥ぐ・錆を落とす・蝋を剥がす)の規則は外した。26.3 に AxeItem は無く、
+# ブロックを変える処理はアイテムの部品 BlockTransformer に移った。Paper 26.3 はその transformBlock で
+# EntityChangeBlockEvent を出す(net-minecraft-core-component-BlockTransformer.rules)。

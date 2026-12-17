@@ -1,11 +1,14 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityTargetLivingEvent
+versions: 1.19.3..
 file: net/minecraft/world/entity/ai/behavior/BabyFollowAdult.java
 vars: target
-anchor:
+anchor @1.19.3..1.19.4:
+    WalkTarget walkTarget1 = new WalkTarget(new EntityTracker(ageableMob, false), speed.apply(entity), executionRange.getMinValue() - 1);
+anchor @1.20..:
     WalkTarget $target = new WalkTarget(
-insert @..1.20.6:
+insert @1.19.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
         final int shifuFollow = dev.shifu.event.EntityEvents.followLeader(entity, ageableMob);
         if (shifuFollow == 0) {
@@ -17,7 +20,19 @@ insert @..1.20.6:
         }
         ageableMob = dev.shifu.event.EntityEvents.followLeaderTarget(ageableMob);
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.5:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final int shifuFollow = dev.shifu.event.EntityEvents.followLeader(mob, ageableMob);
+        if (shifuFollow == 0) {
+            return false;
+        }
+        if (shifuFollow == 2) {
+            nearestVisibleAdult.erase();
+            return true;
+        }
+        ageableMob = dev.shifu.event.EntityEvents.followLeaderTarget(ageableMob);
+    }
+insert @1.21.6..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.entity.EntityTargetLivingEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(entity, livingEntity, org.bukkit.event.entity.EntityTargetEvent.TargetReason.FOLLOW_LEADER);
@@ -31,7 +46,7 @@ insert @1.21.11..1.21.11:
         livingEntity = ((org.bukkit.craftbukkit.entity.CraftLivingEntity) event.getTarget()).getHandle();
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.entity.EntityTargetLivingEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(body, adult, org.bukkit.event.entity.EntityTargetEvent.TargetReason.FOLLOW_LEADER);

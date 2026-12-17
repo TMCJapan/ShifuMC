@@ -1,11 +1,22 @@
 # main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
 
 # TargetHitEvent。強さが決まったあと、出力に書く前
-versions: ..1.20.6
+versions: 1.16.4..1.21.1
 file: net/minecraft/world/level/block/TargetBlock.java
+vars: j
 anchor:
-        int j = entity instanceof AbstractArrow ? 20 : 8;
-insert:
+        int $j = entity instanceof AbstractArrow ? 20 : 8;
+insert @1.16.4..1.16.4:
+    redstoneStrength = dev.shifu.event.BlockEvents.targetHit(world, blockHitResult, entity, redstoneStrength);
+    if (redstoneStrength < 0) {
+        return 0;
+    }
+insert @1.16.5..1.19.4:
+    redstoneStrength = dev.shifu.event.BlockEvents.targetHit(world, hitResult, entity, redstoneStrength);
+    if (redstoneStrength < 0) {
+        return 0;
+    }
+insert @1.20..1.21.1:
     i = dev.shifu.event.BlockEvents.targetHit(world, hitResult, entity, i);
     if (i < 0) {
         return 0;

@@ -6,11 +6,33 @@
 # 欄の初期化子では代われない(構築子の本体より先に走るので server がまだ入っていない)。
 #
 # vanilla の行は 1 文字も変えていない。間に 2 行入れているだけ。
+versions: ..1.15.2
 file: net/minecraft/server/players/PlayerList.java
-anchor @..1.20.6:
+anchor:
+    this.server = minecraftServer;
+    this.maxPlayers = i;
+insert:
+    this.cserver = minecraftServer.server = new org.bukkit.craftbukkit.CraftServer((net.minecraft.server.dedicated.DedicatedServer) minecraftServer, this);
+    minecraftServer.console = new com.destroystokyo.paper.console.TerminalConsoleCommandSender();
+
+# Bukkit 層の起動。Paper は PlayerList の構築子の先頭でこの 2 行を実行する
+# (patches/sources/net/minecraft/server/players/PlayerList.java.patch の @@ -128)。
+#
+# CraftServer の構築子が Bukkit.setServer(this) を呼ぶので、ここを通らないと
+# Bukkit 層は一度も起動しない。プラグインの読み込みも走らない。
+# 欄の初期化子では代われない(構築子の本体より先に走るので server がまだ入っていない)。
+#
+# vanilla の行は 1 文字も変えていない。間に 2 行入れているだけ。
+versions: 1.16.1..
+file: net/minecraft/server/players/PlayerList.java
+vars: registryManager
+anchor @1.16.1..1.19.2:
+    this.server = server;
+    this.registryHolder = $registryManager;
+anchor @1.19.3..1.21.3:
     this.server = server;
     this.registries = registryManager;
-anchor @1.21.11..:
+anchor @1.21.4..:
     this.server = server;
     this.registries = registries;
 insert:
@@ -21,7 +43,13 @@ insert:
 # 変えられないので、アダプタ層が置いた static から取る。
 versions: ..1.21.11
 file: net/minecraft/server/MinecraftServer.java
-anchor:
+anchor @..1.15.2:
+    this.executor = Util.backgroundExecutor();
+    this.levelIdName = string;
+anchor @1.16.1..1.16.5:
+    this.serverThread = thread;
+    this.executor = Util.backgroundExecutor();
+anchor @1.17..1.21.11:
     this.serverThread = serverThread;
     this.executor = Util.backgroundExecutor();
 insert:
@@ -29,7 +57,7 @@ insert:
 
 # OptionSet を構築子の欄へ移す。Paper は構築子の引数で受けるが、vanilla の宣言は
 # 変えられないので、アダプタ層が置いた static から取る。
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.serverThread = serverThread;
@@ -41,21 +69,22 @@ insert:
 # vanilla の本体(AsyncChatEvent の既定の送り方、/say・/me も通る)にはその分岐が無いので、プラグインが一度でも
 # 誰かを隠したとき(hand の PlayerList.shifuVisibilityChanged、立てるのは patches/adapter の CraftPlayer / CraftEntity)
 # だけ Paper の本体(hand の shifuBroadcastChat)へ回す。プラグインが無ければ旗は立たず、vanilla の本体が走る。
+versions: 1.19.3..
 file: net/minecraft/server/players/PlayerList.java
 vars: trusted
 anchor:
     boolean $trusted = this.verifyChatTrusted(message);
-insert @..1.20.6:
+insert @1.19.3..1.21.3:
     if (sender != null && PlayerList.shifuVisibilityChanged) {
         this.shifuBroadcastChat(message, shouldSendFiltered, sender, params, null);
         return;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (sender != null && PlayerList.shifuVisibilityChanged) {
         this.shifuBroadcastChat(message, shouldFilterMessageTo, sender, boundChatType, null);
         return;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (senderPlayer != null && PlayerList.shifuVisibilityChanged) {
         this.shifuBroadcastChat(message, isFiltered, senderPlayer, chatType, null);
         return;

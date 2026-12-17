@@ -8,10 +8,10 @@
 # scheduled_events / wandering_trader も。写し先にあるものは上書きしない。Paper と違い、world/data の元は消さない
 # (vanilla の Main と MinecraftServer が world/data/minecraft/world_gen_settings.dat を読み、world-data = vanilla へ戻すときにも要る)。
 #
-# 読んだ位置(Paper 26.2):
+# 読んだ位置(Paper 26.3):
 #   paper-server/src/main/java/io/papermc/paper/world/migration/VanillaWorldMigration.java:59-80
 #   paper-server/src/main/java/io/papermc/paper/world/migration/WorldMigrationSupport.java:165-192
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     protected void createLevels() {
@@ -24,11 +24,11 @@ insert-after:
 # createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため(1.21.11 の 2790ca05 と同じ判断)。
 # データパックの次元は ownWorldData が偽で、vanilla の行を通る。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:317-407
-#     (createLevel: 次元ごとの SavedDataStorage、地獄と果ても tickTime true(397 行)、addLevel と initWorld)
-#   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:97-120,141-167,182-200
-versions: 26.2..
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:318-408
+#     (createLevel: 次元ごとの SavedDataStorage、地獄と果ても tickTime true(398 行)、addLevel と initWorld)
+#   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:97-120,141-169,184-202
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     level = new ServerLevel(
@@ -47,10 +47,10 @@ insert:
 # ServerWatchdog の報告、デバッグの出力など。Paper は MinecraftServer.getGameRules などを使えなくし、JSON-RPC は主世界のゲームルールを読む。
 # vanilla の行は変えずに残し、per-world で主世界が自分のものを持つときだけ先に返す。world/data の 1 組は vanilla の構築子が読み、保存も続く。
 #
-# 読んだ位置(Paper 26.2):
+# 読んだ位置(Paper 26.3):
 #   paper-server/patches/sources/net/minecraft/server/jsonrpc/internalapi/MinecraftGameRuleServiceImpl.java.patch:16-23
-#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1452,1573,1579
-versions: 26.2..
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1457,1578,1584
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     return this.gameRules;
@@ -59,7 +59,7 @@ insert:
         return this.shifuOverworldGameRules();
     }
 
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     return this.weatherData;
@@ -68,7 +68,7 @@ insert:
         return this.shifuOverworldWeatherData();
     }
 
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     return this.scheduledEvents;
@@ -77,7 +77,7 @@ insert:
         return this.shifuOverworldScheduledEvents();
     }
 
-versions: 26.2..
+versions: 26.1.2..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     return this.clockManager;

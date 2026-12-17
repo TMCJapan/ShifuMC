@@ -13,15 +13,15 @@
 #     this.levels = java.util.stream.Stream.of(levelStorage.dimensionType).map(Registries::levelStemToLevel).collect(Collectors.toUnmodifiableSet()); // CraftBukkit
 #   Paper HEAD c5eb0790f1 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1263
 # 差し込みにラムダを使わないので、Stream.of(…).map(…) ではなく Set.of(Registries.levelStemToLevel(…)) にした。要素が 1 つの変えられない集合で、中身は同じ。
-versions: ..1.21.11
+versions: 1.20.6..1.21.11
 file: net/minecraft/util/worldupdate/WorldUpgrader.java
 anchor:
     this.levels = this.dimensions.registryKeySet().stream().map(Registries::levelStemToLevel).collect(Collectors.toUnmodifiableSet());
-insert @..1.20.6:
+insert @1.20.6..1.21.3:
     if (session.dimensionType != null) {
         this.levels = java.util.Set.of(Registries.levelStemToLevel(session.dimensionType));
     } else {
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (levelStorage.dimensionType != null) {
         this.levels = java.util.Set.of(Registries.levelStemToLevel(levelStorage.dimensionType));
     } else {

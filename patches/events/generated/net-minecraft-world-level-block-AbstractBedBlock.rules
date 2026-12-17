@@ -1,0 +1,44 @@
+# PlayerBedFailEnterEvent。ベッドで眠れなかったとき。取り消されたら知らせの文を出さない。
+# プラグインが文を変えたらそれを出す。Paper の willExplode(爆発させる)は通していない
+# (26.3 の爆発は BedRule.destroyOnUse の手前の道で、ここへは来ない)。
+#
+# ベッドの位置と BedRule はラムダが捕まえていないので(pos は書き換えられる)、呼ぶ前に発火層へ置く。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/AbstractBedBlock.java.patch
+versions: 26.3..
+file: net/minecraft/world/level/block/AbstractBedBlock.java
+anchor:
+    player.startSleepInBed(this, state, bedRule, pos).ifLeft(problem -> {
+insert:
+    dev.shifu.event.PlayerEvents.bedAt(pos, bedRule);
+
+versions: 1.16.5..
+file @1.16.5..26.2: net/minecraft/world/level/block/BedBlock.java
+file @26.3..: net/minecraft/world/level/block/AbstractBedBlock.java
+vars: reason problem
+anchor @1.16.5..1.18.2:
+    player.displayClientMessage($reason.getMessage(), true);
+anchor @1.19..1.21.10:
+    if ($problem.getMessage() != null) {
+        player.displayClientMessage($problem.getMessage(), true);
+    }
+anchor @1.21.11..1.21.11:
+    if ($problem.message() != null) {
+        player.displayClientMessage($problem.message(), true);
+    }
+anchor @26.1.1..:
+    if ($problem.message() != null) {
+        player.sendOverlayMessage($problem.message());
+    }
+insert @1.16.5..1.18.2:
+    if (!dev.shifu.event.PlayerEvents.bedFailEnter(player, $reason)) {
+        return;
+    }
+insert @1.19..1.21.1:
+    if (!dev.shifu.event.PlayerEvents.bedFailEnter(player, $problem, world, shifuBedPos)) {
+        return;
+    }
+insert @1.21.3..:
+    if (dev.shifu.event.PlayerEvents.bedFailEnter(player, $problem)) {
+        return;
+    }

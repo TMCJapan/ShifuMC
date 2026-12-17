@@ -1,10 +1,13 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callNonLivingEntityDamageEvent
+versions: 1.19.4..
 file: net/minecraft/world/entity/Interaction.java
-anchor:
+anchor @1.19.4..1.19.4:
+    this.attack = new Interaction.PlayerAction(player.getUUID(), this.level.getGameTime());
+anchor @1.20..:
     this.attack = new Interaction.PlayerAction(player.getUUID(), this.level().getGameTime());
-insert @..1.20.6:
+insert @1.19.4..1.21.1:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         // Shifu - 1.21.1 の Paper はプレイヤーの攻撃の DamageSource を渡す(eventEntityDamager は 1.21.4 から)
@@ -16,7 +19,19 @@ insert @..1.20.6:
         }
         // CraftBukkit end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Shifu - 1.21.3 の Paper はプレイヤーの攻撃の DamageSource を渡す(eventEntityDamager は 1.21.4 から)
+        // 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/Interaction.java:154
+        DamageSource source = player.damageSources().playerAttack(player);
+        org.bukkit.event.entity.EntityDamageEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNonLivingEntityDamageEvent(this, source, 1.0F, false);
+        if (event.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         DamageSource source = player.damageSources().generic().eventEntityDamager(entity);
@@ -26,7 +41,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByBlockEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDamageEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         DamageSource damageSource = player.damageSources().generic().eventEntityDamager(source);

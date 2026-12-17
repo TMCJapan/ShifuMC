@@ -1,32 +1,76 @@
 # Bukkit 層の配線。vanilla の行は変えない。
 
-# 世界をまたいで作り直された実体に、古い実体の CraftEntity を付け替える(1.18.1〜1.20.6)。
+# 門で世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.14〜1.15.2)。
 #
-# vanilla は実体が世界をまたぐと、行き先の世界に新しい実体を作って restoreFrom で中身を写し、
-# 古い実体を消す。Paper は 1.18.1 から restoreFrom の頭で付け替える(それまでは CraftBukkit の
-# teleportTo の中だった)。Shifu の restoreFrom は vanilla のままで、classic-shim が Paper から写した
-# teleportTo の付け替えは Paper の側でコメントアウトされている。CraftEntity.teleport(classic-shim の
-# teleportTo)、門(vanilla の changeDimension)、/tp(1.19.3 までは TeleportCommand、1.19.4 からは
-# vanilla の teleportTo)のどれで移っても、
-# プラグインが持っている Entity が消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
+# vanilla の changeDimension は行き先の世界に新しい実体を作って restoreFrom で中身を写し、
+# 古い実体を消す。Paper の changeDimension は CraftBukkit の teleportTo へ渡り、新しい実体を
+# 世界に入れた直後に古い実体の CraftEntity を付け替える。Shifu では CraftEntity.teleport が通る
+# teleportTo(classic-shim が Paper から写したもの)にだけ付け替えがあり、門が通る vanilla の
+# changeDimension には無い。門をくぐったあと、プラグインが持っている Entity が消えた古い実体を
+# 指したまま残る(getWorld() が元の世界、isDead() が true)。
 #
-# Paper と同じ位置・同じ条件(古い実体に CraftEntity があるとき)。load より前に置くので、
-# Entity.rules の readBukkitValues は付け替えた CraftEntity に読む(Paper と同じ)。
-# classic-shim の 2 行を戻す手は取らない。classic-shim は closure の回ごとに Paper のソースから
-# 作り直され、戻しても CraftEntity.teleport の道しか直らない。
+# 付け替えるのは CraftEntity が既にあるときだけ。Paper は getBukkitEntity() で作ってでも付け替えるが、
+# 無ければその実体の Entity を持っているプラグインはいないので、結果は同じ。
+# 1.14 の CraftEntity.getEntity は知らない型で AssertionError を投げる(MOD の実体)ので、
+# vanilla の門の道では作らない。
 #
-# 読んだ位置(Paper 1.18.2):
-#   Paper-Server 9c28dabcf:src/main/java/net/minecraft/world/entity/Entity.java:3193-3200(restoreFrom の頭)
-#   同 :3210-3213(changeDimension が teleportTo へ渡す)、:3275(teleportTo の restoreFrom)
-# Paper 1.20.6 は Paper-Server 17a604cf7:同じパス:3674-3681。teleportTo の 2 行は :3772-3774 でコメントアウト。
-versions: ..1.20.6
+# 読んだ位置(Paper 1.14):
+#   Paper-Server c3c13878:src/main/java/net/minecraft/server/Entity.java:2509-2512(a(DimensionManager) が teleportTo へ渡す)
+#   同 :2601-2604(addEntityTeleport の直後に setHandle と bukkitEntity の代入)
+#   同 c3c13878:src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java:377(getEntity の AssertionError)
+versions: ..1.15.2
 file: net/minecraft/world/entity/Entity.java
 anchor:
-    public void restoreFrom(Entity original) {
+    level1.addFromAnotherDimension(entity);
 insert-after:
-    if (original.bukkitEntity != null) {
-        original.bukkitEntity.setHandle(this);
-        this.bukkitEntity = original.bukkitEntity;
+    if (this.bukkitEntity != null) {
+        this.bukkitEntity.setHandle(entity);
+        entity.bukkitEntity = this.bukkitEntity;
+    }
+
+# Bukkit 層の配線。vanilla の行は変えない。
+
+# 門で世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.16.1〜1.18)。
+#
+# vanilla の changeDimension は行き先の世界に新しい実体を作って restoreFrom で中身を写し、
+# 古い実体を消す。Paper の changeDimension は CraftBukkit の teleportTo へ渡り、新しい実体を
+# 世界に入れ、エンドなら黒曜石の足場を作ったあとで、古い実体の CraftEntity を付け替える。
+# Shifu では CraftEntity.teleport が通る teleportTo(classic-shim が Paper から写したもの)にだけ
+# 付け替えがあり、門が通る vanilla の changeDimension には無い。門をくぐったあと、プラグインが
+# 持っている Entity が消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
+#
+# entity の if を閉じたあと、removeAfterChangingDimensions の前に置く。vanilla は足場の if を閉じてから
+# ここまでに文が無いので、足場の if を閉じた直後と同じ時点になる。足場の PortalCreateEvent が出る間は、
+# Paper と同じく古い実体を指す。Paper も付け替えの if を閉じたあとで removeAfterChangingDimensions を呼ぶ
+# (読んだ位置の Paper 1.18 の Entity.java:3238-3240)。entity の if の外なので、条件に entity != null も書く。
+# 足場の if を閉じた直後に置いた形は 1.16.4 の verify_additive で落ちた。git の差分が events の
+# portalEntity(null); と足場の } までを差し込みに数え、{ と } の対が vanilla と差し込みで食い違った。
+#
+# アンカーの 4 行は wire を当てる時点(events の前)の vanilla の並び。classic-shim の teleportTo は
+# wire より前に入り、始めの 2 行が同じ並びで、3 行目は cast の後ろの空白だけが違う。4 行目の
+# destination.resetEmptyTime(); まで書いて 1 か所に決める。
+#
+# 付け替えるのは CraftEntity が既にあるときだけ。Paper は getBukkitEntity() で作ってでも付け替えるが、
+# 無ければその実体の Entity を持っているプラグインはいないので、結果は同じ。
+# CraftEntity.getEntity は知らない型で AssertionError を投げる(MOD の実体)ので、vanilla の門の道では作らない。
+#
+# 読んだ位置(Paper 1.18):
+#   Paper-Server 62e1ced1b:src/main/java/net/minecraft/world/entity/Entity.java:3166-3169(changeDimension が teleportTo へ渡す)
+#   同 :3230-3236(addDuringTeleport、足場、setHandle と bukkitEntity の代入の順)
+#   同 :3156-3163(restoreFrom には付け替えが無い)
+#   同 HEAD:src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java:409(getEntity の AssertionError)
+# 1.16.1 は Paper-Server ff20d906:src/main/java/net/minecraft/server/Entity.java:2690-2696 で同じ順。
+versions: 1.16.1..1.18
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    this.removeAfterChangingDimensions();
+    this.level.getProfiler().pop();
+    ((ServerLevel)this.level).resetEmptyTime();
+    destination.resetEmptyTime();
+insert:
+    if (entity != null && this.bukkitEntity != null) {
+        this.bukkitEntity.setHandle(entity);
+        entity.bukkitEntity = this.bukkitEntity;
     }
 
 # Bukkit 層の配線。vanilla の行は変えない。
@@ -45,11 +89,18 @@ insert-after:
 # 読んだ位置:
 #   paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch の
 #     「Paper start - Forward CraftEntity in teleport command」(1.21.4 は 1348-1355 行、1.21.11 は 1433-1440 行)
-versions: 1.21.11..1.21.11
+versions: 1.18.1..1.21.11
 file: net/minecraft/world/entity/Entity.java
-anchor:
+anchor @1.18.1..1.21.3:
+    public void restoreFrom(Entity original) {
+anchor @1.21.4..1.21.11:
     public void restoreFrom(Entity entity) {
-insert-after:
+insert-after @1.18.1..1.21.3:
+    if (original.bukkitEntity != null) {
+        original.bukkitEntity.setHandle(this);
+        this.bukkitEntity = original.bukkitEntity;
+    }
+insert-after @1.21.4..1.21.11:
     if (entity.bukkitEntity != null) {
         entity.bukkitEntity.setHandle(this);
         this.bukkitEntity = entity.bukkitEntity;
@@ -71,7 +122,7 @@ insert-after:
 # 読んだ位置:
 #   paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch の
 #     「Paper start - Forward CraftEntity in teleport command」(26.3 は 1475-1482 行)
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/entity/Entity.java
 anchor:
     public void restoreFrom(final Entity oldEntity) {

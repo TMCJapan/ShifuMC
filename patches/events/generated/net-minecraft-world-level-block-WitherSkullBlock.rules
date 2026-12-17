@@ -9,15 +9,23 @@
 # 続けて、CreatureSpawnEvent の登録があれば型のブロックを消すのを追加のあとへ回す(EntityEvents.patternDefer が true なら
 # clearPatternBlocks を飛ばし、spawn-cancel.rules の EntityEvents.witherBuilt が消す)。Paper は足してから消す。
 file: net/minecraft/world/level/block/WitherSkullBlock.java
-vars: level match
-anchor:
+vars: block match level
+anchor @..1.19.2:
+    for (int i = 0; i < witherFull.getWidth(); i++) {
+        for (int i1 = 0; i1 < witherFull.getHeight(); i1++) {
+            BlockInWorld $block = $match.getBlock(i, i1, 0);
+            world.setBlock($block.getPos(), Blocks.AIR.defaultBlockState(), 2);
+            world.levelEvent(2001, $block.getPos(), Block.getId($block.getState()));
+        }
+    }
+anchor @1.19.3..:
     CarvedPumpkinBlock.clearPatternBlocks($level, $match);
-insert @..1.21.11:
-    if (!dev.shifu.event.EntityEvents.patternDefer(blockPatternMatch)) {
+insert @..26.1.2:
+    if (!dev.shifu.event.EntityEvents.patternDefer($match)) {
 insert @26.2..:
-    if (dev.shifu.event.BlockEvents.witherConstruct(witherBoss, level, match)) {
+    if (dev.shifu.event.BlockEvents.witherConstruct(witherBoss, $level, $match)) {
         return;
     }
-    if (!dev.shifu.event.EntityEvents.patternDefer(match)) {
+    if (!dev.shifu.event.EntityEvents.patternDefer($match)) {
 insert-after:
     }

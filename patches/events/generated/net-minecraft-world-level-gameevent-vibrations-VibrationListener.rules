@@ -1,0 +1,35 @@
+# BlockReceiveGameEvent。振動を受ける判定の直前(Paper 1.19.4 の VibrationListener)。
+versions: 1.17..1.19.4
+file: net/minecraft/world/level/gameevent/vibrations/VibrationListener.java
+vars: emitter emitterPos event
+anchor @1.17..1.18.2:
+    if (!this.config.shouldListen(world, this, pos, event, entity)) {
+anchor @1.19..1.19.3:
+    if (!this.config.shouldListen(world, this, new BlockPos($emitterPos), $event, $emitter)) {
+anchor @1.19.4..1.19.4:
+    if (!this.config.shouldListen(world, this, BlockPos.containing(emitterPos), event, emitter)) {
+insert @1.17..1.18:
+    if (dev.shifu.event.BlockEvents.listeningReceiveGameEvent()
+            && !dev.shifu.event.BlockEvents.vibrationListen(world, event, entity, pos, this.config.shouldListen(world, this, pos, event, entity))) {
+        return false;
+    }
+insert @1.18.1..1.18.2:
+    if (dev.shifu.event.BlockEvents.listeningReceiveGameEvent()
+            && !dev.shifu.event.BlockEvents.vibrationListen(world, event, entity, blockPos, this.config.shouldListen(world, this, pos, event, entity))) {
+        return false;
+    }
+insert @1.19..1.19.2:
+    if (dev.shifu.event.BlockEvents.listeningReceiveGameEvent()
+            && !dev.shifu.event.BlockEvents.vibrationListen(world, $event, $emitter.sourceEntity(), new BlockPos(vec31), this.config.shouldListen(world, this, new BlockPos($emitterPos), $event, $emitter))) {
+        return false;
+    }
+insert @1.19.3..1.19.3:
+    if (dev.shifu.event.BlockEvents.listeningReceiveGameEvent()
+            && !dev.shifu.event.BlockEvents.vibrationListen(world, $event, $emitter.sourceEntity(), new BlockPos(vec3), this.config.shouldListen(world, this, new BlockPos($emitterPos), $event, $emitter))) {
+        return false;
+    }
+insert @1.19.4..1.19.4:
+    if (dev.shifu.event.BlockEvents.listeningReceiveGameEvent()
+            && !dev.shifu.event.BlockEvents.vibrationListen(world, event, emitter.sourceEntity(), BlockPos.containing(vec3), this.config.shouldListen(world, this, BlockPos.containing(emitterPos), event, emitter))) {
+        return false;
+    }

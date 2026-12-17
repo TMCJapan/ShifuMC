@@ -8,23 +8,23 @@
 # getSeed と isFlat は vanilla の行が今と同じ値を返す。局所変数の入れ直しは Bukkit 層の欄 worldGenSettings も入れる
 # (CraftWorld.canGenerateStructures / isBonusChestEnabled が読む。主世界では今まで null だった)。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:241
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:240
 #     WorldGenSettings worldGenSettings = server.getWorldGenSettings();
 #   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:181
 #     this.worldGenSettings = worldGenSettings;
-#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1055
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1332
 #     return this.worldGenSettings.options().seed(); // CraftBukkit
-#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1049
+#   paper-server/patches/sources/net/minecraft/server/level/ServerLevel.java.patch:1326
 #     return this.worldGenSettings.dimensions().get(this.getTypeKey()).map(levelStem -> levelStem.generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource).orElse(false); // Paper
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     WorldGenSettings worldGenSettings = server.getWorldGenSettings();
 insert-after:
     worldGenSettings = this.shifuWorldGenSettings(worldGenSettings);
 
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     return this.server.getWorldGenSettings().options().seed();
@@ -33,14 +33,41 @@ insert:
         return this.shifuOwnSeed();
     }
 
+versions: 1.16.1..
 file: net/minecraft/server/level/ServerLevel.java
-anchor:
+anchor @1.16.1..1.19.2:
+    return this.server.getWorldData().worldGenSettings().isFlatWorld();
+anchor @1.19.3..:
     return this.server.getWorldData().isFlatWorld();
-insert @..1.21.11:
+insert @1.16.1..1.21.11:
     if (this.shifuOwnWorldData() != null) {
         return this.shifuOwnFlat();
     }
-insert @26.2..:
+insert @26.1.1..:
     if (this.shifuOwnWorldGenSettings() != null) {
         return this.shifuOwnFlat();
     }
+
+versions: 26.1.1..26.1.1
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    if (!this.server.getWorldGenSettings().options().generateStructures()) {
+        return null;
+    } else {
+insert:
+    if (this.shifuOwnWorldGenSettings() != null) {
+        return this.shifuFindNearestMapStructure(structureTag, origin, maxSearchRadius, createReference);
+    }
+
+versions: 26.1.2..26.1.2
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    if (!this.server.getWorldGenSettings().options().generateStructures()) {
+        return null;
+    }
+insert:
+    if (this.shifuOwnWorldGenSettings() != null) {
+        if (!this.shifuOwnStructures()) {
+            return null;
+        }
+    } else

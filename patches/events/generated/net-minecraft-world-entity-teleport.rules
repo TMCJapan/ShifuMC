@@ -1,28 +1,89 @@
-# EntityTeleportEvent。Paper 1.20.6 は次の所で出すが、Shifu の規則に無かった。
+# EntityTeleportEvent。Paper 1.21.1 は次の所で出すが、Shifu の規則に無かった。
 #
-# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/monster/Shulker.java、Paper-Server の net/minecraft/world/entity/ai/goal/FollowOwnerGoal.java
+# 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/monster/Shulker.java
 
 # EntityTeleportEvent(シュルカーが瞬間移動する)。取り消されたら移らない
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/monster/Shulker.java
-anchor:
-    Direction direction = this.findAttachableSurface(blockPos2);
+vars: blockPos2
+anchor @..1.15.2:
+    if (this.level.loadedAndEntityCanStandOn(blockPos1.relative(direction), this)) {
+anchor @1.16.1..1.16.5:
     if (direction != null) {
-insert-after:
+anchor @1.17..1.21.1:
+    Direction direction = this.findAttachableSurface($blockPos2);
+    if (direction != null) {
+insert-after @..1.15.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) {
+        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this, blockPos1.getX(), blockPos1.getY(), blockPos1.getZ());
+        if (shifuTo == null) {
+            break;
+        }
+
+        blockPos1 = new BlockPos(shifuTo.getBlockX(), shifuTo.getBlockY(), shifuTo.getBlockZ());
+    }
+insert-after @1.16.1..1.16.5:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this, blockPos2.getX(), blockPos2.getY(), blockPos2.getZ());
+        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this, blockPos1.getX(), blockPos1.getY(), blockPos1.getZ());
         if (shifuTo == null) {
             return false;
         }
-        blockPos2 = new BlockPos(shifuTo.getBlockX(), shifuTo.getBlockY(), shifuTo.getBlockZ());
+        blockPos1 = new BlockPos(shifuTo.getBlockX(), shifuTo.getBlockY(), shifuTo.getBlockZ());
+    }
+insert-after @1.17..1.21.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this, $blockPos2.getX(), $blockPos2.getY(), $blockPos2.getZ());
+        if (shifuTo == null) {
+            return false;
+        }
+        $blockPos2 = new BlockPos(shifuTo.getBlockX(), shifuTo.getBlockY(), shifuTo.getBlockZ());
     }
 
 # EntityTeleportEvent(飼い主の元へ移る)。取り消されたら移らない
 versions: ..1.20.6
 file: net/minecraft/world/entity/ai/goal/FollowOwnerGoal.java
-anchor:
+vars: x y z
+anchor @..1.14.4:
+    this.tamable.moveTo(i + i2 + 0.5F, floor, i1 + i3 + 0.5F, this.tamable.yRot, this.tamable.xRot);
+anchor @1.15..1.15.2:
+    this.tamable.moveTo($x + 0.5F, $y, $z + 0.5F, this.tamable.yRot, this.tamable.xRot);
+anchor @1.16.1..1.16.5:
+    this.tamable.moveTo(x + 0.5, y, z + 0.5, this.tamable.yRot, this.tamable.xRot);
+anchor @1.17..1.19.4:
+    this.tamable.moveTo(x + 0.5, y, z + 0.5, this.tamable.getYRot(), this.tamable.getXRot());
+anchor @1.20..1.20.6:
     this.tamable.moveTo((double)x + 0.5, (double)y, (double)z + 0.5, this.tamable.getYRot(), this.tamable.getXRot());
-insert:
+insert @..1.14.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this.tamable, i + i2 + 0.5F, floor, i1 + i3 + 0.5F);
+        if (shifuTo == null) {
+            return;
+        }
+        this.tamable.moveTo(shifuTo.getX(), shifuTo.getY(), shifuTo.getZ(), shifuTo.getYaw(), shifuTo.getPitch());
+        this.navigation.stop();
+        return;
+    }
+insert @1.15..1.15.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this.tamable, $x + 0.5F, $y, $z + 0.5F);
+        if (shifuTo == null) {
+            return false;
+        }
+        this.tamable.moveTo(shifuTo.getX(), shifuTo.getY(), shifuTo.getZ(), shifuTo.getYaw(), shifuTo.getPitch());
+        this.navigation.stop();
+        return true;
+    }
+insert @1.16.1..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this.tamable, x + 0.5, y, z + 0.5);
+        if (shifuTo == null) {
+            return false;
+        }
+        this.tamable.moveTo(shifuTo.getX(), shifuTo.getY(), shifuTo.getZ(), shifuTo.getYaw(), shifuTo.getPitch());
+        this.navigation.stop();
+        return true;
+    }
+insert @1.20..1.20.6:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTeleportEvent.class)) { // Shifu - 登録が無ければ組み立てない
         final org.bukkit.Location shifuTo = dev.shifu.event.EntityEvents.teleportTo(this.tamable, (double)x + 0.5, (double)y, (double)z + 0.5);
         if (shifuTo == null) {

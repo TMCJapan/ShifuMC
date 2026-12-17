@@ -6,7 +6,7 @@
 # (proxy-login.rules と ProxyForwarding)。前者("Unknown data in login hostname")は、PlayerHandshakeEvent が
 # 受けたときは設定に関係なく Paper と同じに切る。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java.patch(beginLogin)、
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java.patch(beginLogin)、
 # paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch
 # (handleHello、callPlayerPreLoginEvents、handleCustomQueryPacket0、createOfflineProfile)、
 # paper-server/patches/sources/net/minecraft/network/protocol/login/ServerboundCustomQueryAnswerPacket.java.patch(readPayload)、
@@ -18,23 +18,66 @@
 # 切るときは connection を閉じるだけで、このあとに vanilla の行は無い
 file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
 vars: transfer
-anchor:
+anchor @..1.20.4:
+    this.connection.setListener(new ServerLoginPacketListenerImpl(this.server, this.connection));
+anchor @1.20.5..:
     this.connection.setupInboundProtocol(LoginProtocols.SERVERBOUND, new ServerLoginPacketListenerImpl(this.server, this.connection, $transfer));
-insert-after:
+insert-after @..1.14.4:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName, packet.port)) {
+        return;
+    }
+insert-after @1.15..1.15.1:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, clientIntentionPacket.hostName, clientIntentionPacket.port)) {
+        return;
+    }
+insert-after @1.15.2..1.16.5:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName, packet.port)) {
+        return;
+    }
+insert-after @1.17..1.19.1:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.getHostName(), packet.getPort())) {
+        return;
+    }
+insert-after @1.19.2..1.20.1:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.getHostName())) {
+        return;
+    }
+insert-after @1.20.2..1.20.4:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName())) {
+        return;
+    }
+insert-after @1.20.5..:
     dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName());
 
 # オフラインの login。Velocity を使うなら問い合わせを送って抜ける。BungeeCord か PlayerHandshakeEvent が
 # UUID かプロパティを渡していれば、それで作ったプロフィールで先へ進めて抜ける。どちらでもなければ vanilla の行へ
 # (この下の AsyncPlayerPreLoginEvent の規則は player.rules)
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor:
+anchor @..1.16.3:
+    this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic(), this.nonce));
+    } else {
+anchor @1.16.4..1.19.2:
+    this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic().getEncoded(), this.nonce));
+    } else {
+anchor @1.19.3..1.20.4:
+    this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic().getEncoded(), this.challenge));
+    } else {
+anchor @1.20.5..:
     this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic().getEncoded(), this.challenge, true));
     } else {
-insert-after @..1.20.6:
+insert-after @..1.19.2:
+    if (!dev.shifu.event.ProxyForwarding.offlineLogin(this)) {
+        return;
+    }
+insert-after @1.19.3..1.20.1:
+    if (!dev.shifu.event.ProxyForwarding.offlineLogin(this, packet.name())) {
+        return;
+    }
+insert-after @1.20.2..1.21.1:
     if (!dev.shifu.event.ProxyForwarding.offlineLogin(this, this.requestedUsername)) {
         return;
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     if (!dev.shifu.event.ProxyForwarding.offlineLogin(this)) {
         return;
     }
@@ -42,27 +85,40 @@ insert-after @1.21.11..:
 # 認証サーバーで確かめた login。Velocity を使う設定なのにプロキシを通っていなければ切る
 # (Paper の callPlayerPreLoginEvents の頭。online-mode が true のときだけここへ来る)
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor @..1.20.6:
+anchor @..1.20.1:
+    if (ServerLoginPacketListenerImpl.this.gameProfile != null) {
+anchor @1.20.2..1.21.1:
     void startClientVerification(GameProfile profile) {
+anchor @1.21.3..1.21.8:
+    ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameProfile.getName(), gameProfile.getId());
+anchor @1.21.9..1.21.10:
+    ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameProfile.name(), gameProfile.id());
 anchor @1.21.11..:
     ServerLoginPacketListenerImpl.this.serverActivityMonitor.reportLoginActivity();
-insert-after @..1.20.6:
+insert-after @..1.20.1:
+    if (!dev.shifu.event.ProxyForwarding.onlineLogin(ServerLoginPacketListenerImpl.this)) {
+        return;
+    }
+insert-after @1.20.2..1.21.1:
     if (!dev.shifu.event.ProxyForwarding.onlineLogin(this)) {
         return;
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     if (!dev.shifu.event.ProxyForwarding.onlineLogin(ServerLoginPacketListenerImpl.this)) {
         return;
     }
 
 # Velocity の返事。検査して住所とプロフィールを入れ、先へ進める。Velocity の問い合わせへの返事でなければ vanilla の行へ
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor @..1.21.11:
-    public void handleCustomQueryPacket(ServerboundCustomQueryAnswerPacket packet) {
-anchor @26.2..:
-    public void handleCustomQueryPacket(final ServerboundCustomQueryAnswerPacket packet) {
+vars: packet
+anchor @..1.20.1:
+    public void handleCustomQueryPacket(ServerboundCustomQueryPacket $packet) {
+anchor @1.20.2..1.21.11:
+    public void handleCustomQueryPacket(ServerboundCustomQueryAnswerPacket $packet) {
+anchor @26.1.1..:
+    public void handleCustomQueryPacket(final ServerboundCustomQueryAnswerPacket $packet) {
 insert-after:
-    if (!dev.shifu.event.ProxyForwarding.queryAnswer(this, packet)) {
+    if (!dev.shifu.event.ProxyForwarding.queryAnswer(this, $packet)) {
         return;
     }
 
@@ -74,48 +130,68 @@ insert-after:
 # net/fabricmc/fabric/mixin/networking/ServerboundCustomQueryAnswerPacketMixin.java と ServerLoginPacketListenerImplMixin.java、
 # 4.3.0・5.0.13 の LoginQueryResponseC2SPacketMixin.java と ServerLoginNetworkHandlerMixin.java)。
 # 読むだけで reader index は動かさない。Velocity を使わない設定なら何もしない
+versions: 1.20.2..
 file: net/minecraft/network/protocol/login/ServerboundCustomQueryAnswerPacket.java
-vars: varInt buffer
-anchor @..1.21.11:
-    return new ServerboundCustomQueryAnswerPacket($varInt, readPayload($varInt, $buffer));
-anchor @26.2..:
-    return new ServerboundCustomQueryAnswerPacket(transactionId, readPayload(transactionId, input));
-insert @..1.21.11:
-    dev.shifu.event.ProxyForwarding.queryAnswerRead($varInt, $buffer);
-insert @26.2..:
-    dev.shifu.event.ProxyForwarding.queryAnswerRead(transactionId, input);
+vars: input
+anchor @1.20.2..1.21.3:
+    return new ServerboundCustomQueryAnswerPacket(i, readPayload(i, $input));
+anchor @1.21.4..1.21.11:
+    return new ServerboundCustomQueryAnswerPacket(varInt, readPayload(varInt, $input));
+anchor @26.1.1..:
+    return new ServerboundCustomQueryAnswerPacket(transactionId, readPayload(transactionId, $input));
+insert @1.20.2..1.21.3:
+    dev.shifu.event.ProxyForwarding.queryAnswerRead(i, $input);
+insert @1.21.4..1.21.11:
+    dev.shifu.event.ProxyForwarding.queryAnswerRead(varInt, $input);
+insert @26.1.1..:
+    dev.shifu.event.ProxyForwarding.queryAnswerRead(transactionId, $input);
 
 # enforce-secure-profile。Paper は online-mode の代わりに isProxyOnlineMode() を見る。
 # プロキシが online-mode のときだけここで true を返し、それ以外は vanilla の式
+versions: 1.20.2..
 file: net/minecraft/server/dedicated/DedicatedServer.java
 vars: properties
-anchor:
+anchor @1.20.2..1.20.2:
+    return $properties.enforceSecureProfile && $properties.onlineMode && this.services.profileKeySignatureValidator() != null;
+anchor @1.20.4..:
     return $properties.enforceSecureProfile && $properties.onlineMode && this.services.canValidateProfileKeys();
-insert @..1.20.6:
-    if (dev.shifu.event.ProxyForwarding.enforceSecureProfile(dedicatedServerProperties.enforceSecureProfile, this.services)) {
+insert @1.20.2..1.21.1:
+    if (dev.shifu.event.ProxyForwarding.enforceSecureProfile($properties.enforceSecureProfile, this.services)) {
         return true;
     }
-insert @1.21.11..:
+insert @1.21.3..1.21.8:
+    if (dev.shifu.event.ProxyForwarding.enforceSecureProfile(this, this.services)) {
+        return true;
+    }
+insert @1.21.9..:
     if (dev.shifu.event.ProxyForwarding.enforceSecureProfile(this)) {
         return true;
     }
 
-# 名前から引けなかったときにオフラインの UUID を作るかどうか。Paper は usesAuthentication() を isProxyOnlineMode() にしている。
-# プロキシが online-mode のときだけここで true を返し、それ以外は vanilla の値(server.properties の online-mode)
-versions: ..1.20.6
+# 名前から引けなかったとき。Paper はプロキシが online-mode ならオフラインの UUID を作らない
+# (Paper のこの版は usesAuthentication() を isProxyOnlineMode() に替える。vanilla の値は online-mode なので、プロキシの項だけを足せば同じ結果)
+versions: 1.16.5..1.21.8
 file: net/minecraft/server/players/GameProfileCache.java
-anchor:
+vars: profileName
+anchor @1.16.5..1.21.1:
     return usesAuthentication;
-insert:
+anchor @1.21.3..1.21.8:
+    return usesAuthentication() ? Optional.empty() : Optional.of(UUIDUtil.createOfflineProfile($profileName));
+insert @1.16.5..1.21.1:
     if (dev.shifu.event.ProxyForwarding.proxyOnline()) {
         return true;
     }
+insert @1.21.3..1.21.8:
+    if (dev.shifu.event.ProxyForwarding.proxyOnline()) {
+        return Optional.empty();
+    }
 
 # 名前から引けなかったとき。Paper はプロキシが online-mode ならオフラインの UUID を作らない
-versions: 1.21.11..
+versions: 1.21.9..
 file: net/minecraft/server/players/CachedUserNameToIdResolver.java
+vars: name
 anchor:
-    return this.resolveOfflineUsers ? Optional.of(NameAndId.createOffline(name)) : Optional.empty();
+    return this.resolveOfflineUsers ? Optional.of(NameAndId.createOffline($name)) : Optional.empty();
 insert:
     if (dev.shifu.event.ProxyForwarding.proxyOnline()) {
         return Optional.empty();

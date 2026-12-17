@@ -3,20 +3,43 @@
 # callBlockIgniteEvent
 file: net/minecraft/world/item/FireChargeItem.java
 vars: pos
-anchor:
+anchor @..1.15.2:
+    this.playSound(level, clickedPos);
+    level.setBlockAndUpdate(clickedPos, ((FireBlock)Blocks.FIRE).getStateForPlacement(level, clickedPos));
+anchor @1.16.1..:
     this.playSound(level, $pos);
     level.setBlockAndUpdate($pos, BaseFireBlock.getState(level, $pos));
-insert @..1.20.6:
+insert @..1.15.2:
     // CraftBukkit start - fire BlockIgniteEvent
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
-            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, clickedPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
+        if (!context.getPlayer().abilities.instabuild) {
+            context.getItemInHand().shrink(1);
+        }
+        return InteractionResult.PASS;
+    }
+    // CraftBukkit end
+insert @1.16.1..1.16.5:
+    // CraftBukkit start - fire BlockIgniteEvent
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
+        if (!context.getPlayer().abilities.instabuild) {
+            context.getItemInHand().shrink(1);
+        }
+        return InteractionResult.PASS;
+    }
+    // CraftBukkit end
+insert @1.17..1.21.1:
+    // CraftBukkit start - fire BlockIgniteEvent
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
         if (!context.getPlayer().getAbilities().instabuild) {
             context.getItemInHand().shrink(1);
         }
         return InteractionResult.PASS;
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire BlockIgniteEvent
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
@@ -29,13 +52,27 @@ insert @1.21.11..:
     }
 
 # callBlockIgniteEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/item/FireChargeItem.java
-vars: pos
-anchor:
+vars: clickedPos pos
+anchor @1.21.3..1.21.4:
+    this.playSound(level, $clickedPos);
+    level.setBlockAndUpdate($clickedPos, blockState.setValue(BlockStateProperties.LIT, Boolean.valueOf(true)));
+anchor @1.21.5..:
     this.playSound(level, $pos);
     level.setBlockAndUpdate($pos, blockState.setValue(BlockStateProperties.LIT, true));
-insert:
+insert @1.21.3..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire BlockIgniteEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $clickedPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {
+            if (!context.getPlayer().getAbilities().instabuild) {
+                context.getItemInHand().shrink(1);
+            }
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.5..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire BlockIgniteEvent
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL, context.getPlayer()).isCancelled()) {

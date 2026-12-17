@@ -1,12 +1,35 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityChangeBlockEvent
+versions: 1.19.2..
 file: net/minecraft/world/item/HoneycombItem.java
-anchor @..1.20.6:
+anchor @1.19.2..1.21.1:
     if (player instanceof ServerPlayer) {
-anchor @1.21.11..:
+anchor @1.21.3..:
     if (player instanceof ServerPlayer serverPlayer) {
-insert @..1.20.6:
+insert @1.19.2..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, state).isCancelled()) {
+            if (!player.isCreative()) {
+                player.containerMenu.sendAllDataToRemote();
+            }
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.20..1.20:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, blockPos, state).isCancelled()) {
+            if (!player.isCreative()) {
+                player.containerMenu.sendAllDataToRemote();
+            }
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.20.1..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityChangeBlockEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, blockPos, state)) {
@@ -17,7 +40,18 @@ insert @..1.20.6:
         }
         // Paper end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.6:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityChangeBlockEvent
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, blockState1)) {
+            if (!player.isCreative()) {
+                player.containerMenu.sendAllDataToRemote();
+            }
+            return InteractionResult.PASS;
+        }
+        // Paper end
+    }
+insert @1.21.7..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityChangeBlockEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, clickedPos, blockState1)) {
@@ -28,7 +62,7 @@ insert @1.21.11..1.21.11:
         }
         // Paper end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityChangeBlockEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, pos, waxedState)) {

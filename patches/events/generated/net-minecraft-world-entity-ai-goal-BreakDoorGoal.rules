@@ -2,9 +2,19 @@
 
 # callEntityBreakDoorEvent
 file: net/minecraft/world/entity/ai/goal/BreakDoorGoal.java
-anchor:
+anchor @..1.19.4:
+            this.mob.level.removeBlock(this.doorPos, false);
+anchor @1.20..:
     this.mob.level().removeBlock(this.doorPos, false);
-insert @..1.20.6:
+insert @..1.20:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityBreakDoorEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreakDoorEvent(this.mob, this.doorPos).isCancelled()) {
+        this.start();
+        return;
+    }
+    // CraftBukkit end
+insert @1.20.1..1.21.1:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityBreakDoorEvent.class)
             && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreakDoorEvent(this.mob, this.doorPos, this.mob.level().getFluidState(this.doorPos).createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
@@ -14,7 +24,7 @@ insert @..1.20.6:
     // CraftBukkit end
     // Shifu - Paper はここで oldState(MC-263999 の直し)を控えて levelEvent の行を書き換えるが、
     // vanilla の行は変えないので使い道が無い。登録が無くても getBlockState が 1 回増えていたので置かない
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityBreakDoorEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreakDoorEvent(this.mob, this.doorPos, this.mob.level().getFluidState(this.doorPos).createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state

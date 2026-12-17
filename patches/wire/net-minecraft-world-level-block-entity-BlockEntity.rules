@@ -5,14 +5,59 @@
 #
 # 読んだ位置(Paper 1.20.6):
 #   Paper-Server src/main/java/net/minecraft/world/level/block/entity/BlockEntity.java:62,84,132,144
-versions: ..1.20.6
+versions: ..1.15.2
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-insert-after:
-    final net.minecraft.nbt.Tag shifuValues = nbt.get("PublicBukkitValues");
+    public void load(CompoundTag tag) {
+insert-after @..1.14.2:
+    final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
 
-    // CompoundTag の変数に受けない。公式の loadAdditional にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    // CompoundTag の変数に受けない。公式の load にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    if (shifuValues instanceof CompoundTag) {
+        final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer shifuData = this.shifuPersistentData();
+        shifuData.getRaw().clear();
+        shifuData.putAll((CompoundTag) shifuValues);
+    } else if (this.persistentDataContainer != null) {
+        this.persistentDataContainer.getRaw().clear();
+    }
+insert-after @1.14.3..1.15.2:
+    final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
+
+    // CompoundTag の変数に受けない。公式の load にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    if (shifuValues instanceof CompoundTag) {
+        final CraftPersistentDataContainer shifuData = this.shifuPersistentData();
+        shifuData.getRaw().clear();
+        shifuData.putAll((CompoundTag) shifuValues);
+    } else if (this.persistentDataContainer != null) {
+        this.persistentDataContainer.getRaw().clear();
+    }
+
+# ブロックエンティティの PersistentDataContainer(PublicBukkitValues)。
+#
+# 繋がないと NBT-API の NBTTileEntity が中身を読めず、
+# Bukkit の BlockState#getPersistentDataContainer も空のまま保存されない。
+#
+# 読んだ位置(Paper 1.20.6):
+#   Paper-Server src/main/java/net/minecraft/world/level/block/entity/BlockEntity.java:62,84,132,144
+versions: 1.16.1..1.16.5
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor:
+    public void load(BlockState state, CompoundTag tag) {
+insert-after @1.16.1..1.16.1:
+    final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
+
+    // CompoundTag の変数に受けない。公式の load にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    // 1.16.1 の入れ物に clear() は無い。Paper 1.16.1 と同じく、読むたびに入れ物を作り直す(空なら作らない)
+    if (shifuValues instanceof CompoundTag) {
+        this.persistentDataContainer = null;
+        this.shifuPersistentData().putAll((CompoundTag) shifuValues);
+    } else if (this.persistentDataContainer != null) {
+        this.persistentDataContainer = null;
+    }
+insert-after @1.16.2..1.16.5:
+    final net.minecraft.nbt.Tag shifuValues = tag.get("PublicBukkitValues");
+
+    // CompoundTag の変数に受けない。公式の load にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
     if (shifuValues instanceof CompoundTag) {
         final CraftPersistentDataContainer shifuData = this.shifuPersistentData();
         shifuData.clear();
@@ -21,21 +66,48 @@ insert-after:
         this.persistentDataContainer.clear();
     }
 
-versions: ..1.20.6
+# ブロックエンティティの PersistentDataContainer(PublicBukkitValues)。
+#
+# 繋がないと NBT-API の NBTTileEntity が中身を読めず、
+# Bukkit の BlockState#getPersistentDataContainer も空のまま保存されない。
+#
+# 1.20.4 は 1.19.4 の枝と同じく load と saveWithoutMetadata の形。
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/entity/BlockEntity.java:48,70-74,100
+versions: 1.17..1.20.4
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-            .ifPresent(nbt -> compoundTag.merge((CompoundTag)nbt));
+    public void load(CompoundTag nbt) {
 insert-after:
-    if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
-        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    final net.minecraft.nbt.Tag shifuValues = nbt.get("PublicBukkitValues");
+
+    // CompoundTag の変数に受けない。公式の load にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    if (shifuValues instanceof CompoundTag) {
+        final CraftPersistentDataContainer shifuData = this.shifuPersistentData();
+        shifuData.clear();
+        shifuData.putAll((CompoundTag) shifuValues);
+    } else if (this.persistentDataContainer != null) {
+        this.persistentDataContainer.clear();
     }
 
-versions: ..1.20.6
+# 1.17.1 には saveWithoutMetadata が無く、save(nbt) が saveMetadata(nbt) を呼んで id と座標を書く。
+# Paper 1.17.1 は saveMetadata の座標のあとに書く。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/world/level/block/entity/BlockEntity.java:107-110
+versions: ..1.17.1
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+vars: nbt
+anchor:
+    $nbt.putInt("z", this.worldPosition.getZ());
+insert-after:
+    if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
+        $nbt.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+
+versions: 1.18..1.20.4
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
-    public final CompoundTag saveCustomOnly(HolderLookup.Provider registryLookup) {
-        CompoundTag compoundTag = new CompoundTag();
-        this.saveAdditional(compoundTag, registryLookup);
+    public final CompoundTag saveWithoutMetadata() {
+    CompoundTag compoundTag = new CompoundTag();
+    this.saveAdditional(compoundTag);
 insert-after:
     if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
         compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
@@ -51,18 +123,87 @@ insert-after:
 #
 # 中身が空なら何も書かない(Paper と同じ条件)ので、値が無ければ NBT は vanilla と同じ。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch
-versions: 1.21.11..
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch(1.21.5、CompoundTag の形)
+versions: 1.20.5..1.21.5
 file: net/minecraft/world/level/block/entity/BlockEntity.java
-anchor @1.21.11..1.21.11:
+vars: tag registries
+anchor:
+    protected void loadAdditional(CompoundTag $tag, HolderLookup.Provider $registries) {
+insert-after @1.20.5..1.21.1:
+    final net.minecraft.nbt.Tag shifuValues = $tag.get("PublicBukkitValues");
+
+    // CompoundTag の変数に受けない。公式の loadAdditional にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    if (shifuValues instanceof CompoundTag) {
+        final CraftPersistentDataContainer shifuData = this.shifuPersistentData();
+        shifuData.clear();
+        shifuData.putAll((CompoundTag) shifuValues);
+    } else if (this.persistentDataContainer != null) {
+        this.persistentDataContainer.clear();
+    }
+insert-after @1.21.3..1.21.5:
+    final net.minecraft.nbt.Tag shifuValues = $tag.get("PublicBukkitValues");
+
+    // CompoundTag の変数に受けない。公式の loadAdditional にも CompoundTag の引数があり、@Local CompoundTag の候補が増える
+    this.persistentDataContainer.clear();
+    if (shifuValues instanceof CompoundTag) {
+        this.persistentDataContainer.putAll((CompoundTag) shifuValues);
+    }
+
+versions: 1.20.5..1.21.5
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor @1.20.5..1.21.3:
+    .ifPresent(nbt -> compoundTag.merge((CompoundTag)nbt));
+anchor @1.21.4..1.21.4:
+    .ifPresent(tag -> compoundTag.merge((CompoundTag)tag));
+anchor @1.21.5..1.21.5:
+    compoundTag.store(BlockEntity.ComponentHelper.COMPONENTS_CODEC, registries.createSerializationContext(NbtOps.INSTANCE), this.components);
+insert-after @1.20.5..1.21.1:
+    if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+insert-after @1.21.3..1.21.5:
+    if (!this.persistentDataContainer.isEmpty()) {
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+
+versions: 1.20.5..1.21.5
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+vars: registries
+anchor:
+    public final CompoundTag saveCustomOnly(HolderLookup.Provider $registries) {
+        CompoundTag compoundTag = new CompoundTag();
+        this.saveAdditional(compoundTag, $registries);
+insert-after @1.20.5..1.21.1:
+    if (this.persistentDataContainer != null && !this.persistentDataContainer.isEmpty()) {
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+insert-after @1.21.3..1.21.5:
+    if (!this.persistentDataContainer.isEmpty()) {
+        compoundTag.put("PublicBukkitValues", this.persistentDataContainer.toTagCompound());
+    }
+
+# Bukkit 層の配線。vanilla の行は変えない。
+
+# ブロックエンティティの PersistentDataContainer(PublicBukkitValues)。
+#
+# 入れ物は patches/hand の persistentDataContainer にあるが、NBT との出入りが無く、
+# Bukkit の BlockState#getPersistentDataContainer に書いた値も
+# NBT-API の NBTTileEntity が読む値も保存されない。
+#
+# 中身が空なら何も書かない(Paper と同じ条件)ので、値が無ければ NBT は vanilla と同じ。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BlockEntity.java.patch
+versions: 1.21.6..
+file: net/minecraft/world/level/block/entity/BlockEntity.java
+anchor @1.21.6..1.21.11:
     protected void loadAdditional(ValueInput input) {
-anchor @26.2..:
+anchor @26.1.1..:
     protected void loadAdditional(final ValueInput input) {
 insert-after:
     this.persistentDataContainer.clear();
     input.read("PublicBukkitValues", CompoundTag.CODEC).ifPresent(this.persistentDataContainer::putAll);
 
-versions: 1.21.11..
+versions: 1.21.6..
 file: net/minecraft/world/level/block/entity/BlockEntity.java
 anchor:
     output.store("components", DataComponentMap.CODEC, this.components);
@@ -71,12 +212,12 @@ insert-after:
         output.store("PublicBukkitValues", CompoundTag.CODEC, this.persistentDataContainer.toTagCompound());
     }
 
-versions: 1.21.11..
+versions: 1.21.6..
 file: net/minecraft/world/level/block/entity/BlockEntity.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.6..1.21.11:
     public void saveCustomOnly(ValueOutput output) {
         this.saveAdditional(output);
-anchor @26.2..:
+anchor @26.1.1..:
     public void saveCustomOnly(final ValueOutput output) {
         this.saveAdditional(output);
 insert-after:

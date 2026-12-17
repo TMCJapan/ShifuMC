@@ -2,40 +2,85 @@
 # Paper はディスペンサーの挙動の中で CraftBlockProjectileSource を入れる。Shifu は vanilla の行だけなので null のままだった。
 # 発火層は dev.shifu.event.BlockEvents の projectileSource。
 #
-# 読んだ位置(Paper 1.20.6):
+# 読んだ位置(Paper 1.21.1):
 #   sources/net/minecraft/core/dispenser/ProjectileDispenseBehavior.java.patch.cb:97
 #     ((Entity) iprojectile).projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(pointer.blockEntity());
 
 # 投射物。世界に足す直前
-versions: ..1.20.6
-file: net/minecraft/core/dispenser/ProjectileDispenseBehavior.java
-anchor:
+versions: ..1.21.1
+file @..1.20.4: net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior.java
+file @1.20.5..1.21.1: net/minecraft/core/dispenser/ProjectileDispenseBehavior.java
+anchor @..1.15.2:
+    level.addFreshEntity((Entity)projectile);
+anchor @1.16.1..1.21.1:
     level.addFreshEntity(projectile);
-insert:
+insert @..1.15.2:
+    dev.shifu.event.BlockEvents.projectileSource((net.minecraft.world.entity.Entity) projectile, pointer);
+insert @1.16.1..1.21.1:
     dev.shifu.event.BlockEvents.projectileSource(projectile, pointer);
+
+# 小さい火の玉。vanilla は addFreshEntity の引数の中で作り、火の玉は局所変数に無い。
+# 文の直前にディスペンサーを置き、SmallFireball(Level, double x6) の構築子の super の直後に取り出して入れる。
+# この構築子は素の木ではこの文だけが呼ぶ。
+versions: ..1.16.5
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor:
+    level.addFreshEntity(Util.make(new SmallFireball(level, d, d1, d2, d3, d4, d5), smallFireball -> smallFireball.setItem(stack)));
+insert:
+    dev.shifu.event.BlockEvents.dispensingProjectile(pointer);
+
+versions: ..1.16.5
+file: net/minecraft/world/entity/projectile/SmallFireball.java
+vars: x y z velocityX velocityY velocityZ
+anchor @..1.15.2:
+    super(EntityType.SMALL_FIREBALL, $x, $y, $z, $velocityX, $velocityY, $velocityZ, level);
+anchor @1.16.1..1.16.5:
+    super(EntityType.SMALL_FIREBALL, $x, $y, $z, $velocityX, $velocityY, $velocityZ, world);
+insert-after:
+    dev.shifu.event.BlockEvents.dispensedProjectile(this);
+
+# 小さい火の玉。世界に足す直前
+versions: 1.17..1.20.4
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor @1.17..1.17.1:
+    level.addFreshEntity(Util.make(smallFireball, smallFireball1 -> smallFireball1.setItem(stack)));
+anchor @1.18..1.20.4:
+    level.addFreshEntity(Util.make(smallFireball, entity -> entity.setItem(stack)));
+insert:
+    dev.shifu.event.BlockEvents.projectileSource(smallFireball, pointer);
+
+# 花火。世界に足す直前
+versions: 1.19.2..1.20.4
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+anchor @1.19.2..1.20.1:
+    pointer.getLevel().addFreshEntity(fireworkRocketEntity);
+anchor @1.20.2..1.20.4:
+    pointer.level().addFreshEntity(fireworkRocketEntity);
+insert:
+    dev.shifu.event.BlockEvents.projectileSource(fireworkRocketEntity, pointer);
 
 # Entity.projectileSource(Projectile.getShooter が読む)。ディスペンサーが撃った投射物の撃ち手をそのディスペンサーにする。
 # Paper はディスペンサーの挙動の中で CraftBlockProjectileSource を入れる。Shifu は vanilla の行だけなので null のままだった。
 # 発火層は dev.shifu.event.BlockEvents の projectileSource。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/core/dispenser/ProjectileDispenseBehavior.java.patch:44
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/core/dispenser/ProjectileDispenseBehavior.java.patch:45
 #     projectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(source.blockEntity());
 
 # 投射物。vanilla は Projectile.spawnProjectileUsingShoot の中で撃って世界に足し、投射物は局所変数に無い。
-# 呼ぶ直前にディスペンサーを置き、spawnProjectile の中で addFreshEntity の直前にこの投射物のものとして控え、
-# applyOnProjectileSpawned の直後に、控えた投射物と同じ物なら入れる。間でほかの投射物が出ても取り違えない。
-# Paper 26.2 と同じく、spawnProjectileUsingShoot の中の処理が済んでから入れる。
-versions: 1.21.11..
+# 呼ぶ直前にディスペンサーを置き、spawnProjectile の中で shoot のあと、addFreshEntity の直前に取り出して入れる。
+versions: 1.21.3..
 file: net/minecraft/core/dispenser/ProjectileDispenseBehavior.java
 anchor:
     Projectile.spawnProjectileUsingShoot(
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    dev.shifu.event.BlockEvents.dispensingProjectile(pointer);
+insert @1.21.4..1.21.11:
     dev.shifu.event.BlockEvents.dispensingProjectile(blockSource);
-insert @26.2..:
+insert @26.1.1..:
     dev.shifu.event.BlockEvents.dispensingProjectile(source);
 
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/projectile/Projectile.java
 vars: serverLevel
 anchor:
@@ -43,7 +88,7 @@ anchor:
 insert:
     dev.shifu.event.BlockEvents.dispensedProjectile(projectile);
 
-versions: 1.21.11..
+versions: 1.21.3..26.2
 file: net/minecraft/world/entity/projectile/Projectile.java
 vars: serverLevel itemStack
 anchor:

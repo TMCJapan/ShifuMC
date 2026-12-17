@@ -8,62 +8,54 @@
 # Paper は setInSittingPose / setSitting / sit に発火の引数を足しているが、Shifu は先頭に差し込む。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/TamableAnimal.java.patch(EntityToggleSitEvent)
+versions: 1.19.2..
 file: net/minecraft/world/entity/TamableAnimal.java
-vars: sitting
-anchor @..1.21.11:
-    public void setInSittingPose(boolean $sitting) {
-anchor @26.2..:
-    public void setInSittingPose(final boolean value) {
-insert-after @..1.21.11:
-    if (!dev.shifu.event.AnimalEvents.toggleSit(this, $sitting)) {
-        return;
-    }
-insert-after @26.2..:
-    if (!dev.shifu.event.AnimalEvents.toggleSit(this, value)) {
+vars: value
+anchor @1.19.2..1.21.11:
+    public void setInSittingPose(boolean $value) {
+anchor @26.1.1..:
+    public void setInSittingPose(final boolean $value) {
+insert-after:
+    if (!dev.shifu.event.AnimalEvents.toggleSit(this, $value)) {
         return;
     }
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/fox/Fox.java.patch(EntityToggleSitEvent)
-file @..1.20.6: net/minecraft/world/entity/animal/Fox.java
+versions: 1.19.2..
+file @1.19.2..1.21.10: net/minecraft/world/entity/animal/Fox.java
 file @1.21.11..: net/minecraft/world/entity/animal/fox/Fox.java
-anchor @..1.20.6:
-    public void setSitting(boolean sitting) {
-anchor @1.21.11..1.21.11:
-    public void setSitting(boolean sitting) {
-anchor @26.2..:
-    public void setSitting(final boolean value) {
-insert-after @..1.21.11:
-    if (!dev.shifu.event.AnimalEvents.toggleSit(this, sitting)) {
-        return;
-    }
-insert-after @26.2..:
-    if (!dev.shifu.event.AnimalEvents.toggleSit(this, value)) {
+vars: value
+anchor @1.19.2..1.21.11:
+    public void setSitting(boolean $value) {
+anchor @26.1.1..:
+    public void setSitting(final boolean $value) {
+insert-after:
+    if (!dev.shifu.event.AnimalEvents.toggleSit(this, $value)) {
         return;
     }
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/panda/Panda.java.patch(EntityToggleSitEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/panda/Panda.java
-anchor @1.21.11..1.21.11:
-    public void sit(boolean sitting) {
-anchor @26.2..:
-    public void sit(final boolean value) {
-insert-after @1.21.11..1.21.11:
-    if (!dev.shifu.event.AnimalEvents.toggleSit(this, sitting)) {
-        return;
-    }
-insert-after @26.2..:
-    if (!dev.shifu.event.AnimalEvents.toggleSit(this, value)) {
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/animal/Panda.java
+file @1.21.11..: net/minecraft/world/entity/animal/panda/Panda.java
+vars: value
+anchor @1.21.3..1.21.11:
+    public void sit(boolean $value) {
+anchor @26.1.1..:
+    public void sit(final boolean $value) {
+insert-after:
+    if (!dev.shifu.event.AnimalEvents.toggleSit(this, $value)) {
         return;
     }
 
 # ラクダ。Paper は if の条件に足している。Shifu は if の中の先頭で抜ける(if のあとに文は無い)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/camel/Camel.java.patch(EntityToggleSitEvent)
+versions: 1.19.3..
 file: net/minecraft/world/entity/animal/camel/Camel.java
-anchor @..1.20.6:
+anchor @1.19.3..1.21.1:
     public void sitDown() {
-anchor @1.21.11..:
+anchor @1.21.3..:
     public void sitDown() {
         if (!this.isCamelSitting()) {
 insert-after:
@@ -71,10 +63,11 @@ insert-after:
         return;
     }
 
+versions: 1.19.3..
 file: net/minecraft/world/entity/animal/camel/Camel.java
-anchor @..1.20.6:
+anchor @1.19.3..1.21.1:
     public void standUp() {
-anchor @1.21.11..:
+anchor @1.21.3..:
     public void standUp() {
         if (this.isCamelSitting()) {
 insert-after:
@@ -82,14 +75,17 @@ insert-after:
         return;
     }
 
+versions: 1.19.3..
 file: net/minecraft/world/entity/animal/camel/Camel.java
-anchor:
+anchor @1.19.3..1.19.4:
+    public void standUpPanic() {
+anchor @1.20..:
     public void standUpInstantly() {
-insert-after @..1.20.6:
+insert-after @1.19.3..1.21.1:
     if (!dev.shifu.event.AnimalEvents.toggleSit(this, false)) {
         return;
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityToggleSitEvent.class)
             && this.isCamelSitting() && !dev.shifu.event.AnimalEvents.toggleSit(this, false)) {
         return;
@@ -97,6 +93,7 @@ insert-after @1.21.11..:
 
 # 保存からの読み戻し。Paper は readAdditionalSaveData の呼び出しだけ発火の引数に false を渡す。
 # Shifu は発火を setter の先頭に差し込んでいるので、その行の前後で発火を止める。
+versions: 1.19.2..
 file: net/minecraft/world/entity/TamableAnimal.java
 anchor:
     this.setInSittingPose(this.orderedToSit);
@@ -105,19 +102,14 @@ insert:
 insert-after:
     dev.shifu.event.AnimalEvents.sitFromSave(false);
 
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Fox.java
-anchor:
-    this.setSitting(nbt.getBoolean("Sitting"));
-insert:
-    dev.shifu.event.AnimalEvents.sitFromSave(true);
-insert-after:
-    dev.shifu.event.AnimalEvents.sitFromSave(false);
-
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fox/Fox.java
-anchor:
-    this.setSitting(input.getBooleanOr("Sitting", false));
+versions: 1.19.2..
+file @1.19.2..1.21.10: net/minecraft/world/entity/animal/Fox.java
+file @1.21.11..: net/minecraft/world/entity/animal/fox/Fox.java
+vars: compound input
+anchor @1.19.2..1.21.4:
+    this.setSitting($compound.getBoolean("Sitting"));
+anchor @1.21.5..:
+    this.setSitting($input.getBooleanOr("Sitting", false));
 insert:
     dev.shifu.event.AnimalEvents.sitFromSave(true);
 insert-after:
@@ -128,7 +120,7 @@ insert-after:
 # TameableDeathMessageEvent。文が差し替えられていれば発火層が送り、vanilla の送信は飛ばす。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/TamableAnimal.java.patch(TameableDeathMessageEvent)
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/TamableAnimal.java
 anchor:
     serverPlayer.sendSystemMessage(this.getCombatTracker().getDeathMessage());
@@ -140,9 +132,13 @@ insert-after:
 # EntityTeleportEvent(飼い主のそばへ飛ぶ)。null なら取り消し、FALSE なら差し替え先へ飛ばし済み。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/TamableAnimal.java.patch(callEntityTeleportEvent)
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/entity/TamableAnimal.java
-anchor:
+anchor @1.21..1.21.3:
+    this.moveTo((double)x + 0.5, (double)y, (double)z + 0.5, this.getYRot(), this.getXRot());
+anchor @1.21.4..1.21.4:
+    this.moveTo(x + 0.5, y, z + 0.5, this.getYRot(), this.getXRot());
+anchor @1.21.5..:
     this.snapTo(x + 0.5, y, z + 0.5, this.getYRot(), this.getXRot());
 insert:
     final Boolean shifuTeleport = dev.shifu.event.AnimalEvents.teleport(this, x + 0.5, y, z + 0.5);
@@ -158,7 +154,35 @@ insert-after:
 # VillagerCareerChangeEvent(EMPLOYED)。ラムダの中。取り消しは return(void)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/AssignProfessionFromJobSite.java.patch
-versions: 1.21.11..
+# 職業を局所変数に受けると、公式のラムダにもある VillagerProfession の @Local の候補が 2 つになる。
+# 取り消し・差し替えは発火層で済ませ(差し替えなら書き込んで refreshBrain まで行う)、ここは抜けるだけ
+versions: 1.14.1..1.21.4
+file: net/minecraft/world/entity/ai/behavior/AssignProfessionFromJobSite.java
+vars: villager profession
+anchor:
+    $villager.setVillagerData($villager.getVillagerData().setProfession($profession));
+insert @1.14.1..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.villagerCareerChange($villager, $profession,
+            org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED)) {
+        return;
+    }
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.AnimalEvents.careerChangeGoesOn($villager, $profession,
+            org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED, world)) {
+        return;
+    }
+insert @1.21.4..1.21.4:
+    if (!dev.shifu.event.AnimalEvents.careerChangeGoesOn($villager, $profession,
+            org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED, level)) {
+        return;
+    }
+
+# ============================================================ 村人
+
+# VillagerCareerChangeEvent(EMPLOYED)。ラムダの中。取り消しは return(void)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/AssignProfessionFromJobSite.java.patch
+versions: 1.21.5..
 file: net/minecraft/world/entity/ai/behavior/AssignProfessionFromJobSite.java
 vars: body profession
 anchor:
@@ -180,26 +204,48 @@ insert-after:
 # イベントが別の職業にしたときは、ここで書き込んで vanilla と同じく refreshBrain して抜ける。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/ResetProfession.java.patch
+versions: 1.14.1..
 file: net/minecraft/world/entity/ai/behavior/ResetProfession.java
-vars: body
-anchor @..1.20.6:
-    entity.setVillagerData(entity.getVillagerData().setProfession(VillagerProfession.NONE));
-anchor @1.21.11..:
+vars: villager body
+anchor @1.14.1..1.21.4:
+    $villager.setVillagerData($villager.getVillagerData().setProfession(VillagerProfession.NONE));
+anchor @1.21.5..:
     $body.setVillagerData($body.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.NONE));
-insert @..1.20.6:
+insert @1.14.1..1.17.1:
+    if (dev.shifu.event.AnimalEvents.loseCareer($villager, world, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED)) {
+        return;
+    }
+insert @1.18..1.19.2:
+    if (dev.shifu.event.AnimalEvents.loseCareer($villager, world, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB)) {
+        return;
+    }
+insert @1.19.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.VillagerCareerChangeEvent.class)) {
         final VillagerProfession shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
-                entity, VillagerProfession.NONE, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
+                $villager, VillagerProfession.NONE, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
         if (shifuProfession == null) {
             return false;
         }
         if (shifuProfession != VillagerProfession.NONE) {
-            entity.setVillagerData(entity.getVillagerData().setProfession(shifuProfession));
-            entity.refreshBrain(world);
+            $villager.setVillagerData($villager.getVillagerData().setProfession(shifuProfession));
+            $villager.refreshBrain(world);
             return true;
         }
     }
-insert @1.21.11..:
+insert @1.21.4..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.VillagerCareerChangeEvent.class)) {
+        final VillagerProfession shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
+                $villager, VillagerProfession.NONE, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
+        if (shifuProfession == null) {
+            return false;
+        }
+        if (shifuProfession != VillagerProfession.NONE) {
+            $villager.setVillagerData($villager.getVillagerData().setProfession(shifuProfession));
+            $villager.refreshBrain(level);
+            return true;
+        }
+    }
+insert @1.21.5..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.VillagerCareerChangeEvent.class)) {
         final net.minecraft.core.Holder<VillagerProfession> shifuNone = level.registryAccess().getOrThrow(VillagerProfession.NONE);
         final net.minecraft.core.Holder<VillagerProfession> shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
@@ -217,51 +263,95 @@ insert @1.21.11..:
 # VillagerReplenishTradeEvent。restock と catchUpDemand の 2 箇所、同じ行、同じ差し込み。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/npc/villager/Villager.java.patch(VillagerReplenishTradeEvent)
-file @..1.20.6: net/minecraft/world/entity/npc/Villager.java
+file @..1.21.10: net/minecraft/world/entity/npc/Villager.java
 file @1.21.11..: net/minecraft/world/entity/npc/villager/Villager.java
-vars: offer
-anchor @..1.20.6:
-    merchantOffer.resetUses();
-anchor @1.21.11..:
+vars: playerReputation offer
+anchor @..1.18:
+                merchantOffer.addToSpecialPriceDiff(-Mth.floor($playerReputation * merchantOffer.getPriceMultiplier()));
+anchor @1.18.1..:
     $offer.resetUses();
-insert @..1.20.6:
-    if (dev.shifu.event.AnimalEvents.replenishTrade(this, merchantOffer)) {
-insert @1.21.11..:
+insert @..1.17.1:
+    if (dev.shifu.event.AnimalEvents.replenishTradeListening()) {
+        dev.shifu.event.AnimalEvents.replenishTrade(this, merchantOffer, -Mth.floor($playerReputation * merchantOffer.getPriceMultiplier()));
+    } else {
+insert @1.18..1.18:
+    if (dev.shifu.event.AnimalEvents.replenishTrade(this, merchantOffer, $playerReputation)) {
+insert @1.18.1..:
     if (dev.shifu.event.AnimalEvents.replenishTrade(this, $offer)) {
 insert-after:
     }
-count: 2
+count @1.18.1..: 2
 
 # EntityBreedEvent(村人)。Paper は親の年齢を書き換える前に発火するが、Shifu は書き換えの
 # あと(子を置く直前)に発火して、取り消されたら年齢を控えに戻す。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java.patch
-file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
-anchor @..1.21.11:
+file @..1.15.2: net/minecraft/world/entity/ai/behavior/MakeLove.java
+file @1.16.1..: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
+anchor @..1.15:
+    villager.setAge(6000);
+anchor @1.15.1..1.16.1:
+    first.setAge(6000);
+anchor @1.16.2..1.16.4:
+    villager.setAge(6000);
+anchor @1.16.5..1.21.11:
     parent.setAge(6000);
-anchor @26.2..:
+anchor @26.1.1..:
     source.setAge(6000);
-insert @..1.21.11:
+insert @..1.15:
+    final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
+    final int shifuSourceAge = shifuBreedListening ? villager.getAge() : 0;
+    final int shifuTargetAge = shifuBreedListening ? villager1.getAge() : 0;
+insert @1.15.1..1.16.1:
+    final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
+    final int shifuSourceAge = shifuBreedListening ? first.getAge() : 0;
+    final int shifuTargetAge = shifuBreedListening ? second.getAge() : 0;
+insert @1.16.2..1.16.4:
+    final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
+    final int shifuSourceAge = shifuBreedListening ? villager.getAge() : 0;
+    final int shifuTargetAge = shifuBreedListening ? villager1.getAge() : 0;
+insert @1.16.5..1.21.11:
     final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
     final int shifuSourceAge = shifuBreedListening ? parent.getAge() : 0;
     final int shifuTargetAge = shifuBreedListening ? partner.getAge() : 0;
-insert @26.2..:
+insert @26.1.1..:
     final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
     final int shifuSourceAge = shifuBreedListening ? source.getAge() : 0;
     final int shifuTargetAge = shifuBreedListening ? target.getAge() : 0;
 
-file: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
-vars: level child
-anchor:
+file @..1.15.2: net/minecraft/world/entity/ai/behavior/MakeLove.java
+file @1.16.1..: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
+vars: first level child
+anchor @..1.16.1:
+    $first.level.addFreshEntity(breedOffspring);
+anchor @1.16.2..:
     $level.addFreshEntityWithPassengers($child);
-insert @..1.21.11:
+insert @..1.15:
+    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, $first, villager1)) {
+        $first.setAge(shifuSourceAge);
+        villager1.setAge(shifuTargetAge);
+        return Optional.empty();
+    }
+insert @1.15.1..1.16.1:
+    if (!dev.shifu.event.AnimalEvents.villagerBreed(breedOffspring, $first, second)) {
+        $first.setAge(shifuSourceAge);
+        second.setAge(shifuTargetAge);
+        return Optional.empty();
+    }
+insert @1.16.2..1.16.4:
+    if (!dev.shifu.event.AnimalEvents.villagerBreed($child, villager, villager1)) {
+        villager.setAge(shifuSourceAge);
+        villager1.setAge(shifuTargetAge);
+        return Optional.empty();
+    }
+insert @1.16.5..1.21.11:
     if (!dev.shifu.event.AnimalEvents.villagerBreed($child, parent, partner)) {
         parent.setAge(shifuSourceAge);
         partner.setAge(shifuTargetAge);
         return Optional.empty();
     }
-insert @26.2..:
-    if (!dev.shifu.event.AnimalEvents.villagerBreed(child, source, target)) {
+insert @26.1.1..:
+    if (!dev.shifu.event.AnimalEvents.villagerBreed($child, source, target)) {
         source.setAge(shifuSourceAge);
         target.setAge(shifuTargetAge);
         return Optional.empty();
@@ -270,12 +360,12 @@ insert @26.2..:
 # ItemTransportingEntityValidateTargetEvent。vanilla の判定が通ったときだけ発火する(短絡)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java.patch
-versions: 1.21.11..
+versions: 1.21.9..
 file: net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java
-vars: isValidTarget body
+vars: isValidTarget body visitedPositions unreachablePositions
 anchor:
     boolean $isValidTarget = this.isWantedBlock($body, transportItemTarget.state)
-        && !this.isPositionAlreadyVisited(visitedPositions, unreachablePositions, transportItemTarget, level)
+        && !this.isPositionAlreadyVisited($visitedPositions, $unreachablePositions, transportItemTarget, level)
         && !this.isContainerLocked(transportItemTarget);
 insert-after:
     $isValidTarget = $isValidTarget && dev.shifu.event.AnimalEvents.transporterValidateTarget($body, level, transportItemTarget.pos);
@@ -290,7 +380,23 @@ file: net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal.java
 vars: maxTemper temper
 anchor:
     if ($maxTemper > 0 && this.horse.getRandom().nextInt($maxTemper) < $temper) {
-insert-after @..1.20.6:
+insert-after @..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this.horse, (Player) entity)) {
+        this.horse.modifyTemper(5);
+        this.horse.ejectPassengers();
+        this.horse.makeMad();
+        this.horse.level.broadcastEntityEvent(this.horse, (byte) 6);
+        return;
+    }
+insert-after @1.20..1.20.1:
+    if (!dev.shifu.event.AnimalEvents.tame(this.horse, (Player) entity)) {
+        this.horse.modifyTemper(5);
+        this.horse.ejectPassengers();
+        this.horse.makeMad();
+        this.horse.level().broadcastEntityEvent(this.horse, (byte) 6);
+        return;
+    }
+insert-after @1.20.2..1.21.1:
     if (!dev.shifu.event.AnimalEvents.tame(this.horse, player)) {
         this.horse.modifyTemper(5);
         this.horse.ejectPassengers();
@@ -298,7 +404,15 @@ insert-after @..1.20.6:
         this.horse.level().broadcastEntityEvent(this.horse, (byte) 6);
         return;
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..1.21.9:
+    if (!dev.shifu.event.AnimalEvents.tame(this.horse, player)) {
+        this.horse.modifyTemper(5);
+        this.horse.ejectPassengers();
+        this.horse.makeMad();
+        this.horse.level().broadcastEntityEvent(this.horse, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
+        return;
+    }
+insert-after @1.21.10..:
     if (!dev.shifu.event.AnimalEvents.tame(this.horse, player)) {
         this.horse.modifyTemper(5);
         this.horse.ejectPassengers();
@@ -307,82 +421,124 @@ insert-after @1.21.11..:
         return;
     }
 
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/feline/Cat.java.patch(callEntityTameEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Cat.java
-anchor:
-    private void tryToTame(Player player) {
-    if (this.random.nextInt(3) == 0) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
-        this.level().broadcastEntityEvent(this, (byte) 6);
-        return;
-    }
-
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/wolf/Wolf.java.patch(callEntityTameEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Wolf.java
-anchor:
-    private void tryToTame(Player player) {
-    if (this.random.nextInt(3) == 0) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
-        this.level().broadcastEntityEvent(this, (byte) 6);
-        return;
-    }
-
-# ヤマネコ(信頼)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/feline/Ocelot.java.patch
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Ocelot.java
-anchor:
-    if (!this.level().isClientSide) {
-    if (this.random.nextInt(3) == 0) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
-        this.spawnTrustingParticles(false);
-        this.level().broadcastEntityEvent(this, (byte) 40);
-        return InteractionResult.SUCCESS;
-    }
-
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/parrot/Parrot.java.patch
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Parrot.java
-anchor:
-    if (!this.level().isClientSide) {
-    if (this.random.nextInt(10) == 0) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
-        this.level().broadcastEntityEvent(this, (byte) 6);
-        return InteractionResult.SUCCESS;
-    }
-
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/feline/Cat.java.patch(callEntityTameEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/feline/Cat.java
-anchor @1.21.11..1.21.11:
+file @..1.21.10: net/minecraft/world/entity/animal/Cat.java
+file @1.21.11..: net/minecraft/world/entity/animal/feline/Cat.java
+anchor @..1.14.4:
+    this.tame(player);
+    this.spawnTamingParticles(true);
+    this.sitGoal.wantToSit(true);
+    this.level.broadcastEntityEvent(this, (byte)7);
+anchor @1.15..1.15.2:
+    this.tame(player);
+    this.sitGoal.wantToSit(true);
+    this.level.broadcastEntityEvent(this, (byte)7);
+anchor @1.16.1..1.19.4:
+    this.tame(player);
+    this.setOrderedToSit(true);
+    this.level.broadcastEntityEvent(this, (byte)7);
+anchor @1.20..1.20.4:
+    this.tame(player);
+    this.setOrderedToSit(true);
+    this.level().broadcastEntityEvent(this, (byte)7);
+anchor @1.20.5..1.21.11:
     private void tryToTame(Player player) {
     if (this.random.nextInt(3) == 0) {
-anchor @26.2..:
+anchor @26.1.1..:
     private void tryToTame(final Player player) {
         if (this.random.nextInt(3) == 0) {
-insert-after:
+insert @..1.14.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTamingParticles(false);
+        this.level.broadcastEntityEvent(this, (byte) 6);
+    } else {
+insert @1.15..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level.broadcastEntityEvent(this, (byte) 6);
+    } else {
+insert @1.20..1.20.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, (byte) 6);
+    } else {
+insert-after @..1.20.4:
+    }
+insert-after @1.20.5..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, (byte) 6);
+        return;
+    }
+insert-after @1.21.3..1.21.9:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
+        return;
+    }
+insert-after @1.21.10..:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
         this.level().broadcastEntityEvent(this, EntityEvent.TAMING_FAILED);
         return;
     }
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/wolf/Wolf.java.patch(callEntityTameEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/wolf/Wolf.java
-anchor @1.21.11..1.21.11:
+file @..1.21.4: net/minecraft/world/entity/animal/Wolf.java
+file @1.21.5..: net/minecraft/world/entity/animal/wolf/Wolf.java
+anchor @..1.14.4:
+    this.tame(player);
+    this.navigation.stop();
+    this.setTarget(null);
+    this.sitGoal.wantToSit(true);
+    this.setHealth(20.0F);
+    this.spawnTamingParticles(true);
+    this.level.broadcastEntityEvent(this, (byte)7);
+anchor @1.15..1.15.2:
+    this.tame(player);
+    this.navigation.stop();
+    this.setTarget(null);
+    this.sitGoal.wantToSit(true);
+    this.level.broadcastEntityEvent(this, (byte)7);
+anchor @1.16.1..1.19.4:
+    this.tame(player);
+    this.navigation.stop();
+    this.setTarget(null);
+    this.setOrderedToSit(true);
+    this.level.broadcastEntityEvent(this, (byte)7);
+anchor @1.20..1.20.4:
+    this.tame(player);
+    this.navigation.stop();
+    this.setTarget(null);
+    this.setOrderedToSit(true);
+    this.level().broadcastEntityEvent(this, (byte)7);
+anchor @1.20.5..1.21.11:
     private void tryToTame(Player player) {
     if (this.random.nextInt(3) == 0) {
-anchor @26.2..:
+anchor @26.1.1..:
     private void tryToTame(final Player player) {
         if (this.random.nextInt(3) == 0) {
-insert-after:
+insert @..1.14.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTamingParticles(false);
+        this.level.broadcastEntityEvent(this, (byte) 6);
+    } else {
+insert @1.15..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level.broadcastEntityEvent(this, (byte) 6);
+    } else {
+insert @1.20..1.20.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, (byte) 6);
+    } else {
+insert-after @..1.20.4:
+    }
+insert-after @1.20.5..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, (byte) 6);
+        return;
+    }
+insert-after @1.21.3..1.21.9:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
+        return;
+    }
+insert-after @1.21.10..:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
         this.level().broadcastEntityEvent(this, EntityEvent.TAMING_FAILED);
         return;
@@ -396,7 +552,7 @@ file: net/minecraft/world/entity/animal/nautilus/AbstractNautilus.java
 anchor @1.21.11..1.21.11:
     private void tryToTame(Player player) {
     if (this.random.nextInt(3) == 0) {
-anchor @26.2..:
+anchor @26.1.1..:
     private void tryToTame(final Player player) {
         if (this.random.nextInt(3) == 0) {
 insert-after:
@@ -409,12 +565,42 @@ insert-after:
 # ヤマネコ(信頼)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/feline/Ocelot.java.patch
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/feline/Ocelot.java
-anchor:
+file @..1.21.10: net/minecraft/world/entity/animal/Ocelot.java
+file @1.21.11..: net/minecraft/world/entity/animal/feline/Ocelot.java
+anchor @..1.19.4:
+    if (!this.level.isClientSide) {
+    if (this.random.nextInt(3) == 0) {
+anchor @1.20..1.21.8:
+    if (!this.level().isClientSide) {
+        if (this.random.nextInt(3) == 0) {
+anchor @1.21.9..:
     if (!this.level().isClientSide()) {
         if (this.random.nextInt(3) == 0) {
-insert-after:
+insert-after @..1.15.2:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTrustingParticles(false);
+        this.level.broadcastEntityEvent(this, (byte) 40);
+        return true;
+    }
+insert-after @1.16.1..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTrustingParticles(false);
+        this.level.broadcastEntityEvent(this, (byte) 40);
+        return InteractionResult.SUCCESS;
+    }
+insert-after @1.20..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTrustingParticles(false);
+        this.level().broadcastEntityEvent(this, (byte) 40);
+        return InteractionResult.SUCCESS;
+    }
+insert-after @1.21.3..1.21.9:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.spawnTrustingParticles(false);
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TRUSTING_FAILED);
+        return InteractionResult.SUCCESS;
+    }
+insert-after @1.21.10..:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
         this.spawnTrustingParticles(false);
         this.level().broadcastEntityEvent(this, EntityEvent.TRUSTING_FAILED);
@@ -422,15 +608,61 @@ insert-after:
     }
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/parrot/Parrot.java.patch
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/parrot/Parrot.java
-anchor:
+file @..1.21.10: net/minecraft/world/entity/animal/Parrot.java
+file @1.21.11..: net/minecraft/world/entity/animal/parrot/Parrot.java
+anchor @..1.19.4:
+    if (!this.level.isClientSide) {
+    if (this.random.nextInt(10) == 0) {
+anchor @1.20..1.21.8:
+    if (!this.level().isClientSide) {
+        if (this.random.nextInt(10) == 0) {
+anchor @1.21.9..:
     if (!this.level().isClientSide()) {
         if (this.random.nextInt(10) == 0) {
-insert-after:
+insert-after @..1.15.2:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level.broadcastEntityEvent(this, (byte) 6);
+        return true;
+    }
+insert-after @1.16.1..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level.broadcastEntityEvent(this, (byte) 6);
+        return InteractionResult.SUCCESS;
+    }
+insert-after @1.20..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, (byte) 6);
+        return InteractionResult.SUCCESS;
+    }
+insert-after @1.21.3..1.21.9:
+    if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
+        this.level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.TAMING_FAILED);
+        return InteractionResult.SUCCESS;
+    }
+insert-after @1.21.10..:
     if (!dev.shifu.event.AnimalEvents.tame(this, player)) {
         this.level().broadcastEntityEvent(this, EntityEvent.TAMING_FAILED);
         return InteractionResult.SUCCESS;
+    }
+
+# ============================================================ 繁殖
+
+# EntityEnterLoveModeEvent の規則は外した。1.15.2 の Paper-API に無い
+
+# EntityBreedEvent(動物)。Paper と同じ位置。取り消しは resetLove(Paper と同じ)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/Animal.java.patch(callEntityBreedEvent)
+versions: ..1.15.2
+file: net/minecraft/world/entity/ai/goal/BreedGoal.java
+anchor:
+    if (loveCause != null) {
+    loveCause.awardStat(Stats.ANIMALS_BRED);
+    CriteriaTriggers.BRED_ANIMALS.trigger(loveCause, this.animal, this.partner, breedOffspring);
+insert:
+    if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, breedOffspring)) {
+        this.animal.resetLove();
+        this.partner.resetLove();
+        return;
     }
 
 # ============================================================ ヤギの突進の相手(EntityTargetLivingEntityEvent)
@@ -444,44 +676,49 @@ insert-after:
 # 登録が無ければ ramStart は旗を立てず、ramTarget はすぐ true を返す。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java.patch
+versions: 1.18.2..
 file: net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java
 anchor:
     brain.getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
 insert:
     dev.shifu.event.EntityEvents.ramStart(true);
 
+versions: 1.18.2..
 file: net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java
-anchor @..1.20.6:
-    .ifPresent(mob -> this.chooseRamPosition(pathfinderMob, mob));
-anchor @1.21.11..1.21.11:
+vars: pathfinderMob
+anchor @1.18.2..1.21.3:
+    .ifPresent(mob -> this.chooseRamPosition($pathfinderMob, mob));
+anchor @1.21.4..1.21.11:
     .ifPresent(entity1 -> this.chooseRamPosition(entity, entity1));
-anchor @26.2..:
+anchor @26.1.1..:
     .ifPresent(livingEntity -> this.chooseRamPosition(body, livingEntity));
 insert-after:
     dev.shifu.event.EntityEvents.ramStart(false);
 
+versions: 1.18.2..
 file: net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java
-anchor @..1.20.6:
-    private void chooseRamPosition(PathfinderMob entity, LivingEntity target) {
-anchor @1.21.11..1.21.11:
-    private void chooseRamPosition(PathfinderMob pathfinder, LivingEntity entity) {
-anchor @26.2..:
+vars: pathfinder
+anchor @1.18.2..1.21.3:
+    private void chooseRamPosition(PathfinderMob $pathfinder, LivingEntity target) {
+anchor @1.21.4..1.21.11:
+    private void chooseRamPosition(PathfinderMob $pathfinder, LivingEntity entity) {
+anchor @26.1.1..:
     private void chooseRamPosition(final PathfinderMob body, final LivingEntity ramableTarget) {
-insert-after @..1.20.6:
-    if (!dev.shifu.event.EntityEvents.ramTarget(entity, target)) {
+insert-after @1.18.2..1.21.3:
+    if (!dev.shifu.event.EntityEvents.ramTarget($pathfinder, target)) {
         if (dev.shifu.event.EntityEvents.changedRamTarget() != null) {
-            this.chooseRamPosition(entity, dev.shifu.event.EntityEvents.changedRamTarget());
+            this.chooseRamPosition($pathfinder, dev.shifu.event.EntityEvents.changedRamTarget());
         }
         return;
     }
-insert-after @1.21.11..1.21.11:
-    if (!dev.shifu.event.EntityEvents.ramTarget(pathfinder, entity)) {
+insert-after @1.21.4..1.21.11:
+    if (!dev.shifu.event.EntityEvents.ramTarget($pathfinder, entity)) {
         if (dev.shifu.event.EntityEvents.changedRamTarget() != null) {
-            this.chooseRamPosition(pathfinder, dev.shifu.event.EntityEvents.changedRamTarget());
+            this.chooseRamPosition($pathfinder, dev.shifu.event.EntityEvents.changedRamTarget());
         }
         return;
     }
-insert-after @26.2..:
+insert-after @26.1.1..:
     if (!dev.shifu.event.EntityEvents.ramTarget(body, ramableTarget)) {
         if (dev.shifu.event.EntityEvents.changedRamTarget() != null) {
             this.chooseRamPosition(body, dev.shifu.event.EntityEvents.changedRamTarget());
@@ -492,16 +729,17 @@ insert-after @26.2..:
 # ============================================================ 誘い(EntityTargetLivingEntityEvent TEMPT)
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/sensing/TemptingSensor.java.patch
+versions: 1.17..
 file: net/minecraft/world/entity/ai/sensing/TemptingSensor.java
 anchor:
     brain.setMemory(MemoryModuleType.TEMPTING_PLAYER, player);
-insert @..1.21.11:
+insert @1.17..1.21.11:
     final int shifuTempt = dev.shifu.event.AnimalEvents.tempt(entity, player);
     if (shifuTempt == dev.shifu.event.AnimalEvents.CANCEL) {
         return;
     }
     if (shifuTempt == dev.shifu.event.AnimalEvents.KEEP) {
-insert @26.2..:
+insert @26.1.1..:
     final int shifuTempt = dev.shifu.event.AnimalEvents.tempt(body, player);
     if (shifuTempt == dev.shifu.event.AnimalEvents.CANCEL) {
         return;
@@ -519,6 +757,7 @@ insert-after:
 # EntityEnterLoveModeEvent。tick 数の差し替えが効く。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/Animal.java.patch(callEntityEnterLoveModeEvent)
+versions: 1.16.1..
 file: net/minecraft/world/entity/animal/Animal.java
 anchor:
     this.inLove = 600;
@@ -536,11 +775,31 @@ insert-after:
 # EntityBreedEvent(動物)。Paper と同じ位置。取り消しは resetLove(Paper と同じ)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/Animal.java.patch(callEntityBreedEvent)
+versions: 1.16.1..
 file: net/minecraft/world/entity/animal/Animal.java
-vars: level partner offspring
-anchor:
+vars: partner level offspring
+anchor @1.16.1..1.19.4:
+    this.setAge(6000);
+    $partner.setAge(6000);
+anchor @1.20..:
     this.finalizeSpawnChildFromBreeding($level, $partner, $offspring);
-insert:
+insert @1.16.1..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.breed(this, $partner, breedOffspring)) {
+        this.resetLove();
+        $partner.resetLove();
+        return;
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.breed(this, $partner, $offspring)) {
+        this.resetLove();
+        $partner.resetLove();
+        return;
+    }
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.AnimalEvents.breed(this, $partner, $offspring)) {
+        return;
+    }
+insert @1.21.4..:
     if (!dev.shifu.event.AnimalEvents.breed(this, $partner, $offspring)) {
         this.resetLove();
         $partner.resetLove();
@@ -549,40 +808,35 @@ insert:
 
 # EntityBreedEvent(キツネ)。Paper と同じ位置(統計の前)。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/fox/Fox.java.patch(callEntityBreedEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Fox.java
-anchor:
-    if (serverPlayer3 != null) {
-    serverPlayer3.awardStat(Stats.ANIMALS_BRED);
-    CriteriaTriggers.BRED_ANIMALS.trigger(serverPlayer3, this.animal, this.partner, fox);
-insert:
-    if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, fox)) {
-        this.animal.resetLove();
-        this.partner.resetLove();
-        return;
-    }
-
-# EntityBreedEvent(キツネ)。Paper と同じ位置(統計の前)。
-#
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/fox/Fox.java.patch(callEntityBreedEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fox/Fox.java
-anchor @1.21.11..1.21.11:
-    if (serverPlayer != null) {
-    serverPlayer.awardStat(Stats.ANIMALS_BRED);
-    CriteriaTriggers.BRED_ANIMALS.trigger(serverPlayer, this.animal, this.partner, fox);
-anchor @26.2..:
-    if (loveCause != null) {
-        loveCause.awardStat(Stats.ANIMALS_BRED);
-        CriteriaTriggers.BRED_ANIMALS.trigger(loveCause, this.animal, this.partner, offspring);
-insert @1.21.11..1.21.11:
+file @..1.21.10: net/minecraft/world/entity/animal/Fox.java
+file @1.21.11..: net/minecraft/world/entity/animal/fox/Fox.java
+vars: loveCause
+anchor @..1.21.11:
+    if ($loveCause != null) {
+    $loveCause.awardStat(Stats.ANIMALS_BRED);
+    CriteriaTriggers.BRED_ANIMALS.trigger($loveCause, this.animal, this.partner, fox);
+anchor @26.1.1..:
+    if ($loveCause != null) {
+        $loveCause.awardStat(Stats.ANIMALS_BRED);
+        CriteriaTriggers.BRED_ANIMALS.trigger($loveCause, this.animal, this.partner, offspring);
+insert @..1.21.1:
     if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, fox)) {
         this.animal.resetLove();
         this.partner.resetLove();
         return;
     }
-insert @26.2..:
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, fox)) {
+        return;
+    }
+insert @1.21.4..1.21.11:
+    if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, fox)) {
+        this.animal.resetLove();
+        this.partner.resetLove();
+        return;
+    }
+insert @26.1.1..:
     if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, offspring)) {
         this.animal.resetLove();
         this.partner.resetLove();
@@ -592,9 +846,13 @@ insert @26.2..:
 # EntityFertilizeEggEvent(カエル)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/frog/Frog.java.patch
+versions: 1.19.3..
 file: net/minecraft/world/entity/animal/frog/Frog.java
-vars: level partner
-anchor:
+vars: partner level
+anchor @1.19.3..1.19.4:
+    this.setAge(6000);
+    $partner.setAge(6000);
+anchor @1.20..:
     this.finalizeSpawnChildFromBreeding($level, $partner, null);
 insert:
     if (!dev.shifu.event.AnimalEvents.fertilizeEgg(this, $partner)) {
@@ -603,101 +861,15 @@ insert:
 
 # EntityFertilizeEggEvent(カメ)。Paper と同じ位置(統計の前)。
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/turtle/Turtle.java.patch(callEntityFertilizeEggEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Turtle.java
-anchor:
-    if (serverPlayer != null) {
-    serverPlayer.awardStat(Stats.ANIMALS_BRED);
-    CriteriaTriggers.BRED_ANIMALS.trigger(serverPlayer, this.animal, this.partner, null);
-insert:
-    if (!dev.shifu.event.AnimalEvents.fertilizeEgg(this.animal, this.partner)) {
-        return;
-    }
-
-# ============================================================ 刈る(PlayerShearEntityEvent)
-#
-# Paper は落とし物を先に引いてイベントに載せ、差し替えた物を落とす。Shifu は vanilla の shear が
-# 自分で引くので、空のリストを載せて、取り消しだけ効かせる。取り消しは PASS(Paper と同じ)。
-
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/sheep/Sheep.java.patch(handlePlayerShearEntityEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Sheep.java
-anchor:
-    this.shear(SoundSource.PLAYERS);
-insert:
-    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
-        return InteractionResult.PASS;
-    }
-
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/cow/MushroomCow.java.patch(handlePlayerShearEntityEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/MushroomCow.java
-anchor:
-    this.shear(SoundSource.PLAYERS);
-insert:
-    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
-        return InteractionResult.PASS;
-    }
-
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/golem/SnowGolem.java.patch(handlePlayerShearEntityEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/SnowGolem.java
-anchor:
-    this.shear(SoundSource.PLAYERS);
-insert:
-    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
-        return InteractionResult.PASS;
-    }
-
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/monster/skeleton/Bogged.java.patch(handlePlayerShearEntityEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/Bogged.java
-anchor:
-    this.shear(SoundSource.PLAYERS);
-insert:
-    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
-        return InteractionResult.PASS;
-    }
-
-# ============================================================ 拾う・落とす
-
-# EntityPickupItemEvent(キツネ)。拾えると判定した直後。登録があれば拾う物を読み直す(Paper と同じ)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/fox/Fox.java.patch(callEntityPickupItemEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Fox.java
-anchor:
-    if (this.canHoldItem(itemStack)) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.pickupItem(this, item, itemStack.getCount() - 1)) {
-        return;
-    }
-    if (!dev.shifu.event.AnimalEvents.silentPickup()) {
-        itemStack = item.getItem();
-    }
-
-# EntityPickupItemEvent(パンダ)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/animal/panda/Panda.java.patch(callEntityPickupItemEvent)
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Panda.java
-anchor:
-    if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && PANDA_ITEMS.test(item)) {
-insert-after:
-    if (!dev.shifu.event.AnimalEvents.pickupItem(this, item, 0)) {
-        return;
-    }
-
-# EntityFertilizeEggEvent(カメ)。Paper と同じ位置(統計の前)。
-#
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/turtle/Turtle.java.patch(callEntityFertilizeEggEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/turtle/Turtle.java
+versions: 1.19.3..
+file @1.19.3..1.21.10: net/minecraft/world/entity/animal/Turtle.java
+file @1.21.11..: net/minecraft/world/entity/animal/turtle/Turtle.java
+vars: loveCause
 anchor:
-    if (loveCause != null) {
-        loveCause.awardStat(Stats.ANIMALS_BRED);
-        CriteriaTriggers.BRED_ANIMALS.trigger(loveCause, this.animal, this.partner, null);
+    if ($loveCause != null) {
+        $loveCause.awardStat(Stats.ANIMALS_BRED);
+        CriteriaTriggers.BRED_ANIMALS.trigger($loveCause, this.animal, this.partner, null);
 insert:
     if (!dev.shifu.event.AnimalEvents.fertilizeEgg(this.animal, this.partner)) {
         return;
@@ -709,13 +881,112 @@ insert:
 # 自分で引くので、空のリストを載せて、取り消しだけ効かせる。取り消しは PASS(Paper と同じ)。
 
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/sheep/Sheep.java.patch(handlePlayerShearEntityEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/sheep/Sheep.java
+file @..1.21.4: net/minecraft/world/entity/animal/Sheep.java
+file @1.21.5..: net/minecraft/world/entity/animal/sheep/Sheep.java
 vars: level itemStack
-anchor:
+anchor @..1.15.2:
+    this.shear();
+anchor @1.16.1..1.21.1:
+    this.shear(SoundSource.PLAYERS);
+anchor @1.21.3..:
     this.shear($level, SoundSource.PLAYERS, $itemStack);
-insert:
+insert @..1.15.2:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
+        return false;
+    }
+insert @1.16.1..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.3..:
     if (!dev.shifu.event.AnimalEvents.shear(player, this, $itemStack, hand)) {
+        return InteractionResult.PASS;
+    }
+
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/cow/MushroomCow.java.patch(handlePlayerShearEntityEvent)
+versions: ..1.21.10
+file: net/minecraft/world/entity/animal/MushroomCow.java
+vars: itemInHand
+anchor @..1.14.4:
+    this.level.addParticle(ParticleTypes.EXPLOSION, this.x, this.y + this.getBbHeight() / 2.0F, this.z, 0.0, 0.0, 0.0);
+anchor @1.15..1.15.2:
+    this.level.addParticle(ParticleTypes.EXPLOSION, this.getX(), this.getY(0.5), this.getZ(), 0.0, 0.0, 0.0);
+anchor @1.16.1..1.21.1:
+    this.shear(SoundSource.PLAYERS);
+anchor @1.21.3..1.21.10:
+    this.shear(serverLevel, SoundSource.PLAYERS, $itemInHand);
+insert @..1.15.2:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
+        return false;
+    }
+insert @1.16.1..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.3..1.21.10:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, $itemInHand, hand)) {
+        return InteractionResult.PASS;
+    }
+
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/golem/SnowGolem.java.patch(handlePlayerShearEntityEvent)
+versions: ..1.21.10
+file: net/minecraft/world/entity/animal/SnowGolem.java
+vars: itemInHand
+anchor @..1.15.2:
+    this.setPumpkin(false);
+anchor @1.16.1..1.21.1:
+    this.shear(SoundSource.PLAYERS);
+anchor @1.21.3..1.21.10:
+    this.shear(serverLevel, SoundSource.PLAYERS, $itemInHand);
+insert @..1.15.2:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
+        return false;
+    }
+insert @1.16.1..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.3..1.21.10:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, $itemInHand, hand)) {
+        return InteractionResult.PASS;
+    }
+
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/golem/CopperGolem.java.patch(handlePlayerShearEntityEvent)
+versions: 1.21.9..1.21.10
+file: net/minecraft/world/entity/animal/coppergolem/CopperGolem.java
+anchor:
+    this.shear(serverLevel, SoundSource.PLAYERS, itemInHand);
+insert:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemInHand, hand)) {
+        return InteractionResult.PASS;
+    }
+
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/skeleton/Bogged.java.patch(handlePlayerShearEntityEvent)
+versions: 1.20.5..1.21.10
+file: net/minecraft/world/entity/monster/Bogged.java
+vars: itemInHand
+anchor @1.20.5..1.21.1:
+    this.shear(SoundSource.PLAYERS);
+anchor @1.21.3..1.21.10:
+    this.shear(serverLevel, SoundSource.PLAYERS, $itemInHand);
+insert @1.20.5..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, itemStack, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.3..1.21.10:
+    if (!dev.shifu.event.AnimalEvents.shear(player, this, $itemInHand, hand)) {
         return InteractionResult.PASS;
     }
 
@@ -778,12 +1049,27 @@ insert:
 # EntityPickupItemEvent(キツネ)。拾えると判定した直後。登録があれば拾う物を読み直す(Paper と同じ)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/fox/Fox.java.patch(callEntityPickupItemEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fox/Fox.java
+versions: 1.14.1..
+file @1.14.1..1.21.10: net/minecraft/world/entity/animal/Fox.java
+file @1.21.11..: net/minecraft/world/entity/animal/fox/Fox.java
 vars: itemStack
 anchor:
     if (this.canHoldItem($itemStack)) {
-insert-after:
+insert-after @1.14.1..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.pickupItem(this, item, $itemStack.getCount() - 1)) {
+        return;
+    }
+    if (!dev.shifu.event.AnimalEvents.silentPickup()) {
+        $itemStack = item.getItem();
+    }
+insert-after @1.21.3..1.21.3:
+    if (!dev.shifu.event.AnimalEvents.pickupItem(this, itemEntity, $itemStack.getCount() - 1)) {
+        return;
+    }
+    if (!dev.shifu.event.AnimalEvents.silentPickup()) {
+        $itemStack = itemEntity.getItem();
+    }
+insert-after @1.21.4..:
     if (!dev.shifu.event.AnimalEvents.pickupItem(this, entity, $itemStack.getCount() - 1)) {
         return;
     }
@@ -794,19 +1080,23 @@ insert-after:
 # EntityPickupItemEvent(パンダ)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/panda/Panda.java.patch(callEntityPickupItemEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/panda/Panda.java
-anchor:
-    if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && canPickUpAndEat(entity)) {
+versions: 1.14.1..
+file @1.14.1..1.21.10: net/minecraft/world/entity/animal/Panda.java
+file @1.21.11..: net/minecraft/world/entity/animal/panda/Panda.java
+vars: entity
+anchor @1.14.1..1.21.1:
+    if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && PANDA_ITEMS.test($entity)) {
+anchor @1.21.3..:
+    if (this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && canPickUpAndEat($entity)) {
 insert-after:
-    if (!dev.shifu.event.AnimalEvents.pickupItem(this, entity, 0)) {
+    if (!dev.shifu.event.AnimalEvents.pickupItem(this, $entity, 0)) {
         return;
     }
 
 # EntityDropItemEvent(キツネが吐き出す・落とす)。Paper は spawnAtLocation の中で発火する。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/fox/Fox.java.patch(EntityDropItemEvent)
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/entity/animal/fox/Fox.java
 anchor:
     this.level().addFreshEntity(thrownItem);
@@ -815,34 +1105,55 @@ insert:
 insert-after:
     }
 
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fox/Fox.java
-anchor @1.21.11..1.21.11:
-    this.level().addFreshEntity(itemEntity);
-anchor @26.2..:
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/animal/Fox.java
+file @1.21.11..: net/minecraft/world/entity/animal/fox/Fox.java
+anchor:
     this.level().addFreshEntity(itemEntity);
 insert:
     if (dev.shifu.event.AnimalEvents.dropItem(this, itemEntity)) {
 insert-after:
     }
-count @1.21.11..1.21.11: 2
+count @1.21.3..1.21.11: 2
 
 # ============================================================ 個別の動物
 
 # PigZapEvent。変換の前(理由は AnimalEvents.pigZap)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/pig/Pig.java.patch(callPigZapEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/pig/Pig.java
-anchor @1.21.11..1.21.11:
+file @..1.21.10: net/minecraft/world/entity/animal/Pig.java
+file @1.21.11..: net/minecraft/world/entity/animal/pig/Pig.java
+vars: level
+anchor @..1.21.1:
+    $level.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
+anchor @1.21.3..1.21.3:
+    ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), zombifiedPiglinx -> {
+anchor @1.21.4..1.21.11:
     ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), mob -> {
+anchor @26.1.1..26.1.2:
+    ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), zp -> {
 anchor @26.2..:
     ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityTypes.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), zp -> {
-insert @1.21.11..1.21.11:
+insert @..1.17:
+    if (!dev.shifu.event.EntityEvents.entityZap(this, lightning, $level)) {
+        return;
+    }
+    if (!dev.shifu.event.AnimalEvents.pigZap(this, lightning, $level)) {
+        return;
+    }
+insert @1.17.1..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.pigZap(this, lightning, $level)) {
+        return;
+    }
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.AnimalEvents.pigZap(this, lightning, world)) {
+        return;
+    }
+insert @1.21.4..1.21.11:
     if (!dev.shifu.event.AnimalEvents.pigZap(this, lightning, level)) {
         return;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (!dev.shifu.event.AnimalEvents.pigZap(this, lightningBolt, level)) {
         return;
     }
@@ -850,13 +1161,17 @@ insert @26.2..:
 # TurtleStartDiggingEvent。取り消されたら setLayingEgg(false)(Paper と同じ)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/turtle/Turtle.java.patch(TurtleStartDiggingEvent)
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/turtle/Turtle.java
+file @..1.21.10: net/minecraft/world/entity/animal/Turtle.java
+file @1.21.11..: net/minecraft/world/entity/animal/turtle/Turtle.java
 anchor:
     this.turtle.setLayingEgg(true);
-insert:
+insert @1.21.3..:
     if (dev.shifu.event.AnimalEvents.turtleStartDigging(this.turtle, this.blockPos)) {
-insert-after:
+insert-after @..1.21.1:
+    if (!dev.shifu.event.AnimalEvents.turtleStartDigging(this.turtle, this.blockPos)) {
+        this.turtle.setLayingEgg(false);
+    }
+insert-after @1.21.3..:
     } else {
         this.turtle.setLayingEgg(false);
     }
@@ -865,15 +1180,15 @@ insert-after:
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Creeper.java.patch(CreeperIgniteEvent)
 file: net/minecraft/world/entity/monster/Creeper.java
-anchor @..1.20.6:
+anchor @..1.21.1:
         this.entityData.set(DATA_IS_IGNITED, true);
-anchor @1.21.11..:
+anchor @1.21.3..:
     public void ignite() {
-insert @..1.20.6:
+insert @..1.21.1:
     if (!dev.shifu.event.AnimalEvents.creeperIgnite(this)) {
         return;
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     if (!dev.shifu.event.AnimalEvents.creeperIgnite(this)) {
         return;
     }
@@ -881,34 +1196,22 @@ insert-after @1.21.11..:
 # ElderGuardianAppearanceEvent。効果をかけたあと、packet を送る前(理由は AnimalEvents.elderGuardianAppearance)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/ElderGuardian.java.patch
+versions: 1.19..
 file: net/minecraft/world/entity/monster/ElderGuardian.java
-vars: affectedPlayers miningFatigue
-anchor @..1.20.6:
-    List<ServerPlayer> list = MobEffectUtil.addEffectToPlayersAround((ServerLevel)this.level(), this, this.position(), 50.0, mobEffectInstance, 1200);
-anchor @1.21.11..:
-    List<ServerPlayer> $affectedPlayers = MobEffectUtil.addEffectToPlayersAround(level, this, this.position(), 50.0, $miningFatigue, 1200);
-insert-after @..1.20.6:
-    dev.shifu.event.AnimalEvents.elderGuardianAppearance(this, list);
-insert-after @1.21.11..:
-    dev.shifu.event.AnimalEvents.elderGuardianAppearance(this, $affectedPlayers);
-
-# EntityCombustByEntityEvent(ゾンビの攻撃で燃える)。秒数の差し替えが効く。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/zombie/Zombie.java.patch
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/Zombie.java
-anchor:
-    target.igniteForSeconds(2 * (int)f);
-insert:
-    // 秒数が変わったときは発火層が点火する(秒数を局所変数に受けると、公式の doHurtTarget にも
-    // float があるので @Local float の候補が増える)
-    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, 2 * (int)f)) {
+vars: affectedPlayers level miningFatigue
+anchor @1.19..1.19.4:
+    List<ServerPlayer> $affectedPlayers = MobEffectUtil.addEffectToPlayersAround((ServerLevel)this.level, this, this.position(), 50.0, mobEffectInstance, 1200);
+anchor @1.20..1.21.1:
+    List<ServerPlayer> $affectedPlayers = MobEffectUtil.addEffectToPlayersAround((ServerLevel)this.level(), this, this.position(), 50.0, mobEffectInstance, 1200);
+anchor @1.21.3..:
+    List<ServerPlayer> $affectedPlayers = MobEffectUtil.addEffectToPlayersAround($level, this, this.position(), 50.0, $miningFatigue, 1200);
 insert-after:
-    }
+    dev.shifu.event.AnimalEvents.elderGuardianAppearance(this, $affectedPlayers);
 
 # ShulkerDuplicateEvent。Paper と同じ位置。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Shulker.java.patch(ShulkerDuplicateEvent)
+versions: 1.20.4..
 file: net/minecraft/world/entity/monster/Shulker.java
 vars: baby
 anchor:
@@ -922,17 +1225,24 @@ insert:
 # 状態の比べ(isSuffocating())は登録があるときだけ。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Strider.java.patch
+versions: 1.16.1..
 file: net/minecraft/world/entity/monster/Strider.java
 vars: flag flag1
-anchor @..1.21.11:
+anchor @1.16.1..1.19.3:
+    this.setSuffocating(!flag);
+anchor @1.19.4..1.21.11:
     this.setSuffocating(!$flag || $flag1);
-anchor @26.2..:
+anchor @26.1.1..:
     this.setSuffocating(!inWarmBlocks && !onWarmStrider);
-insert @..1.21.11:
+insert @1.16.1..1.19.3:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.class)
+            || (!flag) == this.isSuffocating()
+            || dev.shifu.event.AnimalEvents.striderTemperature(this, !flag)) {
+insert @1.19.4..1.21.11:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.class)
             || (!$flag || $flag1) == this.isSuffocating()
             || dev.shifu.event.AnimalEvents.striderTemperature(this, !$flag || $flag1)) {
-insert @26.2..:
+insert @26.1.1..:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.StriderTemperatureChangeEvent.class)
             || (!inWarmBlocks && !onWarmStrider) == this.isSuffocating()
             || dev.shifu.event.AnimalEvents.striderTemperature(this, !inWarmBlocks && !onWarmStrider)) {
@@ -942,16 +1252,44 @@ insert-after:
 # EntityCombustByEntityEvent(ゾンビの攻撃で燃える)。秒数の差し替えが効く。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/zombie/Zombie.java.patch
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/Zombie.java
-vars: difficulty
-anchor:
-    target.igniteForSeconds(2 * (int)$difficulty);
+file @..1.21.10: net/minecraft/world/entity/monster/Zombie.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/Zombie.java
+vars: target difficulty
+anchor @..1.20.4:
+    $target.setSecondsOnFire(2 * (int)$difficulty);
+anchor @1.20.5..1.20.6:
+    $target.igniteForSeconds(2 * (int)$difficulty);
+anchor @1.21..1.21.3:
+    $target.igniteForSeconds((float)(2 * (int)$difficulty));
+anchor @1.21.4..:
+    $target.igniteForSeconds(2 * (int)$difficulty);
 insert:
     // 秒数が変わったときは発火層が点火する(秒数を局所変数に受けると、公式の doHurtTarget にも
     // float があるので @Local float の候補が増える)
-    if (dev.shifu.event.EntityEvents.combustByEntity(this, target, 2 * (int)$difficulty)) {
+    if (dev.shifu.event.EntityEvents.combustByEntity(this, $target, 2 * (int)$difficulty)) {
 insert-after:
+    }
+
+# PigZombieAngerEvent。怒りの長さは 1 回だけ引く(登録が無ければ vanilla の行がそのまま引く)。
+# 取り消しで Paper は hurtByTargetGoal.stop() も呼ぶが、その欄は Paper が足したもので vanilla に無い。
+# stop() の中身は setTarget(null) と同じなので、それを呼ぶ。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/zombie/ZombifiedPiglin.java.patch(PigZombieAngerEvent)
+versions: 1.21.3..1.21.10
+file: net/minecraft/world/entity/monster/ZombifiedPiglin.java
+anchor:
+    this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
+insert:
+    if (dev.shifu.event.AnimalEvents.silentPigZombieAnger()) {
+insert-after:
+    } else {
+        final int shifuAnger = dev.shifu.event.AnimalEvents.pigZombieAnger(this, PERSISTENT_ANGER_TIME.sample(this.random));
+        if (shifuAnger < 0) {
+            this.setPersistentAngerTarget(null);
+            this.setTarget(null);
+        } else {
+            this.setRemainingPersistentAngerTime(shifuAnger);
+        }
     }
 
 # PigZombieAngerEvent。怒りの長さは 1 回だけ引く(登録が無ければ vanilla の行がそのまま引く)。
@@ -979,52 +1317,82 @@ insert-after:
 # PiglinBarterEvent。見返りは 1 回だけ引く(getBarterResponseItems は private なのでこの中で呼ぶ)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/piglin/PiglinAi.java.patch(callPiglinBarterEvent)
+versions: 1.16.5..
 file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
 vars: body
 anchor:
     throwItems($body, getBarterResponseItems($body));
 insert:
     if (dev.shifu.event.AnimalEvents.silentBarter()) {
-insert-after @..1.20.6:
+insert-after @1.16.5..1.19.4:
     } else {
-        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter(piglin, getBarterResponseItems(piglin), itemStack);
+        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter($body, getBarterResponseItems($body), itemInHand);
         if (shifuOutcome != null) {
-            throwItems(piglin, shifuOutcome);
+            throwItems($body, shifuOutcome);
         }
     }
-insert-after @1.21.11..1.21.11:
+insert-after @1.20..1.21.3:
     } else {
-        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter(piglin, getBarterResponseItems(piglin), itemInHand);
+        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter($body, getBarterResponseItems($body), itemStack);
         if (shifuOutcome != null) {
-            throwItems(piglin, shifuOutcome);
+            throwItems($body, shifuOutcome);
         }
     }
-insert-after @26.2..:
+insert-after @1.21.4..1.21.11:
     } else {
-        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter(body, getBarterResponseItems(body), itemStack);
+        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter($body, getBarterResponseItems($body), itemInHand);
         if (shifuOutcome != null) {
-            throwItems(body, shifuOutcome);
+            throwItems($body, shifuOutcome);
+        }
+    }
+insert-after @26.1.1..:
+    } else {
+        final java.util.List<ItemStack> shifuOutcome = dev.shifu.event.AnimalEvents.piglinBarter($body, getBarterResponseItems($body), itemStack);
+        if (shifuOutcome != null) {
+            throwItems($body, shifuOutcome);
         }
     }
 
 # RaidTriggerEvent。vanilla が先に襲撃を登録するので、取り消されたらこの呼び出しで登録した分を外す。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/raid/Raids.java.patch(callRaidTriggerEvent)
+versions: 1.14.4..
 file: net/minecraft/world/entity/raid/Raids.java
-vars: level raidCenterPos
-anchor @..1.20.6:
-    Raid raid = this.getOrCreateRaid(player.serverLevel(), blockPos2);
-anchor @1.21.11..:
+vars: blockPos level raidCenterPos
+anchor @1.14.4..1.19.4:
+    Raid raid = this.getOrCreateRaid(player.getLevel(), blockPos1);
+anchor @1.20..1.21.4:
+    Raid raid = this.getOrCreateRaid(player.serverLevel(), $blockPos);
+anchor @1.21.5..:
     Raid raid = this.getOrCreateRaid($level, $raidCenterPos);
 insert-after:
     if (dev.shifu.event.AnimalEvents.raidTriggerListening()) {
         dev.shifu.event.AnimalEvents.raidNew(!raid.isStarted() && !this.raidMap.containsValue(raid));
     }
 
+versions: 1.14.4..
 file: net/minecraft/world/entity/raid/Raids.java
-anchor:
+anchor @1.14.4..1.20.4:
+    raid.absorbBadOmen(player);
+anchor @1.20.5..:
     raid.absorbRaidOmen(player);
-insert @..1.20.6:
+insert @1.14.4..1.19.4:
+    if (!dev.shifu.event.AnimalEvents.raidTrigger(player.getLevel(), raid, player)) {
+        if (dev.shifu.event.AnimalEvents.takeRaidNew()) {
+            this.raidMap.values().remove(raid);
+        }
+        player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
+        return null;
+    }
+insert @1.20..1.20.4:
+    if (!dev.shifu.event.AnimalEvents.raidTrigger(player.serverLevel(), raid, player)) {
+        if (dev.shifu.event.AnimalEvents.takeRaidNew()) {
+            this.raidMap.values().remove(raid);
+        }
+        player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
+        return null;
+    }
+insert @1.20.5..1.21.4:
     if (!dev.shifu.event.AnimalEvents.raidTrigger(player.serverLevel(), raid, player)) {
         if (dev.shifu.event.AnimalEvents.takeRaidNew()) {
             this.raidMap.values().remove(raid);
@@ -1032,7 +1400,7 @@ insert @..1.20.6:
         player.removeEffect(net.minecraft.world.effect.MobEffects.RAID_OMEN);
         return null;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.5..1.21.11:
     if (!dev.shifu.event.AnimalEvents.raidTrigger(serverLevel, raid, player)) {
         if (dev.shifu.event.AnimalEvents.takeRaidNew()) {
             this.raidMap.values().remove(raid);
@@ -1040,7 +1408,7 @@ insert @1.21.11..1.21.11:
         player.removeEffect(net.minecraft.world.effect.MobEffects.RAID_OMEN);
         return null;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (!dev.shifu.event.AnimalEvents.raidTrigger(level, raid, player)) {
         if (dev.shifu.event.AnimalEvents.takeRaidNew()) {
             this.raidMap.values().remove(raid);
@@ -1048,27 +1416,6 @@ insert @26.2..:
         player.removeEffect(net.minecraft.world.effect.MobEffects.RAID_OMEN);
         return null;
     }
-
-# ============================================================ スライム(Slime)
-
-# SlimeSplitEvent と EntityTransformEvent(SPLIT)。
-# 数は i1(final でない局所変数)に書き戻す。取り消しは 0 で、ループが回らず super.remove へ。
-# 分裂で出来る個体は convertTo に渡すラムダの末尾で集め、ループのあとで
-# EntityTransformEvent を発火する(理由は AnimalEvents.splitEnd)。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Slime.java.patch(SlimeSplitEvent)
-versions: ..1.21.11
-file: net/minecraft/world/entity/monster/Slime.java
-anchor @..1.20.6:
-    int k = 2 + this.random.nextInt(3);
-anchor @1.21.11..1.21.11:
-    for (int i2 = 0; i2 < i1; i2++) {
-insert @1.21.11..1.21.11:
-    i1 = dev.shifu.event.AnimalEvents.slimeSplit(this, i1);
-    dev.shifu.event.AnimalEvents.splitBegin(this);
-insert-after @..1.20.6:
-    k = dev.shifu.event.AnimalEvents.slimeSplit(this, k);
-    dev.shifu.event.AnimalEvents.splitBegin(this);
 
 # ============================================================ スライム(AbstractCubeMob)
 
@@ -1078,33 +1425,98 @@ insert-after @..1.20.6:
 # (理由は AnimalEvents.splitEnd)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java.patch(SlimeSplitEvent)
-versions: 26.2..
-file: net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
-anchor:
-    for (int i = 0; i < count; i++) {
-insert:
-    count = dev.shifu.event.AnimalEvents.slimeSplit(this, count);
+file @..26.1.2: net/minecraft/world/entity/monster/Slime.java
+file @26.2..: net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
+vars: k i count
+anchor @..1.21.1:
+    int $k = 2 + this.random.nextInt(3);
+anchor @1.21.3..:
+    for (int $i = 0; $i < $count; $i++) {
+insert @1.21.3..:
+    $count = dev.shifu.event.AnimalEvents.slimeSplit(this, $count);
+    dev.shifu.event.AnimalEvents.splitBegin(this);
+insert-after @..1.21.1:
+    $k = dev.shifu.event.AnimalEvents.slimeSplit(this, $k);
     dev.shifu.event.AnimalEvents.splitBegin(this);
 
-file @..1.21.11: net/minecraft/world/entity/monster/Slime.java
+file @..26.1.2: net/minecraft/world/entity/monster/Slime.java
 file @26.2..: net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
-anchor @..1.21.11:
-    super.remove(reason);
-anchor @26.2..:
+anchor @..1.16.5:
+    super.remove();
+anchor @1.17..:
     super.remove(reason);
 insert:
     dev.shifu.event.AnimalEvents.splitEnd(this);
 
-versions: ..1.21.11
+versions: ..26.1.2
 file: net/minecraft/world/entity/monster/Slime.java
-anchor @..1.20.6:
-    slime.moveTo(this.getX() + (double)h, this.getY() + 0.5, this.getZ() + (double)m, this.random.nextFloat() * 360.0F, 0.0F);
-anchor @1.21.11..1.21.11:
-    mob.snapTo(this.getX() + f1, this.getY() + 0.5, this.getZ() + f2, this.random.nextFloat() * 360.0F, 0.0F);
-insert-after @..1.20.6:
+vars: f1 f2 h m xd zd
+anchor @..1.14.4:
+    slime.moveTo(this.x + f, this.y + 0.5, this.z + f1, this.random.nextFloat() * 360.0F, 0.0F);
+anchor @1.15..1.19.4:
+    slime.moveTo(this.getX() + $f1, this.getY() + 0.5, this.getZ() + $f2, this.random.nextFloat() * 360.0F, 0.0F);
+anchor @1.20..1.21.1:
+    slime.moveTo(this.getX() + (double)$h, this.getY() + 0.5, this.getZ() + (double)$m, this.random.nextFloat() * 360.0F, 0.0F);
+anchor @1.21.3..1.21.3:
+    newSlime.moveTo(this.getX() + (double)$h, this.getY() + 0.5, this.getZ() + (double)$m, this.random.nextFloat() * 360.0F, 0.0F);
+anchor @1.21.4..1.21.4:
+    mob.moveTo(this.getX() + f1, this.getY() + 0.5, this.getZ() + f2, this.random.nextFloat() * 360.0F, 0.0F);
+anchor @1.21.5..1.21.11:
+    mob.snapTo(this.getX() + $xd, this.getY() + 0.5, this.getZ() + $zd, this.random.nextFloat() * 360.0F, 0.0F);
+anchor @26.1.1..26.1.2:
+    slime.snapTo(this.getX() + $xd, this.getY() + 0.5, this.getZ() + $zd, this.random.nextFloat() * 360.0F, 0.0F);
+insert-after @..1.21.1:
     dev.shifu.event.AnimalEvents.splitCube(this, slime);
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.3..1.21.3:
+    dev.shifu.event.AnimalEvents.splitCube(this, newSlime);
+insert-after @1.21.4..1.21.11:
     dev.shifu.event.AnimalEvents.splitCube(this, mob);
+insert-after @26.1.1..26.1.2:
+    dev.shifu.event.AnimalEvents.splitCube(this, slime);
+
+# SlimeTargetLivingEntityEvent / SlimeSwimEvent / SlimeWanderEvent。
+# Paper は return の式に && で足している。Shifu は return の前で、登録があるときだけ
+# vanilla と同じ条件を見て、揃っていれば発火し、取り消されたら false を返す。
+# canContinueToUse の --growTiredTimer は減らさずに見る(vanilla の行が減らす)。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/monster/Slime.java.patch(Slime pathfinder events)
+# 1.16.1 のキノコの牛は convertTo を通らず EntityType.COW.create で作る。Paper 1.16.1 と同じく世界に入れる前で出す
+versions: ..1.16.1
+file: net/minecraft/world/entity/animal/MushroomCow.java
+anchor:
+    this.level.addFreshEntity(cow);
+insert @..1.15.2:
+    if (!dev.shifu.event.EntityEvents.transform(this, cow, org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED)
+        || !dev.shifu.event.EntityEvents.transformed(this, cow, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.SHEARED)) {
+        this.removed = false;
+        return false;
+    }
+insert @1.16.1..1.16.1:
+    if (!dev.shifu.event.EntityEvents.transform(this, cow, org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED)
+        || !dev.shifu.event.EntityEvents.transformed(this, cow, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.SHEARED)) {
+        this.removed = false;
+        return;
+    }
+
+# EntityTransformEvent(オタマジャクシがカエルになる)は 1.18.2 にカエルが無いので落とした
+
+# ホグリンがゾグリンになる変身は外した。1.16 から
+
+# ピグリンの変身は外した。1.16 から
+
+# スケルトンが凍えてストレイになる(1.17)規則は外した。1.16.5 に無い
+
+# ゾンビが溺死ゾンビになる
+versions: ..1.15.2
+file: net/minecraft/world/entity/monster/Zombie.java
+anchor:
+    this.level.addFreshEntity(zombie);
+    this.remove();
+insert:
+    if (!dev.shifu.event.EntityEvents.transform(this, zombie, org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED)
+        || !dev.shifu.event.EntityEvents.transformed(this, zombie, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.DROWNED)) {
+        return;
+    }
 
 # SlimeTargetLivingEntityEvent / SlimeSwimEvent / SlimeWanderEvent。
 # Paper は return の式に && で足している。Shifu は return の前で、登録があるときだけ
@@ -1112,7 +1524,7 @@ insert-after @1.21.11..1.21.11:
 # canContinueToUse の --growTiredTimer は減らさずに見る(vanilla の行が減らす)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Slime.java.patch(Slime pathfinder events)
-versions: ..1.21.11
+versions: 1.20..26.1.2
 file: net/minecraft/world/entity/monster/Slime.java
 vars: target
 anchor:
@@ -1124,7 +1536,7 @@ insert:
         return false;
     }
 
-versions: ..1.21.11
+versions: 1.20..26.1.2
 file: net/minecraft/world/entity/monster/Slime.java
 vars: target
 anchor:
@@ -1136,7 +1548,7 @@ insert:
         return false;
     }
 
-versions: ..1.21.11
+versions: ..26.1.2
 file: net/minecraft/world/entity/monster/Slime.java
 anchor:
     return (this.slime.isInWater() || this.slime.isInLava()) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl;
@@ -1147,7 +1559,7 @@ insert:
         return false;
     }
 
-versions: ..1.21.11
+versions: ..26.1.2
 file: net/minecraft/world/entity/monster/Slime.java
 anchor:
     return !this.slime.isPassenger();
@@ -1195,11 +1607,19 @@ insert:
 
 versions: 26.2..
 file: net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
-anchor:
+anchor @26.2..26.2:
     return (this.cubeMob.isInWater() || this.cubeMob.isInLava()) && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl;
-insert:
+anchor @26.3..:
+    return this.cubeMob.isInLiquid() && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl;
+insert @26.2..26.2:
     if (dev.shifu.event.AnimalEvents.slimeSwimListening()
             && (this.cubeMob.isInWater() || this.cubeMob.isInLava()) && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl
+            && !dev.shifu.event.AnimalEvents.slimeSwim(this.cubeMob)) {
+        return false;
+    }
+insert @26.3..:
+    if (dev.shifu.event.AnimalEvents.slimeSwimListening()
+            && this.cubeMob.isInLiquid() && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl
             && !dev.shifu.event.AnimalEvents.slimeSwim(this.cubeMob)) {
         return false;
     }
@@ -1289,9 +1709,14 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/**/*.java.patch(TransformReason)
 
 # キノコウシを刈る
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/cow/MushroomCow.java
-anchor @1.21.11..1.21.11:
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/animal/MushroomCow.java
+file @1.21.11..: net/minecraft/world/entity/animal/cow/MushroomCow.java
+anchor @1.21.3..1.21.3:
+    this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), cow -> {
+anchor @1.21.4..1.21.4:
+    this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), mob -> {
+anchor @1.21.5..26.1.2:
     this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), cow -> {
 anchor @26.2..:
     this.convertTo(EntityTypes.COW, ConversionParams.single(this, false, false), cow -> {
@@ -1299,108 +1724,170 @@ insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED);
 
 # オタマジャクシがカエルになる
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/animal/frog/Tadpole.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.3:
+    this.convertTo(EntityType.FROG, ConversionParams.single(this, false, false), frog -> {
+anchor @1.21.4..1.21.11:
     this.convertTo(EntityType.FROG, ConversionParams.single(this, false, false), mob -> {
+anchor @26.1.1..26.1.2:
+    this.convertTo(EntityType.FROG, ConversionParams.single(this, false, false), frog -> {
 anchor @26.2..:
     this.convertTo(EntityTypes.FROG, ConversionParams.single(this, false, false), frog -> {
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.METAMORPHOSIS);
 
 # ホグリンがゾグリンになる
+versions: 1.16.5..
 file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
-anchor @..1.20.6:
+anchor @1.16.5..1.21.1:
     Zoglin zoglin = this.convertTo(EntityType.ZOGLIN, true);
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.3:
+    this.convertTo(
+    EntityType.ZOGLIN, ConversionParams.single(this, true, false), zoglin -> zoglin.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0))
+    );
+anchor @1.21.4..1.21.4:
+    this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), mob -> mob.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0)));
+anchor @1.21.5..1.21.11:
     this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), mob -> mob.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0)));
-anchor @26.2..:
+anchor @26.1.1..:
     this.convertTo(
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.PIGLIN_ZOMBIFIED);
 
 # ピグリンがゾンビピグリンになる
+versions: 1.16.5..
 file: net/minecraft/world/entity/monster/piglin/AbstractPiglin.java
-anchor @..1.20.6:
+anchor @1.16.5..1.21.1:
     ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, true);
-anchor @1.21.11..:
+anchor @1.21.3..:
     this.convertTo(
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.PIGLIN_ZOMBIFIED);
 
 # スケルトンがストレイになる
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/Skeleton.java
-anchor:
+versions: 1.17.1..26.2
+file @1.17.1..1.21.10: net/minecraft/world/entity/monster/Skeleton.java
+file @1.21.11..26.2: net/minecraft/world/entity/monster/skeleton/Skeleton.java
+anchor @1.17.1..1.21.1:
     this.convertTo(EntityType.STRAY, true);
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.FROZEN);
-
-# ゾンビが溺死ゾンビになる
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/Zombie.java
-anchor:
-    Zombie zombie = this.convertTo(entityType, true);
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED);
-
-# ゾンビが村人を感染させる
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/Zombie.java
-anchor:
-    ZombieVillager zombieVillager = villager.convertTo(EntityType.ZOMBIE_VILLAGER, false);
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION);
-
-# ゾンビ村人が治る
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/ZombieVillager.java
-anchor:
-    Villager villager = this.convertTo(EntityType.VILLAGER, false);
-insert:
-    dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.CURED);
-
-# スケルトンがストレイになる
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/skeleton/Skeleton.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.3:
+    this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), stray -> {
+anchor @1.21.4..1.21.11:
     this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), mob -> {
-anchor @26.2..:
+anchor @26.1.1..26.1.2:
+    this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), stray -> {
+anchor @26.2..26.2:
     this.convertTo(EntityTypes.STRAY, ConversionParams.single(this, true, true), stray -> {
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.FROZEN);
 
 # ゾンビが溺死ゾンビになる
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/Zombie.java
-anchor:
+versions: 1.16.1..26.2
+file @1.16.1..1.21.10: net/minecraft/world/entity/monster/Zombie.java
+file @1.21.11..26.2: net/minecraft/world/entity/monster/zombie/Zombie.java
+anchor @1.16.1..1.16.1:
+    Zombie zombie = this.convertTo(entityType);
+anchor @1.16.2..1.21.1:
+    Zombie zombie = this.convertTo(entityType, true);
+anchor @1.21.3..26.2:
     this.convertTo(
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED);
 
+# ゾンビが村人を感染させる。1.16.1 は convertTo を通らない(村人は先に remove されている)。
+# 元の体は Paper と同じくゾンビ本人(EntityTransformedEvent の変身したあとの体も、Paper と同じく元の村人)
+versions: ..1.16.1
+file: net/minecraft/world/entity/monster/Zombie.java
+anchor:
+    this.level.addFreshEntity(zombieVillager);
+insert:
+    if (!dev.shifu.event.EntityEvents.transform(this, zombieVillager, org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION)
+        || !dev.shifu.event.EntityEvents.transformed(this, villager, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.INFECTED)) {
+        villager.removed = false;
+        return;
+    }
+
+# ゾンビ村人が治る(同じく convertTo を通らない)。EntityTransformEvent が取り消されたら、Paper と同じく変身をやめさせる
+# (SPIGOT-5208。EntityTransformedEvent の取り消しではやめさせない)
+versions: ..1.16.1
+file: net/minecraft/world/entity/monster/ZombieVillager.java
+anchor:
+    world.addFreshEntity(villager);
+insert:
+    if (!dev.shifu.event.EntityEvents.transform(this, villager, org.bukkit.event.entity.EntityTransformEvent.TransformReason.CURED)) {
+        this.removed = false;
+        ((org.bukkit.entity.ZombieVillager) this.getBukkitEntity()).setConversionTime(-1);
+        return;
+    }
+    if (!dev.shifu.event.EntityEvents.transformed(this, villager, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.CURED)) {
+        this.removed = false;
+        return;
+    }
+
+# 村人が雷でウィッチになる(同じく convertTo を通らない)
+versions: ..1.16.1
+file: net/minecraft/world/entity/npc/Villager.java
+anchor:
+    this.level.addFreshEntity(witch);
+    this.remove();
+insert:
+    if (!dev.shifu.event.EntityEvents.transform(this, witch, org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING)
+        || !dev.shifu.event.EntityEvents.transformed(this, witch, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.LIGHTNING)) {
+        return;
+    }
+
+# スケルトンがストレイに、ゾンビが溺死ゾンビになる。26.3 は変身を ConversionTracker が行う。
+# Paper 26.3 は Skeleton の freezingTracker に FROZEN、Zombie の drowningTracker に DROWNED を持たせる
+# (読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/skeleton/Skeleton.java.patch、zombie/Zombie.java.patch)
+versions: 26.3..
+file: net/minecraft/world/entity/ConversionTracker.java
+anchor:
+    this.mob.convertTo(this.convertsTo.get(), ConversionParams.single(this.mob, true, true), converted -> {
+insert:
+    dev.shifu.event.EntityEvents.conversionTrackerReason(this.mob);
+
 # ゾンビが村人を感染させる
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/Zombie.java
-anchor @1.21.11..1.21.11:
+versions: 1.16.2..
+file @1.16.2..1.21.10: net/minecraft/world/entity/monster/Zombie.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/Zombie.java
+anchor @1.16.2..1.21.1:
+    ZombieVillager zombieVillager = villager.convertTo(EntityType.ZOMBIE_VILLAGER, false);
+anchor @1.21.3..1.21.3:
+    ZombieVillager zombieVillager = villager.convertTo(
+    EntityType.ZOMBIE_VILLAGER,
+    ConversionParams.single(villager, true, true),
+    zombieVillagerx -> {
+anchor @1.21.4..1.21.11:
     ZombieVillager zombieVillager = villager.convertTo(EntityType.ZOMBIE_VILLAGER, ConversionParams.single(villager, true, true), mob -> {
-anchor @26.2..:
+anchor @26.1.1..:
     ZombieVillager zombieVillager = villager.convertTo(
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION);
 
 # ゾンビ村人が治る
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/ZombieVillager.java
-anchor:
+versions: 1.16.2..
+file @1.16.2..1.21.10: net/minecraft/world/entity/monster/ZombieVillager.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/ZombieVillager.java
+anchor @1.16.2..1.21.1:
+    Villager villager = this.convertTo(EntityType.VILLAGER, false);
+anchor @1.21.3..:
     this.convertTo(
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.CURED);
 
 # 村人が雷でウィッチになる
-versions: 1.21.11..
-file: net/minecraft/world/entity/npc/villager/Villager.java
-anchor @1.21.11..1.21.11:
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/npc/Villager.java
+file @1.21.11..: net/minecraft/world/entity/npc/villager/Villager.java
+anchor @1.21.3..1.21.3:
+    Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), witchx -> {
+anchor @1.21.4..1.21.4:
+    Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), mob -> {
+anchor @1.21.5..1.21.11:
     Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), witch1 -> {
+anchor @26.1.1..26.1.2:
+    Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), w -> {
 anchor @26.2..:
     Witch witch = this.convertTo(EntityTypes.WITCH, ConversionParams.single(this, false, false), w -> {
 insert:
@@ -1427,10 +1914,11 @@ insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY);
 
 file: net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal.java
+vars: hurtByMob
 anchor @..1.21.11:
-    mob.setTarget(target);
-anchor @26.2..:
-    other.setTarget(hurtByMob);
+    mob.setTarget($hurtByMob);
+anchor @26.1.1..:
+    other.setTarget($hurtByMob);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY);
 
@@ -1456,10 +1944,13 @@ insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.OWNER_ATTACKED_TARGET);
 
 file: net/minecraft/world/entity/ai/goal/target/TargetGoal.java
-anchor @..1.20.6:
-    this.mob.setTarget(livingEntity);
+vars: livingEntity
+anchor @..1.21.1:
+    this.mob.setTarget($livingEntity);
     return true;
-anchor @1.21.11..:
+anchor @1.21.3..1.21.3:
+    this.mob.setTarget(livingEntity);
+anchor @1.21.4..:
     this.mob.setTarget(target);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
@@ -1470,7 +1961,7 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET);
 
-versions: ..1.20.6
+versions: 1.15..1.21.10
 file: net/minecraft/world/entity/animal/Bee.java
 anchor:
     mob.setTarget(target);
@@ -1479,32 +1970,29 @@ insert:
 
 versions: 1.21.11..
 file: net/minecraft/world/entity/animal/bee/Bee.java
+vars: hurtByMob
 anchor @1.21.11..1.21.11:
-    mob.setTarget(target);
-anchor @26.2..:
-    other.setTarget(hurtByMob);
+    mob.setTarget($hurtByMob);
+anchor @26.1.1..:
+    other.setTarget($hurtByMob);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY);
 
-file @..1.20.6: net/minecraft/world/entity/animal/horse/TraderLlama.java
+file @..1.21.10: net/minecraft/world/entity/animal/horse/TraderLlama.java
 file @1.21.11..: net/minecraft/world/entity/animal/equine/TraderLlama.java
-anchor @..1.20.6:
-    this.mob.setTarget(this.ownerLastHurtBy);
-anchor @1.21.11..:
+anchor:
     this.mob.setTarget(this.ownerLastHurtBy);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_OWNER);
 
-file @..1.20.6: net/minecraft/world/entity/animal/IronGolem.java
+file @..1.21.10: net/minecraft/world/entity/animal/IronGolem.java
 file @1.21.11..: net/minecraft/world/entity/animal/golem/IronGolem.java
-anchor @..1.20.6:
-    this.setTarget((LivingEntity)entity);
-anchor @1.21.11..:
+anchor:
     this.setTarget((LivingEntity)entity);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.COLLISION);
 
-versions: ..1.20.6
+versions: ..1.21.10
 file: net/minecraft/world/entity/animal/Panda.java
 anchor:
     mob.setTarget(target);
@@ -1513,21 +2001,18 @@ insert:
 
 versions: 1.21.11..
 file: net/minecraft/world/entity/animal/panda/Panda.java
+vars: hurtByMob
 anchor @1.21.11..1.21.11:
-    mob.setTarget(target);
-anchor @26.2..:
-    other.setTarget(hurtByMob);
+    mob.setTarget($hurtByMob);
+anchor @26.1.1..:
+    other.setTarget($hurtByMob);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY);
 
 # 飼い主が座らせた(同じ行が別のメソッドにもあるので、前の 2 行まで含めて定める)
-file @..1.20.6: net/minecraft/world/entity/animal/Wolf.java
-file @1.21.11..: net/minecraft/world/entity/animal/wolf/Wolf.java
-anchor @..1.20.6:
-    this.jumping = false;
-    this.navigation.stop();
-    this.setTarget(null);
-anchor @1.21.11..:
+file @..1.21.4: net/minecraft/world/entity/animal/Wolf.java
+file @1.21.5..: net/minecraft/world/entity/animal/wolf/Wolf.java
+anchor:
     this.jumping = false;
     this.navigation.stop();
     this.setTarget(null);
@@ -1541,58 +2026,61 @@ insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER);
 
 file: net/minecraft/world/entity/monster/Vex.java
-anchor @..1.20.6:
+anchor @..1.21.5:
     Vex.this.setTarget(Vex.this.owner.getTarget());
-anchor @1.21.11..1.21.11:
+anchor @1.21.6..26.1.2:
     Vex.this.setTarget(owner != null ? owner.getTarget() : null);
 anchor @26.2..:
     Vex.this.setTarget(Vex.this.getOwner() instanceof Targeting owner ? owner.getTarget() : null);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.OWNER_ATTACKED_TARGET);
 
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/Zombie.java
+file @..1.21.10: net/minecraft/world/entity/monster/Zombie.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/Zombie.java
+vars: reinforcement target
 anchor:
-    zombie.setTarget(livingEntity);
+    $reinforcement.setTarget($target);
 insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.REINFORCEMENT_TARGET);
 
 # stream の forEach が何体にも setTarget する。文の前で置いて、文のあとで外す
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/ZombifiedPiglin.java
+versions: 1.14.3..1.15.2
+file: net/minecraft/world/entity/monster/PigZombie.java
 anchor:
-    this.level()
-    .getEntitiesOfClass(ZombifiedPiglin.class, aABB, EntitySelector.NO_SPECTATORS)
+    mob.setTarget(target);
+insert:
+    dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY);
+
+# stream の forEach が何体にも setTarget する。文の前で置いて、文のあとで外す
+versions: 1.16.1..
+file @1.16.1..1.21.10: net/minecraft/world/entity/monster/ZombifiedPiglin.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/ZombifiedPiglin.java
+vars: aabb
+anchor @1.16.1..1.16.5:
+    this.level
+    .getLoadedEntitiesOfClass(ZombifiedPiglin.class, aabb)
     .stream()
     .filter(zombifiedPiglin -> zombifiedPiglin != this)
     .filter(zombifiedPiglin -> zombifiedPiglin.getTarget() == null)
     .filter(zombifiedPiglin -> !zombifiedPiglin.isAlliedTo(this.getTarget()))
     .forEach(zombifiedPiglin -> zombifiedPiglin.setTarget(this.getTarget()));
-insert:
-    dev.shifu.event.EntityEvents.targetReasonUntilDone(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_NEARBY_ENTITY);
-insert-after:
-    dev.shifu.event.EntityEvents.targetReasonDone();
-
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/Zombie.java
-vars: reinforcement
-anchor:
-    $reinforcement.setTarget(target);
-insert:
-    dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.REINFORCEMENT_TARGET);
-
-# stream の forEach が何体にも setTarget する。文の前で置いて、文のあとで外す
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/ZombifiedPiglin.java
-anchor @1.21.11..1.21.11:
-    this.level()
+anchor @1.17..1.19.4:
+    this.level
     .getEntitiesOfClass(ZombifiedPiglin.class, aabb, EntitySelector.NO_SPECTATORS)
     .stream()
     .filter(zombifiedPiglin -> zombifiedPiglin != this)
     .filter(zombifiedPiglin -> zombifiedPiglin.getTarget() == null)
     .filter(zombifiedPiglin -> !zombifiedPiglin.isAlliedTo(this.getTarget()))
     .forEach(zombifiedPiglin -> zombifiedPiglin.setTarget(this.getTarget()));
-anchor @26.2..:
+anchor @1.20..1.21.11:
+    this.level()
+    .getEntitiesOfClass(ZombifiedPiglin.class, $aabb, EntitySelector.NO_SPECTATORS)
+    .stream()
+    .filter(zombifiedPiglin -> zombifiedPiglin != this)
+    .filter(zombifiedPiglin -> zombifiedPiglin.getTarget() == null)
+    .filter(zombifiedPiglin -> !zombifiedPiglin.isAlliedTo(this.getTarget()))
+    .forEach(zombifiedPiglin -> zombifiedPiglin.setTarget(this.getTarget()));
+anchor @26.1.1..:
     this.level()
     .getEntitiesOfClass(ZombifiedPiglin.class, searchAabb, EntitySelector.NO_SPECTATORS)
     .stream()
@@ -1605,6 +2093,7 @@ insert:
 insert-after:
     dev.shifu.event.EntityEvents.targetReasonDone();
 
+versions: 1.16.1..
 file: net/minecraft/world/entity/NeutralMob.java
 anchor:
     this.setTarget(null);
@@ -1612,7 +2101,33 @@ insert:
     dev.shifu.event.EntityEvents.targetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET);
 
 # 襲撃者の呼びかけ。どちらも for のループなので、ループの前で置いてあとで外す
-versions: ..1.20.6
+versions: ..1.19.4
+file: net/minecraft/world/entity/raid/Raider.java
+anchor:
+    for (Raider raider : this.mob
+    .level
+    .getNearbyEntities(Raider.class, this.shoutTargeting, this.mob, this.mob.getBoundingBox().inflate(8.0, 8.0, 8.0))) {
+    raider.setTarget(this.mob.getTarget());
+insert:
+    dev.shifu.event.EntityEvents.targetReasonUntilDone(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FOLLOW_LEADER);
+insert-after:
+    dev.shifu.event.EntityEvents.targetReasonDone();
+
+versions: ..1.19.4
+file: net/minecraft/world/entity/raid/Raider.java
+anchor:
+    for (Raider raider : this.mob
+    .level
+    .getNearbyEntities(Raider.class, this.shoutTargeting, this.mob, this.mob.getBoundingBox().inflate(8.0, 8.0, 8.0))) {
+    raider.setTarget(target);
+    raider.setAggressive(true);
+insert:
+    dev.shifu.event.EntityEvents.targetReasonUntilDone(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FOLLOW_LEADER);
+insert-after:
+    dev.shifu.event.EntityEvents.targetReasonDone();
+
+# 襲撃者の呼びかけ。どちらも for のループなので、ループの前で置いてあとで外す
+versions: 1.20..1.21.1
 file: net/minecraft/world/entity/raid/Raider.java
 anchor:
     for (Raider raider : this.mob
@@ -1624,7 +2139,7 @@ insert:
 insert-after:
     dev.shifu.event.EntityEvents.targetReasonDone();
 
-versions: ..1.20.6
+versions: 1.20..1.21.1
 file: net/minecraft/world/entity/raid/Raider.java
 anchor:
     for (Raider raider : this.mob
@@ -1637,52 +2152,8 @@ insert:
 insert-after:
     dev.shifu.event.EntityEvents.targetReasonDone();
 
-# ============================================================ ポーション効果の理由(EntityPotionEffectEvent.Cause)
-#
-# Paper は addEffect / removeEffect に Cause の引数を足して呼び出し側から渡す。Shifu は
-# 呼ぶ直前に置き、LivingEntity の中の発火(EntityEvents.effectAdd / effectRemove)が取り出す。
-# 置くのは登録があるときだけ。1 つの文が何度も効果を付けるところ(ポーションの効果の並び、
-# 周りのプレイヤー全員)は effectCauseUntilDone で置き、文のあとで effectCauseDone で外す。
-#
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/item/**/*.java.patch(EntityPotionEffectEvent.Cause)
-
-# ゾンビ村人が治る途中(弱化を消して力を付ける)
-# 弱化を消して力を付ける 2 つが続くので、その間だけ置く
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/ZombieVillager.java
-anchor:
-    this.removeEffect(MobEffects.WEAKNESS);
-    this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, delay, Math.min(this.level().getDifficulty().getId() - 1, 0)));
-insert:
-    dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
-insert-after:
-    dev.shifu.event.EntityEvents.effectCauseDone();
-
-# 治った村人の吐き気
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/ZombieVillager.java
-anchor:
-    villager.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
-
-# フグ
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Pufferfish.java
-anchor:
-    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Pufferfish.java
-anchor:
-    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-
 # 襲撃者の呼びかけ。どちらも for のループなので、ループの前で置いてあとで外す
-versions: 1.21.11..1.21.11
+versions: 1.21.3..1.21.11
 file: net/minecraft/world/entity/raid/Raider.java
 anchor:
     for (Raider raider : getServerLevel(this.mob)
@@ -1694,12 +2165,13 @@ insert:
 insert-after:
     dev.shifu.event.EntityEvents.targetReasonDone();
 
-versions: 1.21.11..1.21.11
+versions: 1.21.3..1.21.11
 file: net/minecraft/world/entity/raid/Raider.java
+vars: target
 anchor:
     for (Raider raider : getServerLevel(this.mob)
     .getNearbyEntities(Raider.class, this.shoutTargeting, this.mob, this.mob.getBoundingBox().inflate(8.0, 8.0, 8.0))) {
-    raider.setTarget(target);
+    raider.setTarget($target);
     raider.setAggressive(true);
     }
 insert:
@@ -1708,7 +2180,7 @@ insert-after:
     dev.shifu.event.EntityEvents.targetReasonDone();
 
 # 襲撃者の呼びかけ。どちらも for のループなので、ループの前で置いてあとで外す
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/entity/raid/Raider.java
 anchor:
     for (Raider entity : getServerLevel(this.mob)
@@ -1720,7 +2192,7 @@ insert:
 insert-after:
     dev.shifu.event.EntityEvents.targetReasonDone();
 
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/entity/raid/Raider.java
 anchor:
     for (Raider entity : getServerLevel(this.mob)
@@ -1744,12 +2216,21 @@ insert-after:
 
 # ゾンビ村人が治る途中(弱化を消して力を付ける)
 # 弱化を消して力を付ける 2 つが続くので、その間だけ置く
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/ZombieVillager.java
-anchor @1.21.11..1.21.11:
+file @..1.21.10: net/minecraft/world/entity/monster/ZombieVillager.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/ZombieVillager.java
+anchor @..1.19.4:
+    this.removeEffect(MobEffects.WEAKNESS);
+    this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, delay, Math.min(this.level.getDifficulty().getId() - 1, 0)));
+anchor @1.20..1.21.3:
+    this.removeEffect(MobEffects.WEAKNESS);
+    this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, delay, Math.min(this.level().getDifficulty().getId() - 1, 0)));
+anchor @1.21.4..1.21.4:
+    this.removeEffect(MobEffects.WEAKNESS);
+    this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, villagerConversionTime, Math.min(this.level().getDifficulty().getId() - 1, 0)));
+anchor @1.21.5..1.21.11:
     this.removeEffect(MobEffects.WEAKNESS);
     this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, villagerConversionTime, Math.min(this.level().getDifficulty().getId() - 1, 0)));
-anchor @26.2..:
+anchor @26.1.1..:
     this.removeEffect(MobEffects.WEAKNESS);
     this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, time, Math.min(this.level().getDifficulty().getId() - 1, 0)));
 insert:
@@ -1758,13 +2239,90 @@ insert-after:
     dev.shifu.event.EntityEvents.effectCauseDone();
 
 # 治った村人の吐き気
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/ZombieVillager.java
+file @..1.21.10: net/minecraft/world/entity/monster/ZombieVillager.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/ZombieVillager.java
 vars: villager
-anchor:
+anchor @..1.21.4:
+    villager.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
+anchor @1.21.5..:
     $villager.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
+
+# フグ
+versions: ..1.16.5
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0));
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+versions: ..1.16.5
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0));
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+# フグ
+versions: 1.17..1.19.4
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+versions: 1.17..1.19.4
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+# フグ
+versions: 1.20..1.21.1
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+versions: 1.20..1.21.1
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+# フグ
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    target.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    player.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+# フグ
+versions: 1.21.4..1.21.10
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+
+versions: 1.21.4..1.21.10
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # フグ
 versions: 1.21.11..
@@ -1778,23 +2336,24 @@ versions: 1.21.11..
 file: net/minecraft/world/entity/animal/fish/Pufferfish.java
 anchor @1.21.11..1.21.11:
     mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
-anchor @26.2..:
+anchor @26.1.1..:
     player.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # イルカ(同じ行が 2 箇所にある)
-file @..1.20.6: net/minecraft/world/entity/animal/Dolphin.java
+file @..1.21.10: net/minecraft/world/entity/animal/Dolphin.java
 file @1.21.11..: net/minecraft/world/entity/animal/dolphin/Dolphin.java
-anchor @..1.20.6:
-    this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100), this.dolphin);
-anchor @1.21.11..:
+anchor @..1.16.5:
+    this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100));
+anchor @1.17..:
     this.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100), this.dolphin);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN);
 count: 2
 
 # ウーパールーパー
+versions: 1.20..
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 vars: regenDuration
 anchor:
@@ -1802,68 +2361,162 @@ anchor:
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
+versions: 1.17..
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
-anchor @..1.20.6:
+anchor @1.17..1.21.4:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
-anchor @1.21.11..:
+anchor @1.21.5..:
     player.removeEffect(MobEffects.MINING_FATIGUE);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-# スプラッシュポーション。1.20.6 は ThrownPotion が splash と lingering の両方を持つ
-versions: ..1.20.6
-file: net/minecraft/world/entity/projectile/ThrownPotion.java
+versions: 1.17..1.17
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
-    livingEntity.addEffect(mobEffectInstance2, entity2);
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.17.1..1.17.1
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.18..1.18
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.18.1..1.18.1
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.18.2..1.18.2
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.19..1.19
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.19.1..1.19.1
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.19.2..1.19.2
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.19.3..1.19.3
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
+
+versions: 1.19.4..1.19.4
+file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
+anchor:
+    player.removeEffect(MobEffects.DIG_SLOWDOWN);
+insert:
+    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
 # スプラッシュポーション
-versions: 1.21.11..
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
-vars: entity newEffect
-anchor:
-    $entity.addEffect($newEffect, effectSource);
+file @..1.21.4: net/minecraft/world/entity/projectile/ThrownPotion.java
+file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/ThrownSplashPotion.java
+file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
+vars: entity newEffect effectSource
+anchor @..1.19.3:
+    livingEntity.addEffect(
+anchor @1.19.4..:
+    $entity.addEffect($newEffect, $effectSource);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
 
 # シュルカーの弾
 file: net/minecraft/world/entity/projectile/ShulkerBullet.java
-vars: livingTarget owner
-anchor:
-    $livingTarget.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull($owner, this));
+vars: livingTarget
+anchor @..1.16.5:
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200));
+anchor @1.17..1.19.3:
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
+anchor @1.19.4..1.19.4:
+    $livingTarget.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
+anchor @1.20..1.21.3:
+    $livingTarget.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(entity2, this));
+anchor @1.21.4..:
+    $livingTarget.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # 光の矢
-file @..1.20.6: net/minecraft/world/entity/projectile/SpectralArrow.java
+file @..1.21.10: net/minecraft/world/entity/projectile/SpectralArrow.java
 file @1.21.11..: net/minecraft/world/entity/projectile/arrow/SpectralArrow.java
 vars: mob effect
-anchor @..1.20.6:
-    target.addEffect(mobEffectInstance, this.getEffectSource());
-anchor @1.21.11..:
+anchor @..1.16.5:
+    target.addEffect(mobEffectInstance);
+anchor @1.17..:
     $mob.addEffect($effect, this.getEffectSource());
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
 
-# 効果付きの矢。1 本に効果が複数あるので、文の間だけ置く
-versions: ..1.20.6
+# 効果付きの矢。1 本に効果が複数あり、1.21.4 はポーションの効果と追加の効果を 2 つの for で与えるので、
+# 1 つ目の for の前から 2 つ目の for のあとまで置く
+versions: 1.21.3..1.21.4
 file: net/minecraft/world/entity/projectile/Arrow.java
 anchor:
-    for (MobEffectInstance mobEffectInstance2 : potionContents.customEffects()) {
-    target.addEffect(mobEffectInstance2, entity);
+    PotionContents potionContents = this.getPotionContents();
+    if (potionContents.potion().isPresent()) {
+insert-after:
+    dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+
+versions: ..1.21.4
+file: net/minecraft/world/entity/projectile/Arrow.java
+vars: mobEffectInstance2 mobEffectInstance entity living effectSource
+anchor @..1.16.5:
+    for (MobEffectInstance mobEffectInstance : this.effects) {
+    target.addEffect(mobEffectInstance);
     }
-insert:
+anchor @1.17..1.20.4:
+    for (MobEffectInstance $mobEffectInstance2 : this.effects) {
+    target.addEffect($mobEffectInstance2, $entity);
+    }
+anchor @1.20.5..1.21.4:
+    for (MobEffectInstance $mobEffectInstance : potionContents.customEffects()) {
+    $living.addEffect($mobEffectInstance, $effectSource);
+    }
+insert @..1.21.1:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
 insert-after:
     dev.shifu.event.EntityEvents.effectCauseDone();
 
 # 効果付きの矢。1 本に効果が複数あるので、文の間だけ置く
-versions: 1.21.11..
-file: net/minecraft/world/entity/projectile/arrow/Arrow.java
-anchor @1.21.11..1.21.11:
-    potionContents.forEachEffect(mobEffectInstance -> target.addEffect(mobEffectInstance, effectSource), potionDurationScale);
-anchor @26.2..:
+versions: 1.21.5..
+file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/Arrow.java
+file @1.21.11..: net/minecraft/world/entity/projectile/arrow/Arrow.java
+vars: target
+anchor @1.21.5..1.21.11:
+    potionContents.forEachEffect(mobEffectInstance -> $target.addEffect(mobEffectInstance, effectSource), potionDurationScale);
+anchor @26.1.1..:
     potionContents.forEachEffect(effect -> mob.addEffect(effect, effectSource), durationScale);
 insert:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ARROW);
@@ -1878,28 +2531,21 @@ insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.TURTLE_HELMET);
 
 # 村人の取引
-file @..1.20.6: net/minecraft/world/entity/npc/Villager.java
+file @..1.21.10: net/minecraft/world/entity/npc/Villager.java
 file @1.21.11..: net/minecraft/world/entity/npc/villager/Villager.java
-anchor @..1.20.6:
-    this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
-anchor @1.21.11..:
+anchor:
     this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.VILLAGER_TRADE);
 
 # ハスク
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/Husk.java
-anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)f), this);
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-
-# ハスク
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/zombie/Husk.java
-anchor @1.21.11..1.21.11:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)effectiveDifficulty), this);
+file @..1.21.10: net/minecraft/world/entity/monster/Husk.java
+file @1.21.11..: net/minecraft/world/entity/monster/zombie/Husk.java
+vars: target difficulty
+anchor @..1.16.5:
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)effectiveDifficulty));
+anchor @1.17..26.1.2:
+    ((LivingEntity)$target).addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)$difficulty), this);
 anchor @26.2..:
     livingEntity.addEffect(new MobEffectInstance(MobEffects.HUNGER, 140 * (int)difficulty), this);
 insert:
@@ -1907,10 +2553,14 @@ insert:
 
 # ウィッチがポーションを飲む。1 本に効果が複数あるので、文の間だけ置く
 file: net/minecraft/world/entity/monster/Witch.java
-vars: potion itemStack
-anchor @..1.20.6:
+vars: list potion itemStack
+anchor @..1.20.4:
+    for (MobEffectInstance mobEffectInstance : $list) {
+    this.addEffect(new MobEffectInstance(mobEffectInstance));
+    }
+anchor @1.20.5..1.21.4:
     potionContents.forEachEffect(this::addEffect);
-anchor @1.21.11..:
+anchor @1.21.5..:
     $potion.forEachEffect(this::addEffect, $itemStack.getOrDefault(DataComponents.POTION_DURATION_SCALE, 1.0F));
 insert:
     dev.shifu.event.EntityEvents.effectCauseUntilDone(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
@@ -1918,79 +2568,71 @@ insert-after:
     dev.shifu.event.EntityEvents.effectCauseDone();
 
 # 洞窟グモ
-versions: ..1.20.6
-file: net/minecraft/world/entity/monster/CaveSpider.java
-anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-
-# 洞窟グモ
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/spider/CaveSpider.java
-anchor @1.21.11..1.21.11:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
+file @..1.21.10: net/minecraft/world/entity/monster/CaveSpider.java
+file @1.21.11..: net/minecraft/world/entity/monster/spider/CaveSpider.java
+vars: target poisonTime
+anchor @..1.16.5:
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0));
+anchor @1.17..26.1.2:
+    ((LivingEntity)$target).addEffect(new MobEffectInstance(MobEffects.POISON, $poisonTime * 20, 0), this);
 anchor @26.2..:
     livingEntity.addEffect(new MobEffectInstance(MobEffects.POISON, poisonTime * 20, 0), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # クモが湧くときに付く効果
-file @..1.20.6: net/minecraft/world/entity/monster/Spider.java
+file @..1.21.10: net/minecraft/world/entity/monster/Spider.java
 file @1.21.11..: net/minecraft/world/entity/monster/spider/Spider.java
-anchor @..1.20.6:
+anchor @..1.19.3:
+    this.addEffect(new MobEffectInstance(mobEffect, Integer.MAX_VALUE));
+anchor @1.19.4..1.20.4:
+    this.addEffect(new MobEffectInstance(mobEffect, -1));
+anchor @1.20.5..1.21.11:
     this.addEffect(new MobEffectInstance(holder, -1));
-anchor @1.21.11..1.21.11:
-    this.addEffect(new MobEffectInstance(holder, -1));
-anchor @26.2..:
+anchor @26.1.1..:
     this.addEffect(new MobEffectInstance(effect, -1));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.SPIDER_SPAWN);
 
 # ウィザースケルトン
-file @..1.20.6: net/minecraft/world/entity/monster/WitherSkeleton.java
+file @..1.21.10: net/minecraft/world/entity/monster/WitherSkeleton.java
 file @1.21.11..: net/minecraft/world/entity/monster/skeleton/WitherSkeleton.java
-anchor @..1.20.6:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
-anchor @1.21.11..1.21.11:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
+vars: target
+anchor @..1.16.5:
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.WITHER, 200));
+anchor @1.17..26.1.2:
+    ((LivingEntity)$target).addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
 anchor @26.2..:
     livingEntity.addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # ウィザーの頭
-versions: ..1.20.6
-file: net/minecraft/world/entity/projectile/WitherSkull.java
-anchor:
-    livingEntity2.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1), this.getEffectSource());
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-
-# ウィザーの頭
-versions: 1.21.11..
-file: net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
+file @..1.21.10: net/minecraft/world/entity/projectile/WitherSkull.java
+file @1.21.11..: net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
 vars: livingEntity witherSeconds
-anchor:
+anchor @..1.16.5:
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1));
+anchor @1.17..1.19.3:
+    ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * i, 1), this.getEffectSource());
+anchor @1.19.4..:
     $livingEntity.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * $witherSeconds, 1), this.getEffectSource());
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # 幻術師
-file @..1.20.6: net/minecraft/world/entity/monster/Illusioner.java
+file @..1.21.10: net/minecraft/world/entity/monster/Illusioner.java
 file @1.21.11..: net/minecraft/world/entity/monster/illager/Illusioner.java
-anchor @..1.20.6:
-    Illusioner.this.getTarget().addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400), Illusioner.this);
-anchor @1.21.11..:
+anchor @..1.16.5:
+    Illusioner.this.getTarget().addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400));
+anchor @1.17..:
     Illusioner.this.getTarget().addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400), Illusioner.this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
-file @..1.20.6: net/minecraft/world/entity/monster/Illusioner.java
+file @..1.21.10: net/minecraft/world/entity/monster/Illusioner.java
 file @1.21.11..: net/minecraft/world/entity/monster/illager/Illusioner.java
-anchor @..1.20.6:
-    Illusioner.this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 1200));
-anchor @1.21.11..:
+anchor:
     Illusioner.this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 1200));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ILLUSION);
@@ -1998,28 +2640,20 @@ insert:
 # エリアの効果雲
 file: net/minecraft/world/entity/AreaEffectCloud.java
 vars: entity effect
-anchor:
+anchor @..1.16.5:
+    livingEntity.addEffect(new MobEffectInstance(mobEffectInstance1));
+anchor @1.17..:
     $entity.addEffect(new MobEffectInstance($effect), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
 
 # オウムがクッキーを食べる
-file @..1.20.6: net/minecraft/world/entity/animal/Parrot.java
+file @..1.21.10: net/minecraft/world/entity/animal/Parrot.java
 file @1.21.11..: net/minecraft/world/entity/animal/parrot/Parrot.java
-anchor @..1.20.6:
-    this.addEffect(new MobEffectInstance(MobEffects.POISON, 900));
-anchor @1.21.11..:
+anchor:
     this.addEffect(new MobEffectInstance(MobEffects.POISON, 900));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.FOOD);
-
-# ハチの毒針
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Bee.java
-anchor:
-    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
-insert:
-    dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # オウムガイ
 versions: 1.21.11..
@@ -2030,17 +2664,58 @@ insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.NAUTILUS);
 
 # ハチの毒針
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/bee/Bee.java
+versions: 1.15..
+file @1.15..1.21.10: net/minecraft/world/entity/animal/Bee.java
+file @1.21.11..: net/minecraft/world/entity/animal/bee/Bee.java
 vars: livingTarget poisonTime
-anchor:
+anchor @1.15..1.16.5:
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0));
+anchor @1.17..1.20.6:
+    ((LivingEntity)target).addEffect(new MobEffectInstance(MobEffects.POISON, i * 20, 0), this);
+anchor @1.21..:
     $livingTarget.addEffect(new MobEffectInstance(MobEffects.POISON, $poisonTime * 20, 0), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
+# EntityPushedByEntityAttackEvent。1.16.5 の Paper API に無いので置かない(1.19.3 から)。
+
+# SlimeTargetLivingEntityEvent / SlimeSwimEvent / SlimeWanderEvent。
+# Paper は return の式に && で足している。Shifu は return の前で、登録があるときだけ
+# vanilla と同じ条件を見て、揃っていれば発火し、取り消されたら false を返す。
+# canContinueToUse の --growTiredTimer は減らさずに見る(vanilla の行が減らす)。
+#
+# 1.16.5 の SlimeAttackGoal は相手が null か死んでいれば先に抜け、無敵のプレイヤーなら false(canAttack は見ない)。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/entity/monster/Slime.java(SlimeAttackGoal・SlimeFloatGoal・SlimeKeepOnJumpingGoal)
+versions: ..1.16.5
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return target instanceof Player && ((Player)target).abilities.invulnerable
+    ? false
+    : this.slime.getMoveControl() instanceof Slime.SlimeMoveControl;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && !(target instanceof Player && ((Player)target).abilities.invulnerable)
+            && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, target)) {
+        return false;
+    }
+
+versions: ..1.16.5
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return target instanceof Player && ((Player)target).abilities.invulnerable ? false : --this.growTiredTimer > 0;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && !(target instanceof Player && ((Player)target).abilities.invulnerable) && this.growTiredTimer - 1 > 0
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, target)) {
+        return false;
+    }
+
 # ハチに花を与える
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/bee/Bee.java
+versions: 1.21.4..
+file @1.21.4..1.21.10: net/minecraft/world/entity/animal/Bee.java
+file @1.21.11..: net/minecraft/world/entity/animal/bee/Bee.java
 vars: effect
 anchor:
     this.addEffect($effect);
@@ -2049,9 +2724,40 @@ insert:
 
 # EntityPushedByEntityAttackEvent の主(ラヴェジャーの薙ぎ払い)
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Ravager.java.patch
+versions: 1.19.3..
 file: net/minecraft/world/entity/monster/Ravager.java
 vars: xd dd zd
 anchor:
     entity.push($xd / $dd * 4.0, 0.2, $zd / $dd * 4.0);
 insert:
     dev.shifu.event.EntityEvents.pushedBy(this, entity);
+
+# SlimeTargetLivingEntityEvent / SlimeSwimEvent / SlimeWanderEvent。
+# Paper は return の式に && で足している。Shifu は return の前で、登録があるときだけ
+# vanilla と同じ条件を見て、揃っていれば発火し、取り消されたら false を返す。
+# canContinueToUse の --growTiredTimer は減らさずに見る(vanilla の行が減らす)。
+#
+# 1.19.4 の SlimeAttackGoal は相手が null なら先に抜け、return は三項演算子。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/entity/monster/Slime.java(SlimeAttackGoal・SlimeFloatGoal・SlimeKeepOnJumpingGoal)
+versions: 1.17..1.19.4
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return !this.slime.canAttack(target) ? false : this.slime.getMoveControl() instanceof Slime.SlimeMoveControl;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && this.slime.canAttack(target) && this.slime.getMoveControl() instanceof Slime.SlimeMoveControl
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, target)) {
+        return false;
+    }
+
+versions: 1.17..1.19.4
+file: net/minecraft/world/entity/monster/Slime.java
+anchor:
+    return !this.slime.canAttack(target) ? false : --this.growTiredTimer > 0;
+insert:
+    if (dev.shifu.event.AnimalEvents.slimeTargetListening()
+            && this.slime.canAttack(target) && this.growTiredTimer - 1 > 0
+            && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, target)) {
+        return false;
+    }

@@ -1,17 +1,47 @@
-versions: 1.21.11..1.21.11
+versions: 1.21.1..1.21.11
 file: net/minecraft/core/cauldron/CauldronInteraction.java
-anchor:
+vars: emptyStack filledStack
+anchor @1.21.1..1.21.3:
+    Item item = $emptyStack.getItem();
+    player.setItemInHand(hand, ItemUtils.createFilledResult($emptyStack, player, $filledStack));
+anchor @1.21.4..1.21.11:
     Item item = emptyStack.getItem();
-insert:
+insert @1.21.1..1.21.1:
+    if (!dev.shifu.event.PlayerEvents.cauldronFill(world, player, pos, $emptyStack, $filledStack, hand)) {
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.PlayerEvents.cauldronFill(world, player, pos, $emptyStack, $filledStack, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.4..1.21.11:
     if (!dev.shifu.event.PlayerEvents.cauldronFill(level, player, pos, emptyStack, filledStack, hand)) {
         return InteractionResult.PASS;
     }
 
-versions: 1.21.11..1.21.11
+versions: 1.21.1..1.21.11
 file: net/minecraft/core/cauldron/CauldronInteraction.java
-anchor:
+vars: filledStack
+anchor @1.21.1..1.21.3:
+    Item item = $filledStack.getItem();
+    player.setItemInHand(hand, ItemUtils.createFilledResult($filledStack, player, new ItemStack(Items.BUCKET)));
+anchor @1.21.4..1.21.8:
+    Item item = filledStackl.getItem();
+anchor @1.21.9..1.21.11:
     Item item = filledStack.getItem();
-insert:
+insert @1.21.1..1.21.1:
+    if (!dev.shifu.event.PlayerEvents.cauldronEmpty(world, player, pos, $filledStack, hand)) {
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.PlayerEvents.cauldronEmpty(world, player, pos, $filledStack, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.4..1.21.8:
+    if (!dev.shifu.event.PlayerEvents.cauldronEmpty(level, player, pos, filledStackl, hand)) {
+        return InteractionResult.PASS;
+    }
+insert @1.21.9..1.21.11:
     if (!dev.shifu.event.PlayerEvents.cauldronEmpty(level, player, pos, filledStack, hand)) {
         return InteractionResult.PASS;
     }

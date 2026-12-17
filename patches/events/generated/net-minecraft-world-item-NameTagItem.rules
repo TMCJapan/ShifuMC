@@ -1,9 +1,15 @@
 # PlayerNameEntityEvent。名札で名前を付ける直前。
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/world/item/NameTagItem.java
-anchor:
+anchor @1.16.5..1.20.4:
+                entity.setCustomName(stack.getHoverName());
+anchor @1.20.5..1.21.1:
                 entity.setCustomName(component);
-insert:
+insert @1.16.5..1.20.4:
+    if (!dev.shifu.event.PlayerEvents.nameEntity(user, entity, stack.getHoverName())) {
+        return InteractionResult.PASS;
+    }
+insert @1.20.5..1.21.1:
     if (!dev.shifu.event.PlayerEvents.nameEntity(user, entity, component)) {
         return InteractionResult.PASS;
     }

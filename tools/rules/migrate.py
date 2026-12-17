@@ -227,20 +227,15 @@ def local_positions(lines):
 
 
 def is_field(trees, version, target, name):
-    root = trees.get(version)
+    """その版の木のファイルに this.<name> があればフィールド。"""
+    lines = tree_lines(trees, version, target)
 
-    if not root:
+    if lines is None:
         return False
 
-    path = os.path.join(root, target.replace("/", os.sep))
+    pattern = re.compile(r"\bthis\." + re.escape(name) + r"\b(?!\s*\()")
 
-    if not os.path.isfile(path):
-        return False
-
-    with open(path, encoding="utf-8") as handle:
-        text = handle.read()
-
-    return re.search(r"\bthis\." + re.escape(name) + r"\b(?!\s*\()", text) is not None
+    return any(pattern.search(line) for line in lines)
 
 
 def make_vars(members, latest, trees):
@@ -365,12 +360,16 @@ def pair(older, newer, trees):
     right = set(range(len(newer)))
     out = {}
 
-    def unique(test):
+    def unique(test, same_file=True):
         cand = defaultdict(list)
         back = defaultdict(list)
+        by_target = defaultdict(list)
+
+        for j in sorted(right):
+            by_target[newer[j].target if same_file else None].append(j)
 
         for i in sorted(left):
-            for j in sorted(right):
+            for j in by_target[older[i].target if same_file else None]:
                 if test(older[i], newer[j]):
                     cand[i].append(j)
                     back[j].append(i)
@@ -396,16 +395,13 @@ def pair(older, newer, trees):
             left.discard(i)
             right.discard(j)
 
-    def same_target(test):
-        return lambda a, b: a.target == b.target and test(a, b)
-
-    # 2〜5。比べる前に file で絞る(全部の組を試すと遅い)
-    unique(same_target(lambda a, b: renames_only(a, b, trees) == "all"))
-    unique(same_target(lambda a, b: a.akey() == b.akey()))
-    unique(same_target(lambda a, b: renames_only(a, b, trees) == "anchor"))
-    unique(same_target(lambda a, b: any(a.body()) and a.body() == b.body()))
-    unique(lambda a, b: a.target != b.target and a.full()[1:] == b.full()[1:])
-    unique(same_target(lambda a, b: label(a) and label(a) == label(b)))
+    # 2〜6。5 以外は同じ file の中だけで探す
+    unique(lambda a, b: renames_only(a, b, trees) == "all")
+    unique(lambda a, b: a.akey() == b.akey())
+    unique(lambda a, b: renames_only(a, b, trees) == "anchor")
+    unique(lambda a, b: any(a.body()) and a.body() == b.body())
+    unique(lambda a, b: a.target != b.target and a.full()[1:] == b.full()[1:], same_file=False)
+    unique(lambda a, b: label(a) and label(a) == label(b))
 
     return out
 
@@ -434,22 +430,6 @@ def range_of(versions, present):
     return rulefile.Range(low, high)
 
 
-def runs(versions, members, value):
-    """value(m) が同じ版の連続ごとに (Range, 値, その版の member の並び)。"""
-    out = []
-
-    for m in members:
-        if out and out[-1][1] == value(m) and versions.index(m.version) == versions.index(out[-1][2][-1].version) + 1:
-            out[-1][2].append(m)
-        else:
-            out.append([None, value(m), [m]])
-
-    for one in out:
-        one[0] = range_of(versions, [m.version for m in one[2]])
-
-    return out
-
-
 LINES = {}
 
 
@@ -468,28 +448,18 @@ def tree_lines(trees, version, target):
     return LINES[key]
 
 
-def vars_resolve(members, found, trees):
-    """placeholder の anchor が、各版の木で 1 つの名前の組に定まるか(複数か所にならないか)。"""
-    names, _, template = found
-
-    for m in members:
-        lines = tree_lines(trees, m.version, m.target)
-
-        if lines is None:
-            continue
-
-        try:
-            anchors.match_anchor(lines, template, names, m.count)
-        except LookupError as problem:
-            # 書式 A の前の木に無い行(前の段が足す行)なら、木では確かめられない
-            if str(problem) != "0 か所":
-                return False
-
-    return True
+SPANS = {}
 
 
 def spans(trees, rule):
     """書式 A の前の木での、anchor の (先頭, 末尾) の並び。見つからなければ空。"""
+    if id(rule) not in SPANS:
+        SPANS[id(rule)] = find_spans(trees, rule)
+
+    return SPANS[id(rule)]
+
+
+def find_spans(trees, rule):
     lines = tree_lines(trees, rule.version, rule.target)
 
     if lines is None:
@@ -499,7 +469,7 @@ def spans(trees, rule):
     stripped = [line.strip() for line in lines]
 
     return [(start, start + len(want) - 1) for start in range(len(stripped) - len(want) + 1)
-            if stripped[start:start + len(want)] == want]
+            if stripped[start] == want[0] and stripped[start:start + len(want)] == want]
 
 
 def walk_key(source):
@@ -569,91 +539,155 @@ def split(chains, chain, version):
     chains[index:index + 1] = new
 
 
+def aligned(a, b, strip):
+    """2 つの節の違いが局所変数の名前だけなら、局所変数の位置で揃う (a の名前, b の名前) の並び。"""
+    if strip:
+        a = [line.strip() for line in a]
+        b = [line.strip() for line in b]
+
+    if len(a) != len(b):
+        return None
+
+    places = local_positions(a)
+    pairs = []
+
+    for n, (x, y) in enumerate(zip(a, b)):
+        tx, ty = tokens(x.strip()), tokens(y.strip())
+
+        # 字下げは字句に入らないので別に比べる
+        if len(tx) != len(ty) or (not strip and x[:len(x) - len(x.lstrip())] != y[:len(y) - len(y.lstrip())]):
+            return None
+
+        for i, (p, q) in enumerate(zip(tx, ty)):
+            if (n, i) in places and re.match(r"[A-Za-z_]", q):
+                pairs.append((p, q))
+            elif p != q:
+                return None
+
+    return pairs
+
+
+SECTIONS = (("anchor", True), ("before", False), ("after", False))
+
+
+def name_classes(members, trees):
+    """版ごとの局所変数の名前を、隣の版の節と字句で揃うところでつなぐ。
+
+    {(版, 名前): placeholder の名前}。版によって名前が違う組だけを返す。名前は組の中で一番新しい版の名前。
+    1 つの版で 2 つの名前が同じ組に入るもの、フィールドの名前が入るものは返さない。
+    """
+    parent = {}
+
+    def root(node):
+        while parent.setdefault(node, node) != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+
+        return node
+
+    for a, b in zip(members, members[1:]):
+        for attr, strip in SECTIONS:
+            pairs = aligned(getattr(a, attr), getattr(b, attr), strip)
+
+            for p, q in pairs or ():
+                parent[root((a.version, p))] = root((b.version, q))
+
+    order = {m.version: k for k, m in enumerate(members)}
+    target = {m.version: m.target for m in members}
+    groups = defaultdict(list)
+
+    for node in list(parent):
+        groups[root(node)].append(node)
+
+    text = "\n".join(line for m in members for line in m.anchor + m.before + m.after)
+    out = {}
+    taken = set()
+
+    for nodes in sorted(groups.values(), key=lambda ns: -max(order[v] for v, _ in ns)):
+        versions = [v for v, _ in nodes]
+
+        if len({name for _, name in nodes}) < 2 or len(set(versions)) != len(versions):
+            continue
+
+        if any(is_field(trees, v, target[v], name) for v, name in nodes):
+            continue
+
+        canon = max(nodes, key=lambda node: order[node[0]])[1]
+        name, n = canon, 1
+
+        while name in taken or re.search(r"(?<![\w$])\$" + re.escape(name) + r"(?![\w$])", text):
+            n += 1
+            name = f"{canon}{n}"
+
+        taken.add(name)
+
+        for node in nodes:
+            out[node] = name
+
+    return out
+
+
+def template_lines(lines, bind):
+    """bind({placeholder: 名前})の名前で、局所変数の位置にあるものを $placeholder に。使った名前の集合も返す。"""
+    inverse = {value: key for key, value in bind.items()}
+    out = template_of(lines, inverse)
+
+    return out, rulefile.used(out, bind)
+
+
 class Unified:
     def __init__(self, chain, versions, trees):
         self.dropped_vars = False
         members = chain.members
         latest = members[-1]
         self.lead = latest.lead
+        self.members = members
         present = [m.version for m in members]
         self.versions = None if len(present) == len(versions) else range_of(versions, present)
         self.fields = {}
-        self.vars = []
 
-        if len(members) == 1:
-            self.kind = "single"
-        elif len({m.full() for m in members}) == 1:
-            self.kind = "same"
-        else:
-            self.kind = "range"
+        classes = name_classes(members, trees)
+        per = {}
 
-        # anchor を、名前の置き換えだけで 1 つの雛形にできる版の連続に分ける
-        groups = []
-        found = {}
+        for m in members:
+            bind = {name: ident for (v, ident), name in classes.items() if v == m.version}
+            anchor, names = template_lines(m.anchor, bind)
 
-        # 新しい版から古い方へ伸ばす。雛形の名前は連続の中で一番新しい版の名前になる
-        for m in reversed(members):
-            if groups:
-                run = [m] + groups[0]
-                one = self.template(run, trees)
+            if names and not self.resolves(m, anchor, names, trees):
+                self.dropped_vars = True
+                anchor, names = m.anchor, set()
 
-                if one is not False:
-                    del found[id(groups[0][0])]
-                    groups[0] = run
-                    found[id(m)] = one
-                    continue
+            bind = {name: bind[name] for name in names}
+            per[m.version] = {
+                "file": m.target,
+                "anchor": anchor,
+                "insert": template_lines(m.before, bind)[0],
+                "insert-after": template_lines(m.after, bind)[0],
+                "count": m.count,
+            }
 
-            groups.insert(0, [m])
-            found[id(m)] = None
+        names = sorted(set(classes.values()))
 
-        binds = {}
-        names = []
-        anchors_ = []
-
-        for run in groups:
-            one = found[id(run[0])]
-
-            if one:
-                run_names, run_binds, template = one
-                binds.update(run_binds)
-                names += [name for name in run_names if name not in names]
-                anchors_.append((run, template))
+        for key in ("file", "anchor", "insert", "insert-after", "count"):
+            # anchor は前後の空白を落として比べる(照合と同じ)。書くのは連続の中で一番新しい版の形
+            if key == "anchor":
+                same = lambda x: tuple(line.strip() for line in x)  # noqa: E731
             else:
-                anchors_.append((run, run[-1].anchor))
-
-        def ranged(parts):
-            if len(parts) == 1:
-                return [(None, parts[0][1])]
-
-            return [(range_of(versions, [m.version for m in run]), value) for run, value in parts]
-
-        self.fields["anchor"] = ranged(anchors_)
-        self.fields["file"] = ranged([(ms, ms[-1].target) for _, _, ms in runs(versions, members, lambda m: m.target)])
-        self.fields["count"] = ranged([(ms, ms[-1].count) for _, _, ms in runs(versions, members, lambda m: m.count)])
-        group_of = {id(m): k for k, run in enumerate(groups) for m in run}
-
-        for key, attr in (("insert", "before"), ("insert-after", "after")):
+                same = lambda x: tuple(x) if isinstance(x, list) else x  # noqa: E731
             parts = []
 
-            # anchor と同じく新しい版から伸ばす
-            for m in reversed(members):
-                if parts:
-                    run = [m] + parts[0][0]
+            for m in members:
+                value = per[m.version][key]
 
-                    if len({tuple(getattr(x, attr)) for x in run}) == 1:
-                        parts[0] = (run, parts[0][1])
-                        continue
+                if parts and same(parts[-1][1]) == same(value):
+                    parts[-1] = (parts[-1][0] + [m], value)
+                else:
+                    parts.append(([m], value))
 
-                    if len({group_of[id(x)] for x in run}) == 1:
-                        body = body_template(run, run[-1], attr, binds)
-
-                        if body is not None:
-                            parts[0] = (run, body)
-                            continue
-
-                parts.insert(0, ([m], getattr(m, attr)))
-
-            self.fields[key] = ranged(parts)
+            if len(parts) == 1:
+                self.fields[key] = [(None, parts[0][1])]
+            else:
+                self.fields[key] = [(range_of(versions, [m.version for m in run]), value) for run, value in parts]
 
         used = set()
 
@@ -661,12 +695,9 @@ class Unified:
             for _, lines in self.fields[key]:
                 used |= rulefile.used(lines, names)
 
-        self.vars = [name for name in names if name in used]
-
-        if self.vars:
-            self.kind = "vars+range" if self.has_range() else "vars"
-        elif self.kind == "range" and not self.has_range():
-            self.kind = "same"
+        # 名前は anchor に最初に出る順
+        first = "\n".join(line for _, lines in self.fields["anchor"] for line in lines)
+        self.vars = sorted(used, key=lambda name: first.find("$" + name))
 
         # 無い insert は空、無い count は 1 と同じなので書かない
         for key in ("insert", "insert-after"):
@@ -674,24 +705,28 @@ class Unified:
 
         self.fields["count"] = [(r, v) for r, v in self.fields["count"] if v != 1]
 
-    def template(self, run, trees):
-        """run の anchor を 1 つにまとめられるか。同じなら None、雛形なら (名前, bind, 雛形)、無理なら False。"""
-        if len({m.target for m in run}) != 1 or len({m.count for m in run}) != 1:
-            return False
+        if len(members) == 1:
+            self.kind = "single"
+        elif self.has_range():
+            self.kind = "vars+range" if self.vars else "range"
+        else:
+            self.kind = "vars" if self.vars else "same"
 
-        if len({m.akey() for m in run}) == 1:
-            return None
+    @staticmethod
+    def resolves(m, anchor, names, trees):
+        """placeholder にした anchor が、その版の木で 1 つの名前の組に定まるか(複数か所にならないか)。"""
+        lines = tree_lines(trees, m.version, m.target)
 
-        found = make_vars(run, run[-1], trees)
+        if lines is None:
+            return True
 
-        if not found:
-            return False
+        try:
+            anchors.match_anchor(lines, anchor, names, m.count)
+        except LookupError as problem:
+            # 書式 A の前の木に無い行(前の段が足す行)なら、木では確かめられない
+            return str(problem) == "0 か所"
 
-        if not vars_resolve(run, found, trees):
-            self.dropped_vars = True
-            return False
-
-        return found
+        return True
 
     def has_range(self):
         return any(r is not None for key in self.fields for r, _ in self.fields[key])
@@ -780,7 +815,19 @@ def place(versions, chains, files_by_version):
 
                 target.insert(at, chain)
 
-    return out
+    # 大文字小文字だけ違う名前は Windows では同じファイルになる。新しい版の名前に寄せ、古い方の規則を前に置く
+    newest = {}
+
+    for version in versions:
+        for source in files_by_version[version]:
+            newest[source.lower()] = source
+
+    merged = defaultdict(list)
+
+    for source in sorted(out, key=lambda name: name != newest.get(name.lower(), name)):
+        merged[newest.get(source.lower(), source)][:0] = out[source]
+
+    return merged
 
 
 def write_body(out, key, range_, lines):
@@ -836,6 +883,7 @@ def main():
     per_version = {}
     files_by_version = {}
     stats = defaultdict(int)
+    stats["top"] = []
 
     for version in versions:
         per_version[version], files_by_version[version] = load_version(repo, version)
@@ -850,10 +898,17 @@ def main():
         if not conflicts:
             break
 
-        chain, rule = conflicts[0]
-        print(f"順が入れ替わるので対応を切る: {rule.version} {rule.source}#{rule.index}")
-        split(chains, chain, rule.version)
-        stats["split"] += 1
+        done = set()
+
+        for chain, rule in conflicts:
+            if (id(chain), rule.version) in done or chain not in chains:
+                continue
+
+            done.add((id(chain), rule.version))
+            print(f"順が入れ替わるので対応を切る: {rule.version} {rule.source}#{rule.index}")
+            split(chains, chain, rule.version)
+            stats["split"] += 1
+
         layout = place(versions, chains, files_by_version)
 
     tails = {}
@@ -870,18 +925,7 @@ def main():
         for chain in layout.get(source, []):
             one = Unified(chain, versions, trees)
             unified.append(one)
-            stats["rules"] += 1
-            stats[one.kind] += 1
-
-            if one.versions:
-                stats["partial"] += 1
-                stats["versions: " + " ".join(m.version for m in chain.members)] += 1
-
-            if one.dropped_vars:
-                stats["dropped-vars"] += 1
-
-            if one.kind in ("range", "vars+range"):
-                stats["field-range"] += 1
+            count(stats, one, versions, f"{source}#{len(unified)}")
 
         path = os.path.join(out_root, source.replace("/", os.sep))
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -889,11 +933,38 @@ def main():
         with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(write_file(unified, tails.get(source, [])))
 
-    for version in versions:
-        stats["before " + version] = sum(len(rules) for rules in per_version[version].values())
+    stats["統合前の延べ数"] = sum(len(rules) for v in versions for rules in per_version[v].values())
+    top = stats.pop("top")
 
     for key in sorted(stats):
         print(f"{key}: {stats[key]}")
+
+    print("variant の多い規則:")
+
+    for total, rule_id in sorted(top, reverse=True)[:10]:
+        print(f"  {total} {rule_id}")
+
+
+def count(stats, one, versions, rule_id):
+    """統計を数える。"""
+    members = one.members
+    stats["規則"] += 1
+    stats["種類 " + one.kind] += 1
+
+    if len(members) == len(versions) and one.kind == "same":
+        stats["全部の版にあって中身が同じ"] += 1
+
+    if one.versions:
+        stats["versions: を付けた"] += 1
+
+    if one.dropped_vars:
+        stats["placeholder をやめた(複数か所)"] += 1
+
+    for key in ("anchor", "insert", "insert-after"):
+        stats[f"variant 数 {key} {len(one.fields[key]):2d}"] += 1
+
+    total = sum(len(one.fields[key]) for key in ("anchor", "insert", "insert-after"))
+    stats.setdefault("top", []).append((total, rule_id))
 
 
 if __name__ == "__main__":

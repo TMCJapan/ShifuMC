@@ -1,14 +1,23 @@
-# EntityDamageEvent(ItemFrame・ShulkerBullet が傷つく)。Paper 1.20.6 は hurt で handleNonLivingEntityDamageEvent を呼び、取り消されたら
+# EntityDamageEvent(ItemFrame・ShulkerBullet が傷つく)。Paper 1.21.1 は hurt で handleNonLivingEntityDamageEvent を呼び、取り消されたら
 # そこで返すが、Shifu の規則に無かった。同じ位置・同じ条件で EntityEvents.nonLivingDamage を呼ぶ。
 #
-# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/decoration/ItemFrame.java、net/minecraft/world/entity/projectile/ShulkerBullet.java(hurt)
+# 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/world/entity/decoration/ItemFrame.java、net/minecraft/world/entity/projectile/ShulkerBullet.java(hurt)
 
 # ItemFrame の EntityDamageEvent(Paper と同じ位置・同じ条件)。続けて PlayerItemFrameChangeEvent(REMOVE)
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/decoration/ItemFrame.java
-anchor:
+anchor @..1.15.2:
+    } else if (!source.isExplosion() && !this.getItem().isEmpty()) {
+    if (!this.level.isClientSide) {
+anchor @1.16.1..1.19.4:
+    if (!this.level.isClientSide) {
+anchor @1.20..1.21.1:
     if (!this.level().isClientSide) {
-insert-after:
+insert-after @..1.17.1:
+    if (dev.shifu.event.EntityEvents.nonLivingDamageOrGone(this, source, amount, false)) {
+        return true;
+    }
+insert-after @1.18..1.21.1:
     if (dev.shifu.event.EntityEvents.nonLivingDamageOrGone(this, source, amount, false)) {
         return true;
     }
@@ -17,11 +26,31 @@ insert-after:
     }
 
 # ShulkerBullet の EntityDamageEvent(Paper と同じ位置・同じ条件)
-versions: ..1.20.6
+versions: 1.16.2..1.21.1
 file: net/minecraft/world/entity/projectile/ShulkerBullet.java
 anchor:
     public boolean hurt(DamageSource source, float amount) {
 insert-after:
+    if (dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount, false)) {
+        return false;
+    }
+
+# AbstractHurtingProjectile の EntityDamageEvent(Paper と同じ位置・同じ条件)
+versions: ..1.20.4
+file: net/minecraft/world/entity/projectile/AbstractHurtingProjectile.java
+anchor @..1.15.2:
+    if (source.getEntity() != null) {
+anchor @1.16.1..1.18.1:
+    if (entity != null) {
+anchor @1.18.2..1.19.4:
+    if (!this.level.isClientSide) {
+anchor @1.20..1.20.4:
+    if (!this.level().isClientSide) {
+insert-after @..1.16.4:
+    if (dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount)) {
+        return false;
+    }
+insert-after @1.16.5..1.20.4:
     if (dev.shifu.event.EntityEvents.nonLivingDamage(this, source, amount, false)) {
         return false;
     }

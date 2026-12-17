@@ -1,12 +1,52 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # BlockRedstoneEvent
-versions: ..1.20.6
+# 1.21 から押す音は press の中で鳴る。Paper 1.21.1 は止めたとき SUCCESS を返す
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/ButtonBlock.java:131-145)
+versions: ..1.21.1
 file: net/minecraft/world/level/block/ButtonBlock.java
-anchor:
+anchor @..1.14.4:
+    world.setBlock(pos, state.setValue(POWERED, true), 3);
+    this.playSound(player, world, pos, true);
+anchor @1.15..1.20.6:
     this.press(state, world, pos);
     this.playSound(player, world, pos, true);
-insert:
+anchor @1.21..1.21.1:
+    this.press(state, world, pos, player);
+    return InteractionResult.sidedSuccess(world.isClientSide);
+insert @..1.14.4:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
+        boolean powered = state.getValue(ButtonBlock.POWERED);
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        int old = (powered) ? 15 : 0;
+        int current = (!powered) ? 15 : 0;
+
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, old, current);
+        world.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+        if ((eventRedstone.getNewCurrent() > 0) != (!powered)) {
+            return true;
+        }
+    }
+    // CraftBukkit end
+insert @1.15..1.15.2:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
+        boolean powered = state.getValue(ButtonBlock.POWERED);
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        int old = (powered) ? 15 : 0;
+        int current = (!powered) ? 15 : 0;
+
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, old, current);
+        world.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+        if ((eventRedstone.getNewCurrent() > 0) != (!powered)) {
+            return InteractionResult.SUCCESS;
+        }
+    }
+    // CraftBukkit end
+insert @1.16.1..1.20.6:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
         boolean powered = state.getValue(ButtonBlock.POWERED);
@@ -22,11 +62,29 @@ insert:
         }
     }
     // CraftBukkit end
+insert @1.21..1.21.1:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
+        boolean powered = state.getValue(ButtonBlock.POWERED);
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        int old = (powered) ? 15 : 0;
+        int current = (!powered) ? 15 : 0;
+
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, old, current);
+        world.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+        if ((eventRedstone.getNewCurrent() > 0) != (!powered)) {
+            return InteractionResult.SUCCESS;
+        }
+    }
+    // CraftBukkit end
 
 # EntityInsideBlockEvent
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/world/level/block/ButtonBlock.java
-anchor:
+anchor @1.16.5..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
 insert-after:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
@@ -35,37 +93,38 @@ insert-after:
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callBinaryRedstoneChange
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/block/ButtonBlock.java
+vars: level
 anchor:
-    this.press(state, level, pos, player);
-insert @1.21.11..1.21.11:
+    this.press(state, $level, pos, player);
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         boolean powered = state.getValue(ButtonBlock.POWERED);
-        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at($level, pos);
         int old = (powered) ? 15 : 0;
         int current = (!powered) ? 15 : 0;
 
         org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, old, current);
-        level.getCraftServer().getPluginManager().callEvent(eventRedstone);
+        $level.getCraftServer().getPluginManager().callEvent(eventRedstone);
 
         if ((eventRedstone.getNewCurrent() > 0) != (!powered)) {
             return InteractionResult.SUCCESS;
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockRedstoneEvent
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, true)) {
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange($level, pos, true)) {
             return InteractionResult.SUCCESS;
         }
         // Paper end - Call BlockRedstoneEvent
     }
 
 # callBinaryRedstoneChange
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/level/block/ButtonBlock.java
 anchor:
     this.press(state, level, pos, null);
@@ -75,11 +134,18 @@ insert-after:
     } // Paper - Call BlockRedstoneEvent
 
 # EntityInsideBlockEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/block/ButtonBlock.java
-anchor:
+vars: level
+anchor @1.21.3..1.21.8:
+    if (!$level.isClientSide && this.type.canButtonBeActivatedByArrows() && !state.getValue(POWERED)) {
+anchor @1.21.9..:
     if (!level.isClientSide() && this.type.canButtonBeActivatedByArrows() && !state.getValue(POWERED)) {
-insert:
+insert @1.21.3..1.21.8:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at($level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.9..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
@@ -89,10 +155,18 @@ file: net/minecraft/world/level/block/ButtonBlock.java
 vars: shouldBePressed wasPressed
 anchor:
     if ($shouldBePressed != $wasPressed) {
-insert @..1.20.6:
+insert @..1.19.2:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, entitiesOfClass, $wasPressed != $shouldBePressed && $shouldBePressed)) {
+        return;
+    }
+insert @1.19.3..1.19.4:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, java.util.Collections.singletonList(abstractArrow), $wasPressed != $shouldBePressed && $shouldBePressed)) {
+        return;
+    }
+insert @1.20..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call interact event when arrows turn on wooden buttons
-        if (bl2 != bl && bl) {
+        if ($wasPressed != $shouldBePressed && $shouldBePressed) {
             org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
             org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(abstractArrow.getBukkitEntity(), block);
             world.getCraftServer().getPluginManager().callEvent(event);
@@ -103,10 +177,10 @@ insert @..1.20.6:
         }
         // CraftBukkit end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call interact event when arrows turn on wooden buttons
-        if (poweredValue != flag && flag) {
+        if ($wasPressed != $shouldBePressed && $shouldBePressed) {
             org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
             org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(abstractArrow.getBukkitEntity(), block);
             level.getCraftServer().getPluginManager().callEvent(event);
@@ -117,10 +191,10 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call interact event when arrows turn on wooden buttons
-        if (wasPressed != shouldBePressed && shouldBePressed) {
+        if ($wasPressed != $shouldBePressed && $shouldBePressed) {
             org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
             org.bukkit.event.entity.EntityInteractEvent event = new org.bukkit.event.entity.EntityInteractEvent(firstArrow.getBukkitEntity(), block);
             if (!event.callEvent()) {
@@ -131,13 +205,37 @@ insert @26.2..:
     }
 
 # callBinaryRedstoneChange
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/block/ButtonBlock.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.3:
+    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(bl)), 3);
+anchor @1.21.4..1.21.4:
+    level.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(flag)), 3);
+anchor @1.21.5..1.21.9:
+    level.setBlock(pos, state.setValue(POWERED, flag), 3);
+anchor @1.21.10..1.21.11:
     level.setBlock(pos, state.setValue(POWERED, flag), Block.UPDATE_ALL);
-anchor @26.2..:
+anchor @26.1.1..26.2:
     level.setBlock(pos, state.setValue(POWERED, shouldBePressed), Block.UPDATE_ALL);
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, state.setValue(POWERED, shouldBePressed));
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        // Shifu - poweredValue を別の boolean に写さない(公式にも boolean があり、足すと @Local boolean の候補が増える)
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        int old = (bl2) ? 15 : 0;
+        int current = (!bl2) ? 15 : 0;
+
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(block, old, current);
+        world.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+        if ((bl && eventRedstone.getNewCurrent() <= 0) || (!bl && eventRedstone.getNewCurrent() > 0)) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         // Shifu - poweredValue を別の boolean に写さない(公式にも boolean があり、足すと @Local boolean の候補が増える)
@@ -153,7 +251,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockRedstoneEvent
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBinaryRedstoneChange(level, pos, shouldBePressed)) {

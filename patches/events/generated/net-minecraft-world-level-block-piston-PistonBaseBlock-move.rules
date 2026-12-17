@@ -2,40 +2,52 @@
 # 決めた直後、何も動かす前。取り消されたら動かさず、壊すはずだった・動かすはずだったブロックをクライアントへ
 # 送り直す(Paper と同じ)。何も無いときの引く方のイベントは同じファイルの generated の規則が出す。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/block/piston/PistonBaseBlock.java.patch(moveBlocks)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/piston/PistonBaseBlock.java.patch(moveBlocks)
 file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
-vars: pushDirection direction updateIndex
-anchor @..1.20.6:
+vars: pushDirection extending direction updateIndex
+anchor @..1.14.4:
+    Set<BlockPos> set = Sets.newHashSet(toPush);
+anchor @1.15..1.21.1:
             Map<BlockPos, BlockState> map = Maps.newHashMap();
-anchor @1.21.11..:
-    Direction $pushDirection = extending ? $direction : $direction.getOpposite();
+anchor @1.21.3..:
+    Direction $pushDirection = $extending ? $direction : $direction.getOpposite();
     int $updateIndex = 0;
-insert @..1.20.6:
+insert @1.15..1.21.1:
     if (!dev.shifu.event.BlockEvents.pistonMove(world, pos, retract ? dir : dir.getOpposite(), retract,
             pistonStructureResolver.getToPush(), pistonStructureResolver.getToDestroy())) {
         return false;
     }
-insert-after @1.21.11..1.21.11:
-    if (!dev.shifu.event.BlockEvents.pistonMove(level, pos, toPush, toDestroy, direction, extending)) {
+insert-after @..1.14.4:
+    if (!dev.shifu.event.BlockEvents.pistonMove(world, pos, retract ? dir : dir.getOpposite(), retract,
+            pistonStructureResolver.getToPush(), pistonStructureResolver.getToDestroy())) {
         return false;
     }
-insert-after @26.2..:
-    if (!dev.shifu.event.BlockEvents.pistonMove(level, pistonPos, toPush, toDestroy, pushDirection, extending)) {
+insert-after @1.21.3..1.21.3:
+    if (!dev.shifu.event.BlockEvents.pistonMove(world, pos, list, list3, $pushDirection, $extending)) {
+        return false;
+    }
+insert-after @1.21.4..1.21.11:
+    if (!dev.shifu.event.BlockEvents.pistonMove(level, pos, toPush, toDestroy, $pushDirection, $extending)) {
+        return false;
+    }
+insert-after @26.1.1..:
+    if (!dev.shifu.event.BlockEvents.pistonMove(level, pistonPos, toPush, toDestroy, $pushDirection, $extending)) {
         return false;
     }
 
 # BlockBreakBlockEvent。ピストンがブロックを壊して落とす直前。プラグインが変えた物を落とす。
+versions: 1.17.1..
 file: net/minecraft/world/level/block/piston/PistonBaseBlock.java
 vars: state level pos
 anchor:
     dropResources($state, $level, $pos, blockEntity);
-insert @..1.20.6:
+insert @1.17.1..1.21.1:
     dev.shifu.event.ShifuEvents.armBreakBlock();
-insert @1.21.11..1.21.11:
-    if (dev.shifu.event.BlockEvents.breakBlock(blockState1, level, blockPos2, blockEntity, pos)) {
-insert @26.2..:
-    if (dev.shifu.event.BlockEvents.breakBlock(state, level, pos, blockEntity, pistonPos)) {
-insert-after @..1.20.6:
-    dev.shifu.event.ShifuEvents.fireBreakBlock(world, blockPos3, pos);
-insert-after @1.21.11..:
+insert @1.21.3..1.21.11:
+    if (dev.shifu.event.BlockEvents.breakBlock($state, $level, $pos, blockEntity, pos)) {
+insert @26.1.1..:
+    if (dev.shifu.event.BlockEvents.breakBlock($state, $level, $pos, blockEntity, pistonPos)) {
+insert-after @1.17.1..1.21.1:
+    dev.shifu.event.ShifuEvents.fireBreakBlock($level, $pos, pos);
+insert-after @1.21.3..:
     }

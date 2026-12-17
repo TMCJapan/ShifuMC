@@ -3,9 +3,29 @@
 # callBlockIgniteEvent
 versions: ..1.21.11
 file: net/minecraft/world/item/FlintAndSteelItem.java
-anchor:
+anchor @..1.16.5:
+    level.playSound(player, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, random.nextFloat() * 0.4F + 0.8F);
+anchor @1.17..1.21.11:
     level.playSound(player, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
-insert @..1.20.6:
+insert @..1.16.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Store the clicked block
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent((net.minecraft.world.level.Level) level, blockPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
+            context.getItemInHand().hurtAndBreak(1, player, shifuPlayer -> shifuPlayer.broadcastBreakEvent(context.getHand()));
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+insert @1.16.2..1.20.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Store the clicked block
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
+            context.getItemInHand().hurtAndBreak(1, player, shifuPlayer -> shifuPlayer.broadcastBreakEvent(context.getHand()));
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+insert @1.20.5..1.21.8:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Store the clicked block
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
@@ -14,7 +34,7 @@ insert @..1.20.6:
         }
         // CraftBukkit end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.9..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Store the clicked block
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
@@ -25,13 +45,22 @@ insert @1.21.11..1.21.11:
     }
 
 # callBlockIgniteEvent
-versions: ..1.21.11
+versions: 1.20..1.21.11
 file: net/minecraft/world/item/FlintAndSteelItem.java
-anchor @..1.20.6:
+anchor @1.20..1.21.3:
     level.playSound(player, blockPos2, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
-anchor @1.21.11..1.21.11:
+anchor @1.21.4..1.21.11:
     level.playSound(player, clickedPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
-insert @..1.20.6:
+insert @1.20..1.20.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Store the clicked block
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos2, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
+            context.getItemInHand().hurtAndBreak(1, player, shifuPlayer -> shifuPlayer.broadcastBreakEvent(context.getHand()));
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+insert @1.20.5..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Store the clicked block
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos2, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
@@ -40,7 +69,16 @@ insert @..1.20.6:
         }
         // CraftBukkit end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.8:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Store the clicked block
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, clickedPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
+            context.getItemInHand().hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
+            return InteractionResult.PASS;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.9..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Store the clicked block
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, clickedPos, org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player).isCancelled()) {
@@ -53,7 +91,7 @@ insert @1.21.11..1.21.11:
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callBlockIgniteEvent
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/item/FlintAndSteelItem.java
 anchor:
     level.playSound(player, relativePos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
@@ -68,7 +106,7 @@ insert:
     }
 
 # callBlockIgniteEvent
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/item/FlintAndSteelItem.java
 anchor:
     level.playSound(player, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);

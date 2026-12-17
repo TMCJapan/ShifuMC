@@ -1,15 +1,37 @@
-# Paper のパッチから作った発火(上の版の規則から写したもの)。
-
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
 # callEntityPickupItemEvent
-versions: ..1.20.6
+versions: 1.14.1..1.21.10
 file: net/minecraft/world/entity/animal/Dolphin.java
-anchor:
-    this.onItemPickup(item);
-insert:
+vars: entity
+anchor @1.14.1..1.19.4:
+    if (this.canHoldItem(item1)) {
+anchor @1.20..1.21.10:
+    this.onItemPickup($entity);
+insert @1.20..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - call EntityPickupItemEvent
-        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, item, 0, false).isCancelled()) return;
-        itemStack = item.getItem(); // CraftBukkit- update ItemStack from event
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, $entity, 0, false).isCancelled()) return;
+        itemStack = $entity.getItem(); // CraftBukkit- update ItemStack from event
         // CraftBukkit end
+    }
+insert @1.21.4..1.21.10:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - call EntityPickupItemEvent
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, $entity, 0, false).isCancelled()) return;
+        item = $entity.getItem(); // CraftBukkit- update ItemStack from event
+        // CraftBukkit end
+    }
+insert-after @1.14.1..1.16.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, item, 0, false).isCancelled()) {
+            return;
+        }
+    }
+insert-after @1.16.2..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPickupItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPickupItemEvent(this, item, 0, false).isCancelled()) {
+            return;
+        }
+        item1 = item.getItem();
     }

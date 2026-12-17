@@ -1,13 +1,70 @@
-# BlockIgniteEvent(LIGHTNING。落雷で火がつく)。Paper 1.20.6 は spawnFire で、取り消されなかったときだけ火を置くが、
+# BlockIgniteEvent(LIGHTNING。落雷で火がつく)。Paper 1.15.2 は spawnFire で、取り消されなかったときだけ火を置くが、
 # Shifu の規則に無かった。火を置く行(と数える行)を囲む。
 #
-# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/entity/LightningBolt.java(spawnFire)
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/entity/global/LightningBolt.java(spawnFire)
+
+# 火を置く行を囲む
+versions: ..1.15.2
+file: net/minecraft/world/entity/global/LightningBolt.java
+anchor:
+    this.level.setBlockAndUpdate(blockPos, blockState);
+insert:
+    if (dev.shifu.event.BlockEvents.lightningIgnite(this.level, blockPos, this)) {
+insert-after:
+    }
+
+# 火を置く行を囲む
+versions: ..1.15.2
+file: net/minecraft/world/entity/global/LightningBolt.java
+anchor:
+    this.level.setBlockAndUpdate(blockPos1, blockState);
+insert:
+    if (dev.shifu.event.BlockEvents.lightningIgnite(this.level, blockPos1, this)) {
+insert-after:
+    }
+
+# BlockIgniteEvent(LIGHTNING。落雷で火がつく)。Paper 1.19.4 は spawnFire で、取り消されなかったときだけ火を置くが、
+# Shifu の規則に無かった。火を置く行(と数える行)を囲む。
+#
+# 読んだ位置(Paper 1.19.4): Paper-Server の net/minecraft/world/entity/LightningBolt.java(spawnFire)
 
 # 火を置く・数える行を囲む
-versions: ..1.20.6
+versions: 1.16.1..1.19.4
 file: net/minecraft/world/entity/LightningBolt.java
+anchor @1.16.1..1.16.5:
+    this.level.setBlockAndUpdate(blockPos, state);
+anchor @1.17..1.19.4:
+    this.level.setBlockAndUpdate(blockPos, state);
+    this.blocksSetOnFire++;
+insert:
+    if (dev.shifu.event.BlockEvents.lightningIgnite(this.level, blockPos, this)) {
+insert-after:
+    }
+
+# 火を置く・数える行を囲む
+versions: 1.16.1..1.19.4
+file: net/minecraft/world/entity/LightningBolt.java
+anchor @1.16.1..1.16.5:
+    this.level.setBlockAndUpdate(blockPos1, state);
+anchor @1.17..1.19.4:
+    this.level.setBlockAndUpdate(blockPos1, state);
+    this.blocksSetOnFire++;
+insert:
+    if (dev.shifu.event.BlockEvents.lightningIgnite(this.level, blockPos1, this)) {
+insert-after:
+    }
+
+# BlockIgniteEvent(LIGHTNING。落雷で火がつく)。Paper 1.21.10 は spawnFire で、取り消されなかったときだけ火を置くが、
+# Shifu の規則に無かった。火を置く行(と数える行)を囲む。
+#
+# 読んだ位置(Paper 1.21.10): paper-server/patches/sources/net/minecraft/world/entity/LightningBolt.java.patch(spawnFire)
+
+# 火を置く・数える行を囲む
+versions: 1.20..1.21.10
+file: net/minecraft/world/entity/LightningBolt.java
+vars: state
 anchor:
-    this.level().setBlockAndUpdate(blockPos, blockState);
+    this.level().setBlockAndUpdate(blockPos, $state);
     this.blocksSetOnFire++;
 insert:
     if (dev.shifu.event.BlockEvents.lightningIgnite(this.level(), blockPos, this)) {
@@ -15,13 +72,18 @@ insert-after:
     }
 
 # 火を置く・数える行を囲む
-versions: ..1.20.6
+versions: 1.20..1.21.10
 file: net/minecraft/world/entity/LightningBolt.java
-anchor:
+anchor @1.20..1.21.3:
     this.level().setBlockAndUpdate(blockPos2, blockState);
     this.blocksSetOnFire++;
-insert:
+anchor @1.21.4..1.21.10:
+    this.level().setBlockAndUpdate(blockPos1, state);
+    this.blocksSetOnFire++;
+insert @1.20..1.21.3:
     if (dev.shifu.event.BlockEvents.lightningIgnite(this.level(), blockPos2, this)) {
+insert @1.21.4..1.21.10:
+    if (dev.shifu.event.BlockEvents.lightningIgnite(this.level(), blockPos1, this)) {
 insert-after:
     }
 
@@ -52,13 +114,13 @@ insert:
 insert-after:
     }
 
-# BlockIgniteEvent(LIGHTNING。落雷で火がつく)。Paper 26.2 は spawnFire で、取り消されなかったときだけ火を置くが、
+# BlockIgniteEvent(LIGHTNING。落雷で火がつく)。Paper 26.3 は spawnFire で、取り消されなかったときだけ火を置くが、
 # Shifu の規則に無かった。火を置く行(と数える行)を囲む。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/entity/LightningBolt.java.patch(spawnFire)
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/LightningBolt.java.patch(spawnFire)
 
 # 火を置く・数える行を囲む
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/entity/LightningBolt.java
 anchor:
     level.setBlockAndUpdate(var7, fire);
@@ -69,7 +131,7 @@ insert-after:
     }
 
 # 火を置く・数える行を囲む
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/entity/LightningBolt.java
 anchor:
     level.setBlockAndUpdate(nearbyPos, fire);

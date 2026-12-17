@@ -1,13 +1,23 @@
 # DragonEggFormEvent。ドラゴンを倒して卵を置く直前。
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/world/level/dimension/end/EndDragonFight.java
-anchor:
+anchor @1.16.5..1.19.4:
+                this.level
+                    .setBlockAndUpdate(
+                        this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.END_PODIUM_LOCATION),
+                        Blocks.DRAGON_EGG.defaultBlockState()
+                    );
+anchor @1.20..1.21.1:
                 this.level
                     .setBlockAndUpdate(
                         this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.origin)),
                         Blocks.DRAGON_EGG.defaultBlockState()
                     );
-insert:
+insert @1.16.5..1.19.4:
+    if (dev.shifu.event.BlockEvents.dragonEggForm(this.level,
+            this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.END_PODIUM_LOCATION),
+            this)) {
+insert @1.20..1.21.1:
     if (dev.shifu.event.BlockEvents.dragonEggForm(this.level,
             this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, EndPodiumFeature.getLocation(this.origin)),
             this)) {

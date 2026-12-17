@@ -1,35 +1,53 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
+versions: 1.16.5..
 file: net/minecraft/world/level/block/TripWireBlock.java
-anchor @..1.20.6:
+vars: level
+anchor @1.16.5..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-anchor @1.21.11..:
+anchor @1.21.3..1.21.8:
+    if (!$level.isClientSide) {
+anchor @1.21.9..:
     if (!level.isClientSide()) {
-insert @1.21.11..:
+insert @1.21.3..1.21.8:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at($level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.9..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
-insert-after @..1.20.6:
+insert-after @1.16.5..1.21.1:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
 
 # PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。線が作動し始める直前。全部取り消されたら作動しない。
 #
-# 読んだ位置(Paper 26.2): TripWireBlock(checkPressed の Call interact even when triggering connected tripwire)
+# 読んだ位置(Paper 26.3): TripWireBlock(checkPressed の Call interact even when triggering connected tripwire)
 file: net/minecraft/world/level/block/TripWireBlock.java
 vars: shouldBePressed wasPressed
 anchor:
     if ($shouldBePressed != $wasPressed) {
-insert @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, list, bl != bl2 && bl2 && blockState.getValue(ATTACHED))) {
+insert @..1.19.4:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, entities, $wasPressed != $shouldBePressed && $shouldBePressed && blockState.getValue(ATTACHED))) {
         return;
     }
-insert @1.21.11..1.21.11:
-    if (!dev.shifu.event.BlockEvents.physicalInteractAny(level, pos, entities, poweredValue != flag && flag && blockState.getValue(ATTACHED))) {
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, list, $wasPressed != $shouldBePressed && $shouldBePressed && blockState.getValue(ATTACHED))) {
         return;
     }
-insert @26.2..:
-    if (!dev.shifu.event.BlockEvents.physicalInteractAny(level, pos, entities, wasPressed != shouldBePressed && shouldBePressed && state.getValue(ATTACHED))) {
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(world, pos, entities, $wasPressed != $shouldBePressed && $shouldBePressed && blockState.getValue(ATTACHED))) {
+        return;
+    }
+insert @1.21.4..1.21.11:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(level, pos, entities, $wasPressed != $shouldBePressed && $shouldBePressed && blockState.getValue(ATTACHED))) {
+        return;
+    }
+insert @26.1.1..:
+    if (!dev.shifu.event.BlockEvents.physicalInteractAny(level, pos, entities, $wasPressed != $shouldBePressed && $shouldBePressed && state.getValue(ATTACHED))) {
         return;
     }

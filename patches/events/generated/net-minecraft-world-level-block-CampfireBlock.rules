@@ -1,20 +1,47 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
-versions: ..1.20.6
+versions: 1.16.5..
 file: net/minecraft/world/level/block/CampfireBlock.java
-anchor:
+anchor @1.16.5..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-insert-after:
+anchor @1.21.3..:
+    if (state.getValue(LIT) && entity instanceof LivingEntity) {
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.4..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert-after @1.16.5..1.21.1:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
 
 # callBlockIgniteEvent
-versions: ..1.20.6
+versions: 1.14.4..
 file: net/minecraft/world/level/block/CampfireBlock.java
-anchor:
-    world.setBlock(blockPos, state.setValue(BlockStateProperties.LIT, Boolean.valueOf(true)), 11);
-insert:
+vars: level pos
+anchor @1.14.4..1.19.4:
+    world.setBlock(blockPos, state.setValue(BlockStateProperties.LIT, true), 11);
+anchor @1.20..1.21.4:
+    $level.setBlock(blockPos, state.setValue(BlockStateProperties.LIT, Boolean.valueOf(true)), 11);
+anchor @1.21.5..1.21.9:
+    level.setBlock(blockPos, state.setValue(BlockStateProperties.LIT, true), 11);
+anchor @1.21.10..:
+    level.setBlock($pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
+insert @1.14.4..1.15.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos, entity).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.16.1..1.19.4:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(world, blockPos, projectile).isCancelled()) {
@@ -22,26 +49,23 @@ insert:
         }
         // CraftBukkit end
     }
-
-# Paper のパッチから作った発火。tools/make_events.py が出したもの。
-
-# EntityInsideBlockEvent
-versions: 1.21.11..
-file: net/minecraft/world/level/block/CampfireBlock.java
-anchor:
-    if (state.getValue(LIT) && entity instanceof LivingEntity) {
-insert:
-    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+insert @1.20..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, blockPos, projectile).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
     }
-
-# callBlockIgniteEvent
-versions: 1.21.11..
-file: net/minecraft/world/level/block/CampfireBlock.java
-vars: pos
-anchor:
-    level.setBlock($pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
-insert:
+insert @1.21.5..1.21.9:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, projectile).isCancelled()) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.10..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, $pos, projectile).isCancelled()) {

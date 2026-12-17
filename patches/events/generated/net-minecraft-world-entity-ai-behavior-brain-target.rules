@@ -1,0 +1,77 @@
+# 相手を外す理由(TARGET_INVALID)
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor @1.16.1..1.16.5:
+    } else if (!EntitySelector.ATTACK_ALLOWED.test(this.getAttackTarget(entity))) {
+anchor @1.17..1.19.2:
+    if (!entity.canAttack(attackTarget)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_INVALID);
+
+# 相手を外す理由(FORGOT_TARGET)
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor @1.16.1..1.16.5:
+    if (isTiredOfTryingToReachTarget(entity)) {
+anchor @1.17..1.18.2:
+    } else if (isTiredOfTryingToReachTarget(entity)) {
+anchor @1.19..1.19.2:
+    } else if (this.canGrowTiredOfTryingToReachTarget && isTiredOfTryingToReachTarget(entity)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET);
+
+# 相手を外す理由(TARGET_DIED)
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    } else if (this.isCurrentTargetDeadOrRemoved(entity)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_DIED);
+
+# 相手を外す理由(TARGET_OTHER_LEVEL)
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    } else if (this.isCurrentTargetInDifferentLevel(entity)) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_OTHER_LEVEL);
+
+# 相手を外す理由(TARGET_INVALID)
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor:
+    } else if (this.stopAttackingWhen.test(this.getAttackTarget(entity))) {
+insert-after:
+    dev.shifu.event.EntityEvents.forgetReason(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_INVALID);
+
+# EntityTargetLivingEntityEvent(攻撃の相手を外す)。取り消されたら外さない
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/ai/behavior/StopAttackingIfTargetInvalid.java
+anchor @1.16.1..1.16.5:
+    private void clearAttackTarget(E entity) {
+anchor @1.17..1.19.2:
+    protected void clearAttackTarget(E entity) {
+insert-after:
+    if (!dev.shifu.event.EntityEvents.brainForget(entity)) {
+        return;
+    }
+
+# EntityTargetLivingEntityEvent(FOLLOW_LEADER)
+versions: 1.19.2..1.19.2
+file: net/minecraft/world/entity/ai/behavior/BabyFollowAdult.java
+anchor:
+    BehaviorUtils.setWalkAndLookTargetMemories(entity, this.getNearestAdult(entity), this.speedModifier.apply(entity), this.followRange.getMinValue() - 1);
+insert:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetLivingEntityEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        final int shifuFollow = dev.shifu.event.EntityEvents.followLeader(entity, this.getNearestAdult(entity));
+        if (shifuFollow == 0) {
+            return;
+        }
+        if (shifuFollow == 2) {
+            entity.getBrain().eraseMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT);
+            return;
+        }
+        if (dev.shifu.event.EntityEvents.followLeaderMoved(entity, this.getNearestAdult(entity), this.speedModifier.apply(entity), this.followRange.getMinValue() - 1)) {
+            return;
+        }
+    }

@@ -1,32 +1,24 @@
-# MoistureChangeEvent。畑の湿り気が変わる直前。vanilla の setBlock を囲む。
-versions: ..1.20.6
-file: net/minecraft/world/level/block/FarmBlock.java
-anchor:
-                world.setBlock(pos, state.setValue(MOISTURE, Integer.valueOf(i - 1)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.moistureChange(world, pos, state, i - 1)) {
-insert-after:
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/FarmBlock.java
-anchor:
-            world.setBlock(pos, state.setValue(MOISTURE, Integer.valueOf(7)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.moistureChange(world, pos, state, 7)) {
-insert-after:
-    }
-
 # MoistureChangeEvent。畑の湿り気を変える setBlock(Paper は handleMoistureChangeEvent に置き換えている)。
 # vanilla の行は残し、置く前に控えを取り、置いたあとに発火して、取り消されたら控えに戻す(block-change.rules と同じ形)。
 # tools/make_block_events.py の規則に入っておらず、発火層だけがあって呼ばれていなかった。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/FarmBlock.java.patch(randomTick。Paper 1.21.11)
-versions: 1.21.11..1.21.11
+versions: ..1.21.11
 file: net/minecraft/world/level/block/FarmBlock.java
-anchor:
-    level.setBlock(pos, state.setValue(MOISTURE, moistureValue - 1), Block.UPDATE_CLIENTS);
-insert:
-    final org.bukkit.craftbukkit.block.CraftBlockState shifuMoisture1 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, pos, org.bukkit.event.block.MoistureChangeEvent.getHandlerList());
-insert-after:
-    dev.shifu.event.ShifuEvents.moistureChange(level, pos, shifuMoisture1, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+vars: level moistureValue
+anchor @..1.19.4:
+                $level.setBlock(pos, state.setValue(MOISTURE, $moistureValue - 1), 2);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(MOISTURE, Integer.valueOf($moistureValue - 1)), 2);
+anchor @1.21.5..1.21.9:
+    $level.setBlock(pos, state.setValue(MOISTURE, moistureValue - 1), 2);
+anchor @1.21.10..1.21.11:
+    $level.setBlock(pos, state.setValue(MOISTURE, moistureValue - 1), Block.UPDATE_CLIENTS);
+insert @..1.21.1:
+    if (dev.shifu.event.BlockEvents.moistureChange($level, pos, state, $moistureValue - 1)) {
+insert @1.21.3..1.21.11:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuMoisture1 = dev.shifu.event.ShifuEvents.blockChangeBefore($level, pos, org.bukkit.event.block.MoistureChangeEvent.getHandlerList());
+insert-after @..1.21.1:
+    }
+insert-after @1.21.3..1.21.11:
+    dev.shifu.event.ShifuEvents.moistureChange($level, pos, shifuMoisture1, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);

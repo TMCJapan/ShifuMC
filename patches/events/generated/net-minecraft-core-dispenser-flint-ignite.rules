@@ -1,11 +1,33 @@
-# BlockIgniteEvent。火打ち石のディスペンサーが火を置く直前(Paper 26.2)。
-versions: 26.2..
-file: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
-anchor:
-    level.setBlockAndUpdate(targetPos, BaseFireBlock.getState(level, targetPos));
-    level.gameEvent(null, GameEvent.BLOCK_PLACE, targetPos);
-insert:
+# BlockIgniteEvent。火打ち石のディスペンサーが火を置く直前(Paper 26.3)。
+file @..26.1.2: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.2..: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
+vars: level targetPos
+anchor @..1.15.2:
+    level.setBlockAndUpdate(blockPos, Blocks.FIRE.defaultBlockState());
+anchor @1.16.1..1.16.5:
+    level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(level, blockPos));
+anchor @1.17..:
+    $level.setBlockAndUpdate($targetPos, BaseFireBlock.getState($level, $targetPos));
+    $level.gameEvent(null, GameEvent.BLOCK_PLACE, $targetPos);
+insert @..1.16.5:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
-            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, targetPos, source.pos()).isCancelled()) {
-insert-after:
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(level, blockPos, pointer.getPos()).isCancelled()) {
+insert @1.17..1.20.1:
+    // CraftBukkit start - Ignition by dispensing flint and steel
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, $targetPos, pointer.getPos()).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert @1.20.2..1.21.3:
+    // CraftBukkit start - Ignition by dispensing flint and steel
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, $targetPos, pointer.pos()).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert @1.21.4..1.21.11:
+    // CraftBukkit start - Ignition by dispensing flint and steel
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, $targetPos, blockSource.pos()).isCancelled())) { // Shifu - 登録が無ければ組み立てない
+insert @26.1.1..:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, $targetPos, source.pos()).isCancelled()) {
+insert-after @..1.16.5:
+    }
+insert-after @1.17..1.21.11:
+    }
+    // CraftBukkit end
+insert-after @26.1.1..:
     }

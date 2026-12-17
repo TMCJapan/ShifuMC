@@ -3,19 +3,16 @@
 # 効かないもの: 取り消したときに TNT を残すこと。Paper は removeBlock をこのあとに回すが、Shifu は vanilla の順のままなので、
 # TNT は消えて爆発だけが止まる。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/block/FireBlock.java.patch(checkBurnOut)
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/FireBlock.java.patch(checkBurnOut)
+versions: 1.19.4..
 file: net/minecraft/world/level/block/FireBlock.java
-anchor @..1.20.6:
-    TntBlock.explode(world, pos);
-anchor @1.21.11..:
-    TntBlock.prime(level, pos);
-insert @..1.20.6:
-    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(world, pos,
-            com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null)) {
-        return;
-    }
-insert @1.21.11..:
-    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy(level, pos,
+vars: level
+anchor @1.19.4..1.21.4:
+    TntBlock.explode($level, pos);
+anchor @1.21.5..:
+    TntBlock.prime($level, pos);
+insert:
+    if (!dev.shifu.event.ShifuEvents.tntPrimeLegacy($level, pos,
             com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null)) {
         return;
     }

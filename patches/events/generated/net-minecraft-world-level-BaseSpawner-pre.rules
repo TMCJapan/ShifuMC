@@ -1,9 +1,24 @@
 # PreSpawnerSpawnEvent。スポナーが中身を作る直前。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/level/BaseSpawner.java
-anchor:
+vars: entityToSpawn world
+anchor @..1.19.4:
+                        Entity entity = EntityType.loadEntityRecursive($entityToSpawn, $world, entity1 -> {
+anchor @1.20..1.21.1:
                         Entity entity = EntityType.loadEntityRecursive(compoundTag, world, entityx -> {
-insert:
+insert @..1.16.5:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent.class)
+            && optional.isPresent()
+            && !dev.shifu.event.EntityEvents.preSpawnerSpawn($world, optional.get(), d3, d4, d5, pos)) {
+        continue;
+    }
+insert @1.17..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent.class)
+            && optional.isPresent()
+            && !dev.shifu.event.EntityEvents.preSpawnerSpawn($world, optional.get(), d, d1, d2, pos)) {
+        continue;
+    }
+insert @1.20..1.21.1:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent.class)
             && optional.isPresent()
             && !dev.shifu.event.EntityEvents.preSpawnerSpawn(world, optional.get(), d, e, f, pos)) {

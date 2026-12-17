@@ -6,19 +6,20 @@
 # 作った世界のときだけ hand へ回して返す。hand の中身は、読む所と書く所のほかは vanilla の setDifficulty の写し。
 # 主世界と地獄・果ては vanilla の行を通る(今と同じ)。引数無しの /difficulty は vanilla でも実行した世界の難易度を読む。
 #
-# 読んだ位置(Paper 26.2):
+# 読んだ位置(Paper 26.3):
 #   paper-server/patches/sources/net/minecraft/server/commands/DifficultyCommand.java.patch:8,13
 #     if (source.getLevel().getDifficulty() == difficulty) { // CraftBukkit
 #     server.setDifficulty(source.getLevel(), difficulty, source, true); // Paper - per level difficulty; ...
+versions: 1.16.1..
 file: net/minecraft/server/commands/DifficultyCommand.java
 vars: server
 anchor:
     MinecraftServer $server = source.getServer();
-insert @..1.21.11:
+insert @1.16.1..1.21.11:
     if (dev.shifu.event.ShifuBootstrap.perWorldData) {
         return shifuSetDifficulty(source, difficulty);
     }
-insert-after @26.2..:
+insert-after @26.1.1..:
     if (source.getLevel().serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
         return DifficultyCommand.shifuSetLevelDifficulty(source, difficulty);
     }

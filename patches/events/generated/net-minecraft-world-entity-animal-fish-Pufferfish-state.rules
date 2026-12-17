@@ -1,8 +1,24 @@
 # PufferFishStateChangeEvent。膨らむ・しぼむ直前。取り消されたら音も状態も変えない。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/animal/fish/Pufferfish.java.patch
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fish/Pufferfish.java
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/animal/Pufferfish.java.patch
+versions: 1.20.5..1.21.9
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_UP);
+    this.setPuffState(1);
+insert @1.20.5..1.21.1:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, 1)) {
+insert @1.21.3..1.21.9:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_MID)) {
+insert-after:
+    }
+
+# PufferFishStateChangeEvent。膨らむ・しぼむ直前。取り消されたら音も状態も変えない。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/animal/fish/Pufferfish.java.patch
+versions: 1.21.10..
+file @1.21.10..1.21.10: net/minecraft/world/entity/animal/Pufferfish.java
+file @1.21.11..: net/minecraft/world/entity/animal/fish/Pufferfish.java
 anchor:
     this.makeSound(SoundEvents.PUFFER_FISH_BLOW_UP);
     this.setPuffState(STATE_MID);
@@ -11,18 +27,40 @@ insert:
 insert-after:
     }
 
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fish/Pufferfish.java
-anchor:
+versions: 1.16.5..
+file @1.16.5..1.21.10: net/minecraft/world/entity/animal/Pufferfish.java
+file @1.21.11..: net/minecraft/world/entity/animal/fish/Pufferfish.java
+anchor @1.16.5..1.20.4:
+                    this.playSound(SoundEvents.PUFFER_FISH_BLOW_UP, this.getSoundVolume(), this.getVoicePitch());
+                    this.setPuffState(2);
+anchor @1.20.5..1.21.9:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_UP);
+    this.setPuffState(2);
+anchor @1.21.10..:
     this.makeSound(SoundEvents.PUFFER_FISH_BLOW_UP);
     this.setPuffState(STATE_FULL);
-insert:
+insert @1.16.5..1.21.1:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, 2)) {
+insert @1.21.3..:
     if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_FULL)) {
 insert-after:
     }
 
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fish/Pufferfish.java
+versions: 1.20.5..1.21.9
+file: net/minecraft/world/entity/animal/Pufferfish.java
+anchor:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_OUT);
+    this.setPuffState(1);
+insert @1.20.5..1.21.1:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, 1)) {
+insert @1.21.3..1.21.9:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_MID)) {
+insert-after:
+    }
+
+versions: 1.21.10..
+file @1.21.10..1.21.10: net/minecraft/world/entity/animal/Pufferfish.java
+file @1.21.11..: net/minecraft/world/entity/animal/fish/Pufferfish.java
 anchor:
     this.makeSound(SoundEvents.PUFFER_FISH_BLOW_OUT);
     this.setPuffState(STATE_MID);
@@ -31,12 +69,21 @@ insert:
 insert-after:
     }
 
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/fish/Pufferfish.java
-anchor:
+versions: 1.16.5..
+file @1.16.5..1.21.10: net/minecraft/world/entity/animal/Pufferfish.java
+file @1.21.11..: net/minecraft/world/entity/animal/fish/Pufferfish.java
+anchor @1.16.5..1.20.4:
+                    this.playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, this.getSoundVolume(), this.getVoicePitch());
+                    this.setPuffState(0);
+anchor @1.20.5..1.21.9:
+    this.makeSound(SoundEvents.PUFFER_FISH_BLOW_OUT);
+    this.setPuffState(0);
+anchor @1.21.10..:
     this.makeSound(SoundEvents.PUFFER_FISH_BLOW_OUT);
     this.setPuffState(STATE_SMALL);
-insert:
+insert @1.16.5..1.21.1:
+    if (dev.shifu.event.AnimalEvents.pufferState(this, 0)) {
+insert @1.21.3..:
     if (dev.shifu.event.AnimalEvents.pufferState(this, STATE_SMALL)) {
 insert-after:
     }

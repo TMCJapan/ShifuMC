@@ -4,10 +4,44 @@
 # callPlayerLeashEntityEvent
 versions: ..1.20.6
 file: net/minecraft/world/entity/Mob.java
+vars: itemStack
 anchor:
     this.setLeashedTo(player, true);
-    itemStack.shrink(1);
-insert:
+    $itemStack.shrink(1);
+insert @..1.15.2:
+    // CraftBukkit start - fire PlayerLeashEntityEvent
+    if (!dev.shifu.event.ItemEvents.leash(this, player, player)) {
+        ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
+        ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory(); // Paper - Fix inventory desync
+        return false;
+    }
+    // CraftBukkit end
+insert @1.16.1..1.16.5:
+    // CraftBukkit start - fire PlayerLeashEntityEvent
+    if (!dev.shifu.event.ItemEvents.leash(this, player, player)) {
+        ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
+        ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory(); // Paper - Fix inventory desync
+        return InteractionResult.PASS;
+    }
+    // CraftBukkit end
+insert @1.17..1.18.2:
+    // CraftBukkit start - fire PlayerLeashEntityEvent
+    if (!dev.shifu.event.ItemEvents.leash(this, player, player)) {
+        ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
+        player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+        return InteractionResult.PASS;
+    }
+    // CraftBukkit end
+insert @1.19..1.19.1:
+    // CraftBukkit start - fire PlayerLeashEntityEvent
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)
+            && org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player).isCancelled()) { // 1.19.1 は手を取らない
+        ((net.minecraft.server.level.ServerPlayer) player).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityLinkPacket(this, this.getLeashHolder()));
+        player.containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
+        return InteractionResult.PASS;
+    }
+    // CraftBukkit end
+insert @1.19.2..1.20.6:
     // CraftBukkit start - fire PlayerLeashEntityEvent
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.class)
             && org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerLeashEntityEvent(this, player, player, hand).isCancelled()) {
@@ -22,9 +56,11 @@ insert:
 # EntityUnleashEvent
 # Paper - Expand EntityUnleashEvent(startRiding)。登録が無ければ vanilla の dropLeash() だけが走る。取り消しと、落とさない指定は
 # EntityEvents.dropLeash が受ける
-versions: 1.21.11..
+versions: 1.21..
 file: net/minecraft/world/entity/Mob.java
-anchor:
+anchor @1.21..1.21.3:
+    this.dropLeash(true, true);
+anchor @1.21.4..:
     this.dropLeash();
 insert:
     if (dev.shifu.event.EntityEvents.dropLeash(this, org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.UNKNOWN, true)) {

@@ -1,16 +1,25 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
+versions: 1.17..
 file: net/minecraft/world/level/block/PowderSnowBlock.java
-anchor:
+anchor @1.17..1.20.4:
+    if (!(entity instanceof LivingEntity) || entity.getFeetBlockState().is(this)) {
+anchor @1.20.5..:
     if (!(entity instanceof LivingEntity) || entity.getInBlockState().is(this)) {
-insert @..1.20.6:
+insert @1.17..1.21.3:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add EntityInsideBlockEvent
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // 1.21.7 の Paper は凍結の値を送り直さない
         // Paper end - Add EntityInsideBlockEvent
     }
-insert @1.21.11..:
+insert @1.21.4..1.21.7:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityInsideBlockEvent
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // 1.21.7 の Paper は凍結の値を送り直さない
+        // Paper end - Add EntityInsideBlockEvent
+    }
+insert @1.21.8..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add EntityInsideBlockEvent
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) {
@@ -23,12 +32,29 @@ insert @1.21.11..:
     }
 
 # callEntityChangeBlockEvent
+versions: 1.17..
 file: net/minecraft/world/level/block/PowderSnowBlock.java
 vars: level position
 anchor:
     $level.destroyBlock($position, false);
-insert @..1.20.6:
-    if (dev.shifu.event.BlockEvents.entityChangeBlock(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+insert @1.17..1.21.1:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(entity, $position, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+insert @1.21.3..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, $position, Blocks.AIR.defaultBlockState(), !(serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entity instanceof Player))) {
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.5..1.21.10:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity1, pos, Blocks.AIR.defaultBlockState(), !(serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entity1 instanceof Player))) {
+            return;
+        }
+        // CraftBukkit end
+    }
 insert @1.21.11..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
@@ -37,7 +63,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(e, pos, Blocks.AIR.defaultBlockState(), !(serverLevel.getGameRules().get(GameRules.MOB_GRIEFING) || e instanceof Player))) {
@@ -45,5 +71,5 @@ insert @26.2..:
         }
         // CraftBukkit end
     }
-insert-after @..1.20.6:
+insert-after @1.17..1.21.1:
     }

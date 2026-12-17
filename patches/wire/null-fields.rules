@@ -2,43 +2,99 @@
 # Paper のパッチから出す。手で直さない。
 
 # ServerPlayer.maxHealthCache(Paper が同じ位置で代入する)
+versions: 1.20..
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
+anchor @1.20..1.20.1:
+    this.setMaxUpStep(1.0F);
+    this.fudgeSpawnLocation(world);
+anchor @1.20.2..1.20.4:
+    this.fudgeSpawnLocation(world);
+    this.updateOptions(clientOptions);
+anchor @1.20.5..:
     this.object = null;
 insert-after:
     this.maxHealthCache = this.getMaxHealth();
 
 # Creeper.entityIgniter(Paper が同じ位置で代入する)
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/monster/Creeper.java
-anchor:
+anchor @..1.19.4:
+    if (!this.level.isClientSide) {
+    this.ignite();
+anchor @1.20..1.21.1:
     if (!this.level().isClientSide) {
     this.ignite();
 insert:
     this.entityIgniter = player;
 
 # AbstractFurnaceMenu.inventory(Paper が同じ位置で代入する)
-versions: ..1.20.6
+versions: ..1.15.2
+file: net/minecraft/world/inventory/AbstractFurnaceMenu.java
+anchor:
+    this.addSlot(new FurnaceResultSlot(inventory.player, container, 2, 116, 35));
+insert-after:
+    this.player = inventory;
+
+# AbstractFurnaceMenu.inventory(Paper が同じ位置で代入する)
+versions: 1.16.1..1.16.1
 file: net/minecraft/world/inventory/AbstractFurnaceMenu.java
 anchor:
     this.addSlot(new FurnaceResultSlot(playerInventory.player, inventory, 2, 116, 35));
 insert-after:
     this.player = playerInventory;
 
-# Creeper.entityIgniter(Paper が同じ位置で代入する)
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/Creeper.java
-anchor:
-    if (!this.level().isClientSide()) {
-insert-after:
-    this.entityIgniter = player;
-
 # AbstractFurnaceMenu.inventory(Paper が同じ位置で代入する)
-versions: 1.21.11..
+versions: 1.16.2..1.17
 file: net/minecraft/world/inventory/AbstractFurnaceMenu.java
 anchor:
     this.addSlot(new FurnaceResultSlot(inventory.player, container, 2, 116, 35));
 insert-after:
+    this.player = inventory;
+
+# Creeper.entityIgniter(Paper が同じ位置で代入する)
+versions: 1.21.3..
+file: net/minecraft/world/entity/monster/Creeper.java
+anchor @1.21.3..1.21.8:
+    if (!this.level().isClientSide) {
+anchor @1.21.9..:
+    if (!this.level().isClientSide()) {
+insert-after:
+    this.entityIgniter = player;
+
+# AbstractFurnaceMenu.player(Paper が同じ位置で代入する)
+versions: 1.17.1..1.21.3
+file: net/minecraft/world/inventory/AbstractFurnaceMenu.java
+vars: platerInventory
+anchor:
+    this.addSlot(new FurnaceResultSlot($platerInventory.player, inventory, 2, 116, 35));
+insert-after:
+    this.player = $platerInventory;
+
+# AbstractFurnaceMenu.inventory(Paper が同じ位置で代入する)
+versions: 1.21.4..
+file: net/minecraft/world/inventory/AbstractFurnaceMenu.java
+anchor:
+    this.addSlot(new FurnaceResultSlot(inventory.player, container, 2, 116, 35));
+insert-after @1.21.4..1.21.4:
+    this.player = inventory;
+insert-after @1.21.5..:
+    this.inventory = inventory;
+
+# HorseInventoryMenu.inventory(Paper が同じ位置で代入する。1.21.10 は乗り物の画面の共通の親が無い)
+versions: ..1.21.10
+file: net/minecraft/world/inventory/HorseInventoryMenu.java
+vars: inventory2 containerId
+anchor @..1.21.1:
+        this.horseContainer = $inventory2;
+anchor @1.21.3..1.21.10:
+    super(null, $containerId);
+insert-after @..1.15.2:
+    this.player = inventory;
+insert-after @1.16.1..1.21.3:
+    this.player = playerInventory;
+insert-after @1.21.4..1.21.4:
+    this.player = inventory;
+insert-after @1.21.5..1.21.10:
     this.inventory = inventory;
 
 # AbstractMountInventoryMenu.inventory(Paper が同じ位置で代入する)
@@ -54,11 +110,15 @@ file: net/minecraft/world/inventory/BeaconMenu.java
 vars: containerId
 anchor:
     super(MenuType.BEACON, $containerId);
-insert-after @..1.20.6:
+insert-after @..1.15.2:
+    this.player = (net.minecraft.world.entity.player.Inventory) container;
+insert-after @1.16.1..1.21.3:
     this.player = (net.minecraft.world.entity.player.Inventory) inventory;
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.4..1.21.4:
+    this.player = (net.minecraft.world.entity.player.Inventory) container;
+insert-after @1.21.5..1.21.11:
     this.inventory = (net.minecraft.world.entity.player.Inventory) container;
-insert-after @26.2..:
+insert-after @26.1.1..:
     this.inventory = (net.minecraft.world.entity.player.Inventory) inventory;
 
 # BrewingStandMenu.inventory(Paper が同じ位置で代入する)
@@ -66,28 +126,24 @@ file: net/minecraft/world/inventory/BrewingStandMenu.java
 vars: containerId
 anchor:
     super(MenuType.BREWING_STAND, $containerId);
-insert-after @..1.20.6:
+insert-after @..1.15.2:
+    this.player = inventory;
+insert-after @1.16.1..1.21.4:
     this.player = playerInventory;
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.5..1.21.11:
     this.inventory = playerInventory;
-insert-after @26.2..:
+insert-after @26.1.1..:
     this.inventory = inventory;
 
 # CartographyTableMenu.player(Paper が同じ位置で代入する)
-versions: ..1.20.6
-file: net/minecraft/world/inventory/CartographyTableMenu.java
-anchor:
-    for (int k = 0; k < 9; k++) {
-    this.addSlot(new Slot(inventory, k, 8 + k * 18, 142));
+file @..1.14.4: net/minecraft/world/inventory/CartographyMenu.java
+file @1.15..: net/minecraft/world/inventory/CartographyTableMenu.java
+vars: k inventory
+anchor @..1.21.1:
+    for (int $k = 0; $k < 9; $k++) {
+    this.addSlot(new Slot($inventory, $k, 8 + $k * 18, 142));
     }
-insert-after:
-    this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();
-
-# CartographyTableMenu.player(Paper が同じ位置で代入する)
-versions: 1.21.11..
-file: net/minecraft/world/inventory/CartographyTableMenu.java
-vars: inventory
-anchor:
+anchor @1.21.3..:
     this.addStandardInventorySlots($inventory, 8, 84);
 insert-after:
     this.player = (org.bukkit.entity.Player) $inventory.player.getBukkitEntity();
@@ -97,72 +153,91 @@ file: net/minecraft/world/inventory/DispenserMenu.java
 vars: containerId
 anchor:
     super(MenuType.GENERIC_3x3, $containerId);
-insert-after @..1.20.6:
+insert-after @..1.15.2:
+    this.player = inventory;
+insert-after @1.16.1..1.21.4:
     this.player = playerInventory;
-insert-after @1.21.11..:
+insert-after @1.21.5..:
     this.inventory = inventory;
 
 # EnchantmentMenu.player(Paper が同じ位置で代入する)
 file: net/minecraft/world/inventory/EnchantmentMenu.java
 anchor:
     this.addDataSlot(DataSlot.shared(this.levelClue, 2));
-insert-after @..1.21.11:
+insert-after @..1.15.2:
+    this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();
+insert-after @1.16.1..1.21.11:
     this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
-insert-after @26.2..:
+insert-after @26.1.1..:
     this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();
 
 # GrindstoneMenu.player(Paper が同じ位置で代入する)
 file: net/minecraft/world/inventory/GrindstoneMenu.java
-vars: inventory
-anchor @..1.20.6:
-    for (int k = 0; k < 9; k++) {
-    this.addSlot(new Slot(playerInventory, k, 8 + k * 18, 142));
+vars: k inventory
+anchor @..1.21.1:
+    for (int $k = 0; $k < 9; $k++) {
+    this.addSlot(new Slot($inventory, $k, 8 + $k * 18, 142));
     }
-anchor @1.21.11..:
+anchor @1.21.3..:
     this.addStandardInventorySlots($inventory, 8, 84);
-insert-after @..1.20.6:
-    this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
-insert-after @1.21.11..:
+insert-after:
     this.player = (org.bukkit.entity.Player) $inventory.player.getBukkitEntity();
 
 # HopperMenu.inventory(Paper が同じ位置で代入する)
 file: net/minecraft/world/inventory/HopperMenu.java
-vars: container
-anchor @..1.21.11:
-    this.hopper = $container;
-anchor @26.2..:
+anchor @..1.15.2:
+    this.hopper = container;
+anchor @1.16.1..1.21.3:
+    this.hopper = inventory;
+anchor @1.21.4..1.21.11:
+    this.hopper = container;
+anchor @26.1.1..:
     this.hopper = hopper;
-insert-after @..1.20.6:
+insert-after @..1.15.2:
+    this.player = inventory;
+insert-after @1.16.1..1.21.4:
     this.player = playerInventory;
-insert-after @1.21.11..:
+insert-after @1.21.5..:
     this.inventory = inventory;
 
 # LoomMenu.player(Paper が同じ位置で代入する)
 file: net/minecraft/world/inventory/LoomMenu.java
-vars: inventory
-anchor:
+vars: context inventory
+anchor @..1.20.4:
+    this.access = $context;
+anchor @1.20.5..:
     this.patternGetter = $inventory.player.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
-insert-after:
+insert-after @..1.15.2:
+    this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();
+insert-after @1.16.1..1.20.4:
+    this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
+insert-after @1.20.5..:
     this.player = (org.bukkit.entity.Player) $inventory.player.getBukkitEntity();
 
 # MerchantMenu.inventory(Paper が同じ位置で代入する)
-versions: ..1.20.6
+versions: ..1.15.2
 file: net/minecraft/world/inventory/MerchantMenu.java
 anchor:
-    this.addSlot(new MerchantResultSlot(playerInventory.player, merchant, this.tradeContainer, 2, 220, 37));
+    this.addSlot(new MerchantResultSlot(inventory.player, merchant, this.tradeContainer, 2, 220, 37));
 insert-after:
-    this.player = playerInventory;
+    this.player = inventory;
 
 # MerchantMenu.inventory(Paper が同じ位置で代入する)
-versions: 1.21.11..1.21.11
+versions: 1.16.1..1.21.11
 file: net/minecraft/world/inventory/MerchantMenu.java
-anchor:
+anchor @1.16.1..1.16.2:
     this.addSlot(new MerchantResultSlot(playerInventory.player, trader, this.tradeContainer, 2, 220, 37));
-insert-after:
+anchor @1.16.3..1.21.3:
+    this.addSlot(new MerchantResultSlot(playerInventory.player, merchant, this.tradeContainer, 2, 220, 37));
+anchor @1.21.4..1.21.11:
+    this.addSlot(new MerchantResultSlot(playerInventory.player, trader, this.tradeContainer, 2, 220, 37));
+insert-after @1.16.1..1.21.4:
+    this.player = playerInventory;
+insert-after @1.21.5..1.21.11:
     this.inventory = playerInventory;
 
 # MerchantMenu.inventory(Paper が同じ位置で代入する)
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/inventory/MerchantMenu.java
 anchor:
     this.addSlot(new MerchantResultSlot(inventory.player, merchant, this.tradeContainer, 2, 220, 37));
@@ -173,7 +248,9 @@ insert-after:
 file: net/minecraft/world/inventory/StonecutterMenu.java
 anchor:
     this.addDataSlot(this.selectedRecipeIndex);
-insert-after @..1.21.11:
+insert-after @..1.15.2:
+    this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();
+insert-after @1.16.1..1.21.11:
     this.player = (org.bukkit.entity.Player) playerInventory.player.getBukkitEntity();
-insert-after @26.2..:
+insert-after @26.1.1..:
     this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity();

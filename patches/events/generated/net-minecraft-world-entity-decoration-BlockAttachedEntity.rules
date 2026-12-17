@@ -1,14 +1,42 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
+# 26.3 で作り直した(26.2 の HangingBreakEvent だけの版から。26.3 の Paper は続けて EntityBreakEvent も出し、
+# 前の取り消しを引き継ぐ。掛け物でないもの(リードの結び目)は EntityBreakEvent だけ)。
 
-# HangingBreakByEntityEvent, HangingBreakEvent
-versions: 1.21.11..
+# EntityBreakByEntityEvent, EntityBreakEvent, HangingBreakByEntityEvent, HangingBreakEvent
+versions: 1.21..
 file: net/minecraft/world/entity/decoration/BlockAttachedEntity.java
-anchor @1.21.11..1.21.11:
+anchor @1.21..1.21.1:
+    this.kill();
+    this.markHurt();
+anchor @1.21.3..1.21.3:
+    this.kill(world);
+anchor @1.21.4..1.21.11:
     this.kill(level);
-anchor @26.2..:
+anchor @26.1.1..26.2:
     this.kill(level);
     this.markHurt();
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    this.kill(level, source.getEntity());
+    this.markHurt();
+insert @1.21..1.21.3:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire break events
+        Entity damager = (!source.isDirect() && source.getEntity() != null) ? source.getEntity() : source.getDirectEntity(); // Paper - fix DamageSource API
+        org.bukkit.event.hanging.HangingBreakEvent event;
+        if (damager != null) {
+            event = new org.bukkit.event.hanging.HangingBreakByEntityEvent((org.bukkit.entity.Hanging) this.getBukkitEntity(), damager.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
+        } else {
+            event = new org.bukkit.event.hanging.HangingBreakEvent((org.bukkit.entity.Hanging) this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
+        }
+
+        this.level().getCraftServer().getPluginManager().callEvent(event);
+
+        if (this.isRemoved() || event.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire break events
         Entity damager = (!damageSource.isDirect() && damageSource.getEntity() != null) ? damageSource.getEntity() : damageSource.getDirectEntity(); // Paper - fix DamageSource API
@@ -26,7 +54,25 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..26.1.1:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire break events
+        Entity damager = source.getDirectEntity();
+        final org.bukkit.event.hanging.HangingBreakEvent event;
+        if (damager != null) {
+            event = new org.bukkit.event.hanging.HangingBreakByEntityEvent((org.bukkit.entity.Hanging) this.getBukkitEntity(), damager.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
+        } else {
+            event = new org.bukkit.event.hanging.HangingBreakEvent((org.bukkit.entity.Hanging) this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
+        }
+
+        event.callEvent();
+
+        if (this.isRemoved() || event.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }
+insert @26.1.2..26.2:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - fire break events
         Entity damager = source.getDirectEntity();
@@ -40,6 +86,36 @@ insert @26.2..:
         event.callEvent();
 
         if (this.isRemoved() || event.isCancelled()) {
+            return true;
+        }
+        // CraftBukkit end
+    }
+insert @26.3..:
+    if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.hanging.HangingBreakEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityBreakByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityBreakEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - fire break events
+        boolean cancelled = false;
+        Entity damager = source.getDirectEntity();
+        org.bukkit.damage.DamageSource craftDamageSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
+        if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
+            final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent;
+            if (damager != null) {
+                bukkitEvent = new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
+            } else {
+                bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
+            }
+            cancelled = !bukkitEvent.callEvent();
+        }
+
+        final io.papermc.paper.event.entity.EntityBreakEvent event;
+        if (damager != null) {
+            event = new io.papermc.paper.event.entity.EntityBreakByEntityEvent(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY);
+        } else {
+            event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT);
+        }
+        event.setCancelled(cancelled);
+        cancelled = !event.callEvent();
+
+        if (this.isRemoved() || cancelled) {
             return true;
         }
         // CraftBukkit end

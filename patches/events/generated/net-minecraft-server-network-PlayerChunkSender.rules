@@ -1,23 +1,24 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerChunkLoadEvent
+versions: 1.20.2..
 file: net/minecraft/server/network/PlayerChunkSender.java
 vars: pos
 anchor:
     ChunkPos $pos = chunk.getPos();
-insert @..1.20.6:
+insert @1.20.2..1.21.3:
     // Paper start - PlayerChunkLoadEvent
     if (io.papermc.paper.event.packet.PlayerChunkLoadEvent.getHandlerList().getRegisteredListeners().length > 0) {
         new io.papermc.paper.event.packet.PlayerChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(chunk), handler.getPlayer().getBukkitEntity()).callEvent();
     }
     // Paper end - PlayerChunkLoadEvent
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.11:
     // Paper start - PlayerChunkLoadEvent
     if (io.papermc.paper.event.packet.PlayerChunkLoadEvent.getHandlerList().getRegisteredListeners().length > 0) {
         new io.papermc.paper.event.packet.PlayerChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(chunk), packetListener.getPlayer().getBukkitEntity()).callEvent();
     }
     // Paper end - PlayerChunkLoadEvent
-insert @26.2..:
+insert @26.1.1..:
     // Paper start - PlayerChunkLoadEvent
     if (io.papermc.paper.event.packet.PlayerChunkLoadEvent.getHandlerList().getRegisteredListeners().length > 0) {
         new io.papermc.paper.event.packet.PlayerChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(chunk), connection.getPlayer().getBukkitEntity()).callEvent();

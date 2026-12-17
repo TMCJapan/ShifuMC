@@ -11,24 +11,42 @@
 # net/minecraft/server/level/ServerPlayer.java(changeDimension、findDimensionEntryPoint、callPortalEvent)
 versions: ..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
-    public Entity changeDimension(ServerLevel destination) {
-insert-after:
-    if (dev.shifu.event.BlockEvents.playerPortal(this, destination)) {
+vars: destination
+anchor @..1.15.2:
+    public Entity changeDimension(DimensionType $destination) {
+anchor @1.16.1..1.20.6:
+    public Entity changeDimension(ServerLevel $destination) {
+insert-after @..1.16.1:
+    if (dev.shifu.event.BlockEvents.playerPortal(this, $destination)) {
+        return null;
+    }
+
+    $destination = dev.shifu.event.BlockEvents.portalWorld(this, $destination);
+insert-after @1.16.2..1.20.6:
+    if (dev.shifu.event.BlockEvents.playerPortal(this, $destination)) {
         return dev.shifu.event.BlockEvents.portalRedirected(this);
     }
 
 versions: ..1.20.6
 file: net/minecraft/world/entity/Entity.java
-anchor:
-    public Entity changeDimension(ServerLevel destination) {
-insert-after:
-    destination = dev.shifu.event.BlockEvents.entityPortal(this, destination);
-    if (destination == null) {
+vars: destination
+anchor @..1.15.2:
+    public Entity changeDimension(DimensionType $destination) {
+anchor @1.16.1..1.20.6:
+    public Entity changeDimension(ServerLevel $destination) {
+insert-after @..1.16.1:
+    if (dev.shifu.event.BlockEvents.entityPortal(this, $destination)) {
         return null;
     }
 
-versions: ..1.20.6
+    $destination = dev.shifu.event.BlockEvents.portalWorld(this, $destination);
+insert-after @1.16.2..1.20.6:
+    $destination = dev.shifu.event.BlockEvents.entityPortal(this, $destination);
+    if ($destination == null) {
+        return null;
+    }
+
+versions: 1.16.2..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     protected PortalInfo findDimensionEntryPoint(ServerLevel destination) {
@@ -37,7 +55,7 @@ insert-after:
         return dev.shifu.event.BlockEvents.takePortalDecided(this);
     }
 
-versions: ..1.20.6
+versions: 1.16.2..1.20.6
 file: net/minecraft/world/entity/Entity.java
 anchor:
     protected PortalInfo findDimensionEntryPoint(ServerLevel destination) {
@@ -49,7 +67,7 @@ insert-after:
 # EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後。位置・向き・速さを変えられる。
 # 別の世界へ変えられたら destination をその世界に入れ直す(changeDimension を呼び直すと
 # Fabric API の AFTER_ENTITY_CHANGE_WORLD が 2 回出る)。
-versions: ..1.20.6
+versions: 1.17.1..1.20.6
 file: net/minecraft/world/entity/Entity.java
 anchor:
     PortalInfo portalInfo = this.findDimensionEntryPoint(destination);
@@ -63,18 +81,24 @@ insert-after:
     }
 
 # プレイヤーの門での位置合わせは PlayerTeleportEvent を出さない(入口で出した。Paper は internalTeleport)
-versions: ..1.20.6
+versions: 1.19.3..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
+anchor @1.19.3..1.19.4:
+    this.setLevel(destination);
+    this.connection.teleport(portalInfo.pos.x, portalInfo.pos.y, portalInfo.pos.z, portalInfo.yRot, portalInfo.xRot);
+anchor @1.20..1.20.6:
     this.setServerLevel(destination);
     this.connection.teleport(portalInfo.pos.x, portalInfo.pos.y, portalInfo.pos.z, portalInfo.yRot, portalInfo.xRot);
 insert:
     dev.shifu.event.ShifuEvents.silentTeleport(this.connection);
 
-versions: ..1.20.6
+versions: 1.16.1..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
-    Optional<BlockUtil.FoundRectangle> optional2 = destWorld.getPortalForcer().createPortal(destPos, axis);
+vars: optional2 destWorld destPos
+anchor @1.16.1..1.16.1:
+    ServerLevel.makeObsidianPlatform(destination);
+anchor @1.16.2..1.20.6:
+    Optional<BlockUtil.FoundRectangle> $optional2 = $destWorld.getPortalForcer().createPortal($destPos, axis);
 insert:
     dev.shifu.event.BlockEvents.portalEntity(this);
 insert-after:
@@ -83,33 +107,36 @@ insert-after:
 # エンドの足場(プレイヤーは ServerPlayer.createEndPlatform、それ以外は ServerLevel.makeObsidianPlatform)
 #
 # 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/server/level/ServerPlayer.java(createEndPlatform)、ServerLevel.java(makeObsidianPlatform)
-versions: ..1.20.6
+versions: 1.16.5..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
-anchor:
+anchor @1.16.5..1.19.3:
+    this.createEndPlatform(destination, new BlockPos(portalInfo.pos));
+anchor @1.19.4..1.20.6:
     this.createEndPlatform(destination, BlockPos.containing(portalInfo.pos));
 insert:
     dev.shifu.event.BlockEvents.portalEntity(this);
 insert-after:
     dev.shifu.event.BlockEvents.portalEntity(null);
 
-versions: ..1.20.6
+versions: 1.16.5..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     BlockPos.MutableBlockPos mutableBlockPos = centerPos.mutable();
 insert-after:
     final java.util.Map<BlockPos, BlockState> shifuPlatform = dev.shifu.event.BlockEvents.endPlatformCapture(world, centerPos);
 
-versions: ..1.20.6
+versions: 1.16.5..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
+vars: j k
 anchor:
-    world.setBlockAndUpdate(mutableBlockPos.set(centerPos).move(j, k, i), blockState);
+    world.setBlockAndUpdate(mutableBlockPos.set(centerPos).move($j, $k, i), blockState);
     }
     }
     }
 insert-after:
     dev.shifu.event.BlockEvents.portalCreated(world, shifuPlatform, org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);
 
-versions: ..1.20.6
+versions: 1.16.1..1.20.6
 file: net/minecraft/world/entity/Entity.java
 anchor:
     ServerLevel.makeObsidianPlatform(destination);
@@ -118,17 +145,32 @@ insert:
 insert-after:
     dev.shifu.event.BlockEvents.portalEntity(null);
 
-versions: ..1.20.6
+versions: 1.16.1..1.20.6
 file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    BlockPos.betweenClosed(i - 2, j + 1, k - 2, i + 2, j + 3, k + 2).forEach(pos -> world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
-insert:
+vars: i j k
+anchor @1.16.1..1.17.1:
+    BlockPos.betweenClosed(x - 2, i + 1, z - 2, x + 2, i + 3, z + 2)
+    .forEach(blockPos1 -> world.setBlockAndUpdate(blockPos1, Blocks.AIR.defaultBlockState()));
+anchor @1.18..1.20.6:
+    BlockPos.betweenClosed($i - 2, $j + 1, $k - 2, $i + 2, $j + 3, $k + 2).forEach(pos -> world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+insert @1.16.1..1.16.1:
     final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
-            dev.shifu.event.BlockEvents.portalEntityCapture(world, new BlockPos(i - 2, j, k - 2), new BlockPos(i + 2, j + 3, k + 2));
+            dev.shifu.event.BlockEvents.portalCapture(world, new BlockPos(x - 2, i, z - 2), new BlockPos(x + 2, i + 3, z + 2));
+insert @1.16.2..1.17.1:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
+            dev.shifu.event.BlockEvents.portalEntityCapture(world, new BlockPos(x - 2, i, z - 2), new BlockPos(x + 2, i + 3, z + 2));
+insert @1.18..1.20.6:
+    final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> shifuPlatform =
+            dev.shifu.event.BlockEvents.portalEntityCapture(world, new BlockPos($i - 2, $j, $k - 2), new BlockPos($i + 2, $j + 3, $k + 2));
 
-versions: ..1.20.6
+versions: 1.16.1..1.20.6
 file: net/minecraft/server/level/ServerLevel.java
-anchor:
-    BlockPos.betweenClosed(i - 2, j, k - 2, i + 2, j, k + 2).forEach(pos -> world.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState()));
-insert-after:
+vars: i j k
+anchor @1.16.1..1.17.1:
+    BlockPos.betweenClosed(x - 2, i, z - 2, x + 2, i, z + 2).forEach(blockPos1 -> world.setBlockAndUpdate(blockPos1, Blocks.OBSIDIAN.defaultBlockState()));
+anchor @1.18..1.20.6:
+    BlockPos.betweenClosed($i - 2, $j, $k - 2, $i + 2, $j, $k + 2).forEach(pos -> world.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState()));
+insert-after @1.16.1..1.16.1:
+    dev.shifu.event.BlockEvents.portalCreatedByEntity(world, shifuPlatform, org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);
+insert-after @1.16.2..1.20.6:
     dev.shifu.event.BlockEvents.portalCreated(world, shifuPlatform, org.bukkit.event.world.PortalCreateEvent.CreateReason.END_PLATFORM);

@@ -1,66 +1,5 @@
 # PlayerLoginEvent(ログインの段)。login-event = paper(-Dshifu.loginEvent=paper)のとき
 #
-# Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットより前に出す。
-# 同じ UUID で入っている人は、Paper と同じく出す前に切る(発火層の loginKickDuplicate)。
-# 発火層が vanilla の断る文を受け取り、イベントの結果で
-# 置き換えて返す(通すなら null)。placeNewPlayer の頭の発火(PlayerEvents.playerLogin / ShifuEvents.playerLogin)は、
-# ここを通らなかったものだけの口として残る。
-#
-# login-event = vanilla(既定)のときと、PlayerLoginEvent に登録が無いときは、発火層が vanilla の判定をそのまま返し、
-# 何も控えない。このときはこのファイルのほかの行も、持ち回るものが無いので vanilla の行へ進む。
-#
-# 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:229、
-#   Paper-Server@17a604cf7 src/main/java/net/minecraft/server/players/PlayerList.java:726
-versions: ..1.20.6
-file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor:
-    Component component = playerList.canPlayerLogin(this.connection.getRemoteAddress(), profile);
-insert-after:
-    component = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, profile, component);
-
-# 設定の段の終わりに vanilla がもう一度見る判定。ログインの段で PlayerLoginEvent を出して通した接続は、Paper と同じく見ない
-versions: ..1.20.6
-file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
-anchor:
-    Component component = playerList.canPlayerLogin(this.connection.getRemoteAddress(), this.gameProfile);
-insert-after:
-    component = dev.shifu.event.PlayerEvents.playerLoginRecheck(this.connection, component);
-
-# ログインの段で PlayerLoginEvent に渡した ServerPlayer を、参加するプレイヤーにする(Paper と同じく持ち回る)。
-# 持ち回るものが無ければ(同じ UUID の人が入っていたとき、登録が無かったとき、login-event = vanilla のとき)vanilla の行へ進む。
-versions: ..1.20.6
-file: net/minecraft/server/players/PlayerList.java
-anchor:
-    public ServerPlayer getPlayerForLogin(GameProfile profile, ClientInformation syncedOptions) {
-insert-after:
-    if (dev.shifu.event.PlayerEvents.hasLoginPlayer(profile)) {
-        return dev.shifu.event.PlayerEvents.takeLoginPlayer(this, profile, syncedOptions);
-    }
-
-# login-event = paper で、ログインの段の loginKickDuplicate が PlayerKickEvent を取り消された人は、同じログインの vanilla の
-# 同じ UUID の切断で切り直さない(Paper はログインの段で 1 回だけ切り、ここでは切らない)。印が無ければ vanilla の行へ進む
-# 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/server/players/PlayerList.java:805
-versions: ..1.20.6
-file: net/minecraft/server/players/PlayerList.java
-anchor:
-    serverPlayer3.connection.disconnect(DUPLICATE_LOGIN_DISCONNECT_MESSAGE);
-insert:
-    if (!dev.shifu.event.PlayerEvents.dupeKick(serverPlayer3)) {
-        continue;
-    }
-
-# 取り消された人だけが残っているなら、Paper と同じく抜けるのを待たずに進む(Paper の disconnectAllPlayersWithProfile は
-# 切らずに false を返す)。印が無ければ vanilla の値のまま
-# 読んだ位置(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/net/minecraft/server/players/PlayerList.java:805
-versions: ..1.20.6
-file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor:
-    boolean bl = playerList.disconnectAllPlayersWithProfile(profile);
-insert-after:
-    bl = dev.shifu.event.PlayerEvents.dupeWait(playerList, profile, bl);
-
-# PlayerLoginEvent(ログインの段)。login-event = paper(-Dshifu.loginEvent=paper)のとき
-#
 # Paper と同じく、vanilla の禁止・ホワイトリスト・満員の判定(canPlayerLogin)の直後、圧縮と成功のパケットと、
 # 同じ UUID の既存のプレイヤーを切るより前に出す。発火層が vanilla の断る文を受け取り、イベントの結果で
 # 置き換えて返す(通すなら null)。placeNewPlayer の頭の発火(PlayerEvents.playerLogin / ShifuEvents.playerLogin)は、
@@ -69,29 +8,115 @@ insert-after:
 # login-event = vanilla(既定)のときと、PlayerLoginEvent に登録が無いときは、発火層が vanilla の判定をそのまま返し、
 # 何も控えない。このときはこのファイルのほかの行も、持ち回るものが無いので vanilla の行へ進む。
 #
-# 読んだ位置(Paper 26.2): Paper@a2a42c5b12 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:151、
-#   Paper@a2a42c5b12 paper-server/src/main/java/io/papermc/paper/connection/HorriblePlayerLoginEventHack.java:89
-versions: 1.21.11..
+# 読んだ位置(Paper 26.3): Paper@e415f5e030 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:151、
+#   Paper@e415f5e030 paper-server/src/main/java/io/papermc/paper/connection/HorriblePlayerLoginEventHack.java:90
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 vars: error
-anchor:
+anchor @..1.20.1:
+    Component component = this.server.getPlayerList().canPlayerLogin(this.connection.getRemoteAddress(), this.gameProfile);
+anchor @1.20.2..1.21.8:
+    Component $error = playerList.canPlayerLogin(this.connection.getRemoteAddress(), profile);
+anchor @1.21.9..:
     Component $error = playerList.canPlayerLogin(this.connection.getRemoteAddress(), new NameAndId(profile));
-insert-after:
+insert-after @..1.18.2:
+    component = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, this.gameProfile, component);
+insert-after @1.19..1.19:
+    component = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, this.gameProfile, this.playerProfilePublicKey, component);
+insert-after @1.19.1..1.19.2:
+    component = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, this.gameProfile, profilePublicKey, component);
+insert-after @1.19.3..1.20.1:
+    component = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, this.gameProfile, component);
+insert-after @1.20.2..1.21.1:
+    $error = dev.shifu.event.PlayerEvents.playerLoginCheck(this.server, this.connection, profile, $error);
+insert-after @1.21.3..:
     $error = dev.shifu.event.ShifuEvents.playerLoginCheck(this.server, this.connection, profile, $error);
 
 # 設定の段の終わりに vanilla がもう一度見る判定。ログインの段でプラグインが vanilla の判定を覆して通した接続は通す
-versions: 1.21.11..
+versions: 1.20.2..
 file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
 vars: loginError
-anchor:
+anchor @1.20.2..1.21.8:
+    Component $loginError = playerList.canPlayerLogin(this.connection.getRemoteAddress(), this.gameProfile);
+anchor @1.21.9..:
     Component $loginError = playerList.canPlayerLogin(this.connection.getRemoteAddress(), new NameAndId(this.gameProfile));
-insert-after:
+insert-after @1.20.2..1.21.1:
+    $loginError = dev.shifu.event.PlayerEvents.playerLoginRecheck(this.connection, $loginError);
+insert-after @1.21.3..:
     $loginError = dev.shifu.event.ShifuEvents.playerLoginRecheck(this.connection, $loginError);
 
 # ログインの段で PlayerLoginEvent に渡した ServerPlayer を、参加するプレイヤーにする(Paper と同じく持ち回る)。
 # 持ち回るものが無ければ(同じ UUID の人が入っていたとき、登録が無かったとき、login-event = vanilla のとき)vanilla の行へ進む。
-# 読んだ位置(Paper 26.2): Paper@a2a42c5b12 paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch:111
-versions: 1.21.11..
+versions: ..1.21.5
+file: net/minecraft/server/players/PlayerList.java
+vars: serverPlayer3 gameProfile clientInformation
+anchor @..1.18.2:
+    for (ServerPlayer serverPlayer2 : list) {
+        serverPlayer2.connection.disconnect(new TranslatableComponent("multiplayer.disconnect.duplicate_login"));
+    }
+anchor @1.19..1.20.1:
+    for (ServerPlayer $serverPlayer3 : list) {
+        $serverPlayer3.connection.disconnect(Component.translatable("multiplayer.disconnect.duplicate_login"));
+    }
+anchor @1.20.2..1.21.5:
+    public ServerPlayer getPlayerForLogin(GameProfile $gameProfile, ClientInformation $clientInformation) {
+insert-after @..1.20.1:
+    if (dev.shifu.event.PlayerEvents.hasLoginPlayer(profile)) {
+        return dev.shifu.event.PlayerEvents.takeLoginPlayer(this, profile);
+    }
+insert-after @1.20.2..1.21.1:
+    if (dev.shifu.event.PlayerEvents.hasLoginPlayer($gameProfile)) {
+        return dev.shifu.event.PlayerEvents.takeLoginPlayer(this, $gameProfile, $clientInformation);
+    }
+insert-after @1.21.3..1.21.5:
+    if (dev.shifu.event.ShifuEvents.hasLoginPlayer($gameProfile)) {
+        return dev.shifu.event.ShifuEvents.takeLoginPlayer(this, $gameProfile, $clientInformation);
+    }
+
+# ログインの段で PlayerLoginEvent に渡した ServerPlayer を、参加するプレイヤーにする(Paper と同じく持ち回る)。
+# 持ち回るものが無ければ(同じ UUID の人が入っていたとき、登録が無かったとき、login-event = vanilla のとき)vanilla の行へ進む。
+versions: 1.21.6..1.21.8
+file: net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+anchor:
+    ServerPlayer serverPlayer = new ServerPlayer(this.server, this.server.overworld(), this.gameProfile, this.clientInformation);
+insert:
+    if (dev.shifu.event.ShifuEvents.hasLoginPlayer(this.connection)) {
+        dev.shifu.event.ShifuEvents.placeLoginPlayer(playerList, this.connection, this.clientInformation,
+                this.createCookie(this.clientInformation));
+        return;
+    }
+
+# login-event = paper で、ログインの段の loginKickDuplicate が PlayerKickEvent を取り消された人は、同じログインの vanilla の
+# 同じ UUID の切断で切り直さない(Paper はログインの段で 1 回だけ切り、ここでは切らない)。印が無ければ vanilla の行へ進む
+# 読んだ位置(Paper 1.21.6): Paper@4d854e66b paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:601
+versions: ..1.21.6
+file: net/minecraft/server/players/PlayerList.java
+vars: serverPlayer2
+anchor @..1.18.2:
+    $serverPlayer2.connection.disconnect(new TranslatableComponent("multiplayer.disconnect.duplicate_login"));
+anchor @1.19..1.20.1:
+    $serverPlayer2.connection.disconnect(Component.translatable("multiplayer.disconnect.duplicate_login"));
+anchor @1.20.2..1.21.6:
+    $serverPlayer2.connection.disconnect(DUPLICATE_LOGIN_DISCONNECT_MESSAGE);
+insert:
+    if (!dev.shifu.event.PlayerEvents.dupeKick($serverPlayer2)) {
+        continue;
+    }
+
+# 取り消された人だけが残っているなら、Paper と同じく抜けるのを待たずに進む(Paper の disconnectAllPlayersWithProfile は
+# 切らずに false を返す)。印が無ければ vanilla の値のまま
+# 読んだ位置(Paper 1.21.6): Paper@4d854e66b paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:601
+versions: 1.20.2..1.21.6
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+vars: flag
+anchor:
+    boolean $flag = playerList.disconnectAllPlayersWithProfile(profile);
+insert-after:
+    $flag = dev.shifu.event.PlayerEvents.dupeWait(playerList, profile, $flag);
+
+# ログインの段で PlayerLoginEvent に渡した ServerPlayer を、参加するプレイヤーにする(Paper と同じく持ち回る)。
+# 持ち回るものが無ければ(同じ UUID の人が入っていたとき、登録が無かったとき、login-event = vanilla のとき)vanilla の行へ進む。
+# 読んだ位置(Paper 26.3): Paper@e415f5e030 paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch:111
+versions: 1.21.9..
 file: net/minecraft/server/network/config/PrepareSpawnTask.java
 vars: player
 anchor:

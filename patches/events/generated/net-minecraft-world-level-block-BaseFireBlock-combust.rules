@@ -1,30 +1,26 @@
-# main(26.2)の同名の規則を 1.20.6 の行に当て直したもの。
-
-# EntityCombustByBlockEvent。火のブロックが燃やす直前
-versions: ..1.20.6
-file: net/minecraft/world/level/block/BaseFireBlock.java
-anchor:
-    entity.igniteForSeconds(8);
-insert:
-    if (dev.shifu.event.BlockEvents.combustByBlock(entity, pos)) {
-insert-after:
-    }
-
 # EntityCombustByBlockEvent(火のブロック)。燃やす直前。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/block/BaseFireBlock.java.patch
-versions: 1.21.11..
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/BaseFireBlock.java.patch
+versions: 1.21.5..
 file: net/minecraft/world/level/block/BaseFireBlock.java
 anchor:
     effectApplier.apply(InsideBlockEffectType.FIRE_IGNITE);
 insert:
     dev.shifu.event.EntityEvents.firePos(pos);
 
-versions: 1.21.11..
+versions: 1.16.1..
 file: net/minecraft/world/level/block/BaseFireBlock.java
-anchor:
+anchor @1.16.1..1.20.4:
+    entity.setSecondsOnFire(8);
+anchor @1.20.5..1.20.6:
+    entity.igniteForSeconds(8);
+anchor @1.21..:
     entity.igniteForSeconds(8.0F);
-insert:
+insert @1.16.1..1.21.1:
+    if (dev.shifu.event.BlockEvents.combustByBlock(entity, pos)) {
+insert @1.21.3..1.21.4:
+    if (dev.shifu.event.EntityEvents.fireCombust(entity, pos)) {
+insert @1.21.5..:
     if (dev.shifu.event.EntityEvents.fireCombust(entity, dev.shifu.event.EntityEvents.firePos())) {
 insert-after:
     }

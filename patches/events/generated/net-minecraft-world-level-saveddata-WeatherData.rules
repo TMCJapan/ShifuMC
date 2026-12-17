@@ -6,10 +6,10 @@
 # イベントの世界はその世界(ShifuEvents.weatherLevel)。サーバーの天気の level は null のまま。
 # 理由(NATURAL / SLEEP / COMMAND / PLUGIN)は呼ぶ側で置く(置かなければ UNKNOWN)。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch、
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/saveddata/WeatherData.java.patch、
 #   patches/sources/net/minecraft/server/level/ServerLevel.java.patch(Cause.NATURAL / SLEEP)、
 #   patches/sources/net/minecraft/server/MinecraftServer.java.patch(Cause.COMMAND)
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/level/saveddata/WeatherData.java
 anchor:
     public void setRaining(final boolean raining) {
@@ -18,7 +18,7 @@ insert-after:
         return;
     }
 
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/world/level/saveddata/WeatherData.java
 anchor:
     public void setThundering(final boolean thundering) {
@@ -28,12 +28,13 @@ insert-after:
     }
 
 # 天気の巡り(NATURAL)
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/level/ServerLevel.java
-anchor @1.21.11..1.21.11:
-    this.serverLevelData.setThundering(isThundering);
-    this.serverLevelData.setRaining(isRaining1);
-anchor @26.2..:
+vars: isThundering isRaining1
+anchor @1.21.3..1.21.11:
+    this.serverLevelData.setThundering($isThundering);
+    this.serverLevelData.setRaining($isRaining1);
+anchor @26.1.1..:
     weatherData.setThundering(thundering);
     weatherData.setRaining(raining);
 insert:
@@ -41,12 +42,12 @@ insert:
             org.bukkit.event.weather.ThunderChangeEvent.Cause.NATURAL);
 
 # 眠って朝にしたとき(SLEEP)
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/level/ServerLevel.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.11:
     this.serverLevelData.setRainTime(0);
     this.serverLevelData.setRaining(false);
-anchor @26.2..:
+anchor @26.1.1..:
     weatherData.setRainTime(0);
     weatherData.setRaining(false);
 insert:
@@ -54,7 +55,7 @@ insert:
             org.bukkit.event.weather.ThunderChangeEvent.Cause.SLEEP);
 
 # /weather(COMMAND)
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     weatherData.setRaining(raining);

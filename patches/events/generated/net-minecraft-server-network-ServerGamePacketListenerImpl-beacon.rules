@@ -1,9 +1,29 @@
 # PlayerChangeBeaconEffectEvent。ビーコンの効果を決める直前。
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor:
+anchor @1.16.5..1.19:
+            ((BeaconMenu)this.player.containerMenu).updateEffects(packet.getPrimary(), packet.getSecondary());
+anchor @1.19.1..1.20.4:
+            beaconMenu.updateEffects(packet.getPrimary(), packet.getSecondary());
+anchor @1.20.5..1.21.1:
             beaconMenu.updateEffects(packet.primary(), packet.secondary());
-insert:
+insert @1.16.5..1.18.2:
+    if (!dev.shifu.event.ItemEvents.changeBeaconEffect((BeaconMenu)this.player.containerMenu, this.player,
+            java.util.Optional.ofNullable(net.minecraft.world.effect.MobEffect.byId(packet.getPrimary())),
+            java.util.Optional.ofNullable(net.minecraft.world.effect.MobEffect.byId(packet.getSecondary())))) {
+        return;
+    }
+insert @1.19..1.19:
+    if (!dev.shifu.event.ItemEvents.changeBeaconEffect((BeaconMenu)this.player.containerMenu, this.player,
+            packet.getPrimary(), packet.getSecondary())) {
+        return;
+    }
+insert @1.19.1..1.20.4:
+    if (!dev.shifu.event.ItemEvents.changeBeaconEffect(beaconMenu, this.player,
+            packet.getPrimary(), packet.getSecondary())) {
+        return;
+    }
+insert @1.20.5..1.21.1:
     if (!dev.shifu.event.ItemEvents.changeBeaconEffect(beaconMenu, this.player,
             packet.primary(), packet.secondary())) {
         return;

@@ -1,10 +1,22 @@
-# BlockIgniteEvent。クリスタルが足元に火を置く直前(Paper 26.2 の EndCrystal.tick)。
+# BlockIgniteEvent。クリスタルが足元に火を置く直前(Paper 26.3 の EndCrystal.tick)。
 file: net/minecraft/world/entity/boss/enderdragon/EndCrystal.java
 vars: pos
-anchor:
+anchor @..1.15.2:
+    this.level.setBlockAndUpdate(blockPos, Blocks.FIRE.defaultBlockState());
+anchor @1.16.1..1.19.4:
+    this.level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(this.level, blockPos));
+anchor @1.20..26.2:
     this.level().setBlockAndUpdate($pos, BaseFireBlock.getState(this.level(), $pos));
-insert:
+anchor @26.3..:
+    serverLevel.setBlockAndUpdate(pos, BaseFireBlock.getState(serverLevel, pos));
+insert @..1.19.4:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, blockPos, this).isCancelled()) {
+insert @1.20..26.2:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
             || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level(), $pos, this).isCancelled()) {
+insert @26.3..:
+    if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
+            || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(serverLevel, pos, this).isCancelled()) {
 insert-after:
     }

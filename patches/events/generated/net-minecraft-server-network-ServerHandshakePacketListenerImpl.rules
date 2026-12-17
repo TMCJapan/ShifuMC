@@ -1,9 +1,18 @@
 # PlayerHandshakeEvent。最初の挨拶を受けたとき。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java
+vars: packet
 anchor:
-    public void handleIntention(ClientIntentionPacket packet) {
-insert-after:
-    if (!dev.shifu.event.PlayerEvents.handshake(this.connection, packet.hostName())) {
+    public void handleIntention(ClientIntentionPacket $packet) {
+insert-after @..1.16.5:
+    if (!dev.shifu.event.PlayerEvents.handshake(this.connection, $packet.hostName)) {
+        return;
+    }
+insert-after @1.17..1.20.1:
+    if (!dev.shifu.event.PlayerEvents.handshake(this.connection, $packet.getHostName())) {
+        return;
+    }
+insert-after @1.20.2..1.21.1:
+    if (!dev.shifu.event.PlayerEvents.handshake(this.connection, $packet.hostName())) {
         return;
     }

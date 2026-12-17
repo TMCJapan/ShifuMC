@@ -6,10 +6,20 @@
 # Paper は LEVEL_STEM を登録の順に回し、世界を作るたびに initWorld で出す(境界を入れたあと、スポーンを探す前)。
 # vanilla は境界の最大と境界の listener を createLevels の後半で入れる。主世界の WorldInitEvent の時点では、これらはまだ入っていない。
 #
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b1 paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:127、paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:406-407、419
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:127、paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:407-408、420
 file: net/minecraft/server/MinecraftServer.java
 vars: overworld
-anchor:
+anchor @..1.15.2:
+    this.levels.put(DimensionType.OVERWORLD, $overworld);
+anchor @1.16.1..:
     this.levels.put(Level.OVERWORLD, $overworld);
 insert-after:
     dev.shifu.event.ShifuEvents.worldInit($overworld);
+
+versions: 1.16.1..1.18.1
+file: net/minecraft/server/MinecraftServer.java
+vars: resourceKey1
+anchor:
+    this.levels.put($resourceKey1, serverLevel1);
+insert-after:
+    dev.shifu.event.ShifuEvents.worldInit(serverLevel1);

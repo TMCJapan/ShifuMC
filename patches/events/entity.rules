@@ -10,7 +10,7 @@
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:441
 file: net/minecraft/world/entity/LivingEntity.java
-vars: health heal
+vars: heal health
 anchor:
     this.setHealth($health + $heal);
 insert:
@@ -53,30 +53,38 @@ insert-after:
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:506-560
 file: net/minecraft/world/entity/LivingEntity.java
-anchor @..1.20.6:
+anchor @..1.19.4:
+    if (this.isSleeping() && !this.level.isClientSide) {
+    this.stopSleeping();
+    }
+anchor @1.20..1.21.1:
     if (this.isSleeping() && !this.level().isClientSide) {
     this.stopSleeping();
     }
-anchor @1.21.11..:
+anchor @1.21.3..:
     if (this.isSleeping()) {
     this.stopSleeping();
     }
 
     this.noActionTime = 0;
-insert @..1.20.6:
+insert @..1.21.1:
     if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, source, amount)) {
         return false;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, world, source, amount)) {
+        return false;
+    }
+insert @1.21.4..1.21.11:
     if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, level, damageSource, amount)) {
         return false;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, level, source, damage)) {
         return false;
     }
 
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
     this.actuallyHurt(source, amount - this.lastHurt);
@@ -88,7 +96,7 @@ insert-after:
         this.actuallyHurt(source, (float) shifuHurtPartial.getDamage());
     }
 
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
     this.actuallyHurt(source, amount);
@@ -100,30 +108,30 @@ insert-after:
         this.actuallyHurt(source, (float) shifuHurt.getDamage());
     }
 
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
-vars: source damage
+vars: level source damage
 anchor:
-    this.actuallyHurt(level, $source, $damage - this.lastHurt);
+    this.actuallyHurt($level, $source, $damage - this.lastHurt);
 insert:
     final org.bukkit.event.entity.EntityDamageEvent shifuHurtPartial = dev.shifu.event.ShifuEvents.takeDamage(this);
     if (shifuHurtPartial == null) {
 insert-after:
     } else {
-        this.actuallyHurt(level, $source, (float) shifuHurtPartial.getDamage());
+        this.actuallyHurt($level, $source, (float) shifuHurtPartial.getDamage());
     }
 
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
-vars: source damage
+vars: level source damage
 anchor:
-    this.actuallyHurt(level, $source, $damage);
+    this.actuallyHurt($level, $source, $damage);
 insert:
     final org.bukkit.event.entity.EntityDamageEvent shifuHurt = dev.shifu.event.ShifuEvents.takeDamage(this);
     if (shifuHurt == null) {
 insert-after:
     } else {
-        this.actuallyHurt(level, $source, (float) shifuHurt.getDamage());
+        this.actuallyHurt($level, $source, (float) shifuHurt.getDamage());
     }
 
 # EntityDeathEvent
@@ -149,21 +157,33 @@ insert-after:
 # 飛ばさないと、落とし物と経験値は捕まえて捨てるが、装備を落とすかの乱数と戦利品の表の乱数をもう一度引き、当たった装備を外す。
 # 登録が無ければ infectionDropped は false で、vanilla のまま呼ぶ。
 #
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b1 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:808,823,824
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:807,822,823
 file: net/minecraft/world/entity/LivingEntity.java
 vars: source
 anchor @..1.20.6:
-    this.dropAllDeathLoot(damageSource);
-anchor @1.21.11..:
+    this.dropAllDeathLoot($source);
+anchor @1.21..:
     this.dropAllDeathLoot(serverLevel, $source);
-insert:
+insert @..1.18.2:
+    final java.util.List<net.minecraft.world.entity.item.ItemEntity> shifuDeathDrops =
+            dev.shifu.event.ShifuEvents.beginDeathDrops();
+insert @1.19..1.20.1:
+    final java.util.List<net.minecraft.world.entity.item.ItemEntity> shifuDeathDrops =
+            dev.shifu.event.ShifuEvents.beginDeathDrops();
+    if (!dev.shifu.event.ShifuEvents.infectionDropped(this)) {
+insert @1.20.2..:
     final java.util.List<net.minecraft.world.entity.Entity.DefaultDrop> shifuDeathDrops =
             dev.shifu.event.ShifuEvents.beginDeathDrops();
     if (!dev.shifu.event.ShifuEvents.infectionDropped(this)) {
-insert-after @..1.20.6:
+insert-after @..1.18.2:
+    dev.shifu.event.ShifuEvents.entityDeath(this, shifuDeathDrops);
+insert-after @1.19..1.20.5:
     }
-    dev.shifu.event.ShifuEvents.entityDeath(this, damageSource, shifuDeathDrops);
-insert-after @1.21.11..:
+    dev.shifu.event.ShifuEvents.entityDeath(this, shifuDeathDrops);
+insert-after @1.20.6..1.21.1:
+    }
+    dev.shifu.event.ShifuEvents.entityDeath(this, $source, shifuDeathDrops);
+insert-after @1.21.3..:
     }
     dev.shifu.event.ShifuEvents.entityDeath(serverLevel, this, $source, shifuDeathDrops);
 
@@ -177,7 +197,7 @@ insert-after @1.21.11..:
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/ServerExplosion.java.patch:215,
 #            paper-server patches/sources/net/minecraft/server/level/ServerLevel.java.patch:893
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/ServerExplosion.java
 vars: targetBlocks
 anchor:
@@ -187,10 +207,12 @@ insert-after:
         return;
     }
 
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/server/level/ServerLevel.java
-vars: blockCount explosion
-anchor:
+vars: explosion blockCount
+anchor @1.21.3..1.21.8:
+    $explosion.explode();
+anchor @1.21.9..:
     int $blockCount = $explosion.explode();
 insert-after:
     if (dev.shifu.event.ShifuEvents.explosionCancelled($explosion)) {

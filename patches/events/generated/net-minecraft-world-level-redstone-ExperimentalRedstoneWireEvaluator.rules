@@ -1,22 +1,38 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callRedstoneChange
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/redstone/ExperimentalRedstoneWireEvaluator.java
 vars: state newLevel
-anchor:
+anchor @1.21.3..26.2:
     if ($state.is(this.wireBlock) && !$state.getValue(RedStoneWireBlock.POWER).equals($newLevel)) {
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    if (state.is(this.wireBlock) && !state.getValue(RedstoneWireBlock.POWER).equals(newLevel)) {
+insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
-        if (blockState.is(this.wireBlock) && !blockState.getValue(RedStoneWireBlock.POWER).equals(i)) {
-            i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, blockPos, blockState.getValue(RedStoneWireBlock.POWER), i).getNewCurrent();
+        if ($state.is(this.wireBlock) && !$state.getValue(RedStoneWireBlock.POWER).equals($newLevel)) {
+            $newLevel = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(world, blockPos, $state.getValue(RedStoneWireBlock.POWER), $newLevel).getNewCurrent();
         }
     }
-insert @26.2..:
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if ($state.is(this.wireBlock) && !$state.getValue(RedStoneWireBlock.POWER).equals($newLevel)) {
+            $newLevel = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, blockPos, $state.getValue(RedStoneWireBlock.POWER), $newLevel).getNewCurrent();
+        }
+    }
+insert @26.1.1..26.2:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockRedstoneEvent
-        if (state.is(this.wireBlock) && !state.getValue(RedStoneWireBlock.POWER).equals(newLevel)) {
-            newLevel = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(RedStoneWireBlock.POWER), newLevel).getNewCurrent();
+        if ($state.is(this.wireBlock) && !$state.getValue(RedStoneWireBlock.POWER).equals($newLevel)) {
+            $newLevel = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, $state.getValue(RedStoneWireBlock.POWER), $newLevel).getNewCurrent();
+        }
+        // Paper end - Call BlockRedstoneEvent
+    }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Call BlockRedstoneEvent
+        if (state.is(this.wireBlock) && !state.getValue(RedstoneWireBlock.POWER).equals(newLevel)) {
+            newLevel = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(RedstoneWireBlock.POWER), newLevel).getNewCurrent();
         }
         // Paper end - Call BlockRedstoneEvent
     }

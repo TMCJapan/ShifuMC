@@ -4,30 +4,69 @@
 #
 # 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/
 #   entity/monster/EnderMan.java.patch・entity/ai/goal/EatBlockGoal.java.patch・level/block/CropBlock.java.patch・entity/animal/bee/Bee.java.patch・item/ShovelItem.java.patch
+versions: ..26.2
 file: net/minecraft/world/entity/monster/EnderMan.java
 vars: pos carried
-anchor @..1.20.6:
-    level.setBlock(blockPos, blockState3, 3);
-    level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, GameEvent.Context.of(this.enderman, blockState3));
+anchor @..1.16.1:
+    levelAccessor.setBlock($pos, $carried, 3);
     this.enderman.setCarriedBlock(null);
-anchor @1.21.11..:
+anchor @1.16.2..1.16.5:
+    level.setBlock($pos, $carried, 3);
+    this.enderman.setCarriedBlock(null);
+anchor @1.17..1.18.2:
+    level.setBlock($pos, $carried, 3);
+    level.gameEvent(this.enderman, GameEvent.BLOCK_PLACE, $pos);
+    this.enderman.setCarriedBlock(null);
+anchor @1.19..1.21.9:
+    level.setBlock($pos, $carried, 3);
+    level.gameEvent(GameEvent.BLOCK_PLACE, $pos, GameEvent.Context.of(this.enderman, $carried));
+    this.enderman.setCarriedBlock(null);
+anchor @1.21.10..26.2:
     level.setBlock($pos, $carried, Block.UPDATE_ALL);
     level.gameEvent(GameEvent.BLOCK_PLACE, $pos, GameEvent.Context.of(this.enderman, $carried));
     this.enderman.setCarriedBlock(null);
-insert @..1.20.6:
-    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.enderman, blockPos, blockState3)) {
-insert @1.21.11..:
+insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this.enderman, $pos, $carried)) {
 insert-after:
     }
 
-file: net/minecraft/world/entity/monster/EnderMan.java
-vars: pos
+# EntityChangeBlockEvent。Paper 26.3 は次の所で出すが、Shifu の規則に無かった。
+#   EnderMan・EatBlockGoal・CropBlock・Bee
+# vanilla の mobGriefing の条件は残し、その中で出す(CraftBukkit は false でも取り消した状態で出すが写さない)。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/
+#   entity/monster/EnderMan.java.patch・entity/ai/goal/EatBlockGoal.java.patch・level/block/CropBlock.java.patch・entity/animal/bee/Bee.java.patch
+versions: 26.3..
+file: net/minecraft/world/entity/monster/Enderman.java
 anchor:
+    level.setBlockAndUpdate(pos, carried);
+    level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(this.enderman, carried));
+    this.enderman.setCarriedBlock(null);
+insert:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.enderman, pos, carried)) {
+insert-after:
+    }
+
+file @..26.2: net/minecraft/world/entity/monster/EnderMan.java
+file @26.3..: net/minecraft/world/entity/monster/Enderman.java
+vars: pos
+anchor @..1.16.1:
+    this.enderman.setCarriedBlock(blockState);
+    level.removeBlock($pos, false);
+anchor @1.16.2..1.16.5:
+    level.removeBlock($pos, false);
+    this.enderman.setCarriedBlock(blockState.getBlock().defaultBlockState());
+anchor @1.17..1.18.2:
+    level.removeBlock($pos, false);
+    level.gameEvent(this.enderman, GameEvent.BLOCK_DESTROY, $pos);
+    this.enderman.setCarriedBlock(blockState.getBlock().defaultBlockState());
+anchor @1.19..:
     level.removeBlock($pos, false);
     level.gameEvent(GameEvent.BLOCK_DESTROY, $pos, GameEvent.Context.of(this.enderman, blockState));
     this.enderman.setCarriedBlock(blockState.getBlock().defaultBlockState());
-insert:
+insert @..1.20:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.enderman, $pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+insert @1.20.1..:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this.enderman, $pos, level.getBlockState($pos).getFluidState().createLegacyBlock())) {
 insert-after:
     }
@@ -36,166 +75,270 @@ file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
 vars: pos
 anchor:
     this.level.destroyBlock($pos, false);
-insert:
+insert @..1.20:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.mob, $pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+insert @1.20.1..:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this.mob, $pos, this.level.getBlockState($pos).getFluidState().createLegacyBlock())) {
 insert-after:
     }
 
 file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
 vars: below
-anchor @..1.20.6:
-    this.level.levelEvent(2001, blockPos2, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
-    this.level.setBlock(blockPos2, Blocks.DIRT.defaultBlockState(), 2);
-anchor @1.21.11..:
+anchor @..1.21.9:
+    this.level.levelEvent(2001, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), 2);
+anchor @1.21.10..26.2:
     this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
     this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
-insert @..1.20.6:
-    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.mob, blockPos2, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState())) {
-insert @1.21.11..:
+anchor @26.3..:
+    this.level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this.mob, $below, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState())) {
 insert-after:
     }
 
+versions: 1.14.4..
 file: net/minecraft/world/level/block/CropBlock.java
 vars: serverLevel
-anchor:
+anchor @1.14.4..1.14.4:
+    world.destroyBlock(pos, true);
+anchor @1.15..:
     $serverLevel.destroyBlock(pos, true, entity);
 insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(entity, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
 insert-after:
     }
 
-versions: ..1.20.6
-file: net/minecraft/world/entity/animal/Bee.java
-anchor:
-    Bee.this.level().levelEvent(2011, blockPos, 15);
-    Bee.this.level().setBlockAndUpdate(blockPos, blockState2);
+versions: 1.15.1..
+file @1.15.1..1.21.10: net/minecraft/world/entity/animal/Bee.java
+file @1.21.11..: net/minecraft/world/entity/animal/bee/Bee.java
+vars: belowPos growState
+anchor @1.15.1..1.19.4:
+    Bee.this.level.levelEvent(2005, blockPos, 0);
+    Bee.this.level.setBlockAndUpdate(blockPos, blockState.setValue(integerProperty, blockState.getValue(integerProperty) + 1));
     Bee.this.incrementNumCropsGrownSincePollination();
-insert:
-    if (dev.shifu.event.BlockEvents.entityChangeBlock(Bee.this, blockPos, blockState2)) {
+anchor @1.20..1.20.4:
+    Bee.this.level().levelEvent(2005, $belowPos, 0);
+    Bee.this.level().setBlockAndUpdate($belowPos, $growState);
+    Bee.this.incrementNumCropsGrownSincePollination();
+anchor @1.20.5..1.21.9:
+    Bee.this.level().levelEvent(2011, $belowPos, 15);
+    Bee.this.level().setBlockAndUpdate($belowPos, $growState);
+    Bee.this.incrementNumCropsGrownSincePollination();
+anchor @1.21.10..:
+    Bee.this.level().levelEvent(LevelEvent.PARTICLES_BEE_GROWTH, $belowPos, 15);
+    Bee.this.level().setBlockAndUpdate($belowPos, $growState);
+    Bee.this.incrementNumCropsGrownSincePollination();
+insert @1.15.1..1.19.4:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(Bee.this, blockPos, blockState.setValue(integerProperty, blockState.getValue(integerProperty) + 1))) {
+insert @1.20..:
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(Bee.this, $belowPos, $growState)) {
 insert-after:
     }
 
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/level/block/TntBlock.java
-anchor:
+vars: projectile
+anchor @..1.16.5:
+    if ($projectile.isOnFire()) {
+anchor @1.17..1.21.1:
     if (projectile.isOnFire() && projectile.mayInteract(world, blockPos)) {
-insert-after:
+insert-after @..1.14:
+    if (!dev.shifu.event.BlockEvents.entityChangeBlock($projectile, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+        return;
+    }
+insert-after @1.14.1..1.15.2:
+    if (!dev.shifu.event.BlockEvents.entityChangeBlock($projectile, hitResult.getBlockPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+        return;
+    }
+insert-after @1.16.1..1.16.5:
+    if (!dev.shifu.event.BlockEvents.entityChangeBlock($projectile, hit.getBlockPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+        return;
+    }
+insert-after @1.17..1.20:
+    if (!dev.shifu.event.BlockEvents.entityChangeBlock(projectile, blockPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())) {
+        return;
+    }
+insert-after @1.20.1..1.21.1:
     if (!dev.shifu.event.BlockEvents.entityChangeBlock(projectile, blockPos, state.getFluidState().createLegacyBlock())) {
         return;
     }
 
-versions: 1.21.11..
-file: net/minecraft/world/entity/animal/bee/Bee.java
-vars: belowPos growState
+versions: ..1.19.3
+file: net/minecraft/world/entity/animal/Turtle.java
 anchor:
-    Bee.this.level().levelEvent(LevelEvent.PARTICLES_BEE_GROWTH, $belowPos, 15);
-    Bee.this.level().setBlockAndUpdate($belowPos, $growState);
-    Bee.this.incrementNumCropsGrownSincePollination();
+    Level level = this.turtle.level;
+    level.playSound(null, blockPos, SoundEvents.TURTLE_LAY_EGG, SoundSource.BLOCKS, 0.3F, 0.9F + level.random.nextFloat() * 0.2F);
+    level.setBlock(
+    this.blockPos.above(), Blocks.TURTLE_EGG.defaultBlockState().setValue(TurtleEggBlock.EGGS, this.turtle.random.nextInt(4) + 1), 3
+    );
 insert:
-    if (dev.shifu.event.BlockEvents.entityChangeBlock(Bee.this, $belowPos, $growState)) {
+    if (dev.shifu.event.BlockEvents.entityChangeBlock(this.turtle, this.blockPos.above(), net.minecraft.world.level.block.Blocks.TURTLE_EGG.defaultBlockState())) {
 insert-after:
     }
 
 # シャベル(EntityChangeBlockEvent)。Paper は音と焚き火の火消しをイベントのあとへ回し、取り消しなら鳴らさず消さない。
 # Shifu は音と火消しの前で出し、取り消しなら PASS で抜ける(クライアント側では出さない)
 # 読んだ位置: paper-server@a2a42c5b12 patches/sources/net/minecraft/world/item/ShovelItem.java.patch(Paper 26.2)(useOn)
+versions: 1.19.2..26.2
 file: net/minecraft/world/item/ShovelItem.java
 vars: pos
 anchor:
     level.playSound(player, $pos, SoundEvents.SHOVEL_FLATTEN, SoundSource.BLOCKS, 1.0F, 1.0F);
-insert @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), blockPos, blockState2)) {
+insert @1.19.2..1.19.4:
+    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), $pos, blockState1)) {
         return net.minecraft.world.InteractionResult.PASS;
     }
-insert @1.21.11..1.21.11:
-    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), clickedPos, blockState1)) {
+insert @1.20..1.21.3:
+    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), $pos, blockState2)) {
         return net.minecraft.world.InteractionResult.PASS;
     }
-insert @26.2..:
-    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), pos, newState)) {
+insert @1.21.4..1.21.11:
+    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), $pos, blockState1)) {
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+insert @26.1.1..26.2:
+    if (!dev.shifu.event.BlockEvents.shovelChange(level, context.getPlayer(), $pos, newState)) {
         return net.minecraft.world.InteractionResult.PASS;
     }
 
+versions: 1.19.2..26.2
 file: net/minecraft/world/item/ShovelItem.java
 anchor:
     } else if (blockState.getBlock() instanceof CampfireBlock && blockState.getValue(CampfireBlock.LIT)) {
-insert-after @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.shovelDowse(level, context.getPlayer(), blockPos, blockState)) {
-        return net.minecraft.world.InteractionResult.PASS;
-    }
-insert-after @1.21.11..1.21.11:
+insert-after @1.19.2..1.19.4:
     if (!dev.shifu.event.BlockEvents.shovelDowse(level, context.getPlayer(), clickedPos, blockState)) {
         return net.minecraft.world.InteractionResult.PASS;
     }
-insert-after @26.2..:
+insert-after @1.20..1.21.3:
+    if (!dev.shifu.event.BlockEvents.shovelDowse(level, context.getPlayer(), blockPos, blockState)) {
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+insert-after @1.21.4..1.21.11:
+    if (!dev.shifu.event.BlockEvents.shovelDowse(level, context.getPlayer(), clickedPos, blockState)) {
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+insert-after @26.1.1..26.2:
     if (!dev.shifu.event.BlockEvents.shovelDowse(level, context.getPlayer(), pos, blockState)) {
         return net.minecraft.world.InteractionResult.PASS;
     }
 
 # 羊などが草(背の高い草)を食べる。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
-# 読んだ位置: paper-server@a2a42c5b12 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.2)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.3)
 file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
 vars: pos
-anchor @..1.20.6:
+anchor @..1.14.2:
+    if (this.level.getGameRules().getBoolean("mobGriefing")) {
+    this.level.destroyBlock($pos, false);
+    }
+anchor @1.14.3..1.21.1:
     if (this.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
-    this.level.destroyBlock(blockPos, false);
+    this.level.destroyBlock($pos, false);
+    }
+anchor @1.21.3..1.21.10:
+    if (getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    this.level.destroyBlock($pos, false);
     }
 anchor @1.21.11..:
     if (getServerLevel(this.level).getGameRules().get(GameRules.MOB_GRIEFING)) {
     this.level.destroyBlock($pos, false);
     }
-insert-after @..1.20.6:
-    dev.shifu.event.BlockEvents.griefEatPlant(this.mob, this.level, blockPos);
-insert-after @1.21.11..:
+insert-after:
     dev.shifu.event.BlockEvents.griefEatPlant(this.mob, this.level, $pos);
 
 # 羊などが草ブロックを食べて土にする。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
-# 読んだ位置: paper-server@a2a42c5b12 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.2)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch(Paper 26.3)
 file: net/minecraft/world/entity/ai/goal/EatBlockGoal.java
 vars: below
-anchor @..1.20.6:
-    if (this.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
-    this.level.levelEvent(2001, blockPos2, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
-    this.level.setBlock(blockPos2, Blocks.DIRT.defaultBlockState(), 2);
+anchor @..1.14.2:
+    if (this.level.getGameRules().getBoolean("mobGriefing")) {
+    this.level.levelEvent(2001, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), 2);
     }
-anchor @1.21.11..:
+anchor @1.14.3..1.21.1:
+    if (this.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    this.level.levelEvent(2001, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), 2);
+    }
+anchor @1.21.3..1.21.9:
+    if (getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    this.level.levelEvent(2001, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), 2);
+    }
+anchor @1.21.10..1.21.10:
+    if (getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+anchor @1.21.11..26.2:
     if (getServerLevel(this.level).getGameRules().get(GameRules.MOB_GRIEFING)) {
     this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
     this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
-insert-after @..1.20.6:
-    dev.shifu.event.BlockEvents.griefEatGrass(this.mob, this.level, blockPos2);
-insert-after @1.21.11..:
+anchor @26.3..:
+    if (getServerLevel(this.level).getGameRules().get(GameRules.MOB_GRIEFING)) {
+    this.level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+insert-after:
     dev.shifu.event.BlockEvents.griefEatGrass(this.mob, this.level, $below);
 
 # ラヴェジャーが作物を踏み壊す。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
 # vanilla の if の前に置く(true なら vanilla の if、false ならこちらが動くので、順は変わらない)
-# 読んだ位置: paper-server@a2a42c5b12 patches/sources/net/minecraft/world/level/block/CropBlock.java.patch(Paper 26.2)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/CropBlock.java.patch(Paper 26.3)
+versions: 1.14.4..
 file: net/minecraft/world/level/block/CropBlock.java
-anchor @..1.20.6:
-    if (entity instanceof Ravager && world.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
-    world.destroyBlock(pos, true, entity);
+vars: level
+anchor @1.14.4..1.14.4:
+    if (entity instanceof Ravager && $level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    $level.destroyBlock(pos, true);
     }
-anchor @1.21.11..:
-    if (level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().get(GameRules.MOB_GRIEFING)) {
+anchor @1.15..1.21.1:
+    if (entity instanceof Ravager && $level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+    $level.destroyBlock(pos, true, entity);
+    }
+anchor @1.21.3..1.21.10:
+    if ($level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
     serverLevel.destroyBlock(pos, true, entity);
     }
-insert @..1.20.6:
-    dev.shifu.event.BlockEvents.griefCrop(entity, world, pos);
-insert @1.21.11..:
-    dev.shifu.event.BlockEvents.griefCrop(entity, level, pos);
+anchor @1.21.11..:
+    if ($level instanceof ServerLevel serverLevel && entity instanceof Ravager && serverLevel.getGameRules().get(GameRules.MOB_GRIEFING)) {
+    serverLevel.destroyBlock(pos, true, entity);
+    }
+insert:
+    dev.shifu.event.BlockEvents.griefCrop(entity, $level, pos);
 
 # 燃えている mob が粉雪を溶かす。mobGriefing が false のとき、登録があれば取り消した状態の EntityChangeBlockEvent を出す(Paper と同じ)
 # vanilla の if の前に置く(true なら vanilla の if、false ならこちらが動くので、順は変わらない)
-# 読んだ位置: paper-server@a2a42c5b12 patches/sources/net/minecraft/world/level/block/PowderSnowBlock.java.patch(Paper 26.2)
+# 読んだ位置: paper-server@e415f5e030 patches/sources/net/minecraft/world/level/block/PowderSnowBlock.java.patch(Paper 26.3)
+versions: 1.17..
 file: net/minecraft/world/level/block/PowderSnowBlock.java
 vars: e position
-anchor @..1.20.6:
+anchor @1.17..1.21.1:
     if (entity.isOnFire()
     && (world.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entity instanceof Player)
     && entity.mayInteract(world, pos)) {
     world.destroyBlock(pos, false);
+    }
+anchor @1.21.3..1.21.3:
+    if (entity.isOnFire()
+    && (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entity instanceof Player)
+    && entity.mayInteract(serverLevel, pos)) {
+    world.destroyBlock(pos, false);
+    }
+anchor @1.21.4..1.21.4:
+    if (entity.isOnFire()
+    && (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || entity instanceof Player)
+    && entity.mayInteract(serverLevel, pos)) {
+    level.destroyBlock(pos, false);
+    }
+anchor @1.21.5..1.21.10:
+    if (level instanceof ServerLevel serverLevel
+    && $e.isOnFire()
+    && (serverLevel.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || $e instanceof Player)
+    && $e.mayInteract(serverLevel, $position)) {
+    level.destroyBlock($position, false);
     }
 anchor @1.21.11..:
     if (level instanceof ServerLevel serverLevel
@@ -204,9 +347,13 @@ anchor @1.21.11..:
     && $e.mayInteract(serverLevel, $position)) {
     level.destroyBlock($position, false);
     }
-insert @..1.20.6:
+insert @1.17..1.21.3:
     if (!dev.shifu.event.BlockEvents.griefSnow(entity, world, pos)) {
         return;
     }
-insert @1.21.11..:
+insert @1.21.4..1.21.4:
+    if (!dev.shifu.event.BlockEvents.griefSnow(entity, level, pos)) {
+        return;
+    }
+insert @1.21.5..:
     dev.shifu.event.BlockEvents.griefSnow($e, level, $position);

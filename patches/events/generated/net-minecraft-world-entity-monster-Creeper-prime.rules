@@ -1,26 +1,61 @@
-# ExplosionPrimeEvent(クリーパーの爆発)。Paper 26.2 は explodeCreeper で出すが、Shifu は出していなかった。
+# ExplosionPrimeEvent(クリーパーの爆発)。Paper 26.3 は explodeCreeper で出すが、Shifu は出していなかった。
 # 登録が無ければ EntityEvents.explosionPrime は null を返し、vanilla の explode がそのまま走る。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/entity/monster/Creeper.java.patch
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/monster/Creeper.java.patch
 
 # 取り消されていなければ、死んだ印から消すまでを行う。取り消されたら膨らみを戻す
 file: net/minecraft/world/entity/monster/Creeper.java
 vars: level explosionMultiplier
-anchor @..1.20.6:
+anchor @..1.14.4:
+    this.dead = true;
+    this.level.explode(this, this.x, this.y, this.z, this.explosionRadius * f, blockInteraction);
+    this.remove();
+    this.spawnLingeringCloud();
+anchor @1.15..1.16.5:
+    this.dead = true;
+    this.level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, blockInteraction);
+    this.remove();
+    this.spawnLingeringCloud();
+anchor @1.17..1.19.2:
+    this.dead = true;
+    this.level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, blockInteraction);
+    this.discard();
+    this.spawnLingeringCloud();
+anchor @1.19.3..1.19.4:
+    this.dead = true;
+    this.level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, Level.ExplosionInteraction.MOB);
+    this.discard();
+    this.spawnLingeringCloud();
+anchor @1.20..1.20.6:
     this.dead = true;
     this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float)this.explosionRadius * f, Level.ExplosionInteraction.MOB);
     this.discard();
     this.spawnLingeringCloud();
-anchor @1.21.11..:
+anchor @1.21..1.21.1:
+    this.dead = true;
+    this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float)this.explosionRadius * f, Level.ExplosionInteraction.MOB);
+    this.spawnLingeringCloud();
+    this.triggerOnDeathMobEffects(Entity.RemovalReason.KILLED);
+    this.discard();
+anchor @1.21.3..1.21.3:
+    this.dead = true;
+    serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), (float)this.explosionRadius * f, Level.ExplosionInteraction.MOB);
+    this.spawnLingeringCloud();
+    this.triggerOnDeathMobEffects(serverLevel, Entity.RemovalReason.KILLED);
+    this.discard();
+anchor @1.21.4..:
     this.dead = true;
     $level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * $explosionMultiplier, Level.ExplosionInteraction.MOB);
     this.spawnLingeringCloud();
     this.triggerOnDeathMobEffects($level, Entity.RemovalReason.KILLED);
     this.discard();
-insert @..1.20.6:
+insert @..1.19.4:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, this.explosionRadius * f, false);
+    if (shifuPrime == null || !shifuPrime.isCancelled()) {
+insert @1.20..1.21.3:
     final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, (float)this.explosionRadius * f, false);
     if (shifuPrime == null || !shifuPrime.isCancelled()) {
-insert @1.21.11..:
+insert @1.21.4..:
     final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.explosionPrime(this, this.explosionRadius * $explosionMultiplier, false);
     if (shifuPrime == null || !shifuPrime.isCancelled()) {
 insert-after:
@@ -33,19 +68,51 @@ insert-after:
 # 火が無ければ vanilla と同じ重ね定義(火の引数の無い Level.explode)を呼ぶ。火の引数のある重ね定義を呼ぶと、vanilla の記述子を狙う MOD の mixin を通らない
 file: net/minecraft/world/entity/monster/Creeper.java
 vars: level explosionMultiplier
-anchor @..1.20.6:
+anchor @..1.14.4:
+    this.level.explode(this, this.x, this.y, this.z, this.explosionRadius * f, blockInteraction);
+anchor @1.15..1.19.2:
+    this.level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, blockInteraction);
+anchor @1.19.3..1.19.4:
+    this.level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * f, Level.ExplosionInteraction.MOB);
+anchor @1.20..1.21.1:
     this.level().explode(this, this.getX(), this.getY(), this.getZ(), (float)this.explosionRadius * f, Level.ExplosionInteraction.MOB);
-anchor @1.21.11..:
+anchor @1.21.3..1.21.3:
+    serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), (float)this.explosionRadius * f, Level.ExplosionInteraction.MOB);
+anchor @1.21.4..:
     $level.explode(this, this.getX(), this.getY(), this.getZ(), this.explosionRadius * $explosionMultiplier, Level.ExplosionInteraction.MOB);
 insert:
     if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
-insert-after @..1.20.6:
+insert-after @..1.14.4:
+    } else if (shifuPrime.getFire()) {
+        this.level.explode(this, this.x, this.y, this.z, shifuPrime.getRadius(), true, blockInteraction);
+    } else {
+        this.level.explode(this, this.x, this.y, this.z, shifuPrime.getRadius(), blockInteraction);
+    }
+insert-after @1.15..1.19.2:
+    } else if (shifuPrime.getFire()) {
+        this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, blockInteraction);
+    } else {
+        this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), blockInteraction);
+    }
+insert-after @1.19.3..1.19.4:
+    } else if (shifuPrime.getFire()) {
+        this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, Level.ExplosionInteraction.MOB);
+    } else {
+        this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), Level.ExplosionInteraction.MOB);
+    }
+insert-after @1.20..1.21.1:
     } else if (shifuPrime.getFire()) {
         this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, Level.ExplosionInteraction.MOB);
     } else {
         this.level().explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), Level.ExplosionInteraction.MOB);
     }
-insert-after @1.21.11..:
+insert-after @1.21.3..1.21.3:
+    } else if (shifuPrime.getFire()) {
+        serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, Level.ExplosionInteraction.MOB);
+    } else {
+        serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), Level.ExplosionInteraction.MOB);
+    }
+insert-after @1.21.4..:
     } else if (shifuPrime.getFire()) {
         $level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, Level.ExplosionInteraction.MOB);
     } else {

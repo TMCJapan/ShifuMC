@@ -3,33 +3,33 @@
 # 引数の target は final なので、プラグインが段階を変えたら setPhase を呼び直す。呼び直しの中では
 # 発火しない。end() は 2 回呼ばれるが、中身は片付けだけで 2 回目は何もしない。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager.java.patch
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager.java.patch
 file: net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager.java
 vars: target
 anchor:
     this.currentPhase = this.getPhase((EnderDragonPhase<DragonPhaseInstance>)$target);
-insert @..1.20.6:
+insert @..1.21.1:
     if (!dev.shifu.event.EntityEvents.dragonChangePhase(this.dragon,
-            this.currentPhase == null ? null : this.currentPhase.getPhase(), type)) {
+            this.currentPhase == null ? null : this.currentPhase.getPhase(), $target)) {
         return;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EnderDragonChangePhaseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call EnderDragonChangePhaseEvent
         org.bukkit.event.entity.EnderDragonChangePhaseEvent event = new org.bukkit.event.entity.EnderDragonChangePhaseEvent(
             (org.bukkit.craftbukkit.entity.CraftEnderDragon) this.dragon.getBukkitEntity(),
             (this.currentPhase == null) ? null : org.bukkit.craftbukkit.entity.CraftEnderDragon.getBukkitPhase(this.currentPhase.getPhase()),
-            org.bukkit.craftbukkit.entity.CraftEnderDragon.getBukkitPhase(phase)
+            org.bukkit.craftbukkit.entity.CraftEnderDragon.getBukkitPhase($target)
         );
         if (!event.callEvent()) {
             return;
         }
-        phase = org.bukkit.craftbukkit.entity.CraftEnderDragon.getMinecraftPhase(event.getNewPhase());
+        $target = org.bukkit.craftbukkit.entity.CraftEnderDragon.getMinecraftPhase(event.getNewPhase());
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EntityEvents.dragonChangePhase(this.dragon,
-            this.currentPhase == null ? null : this.currentPhase.getPhase(), target) != target) {
+            this.currentPhase == null ? null : this.currentPhase.getPhase(), $target) != $target) {
         dev.shifu.event.EntityEvents.dragonPhaseRedirected(this);
         return;
     }

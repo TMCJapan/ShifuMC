@@ -4,14 +4,59 @@
 # world-data = per-world の主世界は、Paper の世界ごとの設定(shifuCreateConfigs。ゲームルールを読む)を作る前に、次元のフォルダの
 # ゲームルール、天気、予約、時計、生成の設定、PDC を持つ(hand の ServerLevel.shifuLoadStartupOwnData)。vanilla(既定)と、主世界でない世界では World の PDC だけを読む。
 file: net/minecraft/server/level/ServerLevel.java
-anchor @..1.20.6:
+anchor @..1.15.2:
+    this.wanderingTraderSpawner = this.dimension.getType() == DimensionType.OVERWORLD ? new WanderingTraderSpawner(this) : null;
+anchor @1.16.1..1.16.5:
+    this.dragonFight = null;
+    }
+anchor @1.17..1.20.1:
+    this.sleepStatus = new SleepStatus();
+anchor @1.20.2..1.21.1:
         this.randomSequences = Objects.requireNonNullElseGet(
             randomSequencesState, () -> this.getDataStorage().computeIfAbsent(RandomSequences.factory(l), "random_sequences")
         );
-anchor @1.21.11..:
+anchor @1.21.3..1.21.10:
+            this.portalForcer = new PortalForcer(this);
+            this.updateSkyBrightness();
+anchor @1.21.11..26.2:
             this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
             this.updateSkyBrightness();
-insert-after @..1.20.6:
+anchor @26.3..:
+            this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
+            this.uncachedBiomeResolver = this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState());
+            this.updateSkyBrightness();
+insert-after @..1.15.2:
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(levelStorage, dimensionType);
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, levelStorage);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.16.1..1.16.4:
+    this.convertable = session;
+    // 次元のフォルダはチャンクを保存するときに作られるので、この時点ではまだ無い。
+    // 先に作らないと WorldUUID が uid.dat を書けず、起動のたびに別の UUID になる。
+    // 局所変数を足すと vanilla の LVT がずれるので、同じ式を 2 回書く。
+    session.getDimensionPath(resourceKey).mkdirs();
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(session, resourceKey);
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, session);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.16.5..1.16.5:
+    this.convertable = session;
+    // 次元のフォルダはチャンクを保存するときに作られるので、この時点ではまだ無い。
+    // 先に作らないと WorldUUID が uid.dat を書けず、起動のたびに別の UUID になる。
+    // 局所変数を足すと vanilla の LVT がずれるので、同じ式を 2 回書く。
+    session.getDimensionPath(worldKey).mkdirs();
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(session, worldKey);
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, session);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.17..1.17.1:
+    this.convertable = session;
+    // 次元のフォルダはチャンクを保存するときに作られるので、この時点ではまだ無い。
+    // 先に作らないと WorldUUID が uid.dat を書けず、起動のたびに別の UUID になる。
+    // 局所変数を足すと vanilla の LVT がずれるので、同じ式を 2 回書く。1.17.1 の getDimensionPath は File を返す。
+    session.getDimensionPath(worldKey).mkdirs();
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(session, worldKey);
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, session);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.18..1.21.1:
     this.convertable = session;
     // 次元のフォルダはチャンクを保存するときに作られるので、この時点ではまだ無い。
     // 先に作らないと WorldUUID が uid.dat を書けず、起動のたびに別の UUID になる。
@@ -19,6 +64,51 @@ insert-after @..1.20.6:
     session.getDimensionPath(worldKey).toFile().mkdirs();
     this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(session, worldKey);
     dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, session);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.21.3..1.21.3:
+    this.levelStorageAccess = session;
+    this.bukkitName = worldKey == Level.OVERWORLD ? session.getLevelId()
+            : session.getLevelId() + "_" + (worldKey == Level.NETHER ? "nether"
+                    : worldKey == Level.END ? "the_end"
+                            : worldKey.location().getNamespace() + "_" + worldKey.location().getPath());
+    this.convertable = session;
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(session, worldKey);
+    this.shifuCreateConfigs();
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, session);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.21.4..1.21.8:
+    this.levelStorageAccess = levelStorageAccess;
+    this.bukkitName = dimension == Level.OVERWORLD ? levelStorageAccess.getLevelId()
+            : levelStorageAccess.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
+                    : dimension == Level.END ? "the_end"
+                            : dimension.location().getNamespace() + "_" + dimension.location().getPath());
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(levelStorageAccess, dimension);
+    this.shifuCreateConfigs();
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, levelStorageAccess);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.21.9..1.21.9:
+    this.levelStorageAccess = storageSource;
+    this.bukkitName = dimension == Level.OVERWORLD ? storageSource.getLevelId()
+            : storageSource.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
+                    : dimension == Level.END ? "the_end"
+                            : dimension.location().getNamespace() + "_" + dimension.location().getPath());
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(storageSource, dimension);
+    // Paper は世界の名前をログに出すために ServerLevel を渡す版を足している。出る文字が変わるだけなので vanilla の版を使う
+    this.levelLoadListener = new net.minecraft.server.level.progress.LoggingLevelLoadListener(false);
+    this.shifuCreateConfigs();
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, storageSource);
+    this.getCraftServer().addWorld(this.getWorld());
+insert-after @1.21.10..1.21.10:
+    this.levelStorageAccess = levelStorageAccess;
+    this.bukkitName = dimension == Level.OVERWORLD ? levelStorageAccess.getLevelId()
+            : levelStorageAccess.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
+                    : dimension == Level.END ? "the_end"
+                            : dimension.location().getNamespace() + "_" + dimension.location().getPath());
+    this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(levelStorageAccess, dimension);
+    // Paper は世界の名前をログに出すために ServerLevel を渡す版を足している。出る文字が変わるだけなので vanilla の版を使う
+    this.levelLoadListener = new net.minecraft.server.level.progress.LoggingLevelLoadListener(false);
+    this.shifuCreateConfigs();
+    dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, levelStorageAccess);
     this.getCraftServer().addWorld(this.getWorld());
 insert-after @1.21.11..1.21.11:
     this.levelStorageAccess = levelStorageAccess;
@@ -32,7 +122,7 @@ insert-after @1.21.11..1.21.11:
     this.shifuCreateConfigs();
     dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, levelStorageAccess);
     this.getCraftServer().addWorld(this.getWorld());
-insert-after @26.2..:
+insert-after @26.1.1..:
     if (!(levelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides)) {
         this.bukkitName = dimension == Level.OVERWORLD ? levelStorage.getLevelId() : levelStorage.getLevelId() + "_" + (dimension == Level.NETHER ? "nether" : dimension == Level.END ? "the_end" : dimension.identifier().getNamespace() + "_" + dimension.identifier().getPath());
         this.uuid = this.getDataStorage().computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE).uuid();
@@ -46,21 +136,49 @@ insert-after @26.2..:
 # CraftEntity.teleport0 は valid でないエンティティを動かさない(false を返す)ので、
 # 付けないとプラグインからのテレポートが全部失敗する。bot で実測した。
 file: net/minecraft/server/level/ServerLevel.java
-anchor:
+anchor @..1.16.5:
+    this.entitiesByUuid.put(entity.getUUID(), entity);
+    this.getChunkSource().addEntity(entity);
+anchor @1.17..1.18:
+            if (entity instanceof EnderDragon) {
+                for (EnderDragonPart enderDragonPart : ((EnderDragon)entity).getSubEntities()) {
+                    ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
+                }
+            }
+anchor @1.18.1..1.18.2:
+            if (entity instanceof EnderDragon enderDragon) {
+                for (EnderDragonPart enderDragonPart : enderDragon.getSubEntities()) {
+                    ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
+                }
+            }
+anchor @1.19..:
     entity.updateDynamicGameEventListener(DynamicGameEventListener::add);
-insert-after:
+insert @..1.19.4:
+    entity.valid = true;
+insert-after @1.20..1.20.2:
+    entity.valid = true;
+insert-after @1.20.4..:
     entity.inWorld = true;
     entity.valid = true;
 
 file: net/minecraft/server/level/ServerLevel.java
-anchor:
+anchor @..1.16.5:
+    this.getScoreboard().entityRemoved(entity);
+    if (entity instanceof Mob) {
+    this.navigations.remove(((Mob)entity).getNavigation());
+    }
+anchor @1.17..1.18.2:
+            if (gameEventListenerRegistrar != null) {
+                gameEventListenerRegistrar.onListenerRemoved(entity.level);
+            }
+anchor @1.19..:
     entity.updateDynamicGameEventListener(DynamicGameEventListener::remove);
 insert-after:
     entity.valid = false;
 
 # 死亡の落とし物と経験値オーブを控えに移す。控えている最中でなければ何もしないので、
 # プラグインを入れていないときに増える仕事は参照 1 つの比較。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
     private boolean addEntity(Entity entity) {
@@ -71,9 +189,13 @@ insert-after:
 
 # WorldBorder.world。WorldBorderBoundsChangeEvent などが読む。
 # Paper は ServerLevel の構築子で入れている。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/level/ServerLevel.java
-anchor:
+anchor @..1.15.2:
+    this.getWorldBorder().setAbsoluteMaxSize(minecraftServer.getAbsoluteMaxWorldSize());
+anchor @1.16.1..1.19.2:
+        this.getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
+anchor @1.19.3..1.21.1:
         this.gameEventDispatcher = new GameEventDispatcher(this);
 insert-after:
     this.getWorldBorder().world = this;

@@ -3,13 +3,16 @@
 # 効かないもの: 効果の無いポーション(Paper は出す。vanilla は onHitAsPotion を呼ばない)と、
 # 取り消したときの飛沫の粒子の抑制(Paper は出さない)。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java.patch
-versions: 1.21.11..
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java.patch
+versions: 1.21.5..
+file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/ThrownLingeringPotion.java
+file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java
 vars: cloud
 anchor:
     level.addFreshEntity($cloud);
-insert:
+insert @1.21.5..1.21.5:
+    if (dev.shifu.event.EntityEvents.lingeringSplash(this, $cloud)) {
+insert @1.21.6..:
     if (dev.shifu.event.EntityEvents.lingeringSplash(this, hitResult, $cloud)) {
 insert-after:
     }

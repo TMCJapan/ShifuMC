@@ -1,16 +1,26 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityInsideBlockEvent
+versions: 1.16.5..
 file: net/minecraft/world/level/block/BasePressurePlateBlock.java
-anchor @..1.20.6:
+vars: level
+anchor @1.16.5..1.20.4:
+    public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+anchor @1.20.5..1.21.1:
     protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-anchor @1.21.11..:
+anchor @1.21.3..1.21.8:
+    if (!$level.isClientSide) {
+anchor @1.21.9..:
     if (!level.isClientSide()) {
-insert @1.21.11..:
+insert @1.21.3..1.21.8:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at($level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
+    }
+insert @1.21.9..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
     }
-insert-after @..1.20.6:
+insert-after @1.16.5..1.21.1:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityInsideBlockEvent.class)
             && !new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
 
@@ -19,39 +29,63 @@ file: net/minecraft/world/level/block/BasePressurePlateBlock.java
 vars: oldSignal signal
 anchor:
     if ($oldSignal != $signal) {
-insert @..1.20.6:
+insert @..1.19.4:
+    // CraftBukkit start - Interact Pressure Plate
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)
+            && flag != flag1) {
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), $oldSignal, $signal);
+        eventRedstone.callEvent();
+
+        flag1 = eventRedstone.getNewCurrent() > 0;
+        $signal = eventRedstone.getNewCurrent();
+    }
+    // CraftBukkit end
+insert @1.20..1.21.1:
     // CraftBukkit start - Interact Pressure Plate
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)
             && bl != bl2) {
-        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), output, i);
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), $oldSignal, $signal);
         eventRedstone.callEvent();
 
         bl2 = eventRedstone.getNewCurrent() > 0;
-        i = eventRedstone.getNewCurrent();
+        $signal = eventRedstone.getNewCurrent();
     }
     // CraftBukkit end
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+
+        // CraftBukkit start - Interact Pressure Plate
+        if (bl != bl2) {
+            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), $oldSignal, $signal);
+            eventRedstone.callEvent();
+
+            bl2 = eventRedstone.getNewCurrent() > 0;
+            $signal = eventRedstone.getNewCurrent();
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
 
         // CraftBukkit start - Interact Pressure Plate
         if (flag != flag1) {
-            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), currentSignal, signalStrength);
+            org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), $oldSignal, $signal);
             eventRedstone.callEvent();
 
             flag1 = eventRedstone.getNewCurrent() > 0;
-            signalStrength = eventRedstone.getNewCurrent();
+            $signal = eventRedstone.getNewCurrent();
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
 
         // Paper start - Call BlockRedstoneEvent
-        if (oldSignal != signal) {
-            org.bukkit.event.block.BlockRedstoneEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, oldSignal, signal);
+        if ($oldSignal != $signal) {
+            org.bukkit.event.block.BlockRedstoneEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, $oldSignal, $signal);
 
-            signal = event.getNewCurrent();
-            isPressed = signal > 0;
+            $signal = event.getNewCurrent();
+            isPressed = $signal > 0;
         }
         // Paper end - Call BlockRedstoneEvent
     }

@@ -1,17 +1,29 @@
 # 26.3 で抜けていた発火の続き(ウォーデン、道を引く、地図)。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/monster/warden/Warden.java.patch、
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/monster/warden/Warden.java.patch、
 #   ai/navigation/PathNavigation.java.patch、world/item/EmptyMapItem.java.patch
 
 # WardenAngerChangeEvent。ウォーデンの怒りを足す直前。取り消されたら足さない。プラグインが変えた怒りにするため、
 # 引数は final なので変えた量で呼び直す(中では出さない)。
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/monster/warden/Warden.java
 vars: maybeSwitchTarget
 anchor:
     WardenAi.setDigCooldown(this);
     boolean $maybeSwitchTarget = !(this.getTarget() instanceof Player);
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.WardenAngerChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add WardenAngerChangeEvent
+        int activeAnger = this.angerManagement.getActiveAnger(entity);
+        io.papermc.paper.event.entity.WardenAngerChangeEvent event = new io.papermc.paper.event.entity.WardenAngerChangeEvent((org.bukkit.entity.Warden) this.getBukkitEntity(), entity.getBukkitEntity(), activeAnger, Math.min(150, activeAnger + amount));
+        this.level().getCraftServer().getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+        amount = event.getNewAnger() - activeAnger;
+        // Paper end - Add WardenAngerChangeEvent
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.WardenAngerChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add WardenAngerChangeEvent
         int activeAnger = this.angerManagement.getActiveAnger(entity);
@@ -23,7 +35,7 @@ insert @1.21.11..1.21.11:
         offset = event.getNewAnger() - activeAnger;
         // Paper end - Add WardenAngerChangeEvent
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EntityEvents.wardenAnger(this, entity, this.angerManagement.getActiveAnger(entity), amount) != amount) {
         dev.shifu.event.EntityEvents.wardenAngerRedirected(this, entity, playSound);
         return;
@@ -32,39 +44,50 @@ insert @26.2..:
 # EntityPathfindEvent。道を引く直前。取り消された行き先を外し、全部外れたら道を引かない。外れたものがあれば
 # 残りで呼び直す(中では出さない)。Paper の「世界の境界の外へ道を引かない」は Paper の挙動なので入れない。
 # 追う相手は createPath(Entity, int) の頭で置く。
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
 vars: profiler
 anchor:
     ProfilerFiller $profiler = Profiler.get();
     $profiler.push("pathfind");
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EntityEvents.pathfind(this.mob, positions) != positions) {
+        return dev.shifu.event.EntityEvents.pathfindLeft()
+                ? this.createPath(dev.shifu.event.EntityEvents.pathfindTargets(), range, useHeadPos, distance, followRange)
+                : null;
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EntityEvents.pathfind(this.mob, targets) != targets) {
         return dev.shifu.event.EntityEvents.pathfindLeft()
                 ? this.createPath(dev.shifu.event.EntityEvents.pathfindTargets(), regionOffset, offsetUpward, reachRange, followRange)
                 : null;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EntityEvents.pathfind(this.mob, targets) != targets) {
         return dev.shifu.event.EntityEvents.pathfindLeft()
                 ? this.createPath(dev.shifu.event.EntityEvents.pathfindTargets(), radiusOffset, above, reachRange, maxPathLength)
                 : null;
     }
 
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/ai/navigation/PathNavigation.java
+vars: target
+anchor @1.21.3..1.21.3:
+    public Path createPath(Entity $target, int distance) {
+anchor @1.21.4..1.21.9:
+    public Path createPath(Entity $target, int accuracy) {
+anchor @1.21.10..1.21.10:
+    public Path createPath(Entity $target, int reachRange) {
 anchor @1.21.11..1.21.11:
-    public @Nullable Path createPath(Entity entity, int reachRange) {
-anchor @26.2..:
-    public @Nullable Path createPath(final Entity target, final int reachRange) {
-insert-after @1.21.11..1.21.11:
-    dev.shifu.event.EntityEvents.pathfindTarget(entity);
-insert-after @26.2..:
-    dev.shifu.event.EntityEvents.pathfindTarget(target);
+    public @Nullable Path createPath(Entity $target, int reachRange) {
+anchor @26.1.1..:
+    public @Nullable Path createPath(final Entity $target, final int reachRange) {
+insert-after:
+    dev.shifu.event.EntityEvents.pathfindTarget($target);
 
 # PlayerMapFilledEvent。空の地図から地図を作った直後、持たせる前。プラグインが替えた地図を持たせる。
 # 空の地図は減らす前に写しておく(Paper と同じ)。
-versions: 1.21.11..
+versions: 1.21.5..
 file: net/minecraft/world/item/EmptyMapItem.java
 vars: itemStack
 anchor:
@@ -72,7 +95,7 @@ anchor:
 insert:
     dev.shifu.event.PlayerEvents.mapFillBefore($itemStack);
 
-versions: 1.21.11..
+versions: 1.21.5..
 file: net/minecraft/world/item/EmptyMapItem.java
 vars: itemStack map
 anchor:

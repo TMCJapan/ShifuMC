@@ -1,12 +1,226 @@
 # Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
 
-# Paper は Level の構築子で this.world = new CraftWorld((ServerLevel) this, gen, biomeProvider, environment)
-versions: ..1.20.6
+# Paper は Level の構築子で this.world = new CraftWorld((ServerLevel) this, gen, environment)(1.16.5 は BiomeProvider を取らない)
+# 1.18.2 の Paper の世界ごとの設定は PaperWorldConfig(名前, SpigotWorldConfig)で、
+# configuration パッケージ(createWorldContextMap)はまだ無い。
+# 1.18.2 の構築子は registryAccess も damageSources も持たないので、先頭の 2 行に当てる。
+# 1.15.2 の構築子は次元を DimensionType で受ける。nether / end の levelData は主世界を包む DerivedLevelData で、
+# getLevelName() は 3 つとも主世界の名前を返す。1.15.2 の Bukkit に Environment.CUSTOM は無い。
+versions: ..1.15.2
 file: net/minecraft/world/level/Level.java
 anchor:
+    this.profiler = profilerFiller;
+    this.levelData = levelData;
+insert @..1.14.2:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final String shifuLevelName = levelData.getLevelName();
+    final String shifuBukkitName = dimensionType == DimensionType.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (dimensionType == DimensionType.NETHER ? "nether"
+                    : dimensionType == DimensionType.THE_END ? "the_end"
+                            : String.valueOf(DimensionType.getName(dimensionType)).replace(':', '_'));
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, dimensionType == DimensionType.NETHER ? org.bukkit.World.Environment.NETHER : dimensionType == DimensionType.THE_END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);
+insert @1.14.3..1.14.3:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final String shifuLevelName = levelData.getLevelName();
+    final String shifuBukkitName = dimensionType == DimensionType.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (dimensionType == DimensionType.NETHER ? "nether"
+                    : dimensionType == DimensionType.THE_END ? "the_end"
+                            : String.valueOf(DimensionType.getName(dimensionType)).replace(':', '_'));
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, dimensionType == DimensionType.NETHER ? org.bukkit.World.Environment.NETHER : dimensionType == DimensionType.THE_END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);
+insert @1.14.4..1.15.2:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final String shifuLevelName = levelData.getLevelName();
+    final String shifuBukkitName = dimensionType == DimensionType.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (dimensionType == DimensionType.NETHER ? "nether"
+                    : dimensionType == DimensionType.THE_END ? "the_end"
+                            : DimensionType.getName(dimensionType).getNamespace() + "_" + DimensionType.getName(dimensionType).getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, dimensionType == DimensionType.NETHER ? org.bukkit.World.Environment.NETHER : dimensionType == DimensionType.THE_END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);
+
+# Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
+
+# Paper は Level の構築子で this.world = new CraftWorld((ServerLevel) this, gen, biomeProvider, environment)
+versions: 1.16.1..1.21.1
+file: net/minecraft/world/level/Level.java
+vars: properties
+anchor @1.16.1..1.19.3:
+        this.profiler = profiler;
+        this.levelData = $properties;
+anchor @1.19.4..1.21.1:
         this.registryAccess = registryManager;
         this.damageSources = new DamageSources(registryManager);
-insert-after:
+insert @1.16.1..1.16.1:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = resourceKey == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (resourceKey == Level.NETHER ? "nether"
+                    : resourceKey == Level.END ? "the_end"
+                            : resourceKey.location().getNamespace() + "_" + resourceKey.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, resourceKey == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : resourceKey == Level.NETHER ? org.bukkit.World.Environment.NETHER : resourceKey == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);
+insert @1.16.2..1.16.4:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
+                    : registryRef == Level.END ? "the_end"
+                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);
+insert @1.16.5..1.17:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
+                    : registryRef == Level.END ? "the_end"
+                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
+insert @1.17.1..1.18.2:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
+                    : registryRef == Level.END ? "the_end"
+                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = new com.destroystokyo.paper.PaperWorldConfig(shifuBukkitName, this.spigotConfig);
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
+insert @1.19..1.19.3:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig() を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
+                    : registryRef == Level.END ? "the_end"
+                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = shifuServer.paperConfigurations.createWorldConfig(
+            io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
+                    dev.shifu.event.ShifuBootstrap.worldConfigFolder(shifuServer, $properties),
+                    shifuBukkitName, registryRef.location(), this.spigotConfig));
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
+insert-after @1.19.4..1.19.4:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig() を読むので、
+    // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
+                    : registryRef == Level.END ? "the_end"
+                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = shifuServer.paperConfigurations.createWorldConfig(
+            io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
+                    dev.shifu.event.ShifuBootstrap.worldConfigFolder(shifuServer, properties),
+                    shifuBukkitName, registryRef.location(), this.spigotConfig));
+    // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
+insert-after @1.20..1.20.1:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。1.20.6 の CraftWorld の
+    // 構築子は paperConfig() を読むので、CraftWorld より先に作る。
+    // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。
+    // 世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
+                    : registryRef == Level.END ? "the_end"
+                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = shifuServer.paperConfigurations.createWorldConfig(
+            io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
+                    dev.shifu.event.ShifuBootstrap.worldConfigFolder(shifuServer, properties),
+                    shifuBukkitName, registryRef.location(), this.spigotConfig));
+    // CraftWorld.getName() が読む。Paper は世界ごとにフォルダを分けるので
+    // LevelStorageAccess から取れるが、Shifu は 1 つのフォルダに 3 次元を置くため
+    // ここで分けた名前を欄に入れる。ServerLevel の欄の宣言に初期値は無いので、
+    // super から戻ったあとも消えない。
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
+insert-after @1.20.2..1.20.4:
+    // Paper は構築子の頭で spigotConfig と paperConfig を作る。1.20.6 の CraftWorld の
+    // 構築子は paperConfig() を読むので、CraftWorld より先に作る。
+    // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。
+    // 世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
+    final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
+    final String shifuLevelName = shifuServer.getWorldData().getLevelName();
+    final String shifuBukkitName = registryRef == Level.OVERWORLD ? shifuLevelName
+            : shifuLevelName + "_" + (registryRef == Level.NETHER ? "nether"
+                    : registryRef == Level.END ? "the_end"
+                            : registryRef.location().getNamespace() + "_" + registryRef.location().getPath());
+    this.spigotConfig = new org.spigotmc.SpigotWorldConfig(shifuBukkitName);
+    this.paperConfig = shifuServer.paperConfigurations.createWorldConfig(
+            io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(
+                    dev.shifu.event.ShifuBootstrap.worldConfigFolder(shifuServer, properties),
+                    shifuBukkitName, registryRef.location(), this.spigotConfig,
+                    registryManager));
+    // CraftWorld.getName() が読む。Paper は世界ごとにフォルダを分けるので
+    // LevelStorageAccess から取れるが、Shifu は 1 つのフォルダに 3 次元を置くため
+    // ここで分けた名前を欄に入れる。ServerLevel の欄の宣言に初期値は無いので、
+    // super から戻ったあとも消えない。
+    ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
+    // Anti-Xray は繋いでいない。CraftWorld が読むので、何もしない実装を入れておく
+    this.chunkPacketBlockController = com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, registryRef == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : registryRef == Level.NETHER ? org.bukkit.World.Environment.NETHER : registryRef == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
+insert-after @1.20.5..1.21.1:
     // Paper は構築子の頭で spigotConfig と paperConfig を作る。1.20.6 の CraftWorld の
     // 構築子は paperConfig() を読むので、CraftWorld より先に作る。
     // paper-world.yml のフォルダは、per-world の地獄と果てだけ次元のフォルダ(ShifuBootstrap.worldConfigFolder)。
@@ -35,12 +249,16 @@ insert-after:
 # Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
 
 # Paper は Level の構築子で this.world = new CraftWorld((ServerLevel) this, worldKey, biomeProvide
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/Level.java
-anchor:
+anchor @1.21.3..1.21.3:
+    this.damageSources = new DamageSources(registryManager);
+anchor @1.21.4..1.21.8:
+            this.damageSources = new DamageSources(registryAccess);
+anchor @1.21.9..:
             this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
             this.damageSources = new DamageSources(registryAccess);
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.3..26.1.1:
     this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, dimension == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : dimension == Level.NETHER ? org.bukkit.World.Environment.NETHER : dimension == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
-insert-after @26.2..:
+insert-after @26.1.2..:
     this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(dimension.identifier()), null, dimension == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : dimension == Level.NETHER ? org.bukkit.World.Environment.NETHER : dimension == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);

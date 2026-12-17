@@ -3,11 +3,24 @@
 # VehicleEntityCollisionEvent。Paper は push(Entity) の 2 つの枝それぞれで、
 # super.push の手前に置いている。後ろに置くと取り消しても押した分が戻らず、
 # 舟どうしのときは 2 つの枝の分が両方出る。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/vehicle/Boat.java
 anchor:
     super.push(entity);
-insert:
+insert @..1.19.4:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)
+            && !this.isPassengerOfSameVehicle(entity)) {
+        org.bukkit.event.vehicle.VehicleEntityCollisionEvent event = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
+            (org.bukkit.entity.Vehicle) this.getBukkitEntity(), entity.getBukkitEntity());
+        this.level.getCraftServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled()) {
+            return;
+        }
+    }
+    // CraftBukkit end
+insert @1.20..1.21.1:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)
             && !this.isPassengerOfSameVehicle(entity)) {
@@ -23,11 +36,87 @@ insert:
 count: 2
 
 # VehicleMoveEvent, VehicleUpdateEvent
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/vehicle/Boat.java
 anchor:
     this.tickBubbleColumn();
-insert:
+insert @..1.14.4:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleUpdateEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleMoveEvent.class)) {
+        org.bukkit.Server server = this.level.getCraftServer();
+        org.bukkit.World bworld = this.level.getWorld();
+
+        org.bukkit.Location to = new org.bukkit.Location(bworld, this.x, this.y, this.z, this.yRot, this.xRot);
+        org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
+
+        server.getPluginManager().callEvent(new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle));
+
+        if (this.lastLocation != null && !this.lastLocation.equals(to)) {
+            org.bukkit.event.vehicle.VehicleMoveEvent event = new org.bukkit.event.vehicle.VehicleMoveEvent(vehicle, this.lastLocation, to);
+            server.getPluginManager().callEvent(event);
+        }
+        this.lastLocation = vehicle.getLocation();
+    }
+    // CraftBukkit end
+insert @1.15..1.16.5:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleUpdateEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleMoveEvent.class)) {
+        org.bukkit.Server server = this.level.getCraftServer();
+        org.bukkit.World bworld = this.level.getWorld();
+
+        org.bukkit.Location to = new org.bukkit.Location(bworld, this.getX(), this.getY(), this.getZ(), this.yRot, this.xRot);
+        org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
+
+        server.getPluginManager().callEvent(new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle));
+
+        if (this.lastLocation != null && !this.lastLocation.equals(to)) {
+            org.bukkit.event.vehicle.VehicleMoveEvent event = new org.bukkit.event.vehicle.VehicleMoveEvent(vehicle, this.lastLocation, to);
+            server.getPluginManager().callEvent(event);
+        }
+        this.lastLocation = vehicle.getLocation();
+    }
+    // CraftBukkit end
+insert @1.17..1.19.3:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleUpdateEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleMoveEvent.class)) {
+        org.bukkit.Server server = this.level.getCraftServer();
+        org.bukkit.World bworld = this.level.getWorld();
+
+        org.bukkit.Location to = new org.bukkit.Location(bworld, this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+        org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
+
+        server.getPluginManager().callEvent(new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle));
+
+        if (this.lastLocation != null && !this.lastLocation.equals(to)) {
+            org.bukkit.event.vehicle.VehicleMoveEvent event = new org.bukkit.event.vehicle.VehicleMoveEvent(vehicle, this.lastLocation, to);
+            server.getPluginManager().callEvent(event);
+        }
+        this.lastLocation = vehicle.getLocation();
+    }
+    // CraftBukkit end
+insert @1.19.4..1.19.4:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleUpdateEvent.class)
+            || dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleMoveEvent.class)) {
+        org.bukkit.Server server = this.level.getCraftServer();
+        org.bukkit.World bworld = this.level.getWorld();
+
+        org.bukkit.Location to = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.position(), bworld, this.getYRot(), this.getXRot());
+        org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
+
+        server.getPluginManager().callEvent(new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle));
+
+        if (this.lastLocation != null && !this.lastLocation.equals(to)) {
+            org.bukkit.event.vehicle.VehicleMoveEvent event = new org.bukkit.event.vehicle.VehicleMoveEvent(vehicle, this.lastLocation, to);
+            server.getPluginManager().callEvent(event);
+        }
+        this.lastLocation = vehicle.getLocation();
+    }
+    // CraftBukkit end
+insert @1.20..1.21.1:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleUpdateEvent.class)
             || dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleMoveEvent.class)) {

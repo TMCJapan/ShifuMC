@@ -1,20 +1,90 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerPurchaseEvent, PlayerTradeEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/inventory/MerchantResultSlot.java
 vars: offer
 anchor:
     if ($offer != null) {
+insert @1.21.3..1.21.3:
+    if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerTradeEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerPurchaseEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent
+        io.papermc.paper.event.player.PlayerPurchaseEvent event = null;
+        if ($offer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            if (this.merchant instanceof net.minecraft.world.entity.npc.AbstractVillager abstractVillager) {
+                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), $offer.asBukkit(), true, true);
+            } else if (this.merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant minecraftMerchant) {
+                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), $offer.asBukkit(), false, true);
+            }
+            if (event != null) {
+                if (!event.callEvent()) {
+                    stack.setCount(0);
+                    event.getPlayer().updateInventory(); // 1.21.3 の Paper は取引の一覧を送り直さない
+                    return;
+                }
+                $offer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
+            }
+        }
+        this.checkTakeAchievements(stack);
+        // Paper end - Add PlayerTradeEvent and PlayerPurchaseEvent
+    }
+insert @1.21.4..1.21.4:
+    if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerTradeEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerPurchaseEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent
+        io.papermc.paper.event.player.PlayerPurchaseEvent event = null;
+        if ($offer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            if (this.merchant instanceof net.minecraft.world.entity.npc.AbstractVillager abstractVillager) {
+                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), $offer.asBukkit(), true, true);
+            } else if (this.merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant minecraftMerchant) {
+                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), $offer.asBukkit(), false, true);
+            }
+            if (event != null) {
+                if (!event.callEvent()) {
+                    stack.setCount(0);
+                    player.containerMenu.sendAllDataToRemote();
+                    int level = merchant instanceof net.minecraft.world.entity.npc.Villager villager ? villager.getVillagerData().getLevel() : 1;
+                    serverPlayer.sendMerchantOffers(player.containerMenu.containerId, merchant.getOffers(), level, merchant.getVillagerXp(), merchant.showProgressBar(), merchant.canRestock());
+                    return;
+                }
+                $offer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
+            }
+        }
+        this.checkTakeAchievements(stack);
+        // Paper end - Add PlayerTradeEvent and PlayerPurchaseEvent
+    }
+insert @1.21.5..1.21.10:
+    if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerTradeEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerPurchaseEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent
+        io.papermc.paper.event.player.PlayerPurchaseEvent event = null;
+        if ($offer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            if (this.merchant instanceof net.minecraft.world.entity.npc.AbstractVillager abstractVillager) {
+                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), $offer.asBukkit(), true, true);
+            } else if (this.merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant minecraftMerchant) {
+                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), $offer.asBukkit(), false, true);
+            }
+            if (event != null) {
+                if (!event.callEvent()) {
+                    stack.setCount(0);
+                    player.containerMenu.sendAllDataToRemote();
+                    int level = merchant instanceof net.minecraft.world.entity.npc.Villager villager ? villager.getVillagerData().level() : 1;
+                    serverPlayer.sendMerchantOffers(player.containerMenu.containerId, merchant.getOffers(), level, merchant.getVillagerXp(), merchant.showProgressBar(), merchant.canRestock());
+                    return;
+                }
+                $offer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
+            }
+        }
+        this.checkTakeAchievements(stack);
+        // Paper end - Add PlayerTradeEvent and PlayerPurchaseEvent
+    }
 insert @1.21.11..1.21.11:
     if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerTradeEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerPurchaseEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent
         io.papermc.paper.event.player.PlayerPurchaseEvent event = null;
-        if (activeOffer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+        if ($offer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             if (this.merchant instanceof net.minecraft.world.entity.npc.villager.AbstractVillager abstractVillager) {
-                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), activeOffer.asBukkit(), true, true);
+                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), $offer.asBukkit(), true, true);
             } else if (this.merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant minecraftMerchant) {
-                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), minecraftMerchant.getCraftMerchant(), activeOffer.asBukkit(), false, true);
+                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), minecraftMerchant.getCraftMerchant(), $offer.asBukkit(), false, true);
             }
             if (event != null) {
                 if (!event.callEvent()) {
@@ -24,21 +94,21 @@ insert @1.21.11..1.21.11:
                     serverPlayer.sendMerchantOffers(player.containerMenu.containerId, merchant.getOffers(), level, merchant.getVillagerXp(), merchant.showProgressBar(), merchant.canRestock());
                     return;
                 }
-                activeOffer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
+                $offer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
             }
         }
         this.checkTakeAchievements(stack);
         // Paper end - Add PlayerTradeEvent and PlayerPurchaseEvent
     }
-insert @26.2..:
+insert @26.1.1..:
     if ((dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerTradeEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerPurchaseEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent
         io.papermc.paper.event.player.PlayerPurchaseEvent event = null;
-        if (offer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+        if ($offer != null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             if (this.merchant instanceof net.minecraft.world.entity.npc.villager.AbstractVillager abstractVillager) {
-                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), offer.asBukkit(), true, true);
+                event = new io.papermc.paper.event.player.PlayerTradeEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.AbstractVillager) abstractVillager.getBukkitEntity(), $offer.asBukkit(), true, true);
             } else if (this.merchant instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom.MinecraftMerchant minecraftMerchant) {
-                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), minecraftMerchant.getCraftMerchant(), offer.asBukkit(), false, true);
+                event = new io.papermc.paper.event.player.PlayerPurchaseEvent(serverPlayer.getBukkitEntity(), minecraftMerchant.getCraftMerchant(), $offer.asBukkit(), false, true);
             }
             if (event != null) {
                 if (!event.callEvent()) {
@@ -48,7 +118,7 @@ insert @26.2..:
                     serverPlayer.sendMerchantOffers(player.containerMenu.containerId, merchant.getOffers(), level, merchant.getVillagerXp(), merchant.showProgressBar(), merchant.canRestock());
                     return;
                 }
-                offer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
+                $offer = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getTrade()).toMinecraft();
             }
         }
         this.checkTakeAchievements(carried);

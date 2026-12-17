@@ -1,32 +1,45 @@
 # PhantomPreSpawnEvent。ファントムを 1 匹作る直前。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/level/levelgen/PhantomSpawner.java
+vars: world
 anchor:
-                                                Phantom phantom = EntityType.PHANTOM.create(world);
-insert:
-    if (!dev.shifu.event.EntityEvents.phantomPreSpawn(world, blockPos2, serverPlayer)) {
+                                                Phantom phantom = EntityType.PHANTOM.create($world);
+insert @..1.19.4:
+    if (!dev.shifu.event.EntityEvents.phantomPreSpawn($world, blockPos1, (ServerPlayer)player)) {
+        continue;
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.EntityEvents.phantomPreSpawn($world, blockPos2, serverPlayer)) {
         continue;
     }
 
 # PhantomPreSpawnEvent。群れの 1 体を作る直前。取り消されたらその 1 体を飛ばし、
 # shouldAbortSpawn なら群れの残りもやめる。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/level/levelgen/PhantomSpawner.java.patch
-versions: 1.21.11..
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/levelgen/PhantomSpawner.java.patch
+versions: 1.21.3..
 file: net/minecraft/world/level/levelgen/PhantomSpawner.java
-anchor @1.21.11..1.21.11:
-    Phantom phantom = EntityType.PHANTOM.create(level, EntitySpawnReason.NATURAL);
+vars: level
+anchor @1.21.3..26.1.2:
+    Phantom phantom = EntityType.PHANTOM.create($level, EntitySpawnReason.NATURAL);
 anchor @26.2..:
-    Phantom phantom = EntityTypes.PHANTOM.create(level, EntitySpawnReason.NATURAL);
-insert @1.21.11..1.21.11:
-    if (dev.shifu.event.EntityEvents.phantomPreSpawn(level, blockPos1, serverPlayer) != 0) {
+    Phantom phantom = EntityTypes.PHANTOM.create($level, EntitySpawnReason.NATURAL);
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EntityEvents.phantomPreSpawn($level, blockPos2, serverPlayer) != 0) {
         if (dev.shifu.event.EntityEvents.phantomAbort()) {
             break;
         }
         continue;
     }
-insert @26.2..:
-    if (dev.shifu.event.EntityEvents.phantomPreSpawn(level, spawnPos, player) != 0) {
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EntityEvents.phantomPreSpawn($level, blockPos1, serverPlayer) != 0) {
+        if (dev.shifu.event.EntityEvents.phantomAbort()) {
+            break;
+        }
+        continue;
+    }
+insert @26.1.1..:
+    if (dev.shifu.event.EntityEvents.phantomPreSpawn($level, spawnPos, player) != 0) {
         if (dev.shifu.event.EntityEvents.phantomAbort()) {
             break;
         }

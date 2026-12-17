@@ -1,11 +1,17 @@
-# EntityTargetLivingEntityEvent(TEMPT)。Paper 26.2 は TemptGoal.canUse で、近くのプレイヤーを見つけたあとに出す。
+# EntityTargetLivingEntityEvent(TEMPT)。Paper 26.3 は TemptGoal.canUse で、近くのプレイヤーを見つけたあとに出す。
 # Shifu は出していなかった。登録があるときだけ、return の直前で相手を受け直す(取り消されたら null にして false)。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/entity/ai/goal/TemptGoal.java.patch
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/entity/ai/goal/TemptGoal.java.patch
 file: net/minecraft/world/entity/ai/goal/TemptGoal.java
-anchor:
+anchor @..1.16.5:
+    return this.player == null ? false : this.shouldFollowItem(this.player.getMainHandItem()) || this.shouldFollowItem(this.player.getOffhandItem());
+anchor @1.17..:
     return this.player != null;
-insert:
+insert @..1.16.5:
+    if (dev.shifu.event.EntityEvents.listeningTarget()) {
+        this.player = dev.shifu.event.EntityEvents.temptTarget(this.mob, this.player, this.player != null && (this.shouldFollowItem(this.player.getMainHandItem()) || this.shouldFollowItem(this.player.getOffhandItem())));
+    }
+insert @1.17..:
     if (dev.shifu.event.EntityEvents.listeningTarget()) {
         this.player = dev.shifu.event.EntityEvents.temptTarget(this.mob, this.player, true);
     }

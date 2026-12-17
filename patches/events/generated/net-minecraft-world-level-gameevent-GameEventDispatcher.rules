@@ -1,13 +1,51 @@
+# GenericGameEvent。ゲームイベントを配る直前。
+
+# 1.19.1 の配りは ServerLevel.gameEvent にある(GameEventDispatcher はチャンクごとの interface)。Paper 1.19.1 もそこで出す。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/level/ServerLevel.java:1567-1578
+versions: 1.19..1.19.2
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+        int sectionPosCoord = SectionPos.blockToSectionCoord(blockPos.getX() - notificationRadius);
+insert:
+    if (!dev.shifu.event.BlockEvents.genericGameEvent(this, event, blockPos, emitter.sourceEntity(), notificationRadius)) {
+        return;
+    }
+
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # GenericGameEvent
+versions: 1.19.3..
 file: net/minecraft/world/level/gameevent/GameEventDispatcher.java
 vars: sectionMinX center radius
 anchor:
     int $sectionMinX = SectionPos.blockToSectionCoord($center.getX() - $radius);
-insert @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.genericGameEvent(this.level, event, blockPos, emitter.sourceEntity(), i)) {
+insert @1.19.3..1.21.1:
+    if (!dev.shifu.event.BlockEvents.genericGameEvent(this.level, event, $center, emitter.sourceEntity(), $radius)) {
         return;
+    }
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.GenericGameEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.world.GenericGameEvent apiEvent = new org.bukkit.event.world.GenericGameEvent(
+            org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(event.value()), org.bukkit.craftbukkit.util.CraftLocation.toBukkit($center, this.level),
+            (emitter.sourceEntity() == null) ? null : emitter.sourceEntity().getBukkitEntity(), $radius, !org.bukkit.Bukkit.isPrimaryThread());
+        if (!apiEvent.callEvent()) {
+            return;
+        }
+        $radius = apiEvent.getRadius();
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.10:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.GenericGameEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.world.GenericGameEvent apiEvent = new org.bukkit.event.world.GenericGameEvent(
+            org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(gameEvent.value()), org.bukkit.craftbukkit.util.CraftLocation.toBukkit($center, this.level),
+            (context.sourceEntity() == null) ? null : context.sourceEntity().getBukkitEntity(), $radius, !org.bukkit.Bukkit.isPrimaryThread());
+        if (!apiEvent.callEvent()) {
+            return;
+        }
+        $radius = apiEvent.getRadius();
+        // CraftBukkit end
     }
 insert @1.21.11..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.GenericGameEvent.class)) { // Shifu - 登録が無ければ組み立てない

@@ -1,3 +1,196 @@
+# ProjectileHitEvent。投射物が何かに当たったとき。1.15.2 の Projectile は interface で、Paper は投射物の種類ごとに出す。
+# 取り消せない(取り消しと preOnHit は 1.16.5 から)。
+# - AbstractArrow・LlamaSpit・ShulkerBullet: onHit の頭
+# - AbstractHurtingProjectile(火の玉など)・ThrowableProjectile(雪玉など): tick で onHit を呼んだあと、消えていれば
+# - FishingHook: checkCollision で何かに当たったとき
+#
+# 読んだ位置(Paper 1.15.2): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java(onHit)、
+#   LlamaSpit.java(onHit)、ShulkerBullet.java(onHit)、AbstractHurtingProjectile.java(tick)、
+#   ThrowableProjectile.java(tick)、net/minecraft/world/entity/fishing/FishingHook.java(checkCollision)
+versions: ..1.15.2
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    protected void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+versions: ..1.15.2
+file: net/minecraft/world/entity/projectile/LlamaSpit.java
+anchor:
+    public void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+versions: ..1.15.2
+file: net/minecraft/world/entity/projectile/ShulkerBullet.java
+anchor:
+    protected void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+# ProjectileHitEvent。投射物が何かに当たったとき(onHit の頭)。1.16.4 の Paper は Projectile.onHit の頭で出し、
+# 取り消せない(取り消しと preOnHit は 1.16.5 から)。各投射物の onHit は super.onHit を呼ぶので、ここ 1 か所で出る。
+# Paper は火の玉(AbstractHurtingProjectile)が当たって消えたときにもう 1 度出すが、Shifu は 1 度だけ出す。
+#
+# 読んだ位置(Paper 1.16.4): Paper-Server の net/minecraft/world/entity/projectile/Projectile.java(onHit)、
+#   AbstractHurtingProjectile.java(tick)
+versions: 1.16.1..1.16.4
+file: net/minecraft/world/entity/projectile/Projectile.java
+anchor:
+    protected void onHit(HitResult hitResult) {
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
+# ProjectileHitEvent。投射物が何かに当たる直前。
+#
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3・1.21.1・1.20.6 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
+#   (preHitTargetOrDeflectSelf、onHitBlock の hitCancelled)
+# 1.20.4 は各投射物の tick が onHit を呼ぶ(Paper はそこを preOnHit に替えている。preOnHit は shim が写す Paper の本体で、
+# 発火して hitCancelled を置き、エンティティへの命中が取り消されなければ onHit を呼ぶ)
+# ProjectileCollideEvent(1.19.2 の Paper)。エンティティに当たる直前。取り消されたら当てない。
+# 矢は貫通の繰り返しも抜ける(Paper と同じく hitResult と entityHitResult を null にする)。火の玉と投げた物は下の onHit の規則の中で見る。
+# Paper は撃った側から見えないプレイヤーには出さずに取り消すが、それは Paper の動作の変更なので Shifu は出す。
+#
+# 読んだ位置(Paper 1.19.2): Paper-Server の net/minecraft/world/entity/projectile/AbstractArrow.java・AbstractHurtingProjectile.java・
+#   ThrowableProjectile.java(tick)、org/bukkit/craftbukkit/event/CraftEventFactory.java(callProjectileCollideEvent)
+versions: ..1.19.2
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    if (hitResult != null && !isNoPhysics) {
+insert @..1.16.4:
+    if (dev.shifu.event.EntityEvents.projectileCollideCancelled(this, hitResult)) {
+        hitResult = null;
+        entityHitResult = null;
+    }
+insert @1.16.5..1.19.2:
+    if (hitResult instanceof net.minecraft.world.phys.EntityHitResult
+            && dev.shifu.event.EntityEvents.projectileCollideCancelled(this, (net.minecraft.world.phys.EntityHitResult) hitResult)) {
+        hitResult = null;
+        entityHitResult = null;
+    }
+
+# ProjectileHitEvent。投射物が何かに当たる直前。
+#
+#
+# 読んだ位置(Paper 26.3。26.2・26.1.2・26.1.1・1.21.11・1.21.10・1.21.9・1.21.8・1.21.7・1.21.6・1.21.5・1.21.4 の同じパッチでも同じイベントを出す。1.21.3・1.21.1・1.20.6 の Paper-Server にも同じイベントがある): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
+#   (preHitTargetOrDeflectSelf、onHitBlock の hitCancelled)
+# 1.20.4 は各投射物の tick が onHit を呼ぶ(Paper はそこを preOnHit に替えている。preOnHit は shim が写す Paper の本体で、
+# 発火して hitCancelled を置き、エンティティへの命中が取り消されなければ onHit を呼ぶ)
+versions: 1.16.5..1.20.4
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+anchor:
+    this.onHit(hitResult);
+insert:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert-after:
+    }
+
+versions: ..1.20.4
+file: net/minecraft/world/entity/projectile/AbstractHurtingProjectile.java
+anchor:
+    this.onHit(hitResult);
+insert @..1.16.4:
+    if (!dev.shifu.event.EntityEvents.projectileCollideCancelled(this, hitResult)) {
+insert @1.16.5..1.19.2:
+    if (hitResult instanceof net.minecraft.world.phys.EntityHitResult
+            && dev.shifu.event.EntityEvents.projectileCollideCancelled(this, (net.minecraft.world.phys.EntityHitResult) hitResult)) {
+        // ProjectileCollideEvent で取り消された。当てない(Paper と同じ)
+    } else if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert @1.19.3..1.20.4:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert-after @..1.15.2:
+    if (this.removed) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    }
+    }
+insert-after @1.16.1..1.20.4:
+    }
+
+versions: 1.16.5..1.20.4
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+anchor:
+    this.onHit(hitResult);
+insert:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert-after:
+    }
+
+versions: 1.16.5..1.20.4
+file: net/minecraft/world/entity/projectile/FishingHook.java
+anchor:
+    this.onHit(hitResult);
+insert:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert-after:
+    }
+
+versions: 1.16.5..1.20.4
+file: net/minecraft/world/entity/projectile/LlamaSpit.java
+anchor:
+    this.onHit(hitResult);
+insert:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert-after:
+    }
+
+versions: 1.16.5..1.20.4
+file: net/minecraft/world/entity/projectile/ShulkerBullet.java
+anchor:
+    this.onHit(hitResult);
+insert:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert-after:
+    }
+
+versions: ..1.20.4
+file: net/minecraft/world/entity/projectile/ThrowableProjectile.java
+anchor:
+    this.onHit(hitResult);
+insert @..1.16.4:
+    if (!dev.shifu.event.EntityEvents.projectileCollideCancelled(this, hitResult)) {
+insert @1.16.5..1.19.2:
+    if (hitResult instanceof net.minecraft.world.phys.EntityHitResult
+            && dev.shifu.event.EntityEvents.projectileCollideCancelled(this, (net.minecraft.world.phys.EntityHitResult) hitResult)) {
+        // ProjectileCollideEvent で取り消された。当てない(Paper と同じ)
+    } else if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert @1.19.3..1.20.4:
+    if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    } else {
+insert-after @..1.15.2:
+    if (this.removed) {
+        dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+    }
+    }
+insert-after @1.16.1..1.20.4:
+    }
+
+versions: ..1.15.2
+file: net/minecraft/world/entity/fishing/FishingHook.java
+anchor:
+    if (hitResult.getType() != HitResult.Type.MISS) {
+insert:
+    if (!dev.shifu.event.EntityEvents.projectileCollideCancelled(this, hitResult))
+insert-after:
+    dev.shifu.event.EntityEvents.projectileHit(this, hitResult);
+
 # ProjectileHitEvent。投射物が何かに当たる直前。
 #
 # Paper は vanilla の hitTargetOrDeflectSelf の呼び出し 8 か所を preHitTargetOrDeflectSelf(shim が写す
@@ -6,12 +199,13 @@
 # 渡す。中から呼び直された hitTargetOrDeflectSelf では渡さない(発火層の印)。貫く矢の取り消しで同じ相手を
 # 当て直さないのも、AbstractArrow の preHitTargetOrDeflectSelf(shim)がする。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/Projectile.java.patch
 #   (preHitTargetOrDeflectSelf、onHitBlock の hitCancelled)
+versions: 1.20.5..
 file: net/minecraft/world/entity/projectile/Projectile.java
-anchor @..1.21.11:
+anchor @1.20.5..1.21.11:
     protected ProjectileDeflection hitTargetOrDeflectSelf(HitResult hitResult) {
-anchor @26.2..:
+anchor @26.1.1..:
     protected ProjectileDeflection hitTargetOrDeflectSelf(final HitResult hitResult) {
 insert-after:
     if (dev.shifu.event.EntityEvents.projectileHitListening(this)) {
@@ -19,11 +213,12 @@ insert-after:
     }
 
 # 取り消されたブロックへの命中では、ブロックの onProjectileHit を呼ばない
+versions: 1.16.5..
 file: net/minecraft/world/entity/projectile/Projectile.java
 vars: result
-anchor @..1.21.11:
+anchor @1.16.5..1.21.11:
     protected void onHitBlock(BlockHitResult $result) {
-anchor @26.2..:
+anchor @26.1.1..:
     protected void onHitBlock(final BlockHitResult hitResult) {
 insert-after:
     if (dev.shifu.event.EntityEvents.projectileHitCancelled(this)) {

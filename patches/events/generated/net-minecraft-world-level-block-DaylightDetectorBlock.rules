@@ -2,20 +2,42 @@
 
 # callRedstoneChange
 file: net/minecraft/world/level/block/DaylightDetectorBlock.java
-vars: target
-anchor @..1.20.6:
-    world.setBlock(pos, state.setValue(POWER, Integer.valueOf(i)), 3);
-anchor @1.21.11..:
+vars: level target
+anchor @..1.19.4:
+    world.setBlock(pos, state.setValue(POWER, i), 3);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(POWER, Integer.valueOf(i)), 3);
+anchor @1.21.5..1.21.9:
+    level.setBlock(pos, state.setValue(POWER, i), 3);
+anchor @1.21.10..26.2:
     level.setBlock(pos, state.setValue(POWER, $target), Block.UPDATE_ALL);
-insert @..1.20.6:
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, state.setValue(POWER, target));
+insert @..1.19.4:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
         i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(world, pos, state.getValue(DaylightDetectorBlock.POWER), i).getNewCurrent(); // CraftBukkit - Call BlockRedstoneEvent
     }
-insert @1.21.11..1.21.11:
+insert @1.20..1.21.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) {
+        i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange($level, pos, state.getValue(DaylightDetectorBlock.POWER), i).getNewCurrent(); // CraftBukkit - Call BlockRedstoneEvent
+    }
+insert @1.21.3..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange($level, pos, state.getValue(DaylightDetectorBlock.POWER), i).getNewCurrent(); // CraftBukkit - Call BlockRedstoneEvent
+    }
+insert @1.21.5..1.21.9:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         i = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(DaylightDetectorBlock.POWER), i).getNewCurrent(); // CraftBukkit - Call BlockRedstoneEvent
     }
-insert @26.2..:
+insert @1.21.10..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        $target = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(DaylightDetectorBlock.POWER), $target).getNewCurrent(); // CraftBukkit - Call BlockRedstoneEvent
+    }
+insert @26.1.1..26.2:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        $target = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(POWER), $target).getNewCurrent(); // Paper - Call BlockRedstoneEvent
+    }
+insert @26.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         target = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, state.getValue(POWER), target).getNewCurrent(); // Paper - Call BlockRedstoneEvent
     }

@@ -5,16 +5,20 @@
 # Paper は respawn の最後(リスポーンアンカーの音のあと)で出す。Shifu は音の if の手前
 # (setHealth の直後)で出す。音は送るだけで、状態は変わらない。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(respawn)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/players/PlayerList.java.patch(respawn)
 file: net/minecraft/server/players/PlayerList.java
 vars: player
-anchor @..1.20.6:
+anchor @..1.21.1:
     serverPlayer.setHealth(serverPlayer.getHealth());
-anchor @1.21.11..:
+anchor @1.21.3..:
     $player.setHealth($player.getHealth());
 insert-after @..1.20.6:
     dev.shifu.event.ShifuEvents.playerPostRespawn(player, serverPlayer, alive);
-insert-after @1.21.11..1.21.11:
-    dev.shifu.event.ShifuEvents.playerPostRespawn(player, serverPlayer, teleportTransition, keepInventory);
-insert-after @26.2..:
-    dev.shifu.event.ShifuEvents.playerPostRespawn(serverPlayer, player, respawnInfo, keepAllPlayerData);
+insert-after @1.21..1.21.1:
+    dev.shifu.event.ShifuEvents.playerPostRespawn(player, serverPlayer, dimensionTransition, alive);
+insert-after @1.21.3..1.21.3:
+    dev.shifu.event.ShifuEvents.playerPostRespawn(player, $player, teleportTransition, alive);
+insert-after @1.21.4..1.21.11:
+    dev.shifu.event.ShifuEvents.playerPostRespawn(player, $player, teleportTransition, keepInventory);
+insert-after @26.1.1..:
+    dev.shifu.event.ShifuEvents.playerPostRespawn(serverPlayer, $player, respawnInfo, keepAllPlayerData);

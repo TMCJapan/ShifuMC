@@ -1,29 +1,50 @@
+# BlockPhysicsEvent。Paper は隣の変化(Level.neighborChanged)と、setBlock の形の更新の前に出す。
+# Shifu は草花が支えを失うところでしか出していなかった。登録が無ければイベントを組み立てない。
+#
+# 読んだ位置(Paper 1.18.2): Paper-Server の net/minecraft/world/level/Level.java(neighborChanged・notifyAndUpdatePhysics)
+
+# 隣の変化。CraftBukkit は Level.neighborChanged で、neighborChanged を呼ぶ直前に出し、取り消されたら呼ばない
+versions: ..1.18.2
+file: net/minecraft/world/level/Level.java
+vars: pos
+anchor:
+    blockState.neighborChanged(this, $pos, sourceBlock, neighborPos, false);
+insert:
+    if (!dev.shifu.event.BlockEvents.neighborPhysics(this, blockState, $pos, neighborPos)) {
+        return;
+    }
+
 # BlockPhysicsEvent。Paper は隣の変化(NeighborUpdater.executeUpdate)と、setBlock の形の更新の前に出す。
 # Shifu は草花が支えを失うところでしか出していなかった。登録が無ければイベントを組み立てない。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/redstone/NeighborUpdater.java.patch・CollectingNeighborUpdater.java.patch、Level.java.patch
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/redstone/NeighborUpdater.java.patch・CollectingNeighborUpdater.java.patch、Level.java.patch
 
 # まとめた更新(MultiNeighborUpdate)の元の位置を控える。Paper は executeUpdate に sourcePos を足して渡す
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/redstone/CollectingNeighborUpdater.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.3:
+    NeighborUpdater.executeUpdate(world, blockState, blockPos, this.sourceBlock, orientation, false);
+anchor @1.21.4..1.21.11:
     NeighborUpdater.executeUpdate(level, blockState, blockPos, this.sourceBlock, orientation, false);
-anchor @26.2..:
+anchor @26.1.1..:
     NeighborUpdater.executeUpdate(level, state, neighborPos, this.sourceBlock, orientation, false);
 insert:
     dev.shifu.event.BlockEvents.physicsSource(this.sourcePos);
 
 # 隣の変化。CraftBukkit は neighborChanged を呼ぶ直前に出し、取り消されたら呼ばない
+versions: 1.19..
 file: net/minecraft/world/level/redstone/NeighborUpdater.java
-vars: level changedBlock orientation movedByPiston
-anchor:
+vars: level orientation changedBlock movedByPiston
+anchor @1.19..1.20.4:
+    state.neighborChanged($level, pos, sourceBlock, $orientation, notify);
+anchor @1.20.5..:
     state.handleNeighborChanged($level, pos, $changedBlock, $orientation, $movedByPiston);
-insert @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.neighborPhysics(world, state, pos, sourcePos)) {
+insert @1.19..1.21.1:
+    if (!dev.shifu.event.BlockEvents.neighborPhysics($level, state, pos, $orientation)) {
         return;
     }
-insert @1.21.11..:
-    if (!dev.shifu.event.BlockEvents.neighborPhysics(level, state, pos)) {
+insert @1.21.3..:
+    if (!dev.shifu.event.BlockEvents.neighborPhysics($level, state, pos)) {
         return;
     }
 
@@ -31,25 +52,40 @@ insert @1.21.11..:
 # 2 つの更新を呼ばない。Shifu の木には Paper の notifyAndUpdatePhysics の写しが入り、同じ 2 行を持つことがあるので、
 # 前の行(元のブロック)のあとで開き、2 行のあとの閉じ括弧の前で閉じる
 file: net/minecraft/world/level/Level.java
-vars: recursionLeft
-anchor @..1.21.11:
-    blockState.updateIndirectNeighbourShapes(this, pos, i, $recursionLeft - 1);
-anchor @26.2..:
+anchor @..1.15.2:
+    blockState.updateIndirectNeighbourShapes(this, pos, i);
+anchor @1.16.1..1.21.3:
+    blockState.updateIndirectNeighbourShapes(this, pos, i, maxUpdateDepth - 1);
+anchor @1.21.4..1.21.11:
+    blockState.updateIndirectNeighbourShapes(this, pos, i, recursionLeft - 1);
+anchor @26.1.1..:
     oldState.updateIndirectNeighbourShapes(this, pos, neighbourUpdateFlags, updateLimit - 1);
 insert-after @..1.21.11:
     if (dev.shifu.event.BlockEvents.shapePhysics(this, pos, state)) {
-insert-after @26.2..:
+insert-after @26.1.1..:
     if (dev.shifu.event.BlockEvents.shapePhysics(this, pos, blockState)) {
 
 file: net/minecraft/world/level/Level.java
-anchor @..1.20.6:
+vars: blockState1
+anchor @..1.21.4:
     }
 
-    this.onBlockStateChange(pos, blockState, blockState2);
-anchor @1.21.11..1.21.11:
+    this.onBlockStateChange(pos, blockState, $blockState1);
+anchor @1.21.5..1.21.11:
     }
 
     this.updatePOIOnBlockStateChange(pos, blockState, blockState1);
+    }
+
+    return true;
+anchor @26.1.1..26.1.1:
+    }
+
+    this.updatePOIOnBlockStateChange(pos, oldState, newState);
+anchor @26.1.2..26.1.2:
+    }
+
+    this.updatePOIOnBlockStateChange(pos, oldState, newState);
     }
 
     return true;
@@ -62,8 +98,8 @@ insert:
 
 # MultiNeighborUpdate(隣 6 方向へまとめて知らせる)。Paper は runNext で 1 方向ごとに出し、取り消されなければ executeUpdate
 # でもう 1 度出す(1 方向に 2 回)。Shifu は executeUpdate の 1 回だけだったので、runNext の前の 1 回を足す。
-# 読んだ位置: Paper-Server@17a604cf79 src/main/java/net/minecraft/world/level/redstone/CollectingNeighborUpdater.java(Paper 1.20.6)(MultiNeighborUpdate.runNext)
-versions: ..1.20.6
+# 読んだ位置: Paper-Server@fb9c6c209c src/main/java/net/minecraft/world/level/redstone/CollectingNeighborUpdater.java(Paper 1.21.1)(MultiNeighborUpdate.runNext)
+versions: 1.20.4..1.21.1
 file: net/minecraft/world/level/redstone/CollectingNeighborUpdater.java
 anchor:
     NeighborUpdater.executeUpdate(world, blockState, blockPos, this.sourceBlock, this.sourcePos, false);

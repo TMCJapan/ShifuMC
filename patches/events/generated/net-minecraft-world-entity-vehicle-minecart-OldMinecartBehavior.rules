@@ -1,8 +1,9 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # VehicleEntityCollisionEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/vehicle/OldMinecartBehavior.java
+file @1.21.11..: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
 anchor:
     entity.startRiding(this.minecart);
 insert:
@@ -16,8 +17,9 @@ insert:
     }
 
 # VehicleEntityCollisionEvent
-versions: 1.21.11..1.21.11
-file: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
+versions: 1.21.3..1.21.11
+file @1.21.3..1.21.10: net/minecraft/world/entity/vehicle/OldMinecartBehavior.java
+file @1.21.11..1.21.11: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
 anchor:
     entity.push(this.minecart);
 insert:
@@ -33,11 +35,23 @@ insert:
     }
 
 # VehicleEntityCollisionEvent
-versions: 1.21.11..1.21.11
-file: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
-anchor:
+versions: 1.21.3..1.21.11
+file @1.21.3..1.21.10: net/minecraft/world/entity/vehicle/OldMinecartBehavior.java
+file @1.21.11..1.21.11: net/minecraft/world/entity/vehicle/minecart/OldMinecartBehavior.java
+anchor @1.21.3..1.21.3:
+    entity2.push(this.minecart);
+anchor @1.21.4..1.21.11:
     entity1.push(this.minecart);
-insert:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
+            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(), entity2.getBukkitEntity()
+        );
+        if (!collisionEvent.callEvent()) continue;
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.vehicle.VehicleEntityCollisionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(

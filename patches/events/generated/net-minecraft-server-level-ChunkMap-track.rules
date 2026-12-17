@@ -1,28 +1,29 @@
 # PlayerTrackEntityEvent。プレイヤーに見せ始める直前。取り消されたら見せない
 # (Paper と同じく seenBy には入ったまま)。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/server/level/ChunkMap.java.patch(entity tracking events)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/level/ChunkMap.java.patch(entity tracking events)
+versions: 1.19.2..
 file: net/minecraft/server/level/ChunkMap.java
-anchor @..1.20.6:
-                        this.serverEntity.addPairing(player);
-anchor @1.21.11..:
+anchor @1.19.2..1.21.8:
+    this.serverEntity.addPairing(player);
+anchor @1.21.9..:
     this.serverEntity.addPairing(player);
     if (this.seenBy.size() == 1) {
         ChunkMap.this.level.debugSynchronizers().registerEntity(this.entity);
     }
 
     ChunkMap.this.level.debugSynchronizers().startTrackingEntity(player, this.entity);
-insert @..1.20.6:
+insert @1.19.2..1.21.1:
     if (!dev.shifu.event.PlayerEvents.trackEntity(player, this.entity)) {
         return;
     }
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.PlayerEvents.trackEntity(player, this.entity)) {
-insert-after @1.21.11..:
+insert-after @1.21.3..:
     }
 
 # 見えなくなる 2 箇所(視界から外れたときと、退出したとき)
-versions: ..1.20.6
+versions: 1.19.2..1.21.1
 file: net/minecraft/server/level/ChunkMap.java
 anchor:
                 this.serverEntity.removePairing(player);

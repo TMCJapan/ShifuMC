@@ -1,13 +1,12 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerSwapWithEquipmentSlotEvent
-versions: 1.21.11..
+versions: 1.21.11..1.21.11
 file: net/minecraft/world/item/equipment/Equippable.java
-vars: inHand
 anchor:
     if (!player.level().isClientSide()) {
-        player.awardStat(Stats.ITEM_USED.get($inHand.getItem()));
-insert @1.21.11..1.21.11:
+        player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
+insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerSwapWithEquipmentSlotEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start
         final io.papermc.paper.event.player.PlayerSwapWithEquipmentSlotEvent event = new io.papermc.paper.event.player.PlayerSwapWithEquipmentSlotEvent(
@@ -23,7 +22,16 @@ insert @1.21.11..1.21.11:
         }
         // Paper end
     }
-insert @26.2..:
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# PlayerSwapWithEquipmentSlotEvent
+versions: 26.1.2..
+file: net/minecraft/world/item/equipment/Equippable.java
+anchor:
+    if (!player.level().isClientSide()) {
+        player.awardStat(Stats.ITEM_USED.get(inHand.getItem()));
+insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerSwapWithEquipmentSlotEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start
         final io.papermc.paper.event.player.PlayerSwapWithEquipmentSlotEvent event = new io.papermc.paper.event.player.PlayerSwapWithEquipmentSlotEvent(

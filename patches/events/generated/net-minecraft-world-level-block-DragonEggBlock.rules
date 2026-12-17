@@ -1,16 +1,20 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # BlockFromToEvent
+# 26.3 は移る処理ごと if (!level.isClientSide()) の中に入り、Paper は packDifferenceInPosition の前で出す
 file: net/minecraft/world/level/block/DragonEggBlock.java
-anchor @..1.20.6:
-    if (world.isClientSide) {
-anchor @1.21.11..:
+vars: level
+anchor @..1.21.8:
+    if ($level.isClientSide) {
+anchor @1.21.9..26.2:
     if (level.isClientSide()) {
-insert @..1.20.6:
+anchor @26.3..:
+    int packedDiff = BlockUtil.packDifferenceInPosition(pos, testPos, 16, 8, 16);
+insert @..1.21.8:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFromToEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        org.bukkit.block.Block from = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
-        org.bukkit.block.Block to = org.bukkit.craftbukkit.block.CraftBlock.at(world, blockPos);
+        org.bukkit.block.Block from = org.bukkit.craftbukkit.block.CraftBlock.at($level, pos);
+        org.bukkit.block.Block to = org.bukkit.craftbukkit.block.CraftBlock.at($level, blockPos);
         org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(from, to);
         if (!event.callEvent()) {
             return;
@@ -19,7 +23,7 @@ insert @..1.20.6:
         blockPos = new BlockPos(event.getToBlock().getX(), event.getToBlock().getY(), event.getToBlock().getZ());
         // CraftBukkit end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.9..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFromToEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.block.Block from = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
@@ -32,7 +36,7 @@ insert @1.21.11..1.21.11:
         blockPos = new BlockPos(event.getToBlock().getX(), event.getToBlock().getY(), event.getToBlock().getZ());
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFromToEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.block.Block from = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);

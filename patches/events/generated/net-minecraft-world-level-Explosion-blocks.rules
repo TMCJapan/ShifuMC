@@ -1,10 +1,28 @@
 # 爆発で壊す位置が決まったあと。EntityExplodeEvent と BlockExplodeEvent。
 # Paper は Explosion.finalizeExplosion の Util.shuffle の直後で出している。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/level/Explosion.java
-anchor:
+anchor @..1.14.4:
+    if (flag1) {
+anchor @1.15..1.18.2:
+            Collections.shuffle(this.toBlow, this.level.random);
+anchor @1.19..1.21.1:
             Util.shuffle(this.toBlow, this.level.random);
-insert-after:
+insert-after @..1.19.2:
+    if (!dev.shifu.event.ShifuEvents.explode(this, this.level,
+            new net.minecraft.world.phys.Vec3(this.x, this.y, this.z), this.toBlow,
+            this.blockInteraction == Explosion.BlockInteraction.DESTROY ? 1.0F / this.radius : 1.0F)) {
+        this.wasCanceled = true;
+        return;
+    }
+insert-after @1.19.3..1.20.2:
+    if (!dev.shifu.event.ShifuEvents.explode(this, this.level,
+            new net.minecraft.world.phys.Vec3(this.x, this.y, this.z), this.toBlow,
+            this.blockInteraction == Explosion.BlockInteraction.DESTROY_WITH_DECAY ? 1.0F / this.radius : 1.0F)) {
+        this.wasCanceled = true;
+        return;
+    }
+insert-after @1.20.4..1.21.1:
     if (!dev.shifu.event.ShifuEvents.explode(this, this.level,
             new net.minecraft.world.phys.Vec3(this.x, this.y, this.z), this.toBlow)) {
         this.wasCanceled = true;

@@ -1,10 +1,24 @@
 # PlayerTeleportEndGatewayEvent と EntityTeleportEndGatewayEvent。
 versions: ..1.20.6
 file: net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
-anchor:
-                entity3.setPortalCooldown();
-                entity3.teleportToWithTicket((double)blockPos2.getX() + 0.5, (double)blockPos2.getY(), (double)blockPos2.getZ() + 0.5);
-insert:
-    if (!dev.shifu.event.EntityEvents.endGatewayTeleport(entity3, serverLevel, blockPos2, blockEntity)) {
+vars: entity3 blockPos2
+anchor @..1.14.1:
+    $entity3.teleportTo($blockPos2.getX() + 0.5, $blockPos2.getY() + 0.5, $blockPos2.getZ() + 0.5);
+anchor @1.14.2..1.15.2:
+    $entity3.teleportToWithTicket($blockPos2.getX() + 0.5, $blockPos2.getY() + 0.5, $blockPos2.getZ() + 0.5);
+anchor @1.16.1..1.16.1:
+                $entity3.teleportToWithTicket($blockPos2.getX() + 0.5, $blockPos2.getY(), $blockPos2.getZ() + 0.5);
+anchor @1.16.2..1.19.4:
+                $entity3.setPortalCooldown();
+                $entity3.teleportToWithTicket($blockPos2.getX() + 0.5, $blockPos2.getY(), $blockPos2.getZ() + 0.5);
+anchor @1.20..1.20.6:
+                $entity3.setPortalCooldown();
+                $entity3.teleportToWithTicket((double)$blockPos2.getX() + 0.5, (double)$blockPos2.getY(), (double)$blockPos2.getZ() + 0.5);
+insert @..1.16.5:
+    if (!dev.shifu.event.EntityEvents.endGatewayTeleport($entity3, (net.minecraft.server.level.ServerLevel) this.level, $blockPos2, this)) {
+        return;
+    }
+insert @1.17..1.20.6:
+    if (!dev.shifu.event.EntityEvents.endGatewayTeleport($entity3, serverLevel, $blockPos2, blockEntity)) {
         return;
     }

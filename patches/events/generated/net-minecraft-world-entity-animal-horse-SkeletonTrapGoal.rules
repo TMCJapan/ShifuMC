@@ -1,9 +1,19 @@
 # SkeletonHorseTrapEvent。罠の馬が雷を呼ぶ直前。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/animal/horse/SkeletonTrapGoal.java
-anchor:
+anchor @..1.15.2:
+    DifficultyInstance currentDifficultyAt = this.horse.level.getCurrentDifficultyAt(new BlockPos(this.horse));
+anchor @1.16.1..1.16.1:
+    DifficultyInstance currentDifficultyAt = this.horse.level.getCurrentDifficultyAt(this.horse.blockPosition());
+anchor @1.16.2..1.19.4:
+        ServerLevel serverLevel = (ServerLevel)this.horse.level;
+anchor @1.20..1.21.1:
         ServerLevel serverLevel = (ServerLevel)this.horse.level();
-insert-after:
+insert @..1.16.1:
+    if (!dev.shifu.event.AnimalEvents.skeletonHorseTrap(this.horse)) {
+        return;
+    }
+insert-after @1.16.2..1.21.1:
     if (!dev.shifu.event.AnimalEvents.skeletonHorseTrap(this.horse)) {
         return;
     }

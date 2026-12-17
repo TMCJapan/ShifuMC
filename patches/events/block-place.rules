@@ -24,33 +24,64 @@
 #   vanilla      net/minecraft/world/item/BlockItem.java:67,86
 #   paper-server src/main/java/org/bukkit/craftbukkit/block/CraftBlock.java:193(戻すときの旗)
 file: net/minecraft/world/item/BlockItem.java
-vars: placementState
-anchor @..1.21.11:
-    BlockState $placementState = this.getPlacementState(blockPlaceContext);
-anchor @26.2..:
+vars: placementState updatedPlaceContext
+anchor @..26.1.1:
+    BlockState $placementState = this.getPlacementState($updatedPlaceContext);
+anchor @26.1.2..:
     if (!this.placeBlock(updatedPlaceContext, placementState)) {
-insert @26.2..:
+insert @26.1.2..:
     final org.bukkit.block.BlockState shifuReplaced =
             dev.shifu.event.ShifuEvents.blockPlaceListening()
                     ? org.bukkit.craftbukkit.block.CraftBlock.at(
                             updatedPlaceContext.getLevel(),
                             updatedPlaceContext.getClickedPos()).getState()
                     : null;
-insert-after @..1.20.6:
-    final org.bukkit.block.BlockState shifuReplaced = dev.shifu.event.ShifuEvents.armPlace(blockPlaceContext);
-insert-after @1.21.11..1.21.11:
+insert-after @..1.21.1:
+    final org.bukkit.block.BlockState shifuReplaced = dev.shifu.event.ShifuEvents.armPlace($updatedPlaceContext);
+insert-after @1.21.3..26.1.1:
     final org.bukkit.block.BlockState shifuReplaced =
             dev.shifu.event.ShifuEvents.blockPlaceListening()
                     ? org.bukkit.craftbukkit.block.CraftBlock.at(
-                            blockPlaceContext.getLevel(),
-                            blockPlaceContext.getClickedPos()).getState()
+                            $updatedPlaceContext.getLevel(),
+                            $updatedPlaceContext.getClickedPos()).getState()
                     : null;
 
 file: net/minecraft/world/item/BlockItem.java
 vars: placedState
 anchor:
     SoundType soundType = $placedState.getSoundType();
-insert @..1.20.6:
+insert @..1.16.1:
+    if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
+            && !dev.shifu.event.ShifuEvents.blockPlace(
+                    shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
+                    blockPlaceContext.hitResult.getBlockPos())) {
+        dev.shifu.event.ShifuEvents.revertPlace(shifuLevel);
+        shifuLevel.setBlock(clickedPos, ((org.bukkit.craftbukkit.block.CraftBlockState) shifuReplaced).getHandle(),
+                2 /* UPDATE_CLIENTS */ | 16 /* UPDATE_KNOWN_SHAPE */);
+        return InteractionResult.FAIL;
+    }
+insert @1.16.2..1.16.5:
+    if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
+            && !dev.shifu.event.ShifuEvents.blockPlace(
+                    shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
+                    blockPlaceContext.getHitResult().getBlockPos())) {
+        dev.shifu.event.ShifuEvents.revertPlace(shifuLevel);
+        shifuLevel.setBlock(clickedPos, ((org.bukkit.craftbukkit.block.CraftBlockState) shifuReplaced).getHandle(),
+                2 /* UPDATE_CLIENTS */ | 16 /* UPDATE_KNOWN_SHAPE */);
+        return InteractionResult.FAIL;
+    }
+insert @1.17..1.19.4:
+    if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
+            && !dev.shifu.event.ShifuEvents.blockPlace(
+                    shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
+                    blockPlaceContext.getHitResult().getBlockPos())) {
+        dev.shifu.event.ShifuEvents.revertPlace(shifuLevel);
+        shifuLevel.setBlock(clickedPos, ((org.bukkit.craftbukkit.block.CraftBlockState) shifuReplaced).getHandle(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                        | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        return InteractionResult.FAIL;
+    }
+insert @1.20..1.21.1:
     if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
             && !dev.shifu.event.ShifuEvents.blockPlace(
                     shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
@@ -61,7 +92,27 @@ insert @..1.20.6:
                         | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
         return InteractionResult.FAIL;
     }
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
+            && !dev.shifu.event.ShifuEvents.blockPlace(
+                    shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
+                    blockPlaceContext.getHitResult().getBlockPos())) {
+        shifuLevel.setBlock(blockPos, ((org.bukkit.craftbukkit.block.CraftBlockState) shifuReplaced).getHandle(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                        | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        return InteractionResult.FAIL;
+    }
+insert @1.21.4..1.21.4:
+    if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
+            && !dev.shifu.event.ShifuEvents.blockPlace(
+                    shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
+                    blockPlaceContext.getHitResult().getBlockPos())) {
+        shifuLevel.setBlock(clickedPos, ((org.bukkit.craftbukkit.block.CraftBlockState) shifuReplaced).getHandle(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                        | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        return InteractionResult.FAIL;
+    }
+insert @1.21.5..1.21.11:
     if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
             && !dev.shifu.event.ShifuEvents.blockPlace(
                     shifuLevel, player, blockPlaceContext.getHand(), shifuReplaced,
@@ -72,7 +123,7 @@ insert @1.21.11..1.21.11:
                         | net.minecraft.world.level.block.Block.UPDATE_SKIP_ON_PLACE);
         return InteractionResult.FAIL;
     }
-insert @26.2..:
+insert @26.1.1..:
     if (shifuReplaced != null && level instanceof net.minecraft.server.level.ServerLevel shifuLevel
             && !dev.shifu.event.ShifuEvents.blockPlace(
                     shifuLevel, player, updatedPlaceContext.getHand(), shifuReplaced,

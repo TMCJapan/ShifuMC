@@ -1,14 +1,43 @@
-versions: ..1.21.11
+versions: 1.16.1..1.18.1
 file: net/minecraft/server/level/ServerLevel.java
 anchor:
+    return !this.server.getWorldData().worldGenSettings().generateFeatures()
+        ? null
+insert:
+    if (this.shifuOwnWorldData() != null) {
+        return this.shifuFindNearestMapFeature(feature, pos, radius, skipExistingChunks);
+    }
+
+versions: 1.18.2..1.18.2
+file: net/minecraft/server/level/ServerLevel.java
+anchor:
+    if (!this.server.getWorldData().worldGenSettings().generateFeatures()) {
+        return null;
+    } else {
+insert:
+    if (this.shifuOwnWorldData() != null) {
+        return this.shifuFindNearestMapFeature(structureTag, pos, radius, skipExistingChunks);
+    }
+
+versions: 1.19..1.21.11
+file: net/minecraft/server/level/ServerLevel.java
+anchor @1.19..1.19.2:
+    if (!this.server.getWorldData().worldGenSettings().generateStructures()) {
+        return null;
+    } else {
+anchor @1.19.3..1.21.11:
     if (!this.server.getWorldData().worldGenOptions().generateStructures()) {
         return null;
     } else {
-insert @..1.20.6:
+insert @1.19..1.21.3:
     if (this.shifuOwnWorldData() != null) {
         return this.shifuFindNearestMapStructure(structureTag, pos, radius, skipReferencedStructures);
     }
-insert @1.21.11..1.21.11:
+insert @1.21.4..1.21.9:
+    if (this.shifuOwnWorldData() != null) {
+        return this.shifuFindNearestMapStructure(structureTag, pos, radius, skipExistingChunks);
+    }
+insert @1.21.10..1.21.11:
     if (this.shifuOwnWorldData() != null) {
         return this.shifuFindNearestMapStructure(structureTag, pos, radius, skipKnownStructures);
     }

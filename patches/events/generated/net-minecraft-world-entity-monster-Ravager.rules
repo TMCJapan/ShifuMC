@@ -3,11 +3,23 @@
 # callEntityChangeBlockEvent
 file: net/minecraft/world/entity/monster/Ravager.java
 vars: destroyedBlock pos
-anchor @..1.20.6:
+anchor @..1.14.4:
+    flag = this.level.destroyBlock(blockPos, true) || flag;
+anchor @1.15..1.19.4:
+    flag = this.level.destroyBlock(blockPos, true, this) || flag;
+anchor @1.20..1.21.1:
     bl = this.level().destroyBlock(blockPos, true, this) || bl;
-anchor @1.21.11..:
+anchor @1.21.3..:
     $destroyedBlock = serverLevel.destroyBlock($pos, true, this) || $destroyedBlock;
-insert @..1.21.11:
+insert @..1.20:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, blockState.getFluidState().createLegacyBlock()).isCancelled()) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }
+insert @1.20.1..1.21.1:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, blockPos, blockState.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state
@@ -15,23 +27,34 @@ insert @..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
-        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, pos, state.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, $pos, blockState.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state
+            continue;
+        }
+        // CraftBukkit end
+    }
+insert @26.1.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityChangeBlockEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this, $pos, state.getFluidState().createLegacyBlock())) { // Paper - fix wrong block state
             continue;
         }
         // CraftBukkit end
     }
 
 # EntityJumpEvent
+versions: 1.15.2..
 file: net/minecraft/world/entity/monster/Ravager.java
 anchor:
     this.jumpFromGround();
-insert @..1.20.6:
+insert @1.15.2..1.21.1:
     if (!dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityJumpEvent.class)
             || new com.destroystokyo.paper.event.entity.EntityJumpEvent(getBukkitLivingEntity()).callEvent()) { // Paper - Entity Jump API
-insert @1.21.11..:
+insert @1.21.3..26.2:
     if (!dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityJumpEvent.class) || (new com.destroystokyo.paper.event.entity.EntityJumpEvent(getBukkitLivingEntity()).callEvent())) { // Paper - Entity Jump API
+insert @26.3..:
+    if (!dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityJumpEvent.class) || (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent())) { // Paper - Entity Jump API
 insert-after:
     } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop

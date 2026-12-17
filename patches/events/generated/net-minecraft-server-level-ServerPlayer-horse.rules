@@ -1,15 +1,23 @@
-# InventoryOpenEvent(馬などの持ち物)。画面を開く直前。取り消されたら開かない(Paper 26.2 の openHorseInventory)。
+# InventoryOpenEvent(馬などの持ち物)。画面を開く直前。取り消されたら開かない(Paper 26.3 の openHorseInventory)。
 file: net/minecraft/server/level/ServerPlayer.java
-anchor @..1.21.11:
-    public void openHorseInventory(AbstractHorse horse, Container inventory) {
-anchor @26.2..:
+vars: horse
+anchor @..1.15.2:
+    public void openHorseInventory(AbstractHorse $horse, Container container) {
+anchor @1.16.1..1.21.11:
+    public void openHorseInventory(AbstractHorse $horse, Container inventory) {
+anchor @26.1.1..:
     public void openHorseInventory(final AbstractHorse horse, final Container container) {
-insert-after @..1.21.11:
-    if (!dev.shifu.event.PlayerEvents.horseOpen(this, horse, inventory)) {
+insert-after @..1.15.2:
+    if (!dev.shifu.event.PlayerEvents.horseOpen(this, $horse, container)) {
+        container.stopOpen(this);
+        return;
+    }
+insert-after @1.16.1..1.21.11:
+    if (!dev.shifu.event.PlayerEvents.horseOpen(this, $horse, inventory)) {
         inventory.stopOpen(this);
         return;
     }
-insert-after @26.2..:
+insert-after @26.1.1..:
     if (!dev.shifu.event.PlayerEvents.horseOpen(this, horse, container)) {
         container.stopOpen(this);
         return;

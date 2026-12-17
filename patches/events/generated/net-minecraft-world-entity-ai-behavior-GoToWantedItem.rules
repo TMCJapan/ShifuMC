@@ -1,14 +1,37 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityTargetEvent
+versions: 1.19.2..
 file: net/minecraft/world/entity/ai/behavior/GoToWantedItem.java
 vars: target item speedModifier
-anchor:
+anchor @1.19.2..1.19.2:
+    BehaviorUtils.setWalkAndLookTargetMemories(entity, this.getClosestLovedItem(entity), this.speedModifier, 0);
+anchor @1.19.3..:
     WalkTarget $target = new WalkTarget(new EntityTracker($item, false), $speedModifier, 0);
-insert @..1.20.6:
+insert @1.19.2..1.19.2:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (entity instanceof net.minecraft.world.entity.animal.allay.Allay) {
-            final org.bukkit.event.entity.EntityTargetEvent shifuEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(entity, itemEntity, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+            final net.minecraft.world.entity.item.ItemEntity shifuItem = this.getClosestLovedItem(entity);
+            final org.bukkit.event.entity.EntityTargetEvent shifuEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(entity, shifuItem, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+            if (shifuEvent.isCancelled()) {
+                return;
+            }
+            final net.minecraft.world.entity.Entity shifuChosen = shifuEvent.getTarget() == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) shifuEvent.getTarget()).getHandle();
+            if (shifuChosen != shifuItem) {
+                if (shifuChosen instanceof net.minecraft.world.entity.item.ItemEntity shifuNew) {
+                    entity.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_WANTED_ITEM, java.util.Optional.of(shifuNew));
+                    BehaviorUtils.setWalkAndLookTargetMemories(entity, shifuNew, this.speedModifier, 0);
+                } else {
+                    entity.getBrain().eraseMemory(MemoryModuleType.NEAREST_VISIBLE_WANTED_ITEM);
+                }
+                return;
+            }
+        }
+    }
+insert @1.19.3..1.21.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (entity instanceof net.minecraft.world.entity.animal.allay.Allay) {
+            final org.bukkit.event.entity.EntityTargetEvent shifuEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(entity, $item, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
             if (shifuEvent.isCancelled()) {
                 return false;
             }
@@ -16,14 +39,14 @@ insert @..1.20.6:
                 nearestVisibleWantedItem.erase();
                 return false;
             }
-            itemEntity = (net.minecraft.world.entity.item.ItemEntity) ((org.bukkit.craftbukkit.entity.CraftEntity) shifuEvent.getTarget()).getHandle();
+            $item = (net.minecraft.world.entity.item.ItemEntity) ((org.bukkit.craftbukkit.entity.CraftEntity) shifuEvent.getTarget()).getHandle();
         }
     }
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (entity instanceof net.minecraft.world.entity.animal.allay.Allay) {
-            org.bukkit.event.entity.EntityTargetEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(entity, itemEntity, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+            org.bukkit.event.entity.EntityTargetEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(entity, $item, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
 
             if (event.isCancelled()) {
                 return false;
@@ -33,15 +56,15 @@ insert @1.21.11..1.21.11:
                 return false; // Paper - only erase allay memory on non-item targets
             }
 
-            itemEntity = targetItem.getHandle();
+            $item = targetItem.getHandle();
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityTargetEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (body instanceof net.minecraft.world.entity.animal.allay.Allay) {
-            org.bukkit.event.entity.EntityTargetEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(body, item, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
+            org.bukkit.event.entity.EntityTargetEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetEvent(body, $item, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY);
 
             if (event.isCancelled()) {
                 return false;
@@ -51,7 +74,7 @@ insert @26.2..:
                 return false; // Paper - only erase allay memory on non-item targets
             }
 
-            item = targetItem.getHandle();
+            $item = targetItem.getHandle();
         }
         // CraftBukkit end
     }

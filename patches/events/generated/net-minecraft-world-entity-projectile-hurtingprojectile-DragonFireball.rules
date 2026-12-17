@@ -1,13 +1,37 @@
 # EnderDragonFireballHitEvent。ドラゴンの火の玉が雲を置く直前。取り消されたら雲を置かない。
 #
-# 読んだ位置(Paper 26.3。26.2 の同じパッチでも同じイベントを出す): paper-server patches/sources/net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball.java.patch
-versions: 1.21.11..
-file: net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball.java
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball.java.patch
+file @..1.21.10: net/minecraft/world/entity/projectile/DragonFireball.java
+file @1.21.11..: net/minecraft/world/entity/projectile/hurtingprojectile/DragonFireball.java
 vars: cloud
-anchor:
+anchor @..1.14.4:
+    this.level.levelEvent(2006, new BlockPos(this.x, this.y, this.z), 0);
+    this.level.addFreshEntity($cloud);
+anchor @1.15..1.15.2:
+    this.level.levelEvent(2006, new BlockPos(this), 0);
+    this.level.addFreshEntity($cloud);
+anchor @1.16.1..1.19.4:
+                this.level.levelEvent(2006, this.blockPosition(), this.isSilent() ? -1 : 1);
+                this.level.addFreshEntity($cloud);
+anchor @1.20..1.21.9:
+    this.level().levelEvent(2006, this.blockPosition(), this.isSilent() ? -1 : 1);
+    this.level().addFreshEntity($cloud);
+anchor @1.21.10..:
     this.level().levelEvent(LevelEvent.PARTICLES_DRAGON_FIREBALL_SPLASH, this.blockPosition(), this.isSilent() ? -1 : 1);
     this.level().addFreshEntity($cloud);
-insert:
+insert @..1.19.4:
     if (dev.shifu.event.EntityEvents.dragonFireballHit(this, entitiesOfClass, $cloud)) {
-insert-after:
+insert @1.20..1.21.3:
+    if (dev.shifu.event.EntityEvents.dragonFireballHit(this, list, $cloud)) {
+insert @1.21.4..:
+    if (dev.shifu.event.EntityEvents.dragonFireballHit(this, entitiesOfClass, $cloud)) {
+insert-after @..1.16.5:
+    } else {
+        $cloud.remove();
+    }
+insert-after @1.17..1.21.1:
+    } else {
+        $cloud.discard();
+    }
+insert-after @1.21.3..:
     }

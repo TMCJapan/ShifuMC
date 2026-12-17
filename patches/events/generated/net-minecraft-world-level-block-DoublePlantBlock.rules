@@ -2,14 +2,24 @@
 
 # callBlockPhysicsEvent
 file: net/minecraft/world/level/block/DoublePlantBlock.java
-anchor @..1.20.6:
+anchor @..1.20.2:
+    public void playerWillDestroy(Level world, BlockPos pos, BlockState state, Player player) {
+anchor @1.20.4..1.21.1:
     protected static void preventDropFromBottomPart(Level world, BlockPos pos, BlockState state, Player player) {
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.11:
     DoubleBlockHalf doubleBlockHalf = state.getValue(HALF);
     if (doubleBlockHalf == DoubleBlockHalf.UPPER) {
-anchor @26.2..:
+anchor @26.1.1..:
     DoubleBlockHalf part = state.getValue(HALF);
-insert @1.21.11..:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPhysicsEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        if (((net.minecraft.server.level.ServerLevel)world).hasPhysicsEvent && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(world, pos).isCancelled()) { // Paper
+            return;
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPhysicsEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         if (((net.minecraft.server.level.ServerLevel)level).hasPhysicsEvent && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(level, pos).isCancelled()) { // Paper
@@ -17,7 +27,7 @@ insert @1.21.11..:
         }
         // CraftBukkit end
     }
-insert-after @..1.20.6:
+insert-after @..1.21.1:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockPhysicsEvent.class)
             && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(world, pos).isCancelled()) {
         return;

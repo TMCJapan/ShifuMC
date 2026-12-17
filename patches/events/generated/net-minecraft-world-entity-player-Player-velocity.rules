@@ -1,17 +1,19 @@
-# PlayerVelocityEvent。攻撃で飛ばされたプレイヤーへ速度を送る直前。取り消されたら送らない(Paper 26.2 の Player.attack)。
+# PlayerVelocityEvent。攻撃で飛ばされたプレイヤーへ速度を送る直前。取り消されたら送らない(Paper 26.3 の Player.attack)。
 file: net/minecraft/world/entity/player/Player.java
-vars: currentMovement
-anchor @..1.21.11:
-    ((ServerPlayer)target).connection.send(new ClientboundSetEntityMotionPacket(target));
-    target.hurtMarked = false;
-    target.setDeltaMovement($currentMovement);
-anchor @26.2..:
-    serverPlayer.connection.send(new ClientboundSetEntityMotionPacket(entity));
-    entity.hurtMarked = false;
-    entity.setDeltaMovement(oldMovement);
-insert @..1.21.11:
-    if (dev.shifu.event.PlayerEvents.attackVelocity(target, $currentMovement)) {
-insert @26.2..:
-    if (dev.shifu.event.PlayerEvents.attackVelocity(entity, oldMovement)) {
+vars: entity oldMovement
+anchor @..26.1.2:
+    ((ServerPlayer)$entity).connection.send(new ClientboundSetEntityMotionPacket($entity));
+    $entity.hurtMarked = false;
+    $entity.setDeltaMovement($oldMovement);
+anchor @26.2..26.2:
+    serverPlayer.connection.send(new ClientboundSetEntityMotionPacket($entity));
+    $entity.hurtMarked = false;
+    $entity.setDeltaMovement($oldMovement);
+anchor @26.3..:
+    serverPlayer.connection.send(new ClientboundSetEntityMotionPacket($entity));
+    $entity.syncVelocity = false;
+    $entity.setDeltaMovement($oldMovement);
+insert:
+    if (dev.shifu.event.PlayerEvents.attackVelocity($entity, $oldMovement)) {
 insert-after:
     }

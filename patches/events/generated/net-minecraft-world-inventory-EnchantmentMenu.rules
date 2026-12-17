@@ -1,10 +1,26 @@
 # EnchantItemEvent。エンチャントを付ける直前。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/inventory/EnchantmentMenu.java
+vars: itemStack
 anchor:
-                        player.onEnchantmentPerformed(itemStack, i);
-insert:
-    if (!dev.shifu.event.ItemEvents.enchantItem(this, player, itemStack, list, this.costs[id], id,
+                        player.onEnchantmentPerformed($itemStack, i);
+insert @..1.16.5:
+    if (!dev.shifu.event.ItemEvents.enchantItem(this, player, $itemStack, list, this.costs[id], id,
+            this.enchantClue[id], this.levelClue[id], level, blockPos)) {
+        return;
+    }
+insert @1.17..1.17:
+    if (!dev.shifu.event.ItemEvents.enchantItem(this, player, $itemStack, enchantmentList, this.costs[id], id,
+            this.enchantClue[id], this.levelClue[id], level, blockPos)) {
+        return;
+    }
+insert @1.17.1..1.19.4:
+    if (!dev.shifu.event.ItemEvents.enchantItem(this, player, $itemStack, enchantmentList, this.costs[id], id,
+            this.enchantClue[id], this.levelClue[id], world, pos)) {
+        return;
+    }
+insert @1.20..1.21.1:
+    if (!dev.shifu.event.ItemEvents.enchantItem(this, player, $itemStack, list, this.costs[id], id,
             this.enchantClue[id], this.levelClue[id], world, pos)) {
         return;
     }
@@ -15,10 +31,54 @@ insert:
 file: net/minecraft/world/inventory/EnchantmentMenu.java
 anchor:
     this.broadcastChanges();
-insert @..1.20.6:
+insert @..1.17:
+    dev.shifu.event.ItemEvents.prepareEnchant(this, item, this.costs, this.enchantClue, this.levelClue,
+            i1, level, blockPos);
+insert @1.17.1..1.19.4:
+    dev.shifu.event.ItemEvents.prepareEnchant(this, item, this.costs, this.enchantClue, this.levelClue,
+            i1, world, pos);
+insert @1.20..1.21.1:
     dev.shifu.event.ItemEvents.prepareEnchant(this, itemStack, this.costs, this.enchantClue, this.levelClue,
             ix, world, pos);
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.enchantment.PrepareItemEnchantEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.craftbukkit.inventory.CraftItemStack craftItemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack);
+        org.bukkit.enchantments.EnchantmentOffer[] offers = new org.bukkit.enchantments.EnchantmentOffer[3];
+        for (int j = 0; j < 3; ++j) {
+            org.bukkit.enchantments.Enchantment enchantment = (this.enchantClue[j] >= 0) ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftHolderToBukkit(idMap.byId(this.enchantClue[j])) : null;
+            offers[j] = (enchantment != null) ? new org.bukkit.enchantments.EnchantmentOffer(enchantment, this.levelClue[j], this.costs[j]) : null;
+        }
+
+        org.bukkit.event.enchantment.PrepareItemEnchantEvent event = new org.bukkit.event.enchantment.PrepareItemEnchantEvent(this.player, this.getBukkitView(), this.access.getLocation().getBlock(), craftItemStack, offers, ix);
+        event.setCancelled(!itemStack.isEnchantable());
+        world.getCraftServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled()) {
+            for (int j = 0; j < 3; ++j) {
+                this.costs[j] = 0;
+                this.enchantClue[j] = -1;
+                this.levelClue[j] = -1;
+            }
+            return;
+        }
+
+        for (int j = 0; j < 3; j++) {
+            org.bukkit.enchantments.EnchantmentOffer offer = event.getOffers()[j];
+            if (offer != null) {
+                this.costs[j] = offer.getCost();
+                this.enchantClue[j] = idMap.getId(org.bukkit.craftbukkit.enchantments.CraftEnchantment
+                    .bukkitToMinecraftHolder(offer.getEnchantment()));
+                this.levelClue[j] = offer.getEnchantmentLevel();
+            } else {
+                if (enchantClue[j] != -1) this.costs[j] = 0;
+                this.enchantClue[j] = -1;
+                this.levelClue[j] = -1;
+            }
+        }
+        // CraftBukkit end
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.enchantment.PrepareItemEnchantEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.craftbukkit.inventory.CraftItemStack craftItemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item);
@@ -56,10 +116,48 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..26.2:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.enchantment.PrepareItemEnchantEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.craftbukkit.inventory.CraftItemStack craftItemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack);
+        org.bukkit.enchantments.EnchantmentOffer[] offers = new org.bukkit.enchantments.EnchantmentOffer[3];
+        for (int j = 0; j < 3; ++j) {
+            org.bukkit.enchantments.Enchantment enchantment = (this.enchantClue[j] >= 0) ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftHolderToBukkit(holders.byId(this.enchantClue[j])) : null;
+            offers[j] = (enchantment != null) ? new org.bukkit.enchantments.EnchantmentOffer(enchantment, this.levelClue[j], this.costs[j]) : null;
+        }
+
+        org.bukkit.event.enchantment.PrepareItemEnchantEvent event = new org.bukkit.event.enchantment.PrepareItemEnchantEvent(this.player, this.getBukkitView(), this.access.getLocation().getBlock(), craftItemStack, offers, bookcases);
+        event.setCancelled(!itemStack.isEnchantable());
+        level.getCraftServer().getPluginManager().callEvent(event);
+
+        if (event.isCancelled()) {
+            for (int j = 0; j < 3; ++j) {
+                this.costs[j] = 0;
+                this.enchantClue[j] = -1;
+                this.levelClue[j] = -1;
+            }
+            return;
+        }
+
+        for (int j = 0; j < 3; j++) {
+            org.bukkit.enchantments.EnchantmentOffer offer = event.getOffers()[j];
+            if (offer != null) {
+                this.costs[j] = offer.getCost();
+                this.enchantClue[j] = holders.getId(org.bukkit.craftbukkit.enchantments.CraftEnchantment
+                    .bukkitToMinecraftHolder(offer.getEnchantment()));
+                this.levelClue[j] = offer.getEnchantmentLevel();
+            } else {
+                if (enchantClue[j] != -1) this.costs[j] = 0;
+                this.enchantClue[j] = -1;
+                this.levelClue[j] = -1;
+            }
+        }
+        // CraftBukkit end
+    }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.enchantment.PrepareItemEnchantEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.craftbukkit.inventory.CraftItemStack craftItemStack = (org.bukkit.craftbukkit.inventory.CraftItemStack) org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack);
         org.bukkit.enchantments.EnchantmentOffer[] offers = new org.bukkit.enchantments.EnchantmentOffer[3];
         for (int j = 0; j < 3; ++j) {
             org.bukkit.enchantments.Enchantment enchantment = (this.enchantClue[j] >= 0) ? org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftHolderToBukkit(holders.byId(this.enchantClue[j])) : null;

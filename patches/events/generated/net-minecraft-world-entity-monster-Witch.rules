@@ -2,18 +2,38 @@
 
 # WitchConsumePotionEvent
 file: net/minecraft/world/entity/monster/Witch.java
-vars: itemStack potion
-anchor:
+vars: itemStack2 itemStack potion
+anchor @..1.16.5:
+    if (mainHandItem.getItem() == Items.POTION) {
+anchor @1.17..1.20.4:
+    if ($itemStack2.is(Items.POTION)) {
+anchor @1.20.5..:
     if ($itemStack.is(Items.POTION) && $potion != null) {
-insert @..1.20.6:
+insert @..1.16.5:
     // Paper start - WitchConsumePotionEvent
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)
-            && itemStack.is(Items.POTION)) {
-        com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack));
-        potionContents = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getPotion()).get(DataComponents.POTION_CONTENTS) : null;
+            && mainHandItem.getItem() == Items.POTION) {
+        com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(mainHandItem));
+        mainHandItem = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion()) : ItemStack.EMPTY;
     }
     // Paper end - WitchConsumePotionEvent
-insert @1.21.11..:
+insert @1.17..1.20.4:
+    // Paper start - WitchConsumePotionEvent
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)
+            && $itemStack2.is(Items.POTION)) {
+        com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror($itemStack2));
+        $itemStack2 = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion()) : ItemStack.EMPTY;
+    }
+    // Paper end - WitchConsumePotionEvent
+insert @1.20.5..1.21.1:
+    // Paper start - WitchConsumePotionEvent
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)
+            && $itemStack.is(Items.POTION)) {
+        com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror($itemStack));
+        $potion = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getPotion()).get(DataComponents.POTION_CONTENTS) : null;
+    }
+    // Paper end - WitchConsumePotionEvent
+insert @1.21.3..26.2:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - WitchConsumePotionEvent
         if ($itemStack.is(Items.POTION)) {
@@ -22,18 +42,40 @@ insert @1.21.11..:
         }
         // Paper end - WitchConsumePotionEvent
     }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchConsumePotionEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - WitchConsumePotionEvent
+        if ($itemStack.is(Items.POTION)) {
+            com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror($itemStack));
+            $potion = event.callEvent() ? org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getPotion()).get(DataComponents.POTION_CONTENTS) : null;
+        }
+        // Paper end - WitchConsumePotionEvent
+    }
 
 # WitchThrowPotionEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/monster/Witch.java
-anchor @1.21.11..1.21.11:
+vars: d1 squareRoot d2
+anchor @1.21.3..1.21.4:
+    Projectile.spawnProjectileUsingShoot(ThrownPotion::new, serverLevel, itemStack, this, d, $d1 + $squareRoot * 0.2, $d2, 0.75F, 8.0F);
+anchor @1.21.5..1.21.11:
     Projectile.spawnProjectileUsingShoot(ThrownSplashPotion::new, serverLevel, itemStack, this, d, d1 + squareRoot * 0.2, d2, 0.75F, 8.0F);
-anchor @26.2..:
+anchor @26.1.1..:
     Projectile.spawnProjectileUsingShoot(
-insert:
+insert @1.21.3..26.2:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - WitchThrowPotionEvent
         com.destroystokyo.paper.event.entity.WitchThrowPotionEvent event = new com.destroystokyo.paper.event.entity.WitchThrowPotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), (org.bukkit.entity.LivingEntity) target.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack));
+        if (!event.callEvent()) {
+            return;
+        }
+        itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getPotion());
+        // Paper end - WitchThrowPotionEven
+    }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - WitchThrowPotionEvent
+        com.destroystokyo.paper.event.entity.WitchThrowPotionEvent event = new com.destroystokyo.paper.event.entity.WitchThrowPotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), (org.bukkit.entity.LivingEntity) target.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack));
         if (!event.callEvent()) {
             return;
         }

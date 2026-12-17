@@ -4,11 +4,55 @@
 # ExplosionPrimeEvent(TNT 付きトロッコ)。登録が無ければ minecartPrime が乱数を引かずに null を返し、vanilla の行が走る。
 # 登録があれば minecartPrime が半径の乱数を 1 度だけ引いてイベントを出す。取り消されなければイベントの半径と火で爆発させ、取り消されたら fuse を戻して消さない(Paper と同じ)。
 # 今までは vanilla の行のままで、乱数をもう 1 度引き、半径と火がイベントの値でなかった。vanilla も火の引数のある重ね定義を呼ぶので、火の値で呼び分けない。
-# 読んだ位置(Paper 26.2): paper-server@a2a42c5b1 patches/sources/net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java.patch:39(イベントを作る)、:58(イベントの半径と火で爆発させる)
-versions: 1.21.11..
-file: net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java
-vars: level speed
-anchor:
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java.patch:39(イベントを作る)、:58(イベントの半径と火で爆発させる)
+versions: 1.19.2..
+file @1.19.2..1.21.10: net/minecraft/world/entity/vehicle/MinecartTNT.java
+file @1.21.11..: net/minecraft/world/entity/vehicle/minecart/MinecartTNT.java
+vars: speed level
+anchor @1.19.2..1.19.2:
+    this.level
+    .explode(
+    this, this.getX(), this.getY(), this.getZ(), (float)(4.0 + this.random.nextDouble() * 1.5 * $speed), Explosion.BlockInteraction.BREAK
+    );
+anchor @1.19.3..1.19.4:
+    this.level
+    .explode(
+    this,
+    damageSource,
+    null,
+    this.getX(),
+    this.getY(),
+    this.getZ(),
+    (float)(4.0 + this.random.nextDouble() * 1.5 * $speed),
+    false,
+    Level.ExplosionInteraction.TNT
+    );
+anchor @1.20..1.21.1:
+    this.level()
+    .explode(
+    this,
+    damageSource,
+    null,
+    this.getX(),
+    this.getY(),
+    this.getZ(),
+    (float)(4.0 + this.random.nextDouble() * 1.5 * $speed),
+    false,
+    Level.ExplosionInteraction.TNT
+    );
+anchor @1.21.3..1.21.3:
+    serverLevel.explode(
+    this,
+    damageSource,
+    null,
+    this.getX(),
+    this.getY(),
+    this.getZ(),
+    (float)((double)this.explosionPowerBase + this.random.nextDouble() * 1.5 * $speed),
+    false,
+    Level.ExplosionInteraction.TNT
+    );
+anchor @1.21.4..:
     $level.explode(
     this,
     damageSource,
@@ -20,19 +64,54 @@ anchor:
     false,
     Level.ExplosionInteraction.TNT
     );
-insert:
+insert @1.19.2..1.20.6:
+    final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.minecartPrime(this, $speed, this.random);
+    if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
+insert @1.21..:
     final org.bukkit.event.entity.ExplosionPrimeEvent shifuPrime = dev.shifu.event.EntityEvents.minecartPrime(this, $speed);
     if (dev.shifu.event.EntityEvents.primeVanilla(shifuPrime)) {
-insert-after @1.21.11..1.21.11:
+insert-after @1.19.2..1.19.2:
+    } else if (!shifuPrime.isCancelled()) {
+        if (shifuPrime.getFire()) {
+            this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), true, Explosion.BlockInteraction.BREAK);
+        } else {
+            this.level.explode(this, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), Explosion.BlockInteraction.BREAK);
+        }
+    } else {
+        this.fuse = -1;
+        return;
+    }
+insert-after @1.19.3..1.19.4:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
+    } else {
+        this.fuse = -1;
+        return;
+    }
+insert-after @1.20..1.21.1:
+    } else if (!shifuPrime.isCancelled()) {
+        this.level().explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
+    } else {
+        this.fuse = -1;
+        return;
+    }
+insert-after @1.21.3..1.21.3:
     } else if (!shifuPrime.isCancelled()) {
         serverLevel.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
     } else {
         this.fuse = -1;
         return;
     }
+insert-after @1.21.4..26.1.2:
+    } else if (!shifuPrime.isCancelled()) {
+        $level.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
+    } else {
+        this.fuse = -1;
+        return;
+    }
 insert-after @26.2..:
     } else if (!shifuPrime.isCancelled()) {
-        level.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
+        $level.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), shifuPrime.getRadius(), shifuPrime.getFire(), Level.ExplosionInteraction.TNT);
     } else {
         this.fuse = net.minecraft.world.entity.item.PrimedTnt.NO_FUSE;
         return;

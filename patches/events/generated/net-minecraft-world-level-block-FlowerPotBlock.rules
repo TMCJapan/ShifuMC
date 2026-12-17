@@ -1,12 +1,46 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # PlayerFlowerPotManipulateEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/level/block/FlowerPotBlock.java
-vars: newContents
-anchor:
+vars: level newContents
+anchor @1.21.3..1.21.9:
+    $level.setBlock(pos, blockState, 3);
+anchor @1.21.10..26.2:
     level.setBlock(pos, $newContents, Block.UPDATE_ALL);
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, newContents);
+insert @1.21.3..1.21.6:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add PlayerFlowerPotManipulateEvent
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at($level, pos);
+        org.bukkit.inventory.ItemStack placedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(stack);
+
+        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, placedStack, true);
+        if (!event.callEvent()) {
+            // Update client
+            player.containerMenu.sendAllDataToRemote();
+
+            return InteractionResult.CONSUME;
+        }
+        // Paper end - Add PlayerFlowerPotManipulateEvent
+    }
+insert @1.21.7..1.21.9:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add PlayerFlowerPotManipulateEvent
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at($level, pos);
+        org.bukkit.inventory.ItemStack placedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(stack);
+
+        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, placedStack, true);
+        if (!event.callEvent()) {
+            // Update client
+            player.containerMenu.forceHeldSlot(hand);
+
+            return InteractionResult.CONSUME;
+        }
+        // Paper end - Add PlayerFlowerPotManipulateEvent
+    }
+insert @1.21.10..1.21.11:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerFlowerPotManipulateEvent
         org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
@@ -21,7 +55,7 @@ insert @1.21.11..1.21.11:
         }
         // Paper end - Add PlayerFlowerPotManipulateEvent
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerFlowerPotManipulateEvent
         org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
@@ -38,15 +72,20 @@ insert @26.2..:
     }
 
 # PlayerFlowerPotManipulateEvent
+versions: 1.16.4..
 file: net/minecraft/world/level/block/FlowerPotBlock.java
-vars: plant
-anchor:
+vars: itemStack2 plant
+anchor @1.16.4..1.20.2:
+                ItemStack $itemStack2 = new ItemStack(this.content);
+anchor @1.20.4..1.20.4:
+                ItemStack itemStack2 = new ItemStack(this.potted);
+anchor @1.20.5..:
     if (!player.addItem($plant)) {
-insert @..1.20.6:
+insert @1.20.5..1.21.1:
     // Paper start - Add PlayerFlowerPotManipulateEvent
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) {
         org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
-        org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack);
+        org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy($plant);
 
         io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, pottedStack, false);
         if (!event.callEvent()) {
@@ -57,7 +96,22 @@ insert @..1.20.6:
         }
     }
     // Paper end - Add PlayerFlowerPotManipulateEvent
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add PlayerFlowerPotManipulateEvent
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        org.bukkit.inventory.ItemStack pottedStack = new org.bukkit.inventory.ItemStack(org.bukkit.craftbukkit.block.CraftBlockType.minecraftToBukkit(this.potted));
+
+        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, pottedStack, false);
+        if (!event.callEvent()) {
+            // Update client
+            player.containerMenu.sendAllDataToRemote();
+
+            return InteractionResult.PASS;
+        }
+        // Paper end - Add PlayerFlowerPotManipulateEvent
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerFlowerPotManipulateEvent
         org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
@@ -72,11 +126,11 @@ insert @1.21.11..1.21.11:
         }
         // Paper end - Add PlayerFlowerPotManipulateEvent
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add PlayerFlowerPotManipulateEvent
         org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-        org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(plant);
+        org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy($plant);
 
         io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, pottedStack, false);
         if (!event.callEvent()) {
@@ -87,3 +141,48 @@ insert @26.2..:
         }
         // Paper end - Add PlayerFlowerPotManipulateEvent
     }
+insert-after @1.16.4..1.16.5:
+    // Paper start - Add PlayerFlowerPotManipulateEvent
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) {
+        org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos); // 1.16.5 の use は block を先に持つ
+        org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy($itemStack2);
+
+        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), bukkitBlock, pottedStack, false);
+        if (!event.callEvent()) {
+            // Update client
+            ((org.bukkit.entity.Player) player.getBukkitEntity()).updateInventory();
+
+            return InteractionResult.PASS;
+        }
+    }
+    // Paper end - Add PlayerFlowerPotManipulateEvent
+insert-after @1.17..1.20.2:
+    // Paper start - Add PlayerFlowerPotManipulateEvent
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) {
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy($itemStack2);
+
+        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, pottedStack, false);
+        if (!event.callEvent()) {
+            // Update client
+            player.containerMenu.sendAllDataToRemote();
+
+            return InteractionResult.PASS;
+        }
+    }
+    // Paper end - Add PlayerFlowerPotManipulateEvent
+insert-after @1.20.4..1.20.4:
+    // Paper start - Add PlayerFlowerPotManipulateEvent
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class)) {
+        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+        org.bukkit.inventory.ItemStack pottedStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack2);
+
+        io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent event = new io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent((org.bukkit.entity.Player) player.getBukkitEntity(), block, pottedStack, false);
+        if (!event.callEvent()) {
+            // Update client
+            player.containerMenu.sendAllDataToRemote();
+
+            return InteractionResult.PASS;
+        }
+    }
+    // Paper end - Add PlayerFlowerPotManipulateEvent

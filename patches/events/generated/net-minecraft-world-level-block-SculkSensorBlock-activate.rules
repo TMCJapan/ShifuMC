@@ -1,11 +1,43 @@
-# BlockRedstoneEvent。スカルクセンサーが振動で起動して出力が上がる直前(Paper 26.2 の activate)。
+# BlockRedstoneEvent。スカルクセンサーが振動で起動して出力が上がる直前(Paper 26.3 の activate)。
 # vanilla の引数は final なので、強さを変えられたら発火層がその強さで activate を呼び直す。0 にされたら起動しない。
-versions: 1.21.11..
+versions: 1.17..
 file: net/minecraft/world/level/block/SculkSensorBlock.java
-vars: calculatedPower
-anchor:
+vars: level calculatedPower
+anchor @1.17..1.19.4:
+    world.setBlock(pos, state.setValue(PHASE, SculkSensorPhase.ACTIVE).setValue(POWER, power), 3);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(PHASE, SculkSensorPhase.ACTIVE).setValue(POWER, Integer.valueOf(power)), 3);
+anchor @1.21.5..1.21.9:
+    level.setBlock(pos, state.setValue(PHASE, SculkSensorPhase.ACTIVE).setValue(POWER, power), 3);
+anchor @1.21.10..26.2:
     level.setBlock(pos, state.setValue(PHASE, SculkSensorPhase.ACTIVE).setValue(POWER, $calculatedPower), Block.UPDATE_ALL);
-insert @1.21.11..1.21.11:
+anchor @26.3..:
+    level.setBlockAndUpdate(pos, state.setValue(PHASE, SculkSensorPhase.ACTIVE).setValue(POWER, $calculatedPower));
+insert @1.17..1.19.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), state.getValue(SculkSensorBlock.POWER), power);
+        world.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+        if (eventRedstone.getNewCurrent() <= 0) {
+            return;
+        }
+        power = eventRedstone.getNewCurrent();
+        // CraftBukkit end
+    }
+insert @1.20..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at($level, pos), state.getValue(SculkSensorBlock.POWER), power);
+        $level.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+        if (eventRedstone.getNewCurrent() <= 0) {
+            return;
+        }
+        power = eventRedstone.getNewCurrent();
+        // CraftBukkit end
+    }
+insert @1.21.5..1.21.9:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), state.getValue(SculkSensorBlock.POWER), power);
@@ -17,7 +49,19 @@ insert @1.21.11..1.21.11:
         power = eventRedstone.getNewCurrent();
         // CraftBukkit end
     }
-insert @26.2..:
-    if (dev.shifu.event.BlockEvents.sculkActivate(this, sourceEntity, level, pos, state, calculatedPower, vibrationFrequency)) {
+insert @1.21.10..1.21.11:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockRedstoneEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        org.bukkit.event.block.BlockRedstoneEvent eventRedstone = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), state.getValue(SculkSensorBlock.POWER), $calculatedPower);
+        level.getCraftServer().getPluginManager().callEvent(eventRedstone);
+
+        if (eventRedstone.getNewCurrent() <= 0) {
+            return;
+        }
+        $calculatedPower = eventRedstone.getNewCurrent();
+        // CraftBukkit end
+    }
+insert @26.1.1..:
+    if (dev.shifu.event.BlockEvents.sculkActivate(this, sourceEntity, level, pos, state, $calculatedPower, vibrationFrequency)) {
         return;
     }

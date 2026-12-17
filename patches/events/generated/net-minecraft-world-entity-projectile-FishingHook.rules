@@ -1,7 +1,42 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
+# PlayerFishEvent
+versions: ..1.15.2
+file: net/minecraft/world/entity/fishing/FishingHook.java
+anchor:
+    }
+    } else if (this.timeUntilHooked > 0) {
+insert:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerFishEvent.class)) {
+        org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.owner.getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.FAILED_ATTEMPT);
+        playerFishEvent.callEvent();
+    }
+    // CraftBukkit end
+
+# PlayerFishEvent
+versions: ..1.15.2
+file: net/minecraft/world/entity/fishing/FishingHook.java
+anchor:
+    this.playSound(SoundEvents.FISHING_BOBBER_SPLASH, 0.25F, 1.0F + (this.random.nextFloat() - this.random.nextFloat()) * 0.4F);
+insert:
+    // CraftBukkit start
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerFishEvent.class)) {
+        org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.owner.getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.BITE);
+        if (!playerFishEvent.callEvent()) {
+            return;
+        }
+    }
+    // CraftBukkit end
+
+# Paper のパッチから作った発火。tools/make_events.py が出したもの。
+
 # FishHookStateChangeEvent
-versions: 1.21.11..
+versions: 1.21.5..
 file: net/minecraft/world/entity/projectile/FishingHook.java
 anchor:
     this.currentState = FishingHook.FishHookState.HOOKED_IN_ENTITY;
@@ -11,7 +46,7 @@ insert:
     }
 
 # FishHookStateChangeEvent
-versions: 1.21.11..
+versions: 1.21.5..
 file: net/minecraft/world/entity/projectile/FishingHook.java
 anchor:
     this.currentState = FishingHook.FishHookState.BOBBING;
@@ -21,7 +56,7 @@ insert:
     }
 
 # FishHookStateChangeEvent
-versions: 1.21.11..
+versions: 1.21.5..
 file: net/minecraft/world/entity/projectile/FishingHook.java
 anchor:
     this.currentState = FishingHook.FishHookState.FLYING;
@@ -31,18 +66,19 @@ insert:
     }
 
 # PlayerFishEvent
+versions: 1.16.1..
 file: net/minecraft/world/entity/projectile/FishingHook.java
 anchor:
         }
     } else if (this.timeUntilHooked > 0) {
-insert @..1.20.6:
+insert @1.16.1..1.21.1:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerFishEvent.class)) {
         org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.FAILED_ATTEMPT);
         playerFishEvent.callEvent();
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerFishEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.FAILED_ATTEMPT);
@@ -51,10 +87,11 @@ insert @1.21.11..:
     }
 
 # PlayerFishEvent
+versions: 1.16.1..
 file: net/minecraft/world/entity/projectile/FishingHook.java
 anchor:
     this.playSound(SoundEvents.FISHING_BOBBER_SPLASH, 0.25F, 1.0F + (this.random.nextFloat() - this.random.nextFloat()) * 0.4F);
-insert @..1.20.6:
+insert @1.16.1..1.21.1:
     // CraftBukkit start
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerFishEvent.class)) {
         org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.BITE);
@@ -63,7 +100,7 @@ insert @..1.20.6:
         }
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerFishEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.BITE);

@@ -1,167 +1,93 @@
-# BlockRedstoneEvent(レッドストーンの部品)。Paper 1.20.6 は次の部品で出すが、Shifu の規則に無かった。
-#   ComparatorBlock・DiodeBlock・ObserverBlock・RedstoneTorchBlock・RedstoneLampBlock・PoweredRailBlock・LeverBlock・RedStoneWireBlock
-# 発火の形は CraftBukkit と同じ(新しい強さがちょうど 0 / 15 でなければ書かない。レバーは 0 より大きいかで決める)。
-#
-# 読んだ位置(Paper 1.20.6): Paper-Server の net/minecraft/world/level/block/
-#   ComparatorBlock.java・DiodeBlock.java・ObserverBlock.java・RedstoneTorchBlock.java・RedstoneLampBlock.java・PoweredRailBlock.java・LeverBlock.java・RedStoneWireBlock.java
-versions: ..1.20.6
-file: net/minecraft/world/level/block/ComparatorBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(false)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) != 0) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/ComparatorBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(true)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 0, 15) != 15) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/DiodeBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(false)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) != 0) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/DiodeBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(true)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 0, 15) != 15) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/ObserverBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(false)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) != 0) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/ObserverBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(true)), 2);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 0, 15) != 15) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/RedstoneTorchBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(LIT, Boolean.valueOf(false)), 3);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) != 0) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/RedstoneTorchBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(LIT, Boolean.valueOf(true)), 3);
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 0, 15) != 15) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/RedstoneLampBlock.java
-anchor:
-    world.setBlock(pos, state.cycle(LIT), 2);
-    }
-    }
-    }
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 0, 15) != 15) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/RedstoneLampBlock.java
-anchor:
-    world.setBlock(pos, state.cycle(LIT), 2);
-    }
-    }
-
-    @Override
-insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(world, pos, 15, 0) != 0) {
-        return;
-    }
-
-versions: ..1.20.6
-file: net/minecraft/world/level/block/PoweredRailBlock.java
-anchor:
-    world.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(bl2)), 3);
-insert:
-    if (!dev.shifu.event.BlockEvents.poweredRailRedstone(world, pos, state.getValue(POWERED))) {
-        return;
-    }
-
-# BlockRedstoneEvent(レッドストーンの部品)。Paper 26.2 は次の部品で出すが、Shifu の規則に無かった。
+# BlockRedstoneEvent(レッドストーンの部品)。Paper 26.3 は次の部品で出すが、Shifu の規則に無かった。
 #   RedstoneLampBlock
 # 発火の形は CraftBukkit と同じ(新しい強さがちょうど 0 / 15 でなければ書かない。レバーは 0 より大きいかで決める)。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/world/level/block/
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/
 #   RedstoneLampBlock.java.patch
-versions: 1.21.11..
 file: net/minecraft/world/level/block/RedstoneLampBlock.java
-anchor:
-    level.setBlock(pos, state.cycle(LIT), Block.UPDATE_CLIENTS);
+vars: level
+anchor @..1.14.4:
+    $level.setBlock(pos, state.cycle(LIT), 2);
+    }
+    }
+    }
+    }
+anchor @1.15..1.21.9:
+    $level.setBlock(pos, state.cycle(LIT), 2);
+    }
+    }
+    }
+anchor @1.21.10..:
+    $level.setBlock(pos, state.cycle(LIT), Block.UPDATE_CLIENTS);
     }
     }
     }
 insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 0, 15) != 15) {
+    if (dev.shifu.event.BlockEvents.redstonePower($level, pos, 0, 15) != 15) {
         return;
     }
 
-versions: 1.21.11..
 file: net/minecraft/world/level/block/RedstoneLampBlock.java
-anchor:
-    level.setBlock(pos, state.cycle(LIT), Block.UPDATE_CLIENTS);
+vars: level
+anchor @..1.14.4:
+    $level.setBlock(pos, state.cycle(LIT), 2);
+    }
+    }
+    }
+    @Override
+anchor @1.15..1.19.4:
+    $level.setBlock(pos, state.cycle(LIT), 2);
+    }
+    }
+    @Override
+anchor @1.20..1.21.9:
+    $level.setBlock(pos, state.cycle(LIT), 2);
+    }
+    }
+
+    @Override
+anchor @1.21.10..:
+    $level.setBlock(pos, state.cycle(LIT), Block.UPDATE_CLIENTS);
     }
     }
 
     @Override
 insert:
-    if (dev.shifu.event.BlockEvents.redstonePower(level, pos, 15, 0) != 0) {
+    if (dev.shifu.event.BlockEvents.redstonePower($level, pos, 15, 0) != 0) {
         return;
     }
 
 versions: ..1.21.11
 file: net/minecraft/world/level/block/LeverBlock.java
-anchor @..1.20.6:
-    BlockState blockState2 = this.pull(state, world, pos);
-anchor @1.21.11..1.21.11:
-    this.pull(state, level, pos, null);
+vars: blockState2 level
+anchor @..1.14.4:
+    world.setBlock(pos, state, 3);
+anchor @1.15..1.20.6:
+    BlockState $blockState2 = this.pull(state, $level, pos);
+anchor @1.21..1.21.1:
+    this.pull(state, $level, pos, null);
+    return InteractionResult.CONSUME;
+anchor @1.21.3..1.21.11:
+    this.pull(state, $level, pos, null);
     }
 
     return InteractionResult.SUCCESS;
-insert @..1.20.6:
-    if (!dev.shifu.event.BlockEvents.leverRedstone(world, pos, state.getValue(POWERED))) {
-        return InteractionResult.SUCCESS;
+insert @..1.14.4:
+    if (!dev.shifu.event.BlockEvents.leverRedstone(world, pos, !state.getValue(POWERED))) {
+        return true;
     }
-insert @1.21.11..1.21.11:
-    if (!dev.shifu.event.BlockEvents.leverRedstone(level, pos, state.getValue(POWERED))) {
+insert @1.15..1.21.11:
+    if (!dev.shifu.event.BlockEvents.leverRedstone($level, pos, state.getValue(POWERED))) {
         return InteractionResult.SUCCESS;
     }
 
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/level/block/RedStoneWireBlock.java
-anchor:
+anchor @..1.15.2:
+    if (powerValue != i1) {
+anchor @1.16.1..1.21.1:
     if (state.getValue(POWER) != i) {
-insert:
+insert @..1.15.2:
+    i1 = dev.shifu.event.BlockEvents.redstoneWireTo(world, pos, powerValue, i1);
+insert @1.16.1..1.21.1:
     i = dev.shifu.event.BlockEvents.redstoneWireTo(world, pos, state.getValue(POWER), i);

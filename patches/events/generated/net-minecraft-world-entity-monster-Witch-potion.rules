@@ -1,9 +1,20 @@
 # WitchThrowPotionEvent。投げる薬が決まった直後。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/monster/Witch.java
-anchor:
+anchor @..1.19.4:
+            ThrownPotion thrownPotion = new ThrownPotion(this.level, this);
+anchor @1.20..1.21.1:
             ThrownPotion thrownPotion = new ThrownPotion(this.level(), this);
-insert:
+insert @..1.20.4:
+    net.minecraft.world.item.ItemStack shifuPotion = null;
+    if (dev.shifu.event.AnimalEvents.witchThrowListening()) {
+        shifuPotion = dev.shifu.event.AnimalEvents.witchThrowPotion(this, target,
+            PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), potion));
+        if (shifuPotion == null) {
+            return;
+        }
+    }
+insert @1.20.5..1.21.1:
     net.minecraft.world.item.ItemStack shifuPotion = null;
     if (dev.shifu.event.AnimalEvents.witchThrowListening()) {
         shifuPotion = dev.shifu.event.AnimalEvents.witchThrowPotion(this, target,
@@ -13,9 +24,11 @@ insert:
         }
     }
 
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/monster/Witch.java
-anchor:
+anchor @..1.20.4:
+            thrownPotion.setItem(PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), potion));
+anchor @1.20.5..1.21.1:
             thrownPotion.setItem(PotionContents.createItemStack(Items.SPLASH_POTION, holder));
 insert-after:
     if (shifuPotion != null) {

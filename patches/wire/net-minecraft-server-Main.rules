@@ -1,20 +1,35 @@
 # Paper が vanilla のメソッドの中で行う代入。既存の行は変えていない。
 
 # プラグインの jar を探して provider として登録する
-file: net/minecraft/server/Main.java
+file @..1.15.2: net/minecraft/server/MinecraftServer.java
+file @1.16.1..: net/minecraft/server/Main.java
 anchor:
     Bootstrap.bootStrap();
-insert @..1.21.11:
+insert @1.19.3..1.21.11:
     io.papermc.paper.plugin.PluginInitializerManager.load(dev.shifu.event.ShifuBootstrap.options);
-insert @26.2..:
+insert @26.1.1..:
     io.papermc.paper.plugin.PluginInitializerManager.load(net.minecraft.server.MinecraftServer.shifuOptions);
+insert-after @..1.15.1:
+    dev.shifu.event.ShifuBootstrap.registerBukkitEnchantmentsAndEffects(); // Paper は Enchantments / MobEffects の static ブロックで登録する
+    dev.shifu.event.ShifuBootstrap.registerLegacyData(); // Paper は Bootstrap.bootStrap の中で足す
+insert-after @1.15.2..1.18.1:
+    dev.shifu.event.ShifuBootstrap.registerBukkitEnchantmentsAndEffects(); // Paper は Enchantments / MobEffects の static ブロックで登録する
+insert-after @1.18.2..1.18.2:
+    io.papermc.paper.world.structure.PaperConfiguredStructure.init();
+    dev.shifu.event.ShifuBootstrap.registerBukkitEnchantmentsAndEffects(); // Paper は Enchantments / MobEffects の static ブロックで登録する
+insert-after @1.19..1.19.2:
+    io.papermc.paper.world.structure.PaperConfiguredStructure.init();
+    dev.shifu.event.ShifuBootstrap.registerBukkitEnchantmentsAndEffects(); // Paper は Enchantments / MobEffects の register の中で登録する
+insert-after @1.19.3..1.20.2:
+    dev.shifu.event.ShifuBootstrap.registerBukkitEnchantmentsAndEffects(); // Paper は Enchantments / MobEffects の register の中で登録する
 
 # Paper は WorldLoader.load の中で読み込みの中身を控え、MinecraftServer に渡す。CraftServer.createWorld が読む。
-versions: ..1.21.11
+versions: 1.19.3..26.1.2
 file: net/minecraft/server/Main.java
-anchor @..1.20.6:
+vars: datapackDimensions
+anchor @1.19.3..1.21.1:
     Registry<LevelStem> registry = context.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
-anchor @1.21.11..1.21.11:
-    Registry<LevelStem> registry = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
+anchor @1.21.3..26.1.2:
+    Registry<LevelStem> $datapackDimensions = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
 insert:
     dev.shifu.event.ShifuBootstrap.keepWorldLoader(context);

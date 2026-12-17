@@ -5,14 +5,26 @@ file: net/minecraft/world/entity/ai/goal/RemoveBlockGoal.java
 vars: eatPos
 anchor:
     level.removeBlock($eatPos, false);
-insert @..1.20.6:
+insert @..1.20:
+    // CraftBukkit start - Step on eggs
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) {
+        org.bukkit.event.entity.EntityInteractEvent shifuStep = new org.bukkit.event.entity.EntityInteractEvent(
+                this.removerMob.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, $eatPos));
+        level.getCraftServer().getPluginManager().callEvent(shifuStep);
+
+        if (shifuStep.isCancelled()) {
+            return;
+        }
+    }
+    // CraftBukkit end
+insert @1.20.1..1.21.1:
     // CraftBukkit start - Step on eggs
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)
-            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityInteractEvent(this.removerMob, org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPos2))) {
+            && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityInteractEvent(this.removerMob, org.bukkit.craftbukkit.block.CraftBlock.at(level, $eatPos))) {
         return;
     }
     // CraftBukkit end
-insert @1.21.11..:
+insert @1.21.3..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Step on eggs
         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityInteractEvent(this.removerMob, org.bukkit.craftbukkit.block.CraftBlock.at(level, $eatPos))) {

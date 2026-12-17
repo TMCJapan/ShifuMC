@@ -1,10 +1,29 @@
 # Bukkit 層の配線。vanilla の行は変えていない。
 
+# per-world の地獄と果ての LevelData を新しく作るときの値(種、生成器の型、生成器の設定)を控える
+# (hand の MinecraftServer.shifuKeepLevelSettings)。vanilla(既定)のときは控えるだけで、読む所は通らない。
+# Paper 1.15.2 の loadLevel は、地獄と果ての level.dat が無いとき、loadLevel の引数の種(paper.yml の seed-overrides に
+# その世界の名前があればその種)と、引数の生成器の型と設定から LevelData を作る。
+# vanilla の createLevels が受ける LevelSettings は、主世界の level.dat があればそこから作ったもので、引数の種と生成器の設定を持たない。
+#
+# 読んだ位置(Paper 1.15.2):
+#   Paper-Server HEAD 4409c673f src/main/java/net/minecraft/server/MinecraftServer.java:412、470-471
+#     LevelSettings worldsettings = new LevelSettings(com.destroystokyo.paper.PaperConfig.seedOverride.getOrDefault(name1, seed), this.getDefaultGameType(), this.canGenerateStructures(), this.isHardcore(), generatorType); // Paper
+# 読んだ位置(vanilla): vanilla-src/minecraft/java 4d52b34 net/minecraft/server/MinecraftServer.java:322、333-334、343
+versions: ..1.15.2
+file: net/minecraft/server/MinecraftServer.java
+anchor:
+    protected void loadLevel(String name, String serverName, long seed, LevelType generatorType, JsonElement generatorSettings) {
+insert-after:
+    this.shifuKeepLevelSettings(seed, generatorType, generatorSettings);
+
+# Bukkit 層の配線。vanilla の行は変えていない。
+
 # per-world(-Dshifu.worldData=per-world)のとき、地獄と果てに自分の世界データを持たせて作る
 # (hand の MinecraftServer.shifuCreateOwnDataLevel)。地獄と果て以外(vanilla のとき、データパックの次元)は、囲んだ vanilla の行が
 # 今のまま走る。
-# 1.20.6 の vanilla は `ServerLevel serverLevel2 = new ServerLevel(…)` と宣言しながら作るので、1.21.9 の案のように new ServerLevel の
-# 行だけを囲むと、続く行から serverLevel2 が見えなくなる。そこで地獄と果ての 1 周の中身(DerivedLevelData、new ServerLevel、
+# 1.21.8 の vanilla は `ServerLevel serverLevel1 = new ServerLevel(…)` と宣言しながら作るので、1.21.9 の案のように new ServerLevel の
+# 行だけを囲むと、続く行から serverLevel1 が見えなくなる。そこで地獄と果ての 1 周の中身(DerivedLevelData、new ServerLevel、
 # 境界の DelegateBorderChangeListener、levels.put)を `if (地獄と果てでない) { … } else { … }` で囲み、else の側で
 # 自分の世界データの世界を levels に入れる。初期化(hand の MinecraftServer.shifuInitOwnDataLevel)は createLevels から
 # 戻ったあとに LEVEL_STEM の登録の順で行う(dev.shifu.event.ShifuBootstrap.orderStartupWorlds)。
@@ -13,69 +32,140 @@
 # else の levels.put は vanilla の 2 つの put(主世界と、囲んだ中のもの)より後ろに置いたので、createLevels の中の
 # Map.put の順番(ordinal 0 と 1)は変わらない。NEW ServerLevel、NEW DerivedLevelData、NEW DelegateBorderChangeListener の数と
 # 順番も変わらない(作るのは hand の中)。局所変数は足さない(else の側は宣言を持たない)。
-# 地獄と果ての WorldInitEvent は、vanilla の道でも per-world の道でも、createLevels から戻ったあとに
-# ShifuBootstrap.orderStartupWorlds が登録の順に出す(patches/events/generated/net-minecraft-server-MinecraftServer-worldinit.rules)。
 # createLevels を丸ごと写さないのは、MOD がこのメソッドの中に掛ける mixin を外さないため。
-# Fabric API 0.100.8+1.20.6 の fabric-lifecycle-events-v1 2.3.4+c5fc38b3b0 は、createLevels(method_3786)の Map.put に ordinal を
-# 指さずに @Redirect を掛けて ServerWorldEvents.LOAD を出す。else の put にも掛かり、per-world の地獄と果てでも LOAD が出る。
+# Fabric API の fabric-lifecycle-events-v1 は levels.put に掛けて ServerWorldEvents.LOAD を出す。ordinal を指さない掛け方なら、
+# else の put にも掛かり、per-world の地獄と果てでも LOAD が出る。
 #
-# 読んだ位置(Paper 1.20.6):
-#   Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/server/MinecraftServer.java:456、484、521、605、630-641、643-652
-#     this.addLevel(world); // Paper - Put world into worldlist before initing the world; move up
-#     this.initWorld(world, worlddata, this.worldData, worldoptions);
-#   Paper work/CraftBukkit/nms-patches/net/minecraft/server/MinecraftServer.patch:160、229、344
-# 読んだ位置(vanilla): vanilla-src/minecraft/java 194efd5 net/minecraft/server/MinecraftServer.java:396-420
-# 読んだ位置(Fabric API): <Paper の作業場>/run-mix/mods/fabric-api-0.100.8+1.20.6.jar の META-INF/jars/fabric-lifecycle-events-v1-0.100.8.jar
-#   (~/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-lifecycle-events-v1/2.3.4+c5fc38b3b0 と同じ版)
-#   net/fabricmc/fabric/mixin/event/lifecycle/MinecraftServerMixin.class(javap)
-#     @Redirect(method = "createWorlds", at = @At(value = "INVOKE", target = "Ljava/util/Map;put(...)"))  onLoadWorld
-#   refmap の createWorlds は method_3786(Lnet/minecraft/class_3949;)V。method_3786 が createLevels なのは
-#   run-dist-check/.shifu/versions/1.20.6/namespace/mappings.tiny
-versions: ..1.20.6
+# 読んだ位置(Paper 1.21.8):
+#   Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:199、227、264、357、387-399、404-413
+#     this.addLevel(serverLevel); // Paper - Put world into worldlist before initing the world; move up
+#     this.initWorld(serverLevel, primaryLevelData, this.worldData, worldOptions);
+#   同 477-493(vanilla の地獄と果ての行。DerivedLevelData と DelegateBorderChangeListener を消している)
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java 8041d97 net/minecraft/server/MinecraftServer.java:414-438
+# Fabric API: 1.21.8 向け(0.133.4+1.21.8。pom では fabric-lifecycle-events-v1 2.6.4+db4dfd852c)の jar は手元に無く、
+# levels.put への掛け方は読んでいない。手元で読めたのは 1.20.6 向けの 2.3.4+c5fc38b3b0(@Redirect、method = createWorlds、
+# target = Map.put、ordinal 無し。~/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-lifecycle-events-v1)と、
+# 1.21.9 向けの 2.6.9 と 1.21.11 向けの 2.6.15(@WrapOperation、ordinal 無し。c2-rollout-1219/_fabric と design.md 3.1)。
+versions: ..1.21.8
 file: net/minecraft/server/MinecraftServer.java
-anchor:
+vars: resourceKey1 holder1 worldGenerationProgressListener isDebugWorld isDebugWorld2 serverLevel1 listener l
+anchor @..1.15.2:
+    this.levels
+        .put($resourceKey1, new DerivedServerLevel(level, this, this.executor, levelStorage, $resourceKey1, this.profiler, chunkProgressListener));
+anchor @1.16.1..1.16.1:
     DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
-    ServerLevel serverLevel2 = new ServerLevel(
+    ServerLevel serverLevel1 = new ServerLevel(
         this,
         this.executor,
         this.storageSource,
         derivedLevelData,
-        resourceKey2,
+        $resourceKey1,
+        resourceKey3,
+        dimensionType1,
+        chunkProgressListener,
+        chunkGenerator1,
+        isDebug,
+        l,
+        ImmutableList.of(),
+        false
+    );
+    worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener(serverLevel1.getWorldBorder()));
+    this.levels.put($resourceKey1, serverLevel1);
+anchor @1.16.2..1.18.2:
+    DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
+    ServerLevel serverLevel1 = new ServerLevel(
+        this,
+        this.executor,
+        this.storageSource,
+        derivedLevelData,
+        $resourceKey1,
+        $holder1,
+        $worldGenerationProgressListener,
+        chunkGenerator1,
+        isDebug,
+        l,
+        ImmutableList.of(),
+        false
+    );
+    worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener(serverLevel1.getWorldBorder()));
+    this.levels.put($resourceKey1, serverLevel1);
+anchor @1.19..1.19.4:
+    DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
+    ServerLevel serverLevel1 = new ServerLevel(
+        this,
+        this.executor,
+        this.storageSource,
+        derivedLevelData,
+        $resourceKey1,
         entry.getValue(),
         worldGenerationProgressListener,
-        bl,
-        m,
+        $isDebugWorld2,
+        l,
+        ImmutableList.of(),
+        false
+    );
+    worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener(serverLevel1.getWorldBorder()));
+    this.levels.put($resourceKey1, serverLevel1);
+anchor @1.20..1.21.8:
+    DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
+    ServerLevel $serverLevel1 = new ServerLevel(
+        this,
+        this.executor,
+        this.storageSource,
+        derivedLevelData,
+        $resourceKey1,
+        entry.getValue(),
+        $listener,
+        $isDebugWorld,
+        $l,
         ImmutableList.of(),
         false,
         randomSequences
     );
-    worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener(serverLevel2.getWorldBorder()));
-    this.levels.put(resourceKey2, serverLevel2);
+    worldBorder.addListener(new BorderChangeListener.DelegateBorderChangeListener($serverLevel1.getWorldBorder()));
+    this.levels.put($resourceKey1, $serverLevel1);
 insert:
-    if (!dev.shifu.event.ShifuBootstrap.ownWorldData(resourceKey2)) {
-insert-after:
+    if (!dev.shifu.event.ShifuBootstrap.ownWorldData($resourceKey1)) {
+insert-after @..1.15.2:
     } else {
-        this.levels.put(resourceKey2, this.shifuCreateOwnDataLevel(resourceKey2, entry.getValue(), worldGenerationProgressListener, randomSequences));
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel(levelStorage, $resourceKey1, chunkProgressListener));
+        this.shifuInitOwnDataLevel($resourceKey1);
     }
-
-# per-world のとき、vanilla の updateMobSpawningFlags の代わりに、世界ごとにその世界の難易度で湧きの設定を直す
-# (hand の MinecraftServer.shifuUpdateMobSpawningFlags)。vanilla(既定)のときは vanilla の行がそのまま走る。
-# 1.20.6 の vanilla はサーバー全体の値(主世界の難易度と server.properties の spawn-monsters)を全ての世界に入れる。vanilla が呼ぶのは
-# 起動時の prepareLevels と setDifficulty(難易度, 強制)。per-world で vanilla の行のままだと、起動時と主世界の難易度を変えたときに、
-# 地獄と果ての湧きの設定が主世界のものになる。Paper はこのメソッドを世界ごとの値にしている。
-#
-# 読んだ位置(Paper 1.20.6):
-#   Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/server/MinecraftServer.java:848-849、2023-2031
-# 読んだ位置(vanilla): vanilla-src/minecraft/java 194efd5 net/minecraft/server/MinecraftServer.java:515、1174、1183-1187、
-#   net/minecraft/server/dedicated/DedicatedServer.java:220-228
-versions: ..1.20.6
-file: net/minecraft/server/MinecraftServer.java
-anchor:
-    private void updateMobSpawningFlags() {
-insert-after:
-    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
-        this.shifuUpdateMobSpawningFlags();
-        return;
+insert-after @1.16.1..1.16.1:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, chunkProgressListener));
+        this.shifuInitOwnDataLevel($resourceKey1);
+    }
+insert-after @1.16.2..1.16.4:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $worldGenerationProgressListener));
+        this.shifuInitOwnDataLevel($resourceKey1);
+    }
+insert-after @1.16.5..1.17:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $holder1, $worldGenerationProgressListener, chunkGenerator1));
+        this.shifuInitOwnDataLevel($resourceKey1);
+    }
+insert-after @1.17.1..1.18.1:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $worldGenerationProgressListener));
+        this.shifuInitOwnDataLevel($resourceKey1);
+    }
+insert-after @1.18.2..1.18.2:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $worldGenerationProgressListener));
+    }
+insert-after @1.19..1.19.2:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, worldGenerationProgressListener));
+    }
+insert-after @1.19.3..1.19.4:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, entry.getValue(), worldGenerationProgressListener));
+    }
+insert-after @1.20..1.21.8:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, entry.getValue(), $listener, randomSequences));
     }
 
 # Bukkit 層の配線。vanilla の行は変えていない。
@@ -98,7 +188,7 @@ insert-after:
 #   net/fabricmc/fabric/mixin/event/lifecycle/MinecraftServerMixin.class(javap)
 #     @WrapOperation(method = "method_3786()V", at = @At(value = "INVOKE", target = "Ljava/util/Map;put(...)"))  onLoadWorld
 #   method_3786 は createLevels(Paper run-mix/.shifu/namespace/mappings.tiny:19073)
-versions: 1.21.11..1.21.11
+versions: 1.21.9..1.21.11
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     serverLevel1 = new ServerLevel(
@@ -128,13 +218,33 @@ insert-after:
 #
 # 読んだ位置(Paper 1.21.11):
 #   Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:368-369
-versions: 1.21.11..1.21.11
+versions: 1.21.9..1.21.11
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.levels.put(resourceKey1, serverLevel1);
 insert-after:
     if (dev.shifu.event.ShifuBootstrap.ownWorldData(resourceKey1)) {
         this.shifuInitOwnDataLevel(serverLevel1);
+    }
+
+# per-world のとき、vanilla の updateMobSpawningFlags の代わりに、世界ごとにその世界の難易度とゲームルールで湧きの設定を直す
+# (hand の MinecraftServer.shifuUpdateMobSpawningFlags)。vanilla(既定)のときは vanilla の行がそのまま走る。
+# 1.21.10 の vanilla はサーバー全体の値(主世界の難易度とゲームルール)を全ての世界に入れる。vanilla が呼ぶのは起動時の prepareLevels、
+# setDifficulty(難易度, 強制)、spawnMonsters の callback。Paper はどれからも呼ばず、起動時と難易度を変えたときに世界ごとに直す。
+#
+# 読んだ位置(Paper 1.21.10):
+#   Paper paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:519-521、1204
+# 読んだ位置(vanilla): Paper paper-server/src/minecraft/java e1fb6e8 net/minecraft/server/MinecraftServer.java:589、1327、1336-1340
+versions: 1.17.1..1.21.10
+file: net/minecraft/server/MinecraftServer.java
+anchor @1.17.1..1.21.8:
+    private void updateMobSpawningFlags() {
+anchor @1.21.9..1.21.10:
+    public void updateMobSpawningFlags() {
+insert-after:
+    if (dev.shifu.event.ShifuBootstrap.perWorldData) {
+        this.shifuUpdateMobSpawningFlags();
+        return;
     }
 
 # per-world のとき、vanilla の onGameRuleChanged の中身(全てのプレイヤーと全ての世界へ知らせる)を飛ばす。
@@ -166,9 +276,9 @@ insert-after:
 # Paper(time.affects-all-worlds が false の既定)は同じ所で、サーバーの時計の代わりに世界ごとの時計を getAllLevels() の順に進める。
 # 主世界と地獄・果ては今のままサーバーの時計を使うので、vanilla の行も残す。作った世界が無ければ何もしない。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1109-1117
-versions: 26.2..
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1111-1119
+versions: 26.1.2..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.clockManager.tick();
@@ -181,10 +291,10 @@ insert-after:
 # vanilla の行は変えずに else の側に置く。作った世界が無ければ vanilla の行を通る(今と同じ)。
 # 世界ごとに送るとき、地獄と果てのゲーム時間は DerivedLevelData が主世界のものを返すので、送る値は vanilla と同じ。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1171-1175
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1173-1177
 #     this.playerList.broadcastAll(new ClientboundSetTimePacket(level.getGameTime(), Map.of()), level);
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     this.playerList.broadcastAll(new ClientboundSetTimePacket(this.overworld().getGameTime(), Map.of()));
@@ -200,11 +310,11 @@ insert:
 # onGameRuleChanged の呼び出しそのものは残すので、MOD がこのメソッドの RETURN に掛けた mixin は作った世界の変更でも走る。
 # Paper は作った世界の変更を JSON-RPC へ知らせない(主世界だけ)ので、notificationManager の行も飛ばしてよい。
 #
-# 読んだ位置(Paper 26.2):
-#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1525-1563
+# 読んだ位置(Paper 26.3):
+#   paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:1530-1568
 #   paper-server/patches/sources/net/minecraft/server/jsonrpc/JsonRpcNotificationService.java.patch:9
 #     if (level != level.getServer().overworld()) return; // Paper - per-world game rules - use overworld for vanilla protocol
-versions: 26.2..
+versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     public <T> void onGameRuleChanged(final GameRule<T> rule, final T value) {

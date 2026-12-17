@@ -2,7 +2,7 @@
 # 同じ名前の欄を自分でも宣言していて、そちらが親の宣言を隠す。親の方は誰も入れないので、
 # ServerCommonPacketListenerImpl が読む 4 箇所(isDisconnected、退出の文、
 # PlayerKickEvent、quitReason)が全部 NPE になる。kick した瞬間に落ちる。
-versions: ..1.20.6
+versions: 1.20.2..1.21.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
         this.player = player;
@@ -11,38 +11,76 @@ insert-after:
     super.player = player;
 
 # リスポーンで別の ServerPlayer に差し替わるので、親の方も入れ直す
-versions: ..1.20.6
+versions: 1.20.2..1.20.6
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.player = this.server.getPlayerList().respawn(this.player, true);
 insert-after:
     super.player = this.player;
 
-versions: ..1.20.6
+versions: 1.20.2..1.20.6
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.player = this.server.getPlayerList().respawn(this.player, false);
 insert-after:
     super.player = this.player;
 
-# Bukkit 層の配線。Paper は構築子の末尾で PaperPlayerGameConnection を作る
-# (patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:92)。
-# CraftPlayer.getConnection() がここを読む。
+# リスポーンで別の ServerPlayer に差し替わるので、親の方も入れ直す
+versions: 1.21..1.21.1
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player = this.server.getPlayerList().respawn(this.player, true, Entity.RemovalReason.CHANGED_DIMENSION);
+insert-after:
+    super.player = this.player;
+
+versions: 1.21..1.21.1
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.player = this.server.getPlayerList().respawn(this.player, false, Entity.RemovalReason.KILLED);
+insert-after:
+    super.player = this.player;
+
+# Bukkit 層の配線。Paper は構築子の末尾で ClientTickEndEvent を作っておく
+# (1.21.6 には PaperPlayerGameConnection が無い。足されたのは 1.21.7)。
+versions: 1.21.4..1.21.6
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.chatMessageChain = new FutureChain(server);
-insert-after @..1.20.6:
-    dev.shifu.event.PluginMessages.joined(this);
-insert-after @1.21.11..:
+insert-after:
+    this.tickEndEvent = new io.papermc.paper.event.packet.ClientTickEndEvent(player.getBukkitEntity());
+
+# Bukkit 層の配線。Paper は構築子の末尾で PaperPlayerGameConnection を作る
+# (patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:92)。
+# CraftPlayer.getConnection() がここを読む。
+versions: 1.21.7..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    this.chatMessageChain = new FutureChain(server);
+insert-after:
     this.playerGameConnection = new io.papermc.paper.connection.PaperPlayerGameConnection(this);
     this.tickEndEvent = new io.papermc.paper.event.packet.ClientTickEndEvent(player.getBukkitEntity());
 
 # 本編の listener は handleCustomPayload を空で上書きしている。共通側の配線は届かないので、
 # ここにも同じものを置く(設定フェーズは共通側が受ける)。
+versions: 1.20.5..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor @..1.21.11:
+anchor @1.20.5..1.21.11:
     public void handleCustomPayload(ServerboundCustomPayloadPacket packet) {
-anchor @26.2..:
+anchor @26.1.1..:
     public void handleCustomPayload(final ServerboundCustomPayloadPacket packet) {
 insert-after:
     dev.shifu.event.PluginMessages.handle(this, packet);
+
+# 設定フェーズで受けたチャンネルの登録と名乗りを、本編のプレイヤーに入れる。
+# Paper 1.21.6 は(1.20.6 と同じく)設定フェーズの時点で ServerPlayer を作って直に入れるが、vanilla は
+# 設定フェーズの終わりに作るので、それまで接続ごとに持っている(dev.shifu.event.PluginMessages.joined)。
+# 入れないと、設定フェーズで minecraft:register を送るクライアントのチャンネルが登録されず、
+# sendPluginMessage が送らずに捨てる。プラグインが無ければ持っているものが無いので何もしない。
+#
+# 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch(1.21.6、clientBrandName と addChannel)
+versions: 1.20.2..1.21.6
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+        this.chatMessageChain = new FutureChain(server);
+insert-after:
+    dev.shifu.event.PluginMessages.joined(this);

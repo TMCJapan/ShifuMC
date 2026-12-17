@@ -1,14 +1,19 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityDropItemEvent
+versions: 1.19.4..
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
-anchor @..1.20.6:
+anchor @1.19.4..1.19.4:
+            this.level.addFreshEntity(itemEntity);
+anchor @1.20..1.21.1:
     world.addFreshEntity(itemEntity);
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.3:
+    serverLevelx.addFreshEntity(itemEntity);
+anchor @1.21.4..1.21.11:
     serverLevel1.addFreshEntity(itemEntity);
-anchor @26.2..:
+anchor @26.1.1..:
     l.addFreshEntity(entity);
-insert @..1.20.6:
+insert @1.19.4..1.21.1:
     // CraftBukkit start - handle EntityDropItemEvent
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDropItemEvent.class)) {
         org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) itemEntity.getBukkitEntity());
@@ -18,7 +23,7 @@ insert @..1.20.6:
         }
     }
     // CraftBukkit end
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDropItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - handle EntityDropItemEvent
         org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) itemEntity.getBukkitEntity());
@@ -28,7 +33,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDropItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - handle EntityDropItemEvent
         org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entity.getBukkitEntity());
@@ -40,10 +45,11 @@ insert @26.2..:
     }
 
 # callEntityFertilizeEggEvent
+versions: 1.20..
 file: net/minecraft/world/entity/animal/sniffer/Sniffer.java
 anchor:
     ItemStack itemStack = new ItemStack(Items.SNIFFER_EGG);
-insert @..1.20.6:
+insert @1.20..1.21.1:
     // Paper start - Add EntityFertilizeEggEvent event
     // callEntityFertilizeEggEvent は経験値のぶんの getRandom().nextInt(7) + 1 を
     // 先に引く。登録を見てから呼ぶ AnimalEvents.fertilizeEgg を通して、
@@ -52,7 +58,21 @@ insert @..1.20.6:
         return;
     }
     // Paper end - Add EntityFertilizeEggEvent event
-insert @1.21.11..:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityFertilizeEggEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityFertilizeEggEvent event
+        final io.papermc.paper.event.entity.EntityFertilizeEggEvent result = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityFertilizeEggEvent(this, other);
+        if (result.isCancelled()) return;
+        // Paper end - Add EntityFertilizeEggEvent event
+    }
+insert @1.21.4..1.21.9:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityFertilizeEggEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityFertilizeEggEvent event
+        final io.papermc.paper.event.entity.EntityFertilizeEggEvent result = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityFertilizeEggEvent(this, mate);
+        if (result.isCancelled()) return;
+        // Paper end - Add EntityFertilizeEggEvent event
+    }
+insert @1.21.10..:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityFertilizeEggEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add EntityFertilizeEggEvent event
         final io.papermc.paper.event.entity.EntityFertilizeEggEvent result = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityFertilizeEggEvent(this, partner);

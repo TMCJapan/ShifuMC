@@ -5,9 +5,11 @@
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerChunkCache.java.patch
 file: net/minecraft/server/level/ServerChunkCache.java
-vars: spawnPersistent
-anchor @..1.20.6:
-                boolean bl2 = this.level.getLevelData().getGameTime() % 400L == 0L;
+vars: bl2 flag spawnPersistent
+anchor @..1.20.2:
+            boolean $bl2 = levelData.getGameTime() % 400L == 0L;
+anchor @1.20.4..1.21.10:
+    boolean $flag = this.level.getLevelData().getGameTime() % 400L == 0L;
 anchor @1.21.11..:
     boolean $spawnPersistent = this.level.getGameTime() % 400L == 0L;
 insert:
@@ -18,19 +20,102 @@ insert:
 # vanilla の判定はそのまま残し、発火に登録があるときだけ別の道を通る。
 # Paper は anyPlayerCloseEnoughForSpawning に reducedRange を足して分けているが、
 # ここでは呼び出し側を囲んで分ける(vanilla の行を変えないため)。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/server/level/ServerChunkCache.java
-anchor:
-    if (this.level.isNaturalSpawningAllowed(chunkPos) && this.chunkMap.anyPlayerCloseEnoughForSpawning(chunkPos)) {
-insert:
+vars: chunkPos
+anchor @..1.16.5:
+    if (!this.chunkMap.noPlayersCloseForSpawning(pos)) {
+anchor @1.17..1.17.1:
+    if (this.level.isPositionEntityTicking(pos) && !this.chunkMap.noPlayersCloseForSpawning(pos)) {
+anchor @1.18..1.18.1:
+    if (this.level.isPositionEntityTicking(pos) && this.chunkMap.anyPlayerCloseEnoughForSpawning(pos)) {
+anchor @1.18.2..1.21.1:
+    if (this.level.isNaturalSpawningAllowed($chunkPos) && this.chunkMap.anyPlayerCloseEnoughForSpawning($chunkPos)) {
+insert @..1.15.2:
     if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
-        if (this.level.isNaturalSpawningAllowed(chunkPos) && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(chunkPos)) {
+        if (!this.chunkMap.noPlayersCloseForSpawning(pos)) {
+            levelChunk.setInhabitedTime(levelChunk.getInhabitedTime() + l);
+            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(levelChunk.getPos())
+                && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(pos)) {
+                this.level.getProfiler().push("spawner");
+
+                for (MobCategory mobCategory : mobCategorys) {
+                    if (mobCategory != MobCategory.MISC
+                        && (!mobCategory.isFriendly() || this.spawnFriendlies)
+                        && (mobCategory.isFriendly() || this.spawnEnemies)
+                        && (!mobCategory.isPersistent() || flag1)) {
+                        int i1 = mobCategory.getMaxInstancesPerChunk() * naturalSpawnChunkCount / MAGIC_NUMBER;
+                        if (mobCategoryCounts.getInt(mobCategory) <= i1) {
+                            NaturalSpawner.spawnCategoryForChunk(mobCategory, this.level, levelChunk, sharedSpawnPos);
+                        }
+                    }
+                }
+
+                this.level.getProfiler().pop();
+            }
+
+            this.level.tickChunk(levelChunk, _int);
+        }
+    } else
+insert @1.16.1..1.16.5:
+    if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
+        if (!this.chunkMap.noPlayersCloseForSpawning(pos)) {
+            levelChunk.setInhabitedTime(levelChunk.getInhabitedTime() + l);
+            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(levelChunk.getPos())
+                && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(pos)) {
+                NaturalSpawner.spawnForChunk(this.level, levelChunk, spawnState, this.spawnFriendlies, this.spawnEnemies, flag);
+            }
+
+            this.level.tickChunk(levelChunk, _int);
+        }
+    } else
+insert @1.17..1.17.1:
+    if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
+        if (this.level.isPositionEntityTicking(pos) && !this.chunkMap.noPlayersCloseForSpawning(pos)) {
+            levelChunk.setInhabitedTime(levelChunk.getInhabitedTime() + l);
+            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(pos)
+                && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(pos)) {
+                NaturalSpawner.spawnForChunk(this.level, levelChunk, spawnState, this.spawnFriendlies, this.spawnEnemies, flag);
+            }
+
+            this.level.tickChunk(levelChunk, _int);
+        }
+    } else
+insert @1.18..1.18.1:
+    if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
+        if (this.level.isPositionEntityTicking(pos) && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced(pos)) {
+            levelChunk.incrementInhabitedTime(l);
+            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(pos)) {
+                NaturalSpawner.spawnForChunk(this.level, levelChunk, spawnState, this.spawnFriendlies, this.spawnEnemies, flag);
+            }
+
+            if (this.level.shouldTickBlocksAt(pos.toLong())) {
+                this.level.tickChunk(levelChunk, _int);
+            }
+        }
+    } else
+insert @1.18.2..1.19.4:
+    if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
+        if (this.level.isNaturalSpawningAllowed($chunkPos) && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced($chunkPos)) {
+            levelChunk.incrementInhabitedTime(l);
+            if (_boolean && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds($chunkPos)) {
+                NaturalSpawner.spawnForChunk(this.level, levelChunk, spawnState, this.spawnFriendlies, this.spawnEnemies, flag);
+            }
+
+            if (this.level.shouldTickBlocksAt($chunkPos.toLong())) {
+                this.level.tickChunk(levelChunk, _int);
+            }
+        }
+    } else
+insert @1.20..1.21.1:
+    if (dev.shifu.event.EntityEvents.naturallySpawnCreaturesListening()) {
+        if (this.level.isNaturalSpawningAllowed($chunkPos) && this.chunkMap.shifuAnyPlayerCloseEnoughForSpawningReduced($chunkPos)) {
             levelChunk2.incrementInhabitedTime(m);
-            if (bl && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds(chunkPos)) {
+            if (bl && (this.spawnEnemies || this.spawnFriendlies) && this.level.getWorldBorder().isWithinBounds($chunkPos)) {
                 NaturalSpawner.spawnForChunk(this.level, levelChunk2, spawnState, this.spawnFriendlies, this.spawnEnemies, bl2);
             }
 
-            if (this.level.shouldTickBlocksAt(chunkPos.toLong())) {
+            if (this.level.shouldTickBlocksAt($chunkPos.toLong())) {
                 this.level.tickChunk(levelChunk2, j);
             }
         }

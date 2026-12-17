@@ -1,20 +1,5 @@
-# EndermanEscapeEvent。逃げる(テレポートする)直前。Paper は判定の if に足しているので、
-# vanilla の判定(乱数を含む)が済んだあとで出し、取り消されたらテレポートしない。
-#
-# 読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/world/entity/monster/EnderMan.java.patch(tryEscape)
-
-# 明るい所で日に当たったとき
-file: net/minecraft/world/entity/monster/EnderMan.java
-anchor:
-    this.setTarget(null);
-    this.teleport();
-insert:
-    if (dev.shifu.event.AnimalEvents.endermanEscape(this,
-            com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.RUNAWAY)) {
-insert-after:
-    }
-
 # 投射物と投げたポーションに当たったとき(INDIRECT)。64 回試す for を包む
+versions: ..26.2
 file: net/minecraft/world/entity/monster/EnderMan.java
 anchor:
     for (int i = 0; i < 64; i++) {
@@ -28,27 +13,64 @@ insert:
 insert-after:
     }
 
+# EndermanEscapeEvent。逃げる(テレポートする)直前。Paper は判定の if に足しているので、
+# vanilla の判定(乱数を含む)が済んだあとで出し、取り消されたらテレポートしない。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/monster/Enderman.java.patch(tryEscape)
+
+# 明るい所で日に当たったとき
+file @..26.2: net/minecraft/world/entity/monster/EnderMan.java
+file @26.3..: net/minecraft/world/entity/monster/Enderman.java
+anchor:
+    this.setTarget(null);
+    this.teleport();
+insert:
+    if (dev.shifu.event.AnimalEvents.endermanEscape(this,
+            com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.RUNAWAY)) {
+insert-after:
+    }
+
+# 投射物と投げたポーションに当たったとき(2 か所とも INDIRECT)
+versions: 26.3..
+file: net/minecraft/world/entity/monster/Enderman.java
+anchor:
+    this.repeatedlyTryToTeleport();
+insert:
+    if (dev.shifu.event.AnimalEvents.endermanEscape(this,
+            com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.INDIRECT)) {
+insert-after:
+    }
+count: 2
+
 # 生き物でないものに傷つけられたとき。if の中の teleport だけを飛ばす(後ろは return result だけ)
-versions: 1.21.11..
-file: net/minecraft/world/entity/monster/EnderMan.java
+versions: 1.21.3..
+file @1.21.3..26.2: net/minecraft/world/entity/monster/EnderMan.java
+file @26.3..: net/minecraft/world/entity/monster/Enderman.java
 vars: source
 anchor:
     if (!($source.getEntity() instanceof LivingEntity) && this.random.nextInt(10) != 0) {
-insert-after @1.21.11..1.21.11:
-    if (!dev.shifu.event.AnimalEvents.endermanEscape(this, damageSource.is(DamageTypeTags.IS_DROWNING)
+insert-after @1.21.3..1.21.3:
+    if (!dev.shifu.event.AnimalEvents.endermanEscape(this, $source.is(DamageTypeTags.IS_DROWNING)
+            ? com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.DROWN
+            : com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.CRITICAL_HIT)) {
+        return bl3;
+    }
+insert-after @1.21.4..1.21.11:
+    if (!dev.shifu.event.AnimalEvents.endermanEscape(this, $source.is(DamageTypeTags.IS_DROWNING)
             ? com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.DROWN
             : com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.CRITICAL_HIT)) {
         return flag;
     }
-insert-after @26.2..:
-    if (!dev.shifu.event.AnimalEvents.endermanEscape(this, source.is(DamageTypeTags.IS_DROWNING)
+insert-after @26.1.1..:
+    if (!dev.shifu.event.AnimalEvents.endermanEscape(this, $source.is(DamageTypeTags.IS_DROWNING)
             ? com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.DROWN
             : com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason.CRITICAL_HIT)) {
         return result;
     }
 
 # 見つめられて近づかれたとき
-file: net/minecraft/world/entity/monster/EnderMan.java
+file @..26.2: net/minecraft/world/entity/monster/EnderMan.java
+file @26.3..: net/minecraft/world/entity/monster/Enderman.java
 anchor:
     this.enderman.teleport();
 insert:

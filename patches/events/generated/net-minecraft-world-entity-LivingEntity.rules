@@ -1,11 +1,47 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # EntityMoveEvent
-versions: ..1.20.6
+versions: 1.16.5..1.21.1
 file: net/minecraft/world/entity/LivingEntity.java
-anchor:
+anchor @1.16.5..1.19.4:
+    if (!this.level.isClientSide && this.isSensitiveToWater() && this.isInWaterRainOrBubble()) {
+anchor @1.20..1.21.1:
     if (!this.level().isClientSide && this.isSensitiveToWater() && this.isInWaterRainOrBubble()) {
-insert:
+insert @1.16.5..1.16.5:
+    // Paper start - Add EntityMoveEvent
+    // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見る。
+    // 控える側は毎 tick 全部の世界を回すので、登録の有無を直に見る
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class) && !(this instanceof Player)) {
+        if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.yRot || this.xRotO != this.xRot) {
+            org.bukkit.Location from = new org.bukkit.Location(this.level.getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
+            org.bukkit.Location to = new org.bukkit.Location(this.level.getWorld(), this.getX(), this.getY(), this.getZ(), this.yRot, this.xRot);
+            io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitLivingEntity(), from, to.clone());
+            if (!event.callEvent()) {
+                this.absMoveTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());
+            } else if (!to.equals(event.getTo())) {
+                this.absMoveTo(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ(), event.getTo().getYaw(), event.getTo().getPitch());
+            }
+        }
+    }
+    // Paper end - Add EntityMoveEvent
+insert @1.17..1.19.4:
+    // Paper start - Add EntityMoveEvent
+    // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見る。
+    // 控える側は毎 tick 全部の世界を回すので、登録の有無を直に見る
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class) && !(this instanceof Player)) {
+        if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.getYRot() || this.xRotO != this.getXRot()) {
+            org.bukkit.Location from = new org.bukkit.Location(this.level.getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
+            org.bukkit.Location to = new org.bukkit.Location(this.level.getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+            io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitLivingEntity(), from, to.clone());
+            if (!event.callEvent()) {
+                this.absMoveTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());
+            } else if (!to.equals(event.getTo())) {
+                this.absMoveTo(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ(), event.getTo().getYaw(), event.getTo().getPitch());
+            }
+        }
+    }
+    // Paper end - Add EntityMoveEvent
+insert @1.20..1.21.1:
     // Paper start - Add EntityMoveEvent
     // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見るが、
     // それには this.level() の呼び出しが要る。登録の有無を直に見る
@@ -28,7 +64,7 @@ insert:
 # 滑空している間は地面に降りていなくても毎 tick 発火する。
 # 登録が無ければ最初の項で決まり、vanilla の行がそのまま走る。滑空していないときに
 # vanilla の行を通しても、同じ値の setSharedFlag は何も変えない。
-versions: ..1.20.6
+versions: ..1.21.1
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
     this.setSharedFlag(7, false);
@@ -40,11 +76,11 @@ insert:
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callEntityPotionEffectChangeEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
     iterator.remove();
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPotionEffectEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, mobEffectInstance, null, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.EXPIRATION);
@@ -53,7 +89,7 @@ insert @1.21.11..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityPotionEffectEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, effect, null, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.EXPIRATION);
@@ -64,13 +100,13 @@ insert @26.2..:
     }
 
 # EntityDropItemEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.11:
             this.level().addFreshEntity(itemEntity);
         }
     }
-anchor @26.2..:
+anchor @26.1.1..:
     this.level().addFreshEntity(itemEntity);
 insert:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityDropItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
@@ -83,13 +119,23 @@ insert:
     }
 
 # PlayerArmorChangeEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.3..1.21.11:
     if (map == null) {
-anchor @26.2..:
+anchor @26.1.1..:
     if (changedItems == null) {
-insert @1.21.11..1.21.11:
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
+        final org.bukkit.inventory.ItemStack oldItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack);
+        final org.bukkit.inventory.ItemStack newItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack2);
+        if (this instanceof ServerPlayer && equipmentSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+            new com.destroystokyo.paper.event.player.PlayerArmorChangeEvent((org.bukkit.entity.Player) this.getBukkitEntity(), com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.SlotType.valueOf(equipmentSlot.name()), oldItem, newItem).callEvent();
+        }
+        // Paper end - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
+    }
+insert @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
         final org.bukkit.inventory.ItemStack oldItem = CraftItemStack.asBukkitCopy(itemStack);
@@ -99,7 +145,7 @@ insert @1.21.11..1.21.11:
         }
         // Paper end - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
     }
-insert @26.2..:
+insert @26.1.1..:
     if (dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
         final org.bukkit.inventory.ItemStack oldItem = CraftItemStack.asBukkitCopy(previous);
@@ -111,11 +157,56 @@ insert @26.2..:
     }
 
 # EntityMoveEvent
-versions: 1.21.11..
+versions: 1.21.3..1.21.4
+file: net/minecraft/world/entity/LivingEntity.java
+vars: serverLevel
+anchor:
+    if (this.level() instanceof ServerLevel $serverLevel && this.isSensitiveToWater() && this.isInWaterRainOrBubble()) {
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityMoveEvent
+        // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見るが、
+        // Shifu はその欄に書かない(書く側の MinecraftServer の行を入れていない)。登録の有無は外側の if で見ている
+        if (!(this instanceof Player)) {
+            if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.getYRot() || this.xRotO != this.getXRot()) {
+                org.bukkit.Location from = new org.bukkit.Location(this.level().getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
+                org.bukkit.Location to = new org.bukkit.Location(this.level().getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+                io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitLivingEntity(), from, to.clone());
+                if (!event.callEvent()) {
+                    this.absMoveTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());
+                } else if (!to.equals(event.getTo())) {
+                    this.absMoveTo(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ(), event.getTo().getYaw(), event.getTo().getPitch());
+                }
+            }
+        }
+        // Paper end - Add EntityMoveEvent
+    }
+insert @1.21.4..1.21.4:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityMoveEvent
+        // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見るが、
+        // Shifu はその欄に書かない(書く側の MinecraftServer の行を入れていない)。登録の有無は外側の if で見ている
+        if (!(this instanceof Player)) {
+            if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.getYRot() || this.xRotO != this.getXRot()) {
+                Location from = new Location(this.level().getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
+                Location to = new Location(this.level().getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+                io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitLivingEntity(), from, to.clone());
+                if (!event.callEvent()) {
+                    this.absMoveTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());
+                } else if (!to.equals(event.getTo())) {
+                    this.absMoveTo(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ(), event.getTo().getYaw(), event.getTo().getPitch());
+                }
+            }
+        }
+        // Paper end - Add EntityMoveEvent
+    }
+
+# EntityMoveEvent
+versions: 1.21.5..
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
     if (this.level() instanceof ServerLevel serverLevel && this.isSensitiveToWater() && this.isInWaterOrRain()) {
-insert:
+insert @1.21.5..26.2:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Add EntityMoveEvent
         // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見るが、
@@ -134,34 +225,58 @@ insert:
         }
         // Paper end - Add EntityMoveEvent
     }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityMoveEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - Add EntityMoveEvent
+        // Shifu - Paper は tick の頭で世界ごとに控えた ServerLevel.hasEntityMoveEvent を見るが、
+        // Shifu はその欄に書かない(書く側の MinecraftServer の行を入れていない)。登録の有無は外側の if で見ている
+        if (!(this instanceof Player)) {
+            if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.getYRot() || this.xRotO != this.getXRot()) {
+                Location from = new Location(this.level().getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
+                Location to = new Location(this.level().getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+                io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitEntity(), from, to.clone());
+                if (!event.callEvent()) {
+                    this.absSnapTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());
+                } else if (!to.equals(event.getTo())) {
+                    this.absSnapTo(event.getTo().getX(), event.getTo().getY(), event.getTo().getZ(), event.getTo().getYaw(), event.getTo().getPitch());
+                }
+            }
+        }
+        // Paper end - Add EntityMoveEvent
+    }
 
 # callToggleGlideEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
-anchor:
+anchor @1.21.3..1.21.9:
+    this.setSharedFlag(7, false);
+    return;
+anchor @1.21.10..:
     this.setSharedFlag(Entity.FLAG_FALL_FLYING, false);
     return;
 insert:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class) || (this.getSharedFlag(Entity.FLAG_FALL_FLYING) && !CraftEventFactory.callToggleGlideEvent(this, false).isCancelled())) // CraftBukkit
 
 # PlayerStopUsingItemEvent
-versions: 1.21.11..
+versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
 anchor:
     this.useItem.releaseUsing(this.level(), this, this.getUseItemRemainingTicks());
-insert:
+insert @1.21.3..26.2:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerStopUsingItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
         if (this instanceof ServerPlayer) new io.papermc.paper.event.player.PlayerStopUsingItemEvent((org.bukkit.entity.Player) getBukkitEntity(), useItem.asBukkitMirror(), getTicksUsingItem()).callEvent(); // Paper - Add PlayerStopUsingItemEvent
     }
+insert @26.3..:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerStopUsingItemEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        if (this instanceof ServerPlayer) new io.papermc.paper.event.player.PlayerStopUsingItemEvent((org.bukkit.entity.Player) getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(useItem), getTicksUsingItem()).callEvent(); // Paper - Add PlayerStopUsingItemEvent
+    }
 
-# 滑空をやめる(stopFallFlying。26.2 は LivingEntity にある)。取り消されたら旗を変えない
+# 滑空をやめる(stopFallFlying。26.3 は LivingEntity にある)。取り消されたら旗を変えない
 #
-# 読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(stopFallFlying)
-file @..1.20.6: net/minecraft/world/entity/player/Player.java
-file @1.21.11..: net/minecraft/world/entity/LivingEntity.java
-anchor @..1.20.6:
-    public void stopFallFlying() {
-anchor @1.21.11..:
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(stopFallFlying)
+versions: 1.21.5..
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
     public void stopFallFlying() {
 insert-after:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityToggleGlideEvent.class)

@@ -2,27 +2,27 @@
 # Spigot の方を主スレッドで、Paper の方を設定フェーズのスレッドで出して待つ。位置が変わったら、変わった位置で Preparing を作り直す
 # (vanilla の Preparing の欄は final。Paper は final を外して書き換える)。
 #
-# 読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/network/config/PrepareSpawnTask.java.patch
 
 # 初めての参加か(Paper の newPlayer)
-versions: 1.21.11..
+versions: 1.21.9..
 file: net/minecraft/server/network/config/PrepareSpawnTask.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.9..1.21.11:
     this.state = new PrepareSpawnTask.Preparing(serverLevel, completableFuture, vec2);
-anchor @26.2..:
+anchor @26.1.1..:
     this.state = new PrepareSpawnTask.Preparing(spawnLevel, spawnPosition, spawnAngle);
-insert @1.21.11..1.21.11:
+insert @1.21.9..1.21.11:
     dev.shifu.event.PlayerEvents.spawnNewPlayer(this, optional.isEmpty());
-insert @26.2..:
+insert @26.1.1..:
     dev.shifu.event.PlayerEvents.spawnNewPlayer(this, loadedData.isEmpty());
 
-versions: 1.21.11..
+versions: 1.21.9..
 file: net/minecraft/server/network/config/PrepareSpawnTask.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.9..1.21.11:
     Vec3 vec3 = this.spawnPosition.join();
-anchor @26.2..:
+anchor @26.1.1..:
     Vec3 spawnPosition = this.spawnPosition.join();
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.9..1.21.11:
     if (dev.shifu.event.PlayerEvents.spawnLocation(PrepareSpawnTask.this, this.chunkLoadFuture == null, vec3, this.spawnLevel, this.spawnAngle)) {
         final org.bukkit.Location shifuMoved = dev.shifu.event.PlayerEvents.spawnMoved(PrepareSpawnTask.this);
         if (shifuMoved != null) {
@@ -34,7 +34,7 @@ insert-after @1.21.11..1.21.11:
 
         return null;
     }
-insert-after @26.2..:
+insert-after @26.1.1..:
     if (dev.shifu.event.PlayerEvents.spawnLocation(PrepareSpawnTask.this, this.chunkLoadFuture == null, spawnPosition, this.spawnLevel, this.spawnAngle)) {
         final org.bukkit.Location shifuMoved = dev.shifu.event.PlayerEvents.spawnMoved(PrepareSpawnTask.this);
         if (shifuMoved != null) {

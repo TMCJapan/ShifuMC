@@ -1,0 +1,11 @@
+# PlayerInteractEvent(PHYSICAL)と EntityInteractEvent。踏んだ直後。取り消されたら光らない(Paper 1.18.2 の stepOn)。
+versions: ..1.18.2
+file: net/minecraft/world/level/block/RedStoneOreBlock.java
+anchor @..1.16.5:
+    public void stepOn(Level world, BlockPos pos, Entity entity) {
+anchor @1.17..1.18.2:
+    public void stepOn(Level world, BlockPos pos, BlockState state, Entity entity) {
+insert-after:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        return;
+    }

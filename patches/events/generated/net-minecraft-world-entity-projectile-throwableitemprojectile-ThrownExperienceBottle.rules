@@ -1,22 +1,59 @@
 # Paper のパッチから作った発火。tools/make_events.py が出したもの。
 
 # callExpBottleEvent
-versions: 1.21.11..
-file: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java
+file @..1.21.10: net/minecraft/world/entity/projectile/ThrownExperienceBottle.java
+file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java
 vars: hitResult
-anchor:
+anchor @..1.16.5:
+            while (i > 0) {
+            int experienceValue = ExperienceOrb.getExperienceValue(i);
+anchor @1.17..1.19.4:
+            ExperienceOrb.award((ServerLevel)this.level, this.position(), i);
+anchor @1.20..1.21.4:
+    ExperienceOrb.award((ServerLevel)this.level(), this.position(), i);
+anchor @1.21.5..1.21.5:
+    ExperienceOrb.award((ServerLevel)this.level(), result.getLocation(), i);
+anchor @1.21.6..:
     if ($hitResult instanceof BlockHitResult blockHitResult) {
-insert @1.21.11..1.21.11:
+insert @..1.20.1:
+    // Paper start - exp bottle event
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExpBottleEvent.class)) {
+        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, i);
+        i = event.getExperience();
+    }
+    // Paper end - exp bottle event
+insert @1.20.2..1.21.1:
+    // Paper start - exp bottle event
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExpBottleEvent.class)) {
+        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, hitResult, i);
+        i = event.getExperience();
+    }
+    // Paper end - exp bottle event
+insert @1.21.3..1.21.3:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExpBottleEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - exp bottle event
+        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, hitResult, i);
+        i = event.getExperience();
+        // Paper end - exp bottle event
+    }
+insert @1.21.4..1.21.5:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExpBottleEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - exp bottle event
         org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, result, i);
         i = event.getExperience();
         // Paper end - exp bottle event
     }
-insert @26.2..:
+insert @1.21.6..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExpBottleEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - exp bottle event
-        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, hitResult, xpCount);
+        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, $hitResult, i);
+        i = event.getExperience();
+        // Paper end - exp bottle event
+    }
+insert @26.1.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.ExpBottleEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // Paper start - exp bottle event
+        org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, $hitResult, xpCount);
         xpCount = event.getExperience();
         // Paper end - exp bottle event
     }
