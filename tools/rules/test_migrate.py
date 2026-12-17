@@ -74,12 +74,12 @@ class BodyAcrossAnchorVariantsTest(unittest.TestCase):
             rule("1.20.5", ["foo(b);"], ["bar(b);"]),
         ]
         (chain,) = migrate.link(V3[:2], per_version(rules), {})
-        migrate.LINES[("1.20.5", "a/A.java")] = ["    this.b = 1;"]
+        migrate.LINES[("x", "a/A.java")] = ["    this.b = 1;"]
 
         try:
             one = migrate.Unified(chain, V3[:2], {"1.20.5": "x"})
         finally:
-            del migrate.LINES[("1.20.5", "a/A.java")]
+            del migrate.LINES[("x", "a/A.java")]
 
         self.assertEqual(one.vars, [])
         self.assertEqual(len(one.fields["anchor"]), 2)
@@ -141,6 +141,74 @@ class PlaceTest(unittest.TestCase):
 
         self.assertEqual(list(layout), ["events/Enderman-escape.rules"])
         self.assertEqual([c.members[-1].version for c in layout["events/Enderman-escape.rules"]], ["1.20.4", "1.20.5"])
+
+
+class FormatBTest(unittest.TestCase):
+    def test_read_old(self):
+        text = """\
+# 前のコメント
+file: a/A.java
+method: a/A foo()V
+count: 2
+replace:
+            int var5 = foo();
+with:
+            int count = foo();
+
+# 次の規則
+replace:
+    a(x);
+    b(x);
+with:
+        if (y) {
+
+            z();
+# 終わりのコメント
+"""
+        (one, two), tail = migrate.read_old_b(text, "26.2", "decompile/x.rules")
+
+        self.assertEqual((one.target, one.count, one.methods, one.lead),
+                         ("a/A.java", 2, ("a/A foo()V",), ["# 前のコメント"]))
+        # 1 行どうしは前後の空白を落とす。空行のある with は字下げを残す
+        self.assertEqual((one.anchor, one.before), (["int var5 = foo();"], ["int count = foo();"]))
+        self.assertEqual((two.anchor, two.before, two.lead), (["a(x);", "b(x);"], ["        if (y) {", "", "            z();"],
+                                                              ["# 次の規則"]))
+        self.assertEqual(tail, ["# 終わりのコメント"])
+
+    def test_canonical_with(self):
+        self.assertEqual(migrate.canonical_with(["a"], ["    b"]), ["b"])
+        self.assertEqual(migrate.canonical_with(["a"], ["    b", "        c"]), ["b", "    c"])
+        self.assertEqual(migrate.canonical_with(["a"], ["    b", "", "    c"]), ["    b", "", "    c"])
+
+    def test_comment_inside_block_stops(self):
+        with self.assertRaises(ValueError):
+            migrate.read_old_b("file: A.java\nreplace:\n    a();\n# x\n    b();\n", "26.2", "expr/x.rules")
+
+    def test_local_names_become_placeholder(self):
+        def old(version, name, method):
+            (one,), _ = migrate.read_old_b(f"file: a/A.java\nmethod: {method}\nreplace:\n    int {name} = foo();\n"
+                                           f"with:\n    int count = foo();\n", version, "decompile/x.rules")
+            return one
+
+        rules = [old("1.20.4", "var4", "a/A f()V"), old("1.20.5", "var5", "a/A f()V"), old("1.20.6", "var5", "a/A g()V")]
+        pv = {r.version: {"decompile": [r]} for r in rules}
+        (chain,) = migrate.link(V3, pv, {}, ("decompile",))
+        one = migrate.Unified(chain, V3, {})
+        text = migrate.write_file([one], [])
+
+        self.assertEqual(text, """\
+file: a/A.java
+vars: var5
+method @..1.20.5: a/A f()V
+method @1.20.6..: a/A g()V
+replace:
+    int $var5 = foo();
+with:
+    int count = foo();
+""")
+        (parsed,) = rulefile.parse(text)
+        self.assertEqual(rulefile.lint([parsed]), [])
+        self.assertEqual(parsed.select("1.20.4").methods, ["a/A f()V"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,893 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+#
+# 1.19.4 から消した規則:
+#   Level.ExplosionInteraction.STANDARD の置き換え — 1.18.2 の CraftWorld.createExplosion は
+#   vanilla の Explosion.BlockInteraction.BREAK / NONE を渡していて、CraftBukkit が足した
+#   定数を使っていない。
+
+# 1.16.5 の CraftBukkit は ServerLevel に欄 worldDataServer(PrimaryLevelData)を足し、構築子で入れて読み書きする。
+# vanilla の ServerLevel に欄は無いので、vanilla の serverLevelData を読む形に戻す。下の規則はそのあとの形に当たる
+# (1.17.1 からは CraftBukkit も serverLevelData の型を狭めて使っていて、規則はその形に合わせて書いてある)。
+# 天気の setter は serverLevelData の側にもある(nether / end の DerivedLevelData では何もしない。vanilla と同じ)
+versions: 1.16.1..1.16.5
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    world.worldDataServer.
+with:
+    world.serverLevelData.
+count @1.16.1..1.16.3: 8
+count @1.16.4..1.16.4: 10
+count @1.16.5..1.16.5: 11
+
+# Paper 1.16.5 の setStorm は理由つきの setRaining の別名(1.17.1 から setRaining)
+versions: 1.16.5..1.16.5
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    world.serverLevelData.setStorm(hasStorm, org.bukkit.event.weather.WeatherChangeEvent.Cause.PLUGIN); // Paper
+with:
+    world.serverLevelData.setRaining(hasStorm, org.bukkit.event.weather.WeatherChangeEvent.Cause.PLUGIN); // Paper
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 1.20.6 から写した STANDARD → BLOCK の置き換えは入れない。1.19.4 の CraftWorld.createExplosion は
+# explosionType の変数を持たず、`breakBlocks ? MOB : NONE` を直に渡している(STANDARD を使わない)ので、
+# 当たる行が無く、--report 無しの patch_adapter が止まっていた。
+# 読んだ位置: Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftWorld.java:909,914
+
+# vanilla の ServerLevel.serverLevelData は ServerLevelData 型。Paper は PrimaryLevelData に
+# 狭めているので、worldGenSettings と settings は素の型では見えない。呼ぶ側で戻す。
+# vanilla の nether / end は DerivedLevelData を持つ(Multiverse-Core が canGenerateStructures で
+# ClassCastException)。PrimaryLevelData でなければサーバーの WorldData(3 次元で 1 つ)を読む。
+# Bukkit の createWorld で作った世界は CraftServer が PrimaryLevelData を持たせるのでそのまま。
+versions: 1.16.1..1.19.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    world.serverLevelData.worldGenSettings()
+with:
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).worldGenSettings()
+
+# 同上(setDifficulty も PrimaryLevelData の側にある。1.18.2 の枝と同じ)
+versions: 1.16.1..1.19.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @1.16.1..1.16.5:
+    this.getHandle().worldDataServer.setDifficulty(
+replace @1.17..1.19.1:
+    this.getHandle().serverLevelData.setDifficulty(
+with:
+    ((this.getHandle().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().getServer().getWorldData()).setDifficulty(
+
+# 同上
+versions: 1.18.2..1.18.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.getHandle().serverLevelData.worldGenSettings()
+with:
+    ((this.getHandle().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().getServer().getWorldData()).worldGenSettings()
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 1.20.4 の Paper の createExplosion は壊す爆発を ExplosionInteraction.MOB で出す(STANDARD は 1.20.5 から)。
+# 1.20.5 の枝が STANDARD を DESTROY に写す規則は要らないので置かない。
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:944-951
+
+# vanilla の ServerLevel.serverLevelData は ServerLevelData 型。Paper は PrimaryLevelData に
+# 狭めているので、worldGenOptions と settings は素の型では見えない。呼ぶ側で戻す。
+# vanilla の nether / end は DerivedLevelData を持つ(Multiverse-Core が canGenerateStructures で
+# ClassCastException)。PrimaryLevelData でなければサーバーの WorldData(3 次元で 1 つ)を読む。
+# Bukkit の createWorld で作った世界は CraftServer が PrimaryLevelData を持たせるのでそのまま。
+versions: 1.19.3..1.20.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    world.serverLevelData.worldGenOptions()
+with:
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).worldGenOptions()
+
+# 同上。1.21.11 の vanilla は LevelSettings.hardcore が public な欄なので、そのまま書ける
+versions: 1.16.1..1.20.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @1.16.1..1.16.1:
+    world.serverLevelData.settings.hardcore = true;
+replace @1.16.2..1.20.1:
+    world.serverLevelData.settings.hardcore = hardcore;
+with @1.16.1..1.16.1:
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).settings.hardcore = true;
+with @1.16.2..1.20.1:
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).settings.hardcore = hardcore;
+
+# vanilla の PrimaryLevelData は 3 つの次元で 1 つなので、getLevelName() は 3 つとも同じ。
+# Bukkit の世界は名前で引くので、次元ごとに分けた名前を返す(ServerLevel.bukkitName)。
+# 1.20.1 の CraftWorld.getName() は 1.19.4 と同じく this. 無しで書いてある
+versions: ..1.20.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @..1.15.2:
+    return world.levelData.getLevelName();
+replace @1.16.1..1.20.1:
+    return world.serverLevelData.getLevelName();
+with:
+    return world.bukkitName; // Shifu - vanilla は次元でフォルダを分けないので、名前は ServerLevel が持つ
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 中身は元案の通りだが、**replace を 2 行に広げた**
+versions: 1.21.3..
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @1.21.3..1.21.8:
+    net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
+    return !this.world.explode0(entity, Explosion.getDefaultDamageSource(this.world, entity), null, x, y, z, power, setFire, explosionType, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, configurator).wasCanceled; // Paper - expand explosion API
+replace @1.21.9..:
+    net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
+    return !this.world.explode0(entity, Explosion.getDefaultDamageSource(this.world, entity), null, x, y, z, power, setFire, explosionType, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES, SoundEvents.GENERIC_EXPLODE, configurator).wasCanceled; // Paper - expand explosion API
+with @1.21.3..1.21.8:
+    net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
+    // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
+    // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
+    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
+    // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
+    // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
+    // ほかの場合は vanilla の switch と getDestroyType と同じ。
+    // configurator が書き換える excludeSourceFromDamage は Paper の追加で、vanilla は常に発生源を除く。
+    // 読んだ位置: <PW>/paper-server/src/minecraft/java の Mache コミットの net/minecraft/server/level/ServerLevel.java の explode と getDestroyType
+    final Explosion.BlockInteraction blockInteraction = switch (explosionType) {
+        case NONE -> Explosion.BlockInteraction.KEEP;
+        case BLOCK -> Explosion.BlockInteraction.DESTROY;
+        case MOB -> this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)
+            ? (this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
+            : Explosion.BlockInteraction.KEEP;
+        case TNT -> this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_TNT_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+        case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+    };
+    final Vec3 center = new Vec3(x, y, z);
+    final net.minecraft.world.level.ServerExplosion explosion = new net.minecraft.world.level.ServerExplosion(this.world, entity, Explosion.getDefaultDamageSource(this.world, entity), null, center, power, setFire, blockInteraction);
+    explosion.explode();
+    if (dev.shifu.event.ShifuEvents.explosionCancelled(explosion)) {
+        return false;
+    }
+    final net.minecraft.core.particles.ParticleOptions particle = explosion.isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER;
+    for (net.minecraft.server.level.ServerPlayer player : this.world.players()) {
+        if (player.distanceToSqr(center) < 4096.0) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, java.util.Optional.ofNullable(explosion.getHitPlayers().get(player)), particle, SoundEvents.GENERIC_EXPLODE));
+        }
+    }
+    return true;
+with @1.21.9..1.21.10:
+    net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
+    // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
+    // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
+    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
+    // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
+    // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
+    // ほかの場合は vanilla の switch と getDestroyType と同じ。
+    // configurator が書き換える excludeSourceFromDamage は Paper の追加で、vanilla は常に発生源を除く。
+    // 読んだ位置: <PW>/paper-server/src/minecraft/java の Mache コミットの net/minecraft/server/level/ServerLevel.java の explode と getDestroyType
+    final Explosion.BlockInteraction blockInteraction = switch (explosionType) {
+        case NONE -> Explosion.BlockInteraction.KEEP;
+        case BLOCK -> Explosion.BlockInteraction.DESTROY;
+        case MOB -> this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)
+            ? (this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
+            : Explosion.BlockInteraction.KEEP;
+        case TNT -> this.world.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_TNT_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+        case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+    };
+    final Vec3 center = new Vec3(x, y, z);
+    final net.minecraft.world.level.ServerExplosion explosion = new net.minecraft.world.level.ServerExplosion(this.world, entity, Explosion.getDefaultDamageSource(this.world, entity), null, center, power, setFire, blockInteraction);
+    final int blockCount = explosion.explode();
+    if (dev.shifu.event.ShifuEvents.explosionCancelled(explosion)) {
+        return false;
+    }
+    final net.minecraft.core.particles.ParticleOptions particle = explosion.isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER;
+    for (net.minecraft.server.level.ServerPlayer player : this.world.players()) {
+        if (player.distanceToSqr(center) < 4096.0) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, power, blockCount, java.util.Optional.ofNullable(explosion.getHitPlayers().get(player)), particle, SoundEvents.GENERIC_EXPLODE, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES));
+        }
+    }
+    return true;
+with @1.21.11..26.2:
+    net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
+    // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
+    // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
+    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
+    // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
+    // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
+    // ほかの場合は vanilla の switch と getDestroyType と同じ。
+    // configurator が書き換える excludeSourceFromDamage は Paper の追加で、vanilla は常に発生源を除く。
+    // 読んだ位置: <PW>/paper-server/src/minecraft/java の Mache コミットの net/minecraft/server/level/ServerLevel.java の explode と getDestroyType
+    final Explosion.BlockInteraction blockInteraction = switch (explosionType) {
+        case NONE -> Explosion.BlockInteraction.KEEP;
+        case BLOCK -> Explosion.BlockInteraction.DESTROY;
+        case MOB -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)
+            ? (this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
+            : Explosion.BlockInteraction.KEEP;
+        case TNT -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.TNT_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+        case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+    };
+    final Vec3 center = new Vec3(x, y, z);
+    final net.minecraft.world.level.ServerExplosion explosion = new net.minecraft.world.level.ServerExplosion(this.world, entity, Explosion.getDefaultDamageSource(this.world, entity), null, center, power, setFire, blockInteraction);
+    final int blockCount = explosion.explode();
+    if (dev.shifu.event.ShifuEvents.explosionCancelled(explosion)) {
+        return false;
+    }
+    final net.minecraft.core.particles.ParticleOptions particle = explosion.isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER;
+    for (net.minecraft.server.level.ServerPlayer player : this.world.players()) {
+        if (player.distanceToSqr(center) < 4096.0) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, power, blockCount, java.util.Optional.ofNullable(explosion.getHitPlayers().get(player)), particle, SoundEvents.GENERIC_EXPLODE, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES));
+        }
+    }
+    return true;
+with @26.3..:
+    net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
+    // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
+    // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
+    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
+    // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
+    // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
+    // ほかの場合は vanilla の switch と getDestroyType と同じ。
+    // configurator が書き換える excludeSourceFromDamage は Paper の追加で、vanilla は常に発生源を除く。
+    // 読んだ位置: <PW>/paper-server/src/minecraft/java の Mache コミットの net/minecraft/server/level/ServerLevel.java の explode と getDestroyType
+    final Explosion.BlockInteraction blockInteraction = switch (explosionType) {
+        case NONE -> Explosion.BlockInteraction.KEEP;
+        case BLOCK -> Explosion.BlockInteraction.DESTROY;
+        case MOB -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)
+            ? (this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
+            : Explosion.BlockInteraction.KEEP;
+        case TNT -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.TNT_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+        case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+    };
+    final Vec3 center = new Vec3(x, y, z);
+    final net.minecraft.world.level.ServerExplosion explosion = new net.minecraft.world.level.ServerExplosion(this.world, entity, Explosion.getDefaultDamageSource(this.world, entity), null, center, power, setFire, blockInteraction);
+    final int blockCount = explosion.explode();
+    if (dev.shifu.event.ShifuEvents.explosionCancelled(explosion)) {
+        return false;
+    }
+    // 26.3 の packet は最後に「音を鳴らすか」を取る。vanilla は発生源が無いか静かでないときに鳴らす
+    final net.minecraft.core.particles.ParticleOptions particle = explosion.isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER;
+    for (net.minecraft.server.level.ServerPlayer player : this.world.players()) {
+        if (player.distanceToSqr(center) < 4096.0) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, power, blockCount, java.util.Optional.ofNullable(explosion.getHitPlayers().get(player)), particle, SoundEvents.GENERIC_EXPLODE, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES, entity == null || !entity.isSilent()));
+        }
+    }
+    return true;
+
+# STANDARD は CraftBukkit が足した定数で、enum に定数は足さない。BLOCK に置き換え、上の switch で DESTROY に写す
+versions: 1.20.5..
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    explosionType = net.minecraft.world.level.Level.ExplosionInteraction.STANDARD; // Break blocks, don't decay drops
+with @1.20.5..1.21.1:
+    explosionType = net.minecraft.world.level.Level.ExplosionInteraction.BLOCK; // Shifu - STANDARD の代わり。下で DESTROY にする
+with @1.21.3..:
+    explosionType = net.minecraft.world.level.Level.ExplosionInteraction.BLOCK; // Shifu - STANDARD の代わり。下の switch で DESTROY にする
+
+# 発生源が無く壊す爆発(上の BLOCK)。CraftBukkit の STANDARD は常に DESTROY だが、vanilla の Level.explode は
+# BLOCK を blockExplosionDropDecay で DESTROY_WITH_DECAY にするので、ドロップが減っていた。
+# vanilla の Level.explode(13 引数)と ServerLevel.explode と同じ手順(Explosion を作る、explode、
+# finalizeExplosion(false)、近くのプレイヤーへの packet)を DESTROY で組む。DESTROY は interactsWithBlocks が
+# true なので clearToBlow は通らない。取り消しは Shifu が Explosion.finalizeExplosion に差し込んだ
+# ShifuEvents.explode が wasCanceled に書く。
+# 読んだ位置: vanilla-src/minecraft/java/net/minecraft/world/level/Level.java:641-671、
+#            net/minecraft/server/level/ServerLevel.java:1126-1166
+versions: 1.20.5..1.21.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return !this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, explosionType).wasCanceled;
+with:
+    if (explosionType == net.minecraft.world.level.Level.ExplosionInteraction.BLOCK) {
+        final net.minecraft.world.entity.Entity entity = source == null ? null : ((CraftEntity) source).getHandle();
+        final net.minecraft.world.level.Explosion explosion = new net.minecraft.world.level.Explosion(this.world, entity, net.minecraft.world.level.Explosion.getDefaultDamageSource(this.world, entity), null, x, y, z, power, setFire, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY, net.minecraft.core.particles.ParticleTypes.EXPLOSION, net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE);
+        explosion.explode();
+        explosion.finalizeExplosion(false);
+        for (ServerPlayer player : this.world.players()) {
+            if (player.distanceToSqr(x, y, z) < 4096.0) {
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(x, y, z, power, explosion.getToBlow(), explosion.getHitPlayers().get(player), explosion.getBlockInteraction(), explosion.getSmallExplosionParticles(), explosion.getLargeExplosionParticles(), explosion.getExplosionSound()));
+            }
+        }
+        return !explosion.wasCanceled;
+    }
+    return !this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, explosionType).wasCanceled;
+
+# 元案から 2 点直した
+versions: 1.21.3..1.21.4
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
+    HitResult nmsHitResult = this.getHandle().clip(new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toNMS(fluidCollisionMode), CollisionContext.empty()), canCollide); // Paper - Add predicate for blocks when raytracing
+with:
+    Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
+    // canCollide を取る clip は Paper が BlockGetter に足したもの。vanilla の clip(ClipContext) の走査を写して述語だけ足す。
+    // 1.21.4 の Paper も通り抜けられるブロックを無視するかの旗から ClipContext.Block を選ぶ(局所変数は nmsHitResult)
+    final ClipContext clipContext = new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toNMS(fluidCollisionMode), CollisionContext.empty());
+    final HitResult nmsHitResult;
+    if (canCollide == null) {
+        nmsHitResult = this.getHandle().clip(clipContext);
+    } else {
+        nmsHitResult = net.minecraft.world.level.BlockGetter.<net.minecraft.world.phys.BlockHitResult, ClipContext>traverseBlocks(startPos, endPos, clipContext, (context, pos) -> {
+            if (!canCollide.test(org.bukkit.craftbukkit.block.CraftBlock.at(this.getHandle(), pos))) {
+                return null;
+            }
+            final net.minecraft.world.level.block.state.BlockState blockState = this.getHandle().getBlockState(pos);
+            final Vec3 from = context.getFrom();
+            final Vec3 to = context.getTo();
+            final net.minecraft.world.phys.BlockHitResult blockResult = this.getHandle().clipWithInteractionOverride(from, to, pos, context.getBlockShape(blockState, this.getHandle(), pos), blockState);
+            final net.minecraft.world.phys.BlockHitResult liquidResult = context.getFluidShape(this.getHandle().getFluidState(pos), this.getHandle(), pos).clip(from, to, pos);
+            final double blockDistanceSquared = blockResult == null ? Double.MAX_VALUE : from.distanceToSqr(blockResult.getLocation());
+            final double liquidDistanceSquared = liquidResult == null ? Double.MAX_VALUE : from.distanceToSqr(liquidResult.getLocation());
+            return blockDistanceSquared <= liquidDistanceSquared ? blockResult : liquidResult;
+        }, context -> {
+            final Vec3 delta = context.getFrom().subtract(context.getTo());
+            return net.minecraft.world.phys.BlockHitResult.miss(context.getTo(), net.minecraft.core.Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(context.getTo()));
+        });
+    }
+
+# 元案から 2 点直した
+versions: 1.21.5..1.21.10
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
+    HitResult hitResult = this.getHandle().clip(new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty()), canCollide); // Paper - Add predicate for blocks when raytracing
+with:
+    Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
+    // canCollide を取る clip は Paper が BlockGetter に足したもの。vanilla の clip(ClipContext) の走査を写して述語だけ足す。
+    // 1.21.10 の Paper は通り抜けられるブロックを無視するかの旗から ClipContext.Block を選ぶ
+    final ClipContext clipContext = new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty());
+    final HitResult hitResult;
+    if (canCollide == null) {
+        hitResult = this.getHandle().clip(clipContext);
+    } else {
+        hitResult = net.minecraft.world.level.BlockGetter.<net.minecraft.world.phys.BlockHitResult, ClipContext>traverseBlocks(startPos, endPos, clipContext, (context, pos) -> {
+            if (!canCollide.test(org.bukkit.craftbukkit.block.CraftBlock.at(this.getHandle(), pos))) {
+                return null;
+            }
+            final net.minecraft.world.level.block.state.BlockState blockState = this.getHandle().getBlockState(pos);
+            final Vec3 from = context.getFrom();
+            final Vec3 to = context.getTo();
+            final net.minecraft.world.phys.BlockHitResult blockResult = this.getHandle().clipWithInteractionOverride(from, to, pos, context.getBlockShape(blockState, this.getHandle(), pos), blockState);
+            final net.minecraft.world.phys.BlockHitResult liquidResult = context.getFluidShape(this.getHandle().getFluidState(pos), this.getHandle(), pos).clip(from, to, pos);
+            final double blockDistanceSquared = blockResult == null ? Double.MAX_VALUE : from.distanceToSqr(blockResult.getLocation());
+            final double liquidDistanceSquared = liquidResult == null ? Double.MAX_VALUE : from.distanceToSqr(liquidResult.getLocation());
+            return blockDistanceSquared <= liquidDistanceSquared ? blockResult : liquidResult;
+        }, context -> {
+            final Vec3 delta = context.getFrom().subtract(context.getTo());
+            return net.minecraft.world.phys.BlockHitResult.miss(context.getTo(), net.minecraft.core.Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(context.getTo()));
+        });
+    }
+
+# 組み立ての中身は元案の通りだが、**replace をメソッド 3 行に広げた**
+versions: 26.1.1..
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    public void setHardcore(boolean hardcore) {
+        this.world.serverLevelData.setHardcore(hardcore);
+    }
+with @26.1.1..26.1.1:
+    public void setHardcore(boolean hardcore) {
+        // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
+        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
+        //
+        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
+        // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
+        // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
+        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
+        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
+        // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
+        // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1470
+        if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
+            overrides.setHardcore(hardcore);
+            return;
+        }
+        final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
+        final net.minecraft.world.level.LevelSettings settings = data.settings;
+        final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();
+        data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
+    }
+with @26.1.2..26.1.2:
+    public void setHardcore(boolean hardcore) {
+        // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
+        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
+        //
+        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
+        // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
+        // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
+        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
+        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
+        // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
+        // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1482
+        if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
+            overrides.setHardcore(hardcore);
+            return;
+        }
+        final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
+        final net.minecraft.world.level.LevelSettings settings = data.settings;
+        final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();
+        data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
+    }
+with @26.2..26.2:
+    public void setHardcore(boolean hardcore) {
+        // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
+        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
+        //
+        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
+        // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
+        // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
+        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
+        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
+        // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
+        // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1483
+        if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
+            overrides.setHardcore(hardcore);
+            return;
+        }
+        final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
+        final net.minecraft.world.level.LevelSettings settings = data.settings;
+        final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();
+        data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
+    }
+with @26.3..:
+    public void setHardcore(boolean hardcore) {
+        // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
+        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
+        //
+        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
+        // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
+        // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
+        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
+        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
+        // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
+        // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1500
+        if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
+            overrides.setHardcore(hardcore);
+            return;
+        }
+        final net.minecraft.world.level.storage.PrimaryLevelData data = (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primary) ? primary : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData();
+        final net.minecraft.world.level.LevelSettings settings = data.settings;
+        final net.minecraft.world.level.LevelSettings.DifficultySettings difficulty = settings.difficultySettings();
+        data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
+    }
+
+# 元案から 2 点直した
+versions: 1.21.11..
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
+    HitResult hitResult = this.getHandle().clip(new ClipContext(startPos, endPos, ClipContext.Block.values()[blockCollisionMode.ordinal()], CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty()), canCollide);
+with:
+    Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
+    // canCollide を取る clip は Paper が BlockGetter に足したもの。vanilla の clip(ClipContext) の走査を写して述語だけ足す。
+    final ClipContext clipContext = new ClipContext(startPos, endPos, ClipContext.Block.values()[blockCollisionMode.ordinal()], CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty());
+    final HitResult hitResult;
+    if (canCollide == null) {
+        hitResult = this.getHandle().clip(clipContext);
+    } else {
+        hitResult = net.minecraft.world.level.BlockGetter.<net.minecraft.world.phys.BlockHitResult, ClipContext>traverseBlocks(startPos, endPos, clipContext, (context, pos) -> {
+            if (!canCollide.test(org.bukkit.craftbukkit.block.CraftBlock.at(this.getHandle(), pos))) {
+                return null;
+            }
+            final net.minecraft.world.level.block.state.BlockState blockState = this.getHandle().getBlockState(pos);
+            final Vec3 from = context.getFrom();
+            final Vec3 to = context.getTo();
+            final net.minecraft.world.phys.BlockHitResult blockResult = this.getHandle().clipWithInteractionOverride(from, to, pos, context.getBlockShape(blockState, this.getHandle(), pos), blockState);
+            final net.minecraft.world.phys.BlockHitResult liquidResult = context.getFluidShape(this.getHandle().getFluidState(pos), this.getHandle(), pos).clip(from, to, pos);
+            final double blockDistanceSquared = blockResult == null ? Double.MAX_VALUE : from.distanceToSqr(blockResult.getLocation());
+            final double liquidDistanceSquared = liquidResult == null ? Double.MAX_VALUE : from.distanceToSqr(liquidResult.getLocation());
+            return blockDistanceSquared <= liquidDistanceSquared ? blockResult : liquidResult;
+        }, context -> {
+            final Vec3 delta = context.getFrom().subtract(context.getTo());
+            return net.minecraft.world.phys.BlockHitResult.miss(context.getTo(), net.minecraft.core.Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(context.getTo()));
+        });
+    }
+
+# CraftWorld の構築子が this.world.paperConfig() を 4 回読む
+versions: 1.21.3..
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    // Paper start - per world spawn limits
+    for (SpawnCategory spawnCategory : SpawnCategory.values()) {
+        if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
+            setSpawnLimit(spawnCategory, this.world.paperConfig().entities.spawning.spawnLimits.getInt(CraftSpawnCategory.toNMS(spawnCategory)));
+        }
+    }
+    // Paper end - per world spawn limits
+
+    // Paper start - per world void damage height
+    this.voidDamageEnabled = this.world.paperConfig().environment.voidDamageAmount.enabled();
+    this.voidDamageMinBuildHeightOffset = this.world.paperConfig().environment.voidDamageMinBuildHeightOffset;
+    this.voidDamageAmount = (float) this.world.paperConfig().environment.voidDamageAmount.or(0);
+    // Paper end - per world void damage height
+with:
+    // Shifu - paperConfig() を読む 2 ブロックを落とした。Level.paperConfig は Shifu では null。
+    // 湧き上限は spawnCategoryLimit を空のままにすると getSpawnLimitUnsafe が server 側の値へ落ちる。
+    // voidDamage の 3 つは Paper の World API 用で、vanilla の奈落ダメージは Entity 側にある。
+
+# vanilla の ServerLevel.serverLevelData は ServerLevelData 型。Paper は PrimaryLevelData に
+# 狭めているので、worldGenOptions と settings は素の型では見えない。呼ぶ側で戻す。
+# vanilla の nether / end は DerivedLevelData を持つ(Multiverse-Core が canGenerateStructures で
+# ClassCastException)。PrimaryLevelData でなければサーバーの WorldData(3 次元で 1 つ)を読む。
+# Bukkit の createWorld で作った世界は CraftServer が PrimaryLevelData を持たせるのでそのまま。
+versions: 1.20.2..1.21.11
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.serverLevelData.worldGenOptions()
+with:
+    ((this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData()).worldGenOptions()
+count @1.21.5..1.21.11: 2
+
+# 同上。1.21.11 の vanilla は LevelSettings.hardcore が public な欄なので、そのまま書ける
+versions: 1.20.2..1.21.11
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.serverLevelData.settings.hardcore = hardcore;
+with:
+    ((this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData()).settings.hardcore = hardcore;
+
+# vanilla の PrimaryLevelData は 3 つの次元で 1 つなので、getLevelName() は 3 つとも同じ。
+# Bukkit の世界は名前で引くので、次元ごとに分けた名前を返す(ServerLevel.bukkitName)。
+versions: 1.20.2..1.21.11
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return this.world.serverLevelData.getLevelName();
+with:
+    return this.world.bukkitName; // Shifu - vanilla は次元でフォルダを分けないので、名前は ServerLevel が持つ
+
+# 世界ごとのスポーン。vanilla の nether / end の serverLevelData は DerivedLevelData で、setSpawn / getSharedSpawnPos が
+# 主世界のものへ通る。主世界以外は ServerLevel の次元別ファイルに保存して読む。
+versions: ..1.21.8
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @..1.15.2:
+    BlockPos spawn = this.world.getSharedSpawnPos();
+replace @1.16.1..1.16.5:
+    BlockPos spawn = this.world.getSpawn();
+replace @1.17..1.21.8:
+    BlockPos spawn = this.world.getSharedSpawnPos();
+with:
+    BlockPos spawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
+
+# 1.16.4 までは getSpawnLocation の向きも直していた。1.16.3 の Paper は向きを返さない(Location の向きは 0)
+
+# 1.16.1 の setSpawnLocation は levelData に直に書き、SpawnChangeEvent は CraftWorld が自分で出す
+# (Paper が出す所を ServerLevel.setDefaultSpawnPos へ移したのは 1.16.2 から)。スポーンの向きは 1.16.2 から
+versions: ..1.16.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    world.levelData.setSpawn(new BlockPos(x, y, z));
+with @..1.15.2:
+    if (world.levelData instanceof net.minecraft.world.level.storage.DerivedLevelData) { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } else { world.levelData.setSpawn(new BlockPos(x, y, z)); } // Shifu - 主世界以外は次元フォルダへ永続化
+with @1.16.1..1.16.1:
+    if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.levelData.setSpawn(new BlockPos(x, y, z)); } else { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } // Shifu - 主世界以外は次元フォルダへ永続化
+
+# Paper 1.18.1 は向きを levelData から読む(getSharedSpawnAngle は 1.18.2 から)
+versions: 1.16.4..1.18.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), world.levelData.getSpawnAngle(), 0.0F); // Paper - expose world spawn angle
+with @1.16.4..1.17.1:
+    return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : world.levelData.getSpawnAngle(), 0.0F); // Paper - expose world spawn angle // Shifu
+with @1.18..1.18.1:
+    return new Location(this, spawn.getX(), spawn.getY(), spawn.getZ(), this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : world.levelData.getSpawnAngle(), 0.0F); // Shifu
+
+versions: 1.18.2..1.21.8
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    float yaw = this.world.getSharedSpawnAngle();
+with:
+    float yaw = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawnAngle() : this.world.getSharedSpawnAngle(); // Shifu
+
+versions: 1.16.2..1.21.8
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @1.16.2..1.16.5:
+    this.world.setSpawn(new BlockPos(x, y, z), angle); // Paper - use WorldServer#setSpawn
+replace @1.17..1.19.2:
+    world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use WorldServer#setSpawn
+replace @1.19.3..1.20.1:
+    world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use ServerLevel#setDefaultSpawnPos
+replace @1.20.2..1.21.8:
+    this.world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use ServerLevel#setDefaultSpawnPos
+with @1.16.2..1.20.1:
+    if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(world); world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(world, shifuBefore); } // Shifu - 主世界以外は次元フォルダへ永続化。SpawnChangeEvent は主世界なら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
+with @1.20.2..1.21.8:
+    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(this.world); this.world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(this.world, shifuBefore); } // Shifu - 主世界以外は次元フォルダへ永続化。SpawnChangeEvent は主世界なら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
+
+# setKeepSpawnInMemory も世界のスポーンから ticket を立てる。同じく主世界以外は ServerLevel の
+# 次元別ファイルの方を見る(見ないと、地獄の spawn を動かしたあとの外し方が主世界の座標になる)。
+versions: ..1.16.5
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @..1.14:
+    BlockPos chunkcoordinates = this.world.getSharedSpawnPos();
+replace @1.14.1..1.15.2:
+    BlockPos prevSpawn = this.world.getSharedSpawnPos();
+replace @1.16.1..1.16.5:
+    BlockPos prevSpawn = this.world.getSpawn();
+with @..1.14:
+    BlockPos chunkcoordinates = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
+with @1.14.1..1.16.5:
+    BlockPos prevSpawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
+
+# 難易度とハードコア。DerivedLevelData の setDifficulty は何もせず、getDifficulty と isHardcore は主世界のものを読む。
+# 主世界の LevelData(3 つの次元で 1 つ)に書く
+versions: ..1.15.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.getHandle().levelData.setDifficulty(net.minecraft.world.Difficulty.byId(difficulty.getValue()));
+with:
+    (this.getHandle().levelData instanceof net.minecraft.world.level.storage.DerivedLevelData ? this.getHandle().getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD).getLevelData() : this.getHandle().levelData).setDifficulty(net.minecraft.world.Difficulty.byId(difficulty.getValue())); // Shifu
+
+versions: 1.15.1..1.15.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.getLevelData().setHardcore(hardcore);
+with:
+    (this.world.getLevelData() instanceof net.minecraft.world.level.storage.DerivedLevelData ? this.world.getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD).getLevelData() : this.world.getLevelData()).setHardcore(hardcore); // Shifu
+
+# CraftBukkit 1.15.1 の CraftWorld.dropItem は Level.getServer()(CraftBukkit が足した CraftServer を返す版)を呼ぶ。
+# mojang の名前では vanilla の ServerLevel.getServer()(MinecraftServer)と重なるので、Shifu の木では getCraftServer
+versions: ..1.15.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return new CraftItem(this.world.getServer(), entity);
+with:
+    return new CraftItem(this.world.getCraftServer(), entity); // Shifu
+
+# World.getChunkAt(x, z) の返り値。Paper は LevelChunk の構築子が入れる欄 bukkitChunk をそのまま返すが、
+# Shifu の LevelChunk は vanilla の構築子のままで欄は null のまま。
+# 初めて聞かれたときに作る getBukkitChunk(patches/hand の LevelChunk.java.add)を通す。
+versions: ..1.15.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return this.world.getChunkSource().getChunk(x, z, true).bukkitChunk;
+with:
+    return this.world.getChunkSource().getChunk(x, z, true).getBukkitChunk(); // Shifu - 欄は構築子で入らない
+
+# getChunkAtAsync の 2 つの規則は外した。1.14.3 の Paper の getChunkAtAsync は getChunkAtGen を通し、欄を直に読まない
+
+# 1.14.2 の Paper は GameRules の型の表を LinkedHashMap に替え、それを返す getGameRules() を足している(Optimize GameRules)。
+# GameRules は後処理で公式に戻り、その宣言が消える(LinkCheck)。GameRules は vanilla の木から組み(patches/vanilla-files.txt)、
+# 3 つとも keySet / containsKey / get しか使わないので、vanilla の表(method_8354、TreeMap)を読む
+versions: ..1.14.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return GameRules.getGameRules().keySet().toArray(new String[GameRules.getGameRules().size()]);
+with:
+    return GameRules.method_8354().keySet().toArray(new String[GameRules.method_8354().size()]); // Shifu
+
+versions: ..1.14.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return GameRules.getGameRules().containsKey(rule);
+with:
+    return GameRules.method_8354().containsKey(rule); // Shifu
+
+versions: ..1.14.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return this.convert(rule, GameRules.getGameRules().get(rule.getName()).method_8368());
+with:
+    return this.convert(rule, GameRules.method_8354().get(rule.getName()).method_8368()); // Shifu
+
+# getChunkAtAsync も欄を直に読む(1.15.1)
+versions: 1.14.4..1.15.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return CompletableFuture.completedFuture(immediate.bukkitChunk);
+with:
+    return CompletableFuture.completedFuture(immediate.getBukkitChunk()); // Shifu
+
+versions: 1.14.4..1.15.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    ret.complete(chunk == null ? null : chunk.bukkitChunk);
+with:
+    ret.complete(chunk == null ? null : chunk.getBukkitChunk()); // Shifu
+
+# setKeepSpawnInMemory も世界のスポーンから ticket を立てる。同じく主世界以外は ServerLevel の
+# 次元別ファイルの方を見る(見ないと、地獄の spawn を動かしたあとの外し方が主世界の座標になる)。
+versions: 1.17..1.19.4
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    BlockPos chunkcoordinates = this.world.getSharedSpawnPos();
+with:
+    BlockPos chunkcoordinates = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
+
+# regenerateChunk は最後に ThreadedLevelLightEngine.relight(Starlight)で周りの 9 チャンクの光を計算し直す。
+# vanilla の ThreadedLevelLightEngine に relight は無く、ブロックを消して生成し直したあとで
+# NoSuchMethodError になっていた(チャンクは作り直され、光は古いまま残る)。
+# この版の World.regenerateChunk の javadoc は「@return Whether the chunk was actually regenerated」なので、
+# 何もせずに false を返す。新しい Paper は UnsupportedOperationException を投げるが、この版の API には書かれていない。
+# 読んだ位置: /d/.pw194/Paper-API/src/main/java/org/bukkit/World.java の regenerateChunk、
+# /d/.pw194/Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/CraftWorld.java の regenerateChunk
+versions: 1.18.1..1.19.4
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    // Paper start - implement regenerateChunk method
+with:
+    if (true) return false; // Shifu - vanilla の光のエンジンに relight が無い
+    // Paper start - implement regenerateChunk method
+
+# loadChunk(x, z, generate=false) の「ディスクにあるか」の下見。Paper は ChunkMap.regionFileCache(RegionFileStorage)から
+# RegionFile を取って hasChunk を見るが、Shifu の ChunkStorage.regionFileCache は宣言(shim)だけで誰も入れないので null で、
+# 読み込まれていないチャンクでここに来ると NullPointerException で落ちていた。入れたとしても、vanilla の RegionFileStorage は
+# IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分の版を synchronized にしている)。
+# 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
+# (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:612
+versions: 1.17..1.20.6
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace @1.17..1.17.1:
+    net.minecraft.world.level.chunk.storage.RegionFile file;
+    try {
+        file = world.getChunkSource().chunkMap.regionFileCache.getFile(chunkPos, false);
+    } catch (IOException ex) {
+        throw new RuntimeException(ex);
+    }
+
+    ChunkStatus status = file.getStatusIfCached(x, z);
+    if (!file.hasChunk(chunkPos) || (status != null && status != ChunkStatus.FULL)) {
+        return false;
+    }
+replace @1.18..1.19.2:
+    net.minecraft.world.level.chunk.storage.RegionFile file;
+    try {
+        file = world.getChunkSource().chunkMap.regionFileCache.getRegionFile(chunkPos, false);
+    } catch (IOException ex) {
+        throw new RuntimeException(ex);
+    }
+
+    ChunkStatus status = file.getStatusIfCached(x, z);
+    if (!file.hasChunk(chunkPos) || (status != null && status != ChunkStatus.FULL)) {
+        return false;
+    }
+replace @1.19.3..1.20.6:
+    net.minecraft.world.level.chunk.storage.RegionFile file;
+    try {
+        file = world.getChunkSource().chunkMap.regionFileCache.getRegionFile(chunkPos, false);
+    } catch (java.io.IOException ex) {
+        throw new RuntimeException(ex);
+    }
+
+    ChunkStatus status = file.getStatusIfCached(x, z);
+    if (!file.hasChunk(chunkPos) || (status != null && status != ChunkStatus.FULL)) {
+        return false;
+    }
+with:
+    // Shifu - RegionFile の下見は外す(regionFileCache は null。下の EMPTY の読み込みで決まる)
+
+# World.getChunkAt(x, z) の返り値。Paper は LevelChunk の構築子が入れる欄 bukkitChunk をそのまま返すが、
+# Shifu の LevelChunk は vanilla の構築子のままで欄は null のまま(null の Chunk が返っていた)。
+# 初めて聞かれたときに作る getBukkitChunk(patches/hand の LevelChunk.java.add)を通す。
+versions: 1.15.2..1.19.3
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return chunk.bukkitChunk;
+with:
+    return chunk.getBukkitChunk(); // Shifu - 欄は構築子で入らない
+
+# Paper は世界ごとに LevelStorage を持ち、その uid.dat を読む。vanilla は 3 つの次元で 1 つの LevelStorage なので
+# UUID が同じになり、addWorld が重複として弾く。次元ごとに作った ServerLevel.uuid を読む(patches/wire)。
+versions: ..1.15.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return this.world.getLevelStorage().getUUID();
+with:
+    return this.world.uuid; // Shifu - 次元ごとの UUID
+
+# Paper の ChunkMap.updatingChunks(QueuedChangesMapLong2Object)は Paper の ChunkMap が出し入れする表で、
+# Shifu の vanilla の ChunkMap では shim の空の表のまま。getLoadedChunks / getChunkCount /
+# getTileEntityCount が 0、refreshChunk が常に false を返していた。
+# vanilla の visibleChunkMap(差し替えるだけの volatile の写し。patches/access で public)を読む。
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:165,186,373,379,489
+versions: 1.17.1..1.18.2
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    chunkMap.updatingChunks.getVisibleMap()
+with:
+    chunkMap.visibleChunkMap
+count @1.17.1..1.17.1: 4
+count @1.18..1.18.2: 5
+
+# World.setPVP を呼んだ世界に印を付ける(hand の Level.shifuPvpSet)。印のある世界だけ ServerPlayer.isPvpAllowed が
+# pvpMode を返し、無い世界は vanilla の行(サーバーの pvp)に任せる(patches/wire/net-minecraft-server-level-pvpmode.rules)。
+versions: ..1.20.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    world.pvpMode = pvp;
+with:
+    world.pvpMode = pvp;
+    world.shifuPvpSet = true; // Shifu - 印
+
+# getPVP も同じ見方にする。印の無い世界はサーバーの pvp(ServerPlayer.isPvpAllowed が返す値)を返す。
+versions: ..1.20.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return world.pvpMode;
+with:
+    return world.shifuPvpSet ? world.pvpMode : world.getServer().isPvpAllowed(); // Shifu - 印の無い世界はサーバーの pvp
+
+# World.setPVP を呼んだ世界に印を付ける(hand の Level.shifuPvpSet)。印のある世界だけ ServerPlayer.isPvpAllowed が
+# pvpMode を返し、無い世界は vanilla の行(サーバーの pvp)に任せる(patches/wire/net-minecraft-server-level-pvpmode.rules)。
+versions: 1.20.2..1.21.8
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.pvpMode = pvp;
+with:
+    this.world.pvpMode = pvp;
+    this.world.shifuPvpSet = true; // Shifu - 印
+
+# getPVP も同じ見方にする。印の無い世界はサーバーの pvp(ServerPlayer.isPvpAllowed が返す値)を返す。
+versions: 1.20.2..1.21.8
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    return this.world.pvpMode;
+with:
+    return this.world.shifuPvpSet ? this.world.pvpMode : this.world.getServer().isPvpAllowed(); // Shifu - 印の無い世界はサーバーの pvp
+
+# 世界ごとのスポーン。vanilla の nether / end の serverLevelData は DerivedLevelData で、setSpawn / getRespawnData が
+# 主世界のものへ通る(次元ごと書き換わり、新しいプレイヤーが nether に参加した)。主世界以外は次元別ファイルへ保存する。
+versions: 1.21.9..1.21.11
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    final LevelData.RespawnData respawnData = this.world.serverLevelData.getRespawnData();
+with:
+    final LevelData.RespawnData respawnData = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.serverLevelData.getRespawnData(); // Shifu
+
+versions: 1.21.9..1.21.10
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.serverLevelData.setSpawn(
+        new LevelData.RespawnData(
+            GlobalPos.of(
+                ResourceKey.create(Registries.DIMENSION, this.world.dimension().location()),
+                new BlockPos(x, y, z)
+            ),
+            Mth.wrapDegrees(yaw),
+            Mth.wrapDegrees(pitch)
+        )
+    );
+with:
+    final LevelData.RespawnData shifuRespawn = new LevelData.RespawnData(
+        GlobalPos.of(
+            ResourceKey.create(Registries.DIMENSION, this.world.dimension().location()),
+            new BlockPos(x, y, z)
+        ),
+        Mth.wrapDegrees(yaw),
+        Mth.wrapDegrees(pitch)
+    );
+    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(shifuRespawn); } else { this.world.shifuSetSpawn(shifuRespawn); } // Shifu - 主世界以外は次元フォルダへ永続化
+
+versions: 1.21.11..1.21.11
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
+with:
+    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - 主世界以外は次元フォルダへ永続化
+
+# 世界ごとのスポーン。vanilla の nether / end の serverLevelData は DerivedLevelData で、setSpawn / getRespawnData が
+# 主世界のものへ通る。Multiverse-Core が起動時に世界ごとに setSpawnLocation するので、主世界のスポーンが
+# nether(0, 128, 0)に書き換わり、新しいプレイヤーが nether に参加していた(9-25 の 26.2 の bot。level.dat の
+# spawn.dimension が minecraft:the_nether)。DerivedLevelData の世界だけ ServerLevel.shifuSpawn(hand)へ置き、
+# 次元フォルダへ保存する。CraftServer.createWorld で作った世界は PaperLevelOverrides(世界ごとの SavedData)を
+# 持つので、そのまま setSpawn へ通す(1.21.11 は PrimaryLevelData かどうかで分けているが、26.2 の createWorld の
+# 世界は PrimaryLevelData ではない)。
+# 読んだ位置: paper-server/src/main/java/io/papermc/paper/world/saveddata/PaperLevelOverrides.java:96,153
+versions: 26.1.1..
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    final var respawnData = this.world.serverLevelData.getRespawnData();
+with:
+    final var respawnData = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.serverLevelData.getRespawnData(); // Shifu
+
+# 26.1.1 の Paper は ServerLevel.setRespawnData を呼び、それを世界ごとに書く形へ書き換えている。vanilla の
+# ServerLevel.setRespawnData は主世界の欄(worldData.overworldData())を書くので、主世界だけそちらへ通し
+# (SpawnChangeEvent はそこに差し込んである)、ほかは 26.2 と同じく世界ごとの欄へ書く
+versions: 26.1.1..26.1.1
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
+with:
+    if (this.world == this.world.getServer().overworld()) { this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとの欄へ
+
+versions: 26.1.2..
+file: org/bukkit/craftbukkit/CraftWorld.java
+replace:
+    this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
+with:
+    if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとの欄へ

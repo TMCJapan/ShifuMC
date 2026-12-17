@@ -1,0 +1,26 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# Paper 1.15.2 が LevelAccessor に足した getChunkIfLoadedImmediately は、Shifu の LevelAccessor(vanilla)に無いので、
+# 上書きの印だけ外す
+versions: 1.14.1..1.15.2
+file: org/bukkit/craftbukkit/util/DummyGeneratorAccess.java
+replace:
+    @javax.annotation.Nullable
+    @Override
+    public ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
+with:
+    @javax.annotation.Nullable
+    public ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 1.17.1 の Paper は EntityGetter に getEntitiesByClass(5 引数)を抽象メソッドとして足している。
+# Shifu の EntityGetter は vanilla のまま(抽象メソッドを足すと vanilla の実装が全部組めなくなる)なので、
+# 上書きの印だけ外す。中身は空のまま
+versions: 1.17.1..1.17.1
+file: org/bukkit/craftbukkit/util/DummyGeneratorAccess.java
+replace:
+    @Override
+    public <T> void getEntitiesByClass(Class<? extends T> clazz, Entity except, AABB box, List<? super T> into, Predicate<? super T> predicate) {}
+with:
+    public <T> void getEntitiesByClass(Class<? extends T> clazz, Entity except, AABB box, List<? super T> into, Predicate<? super T> predicate) {}

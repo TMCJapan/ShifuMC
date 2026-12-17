@@ -1,0 +1,97 @@
+# アダプタ層の書き換え。vanilla の行ではない(Paper が持つ vanilla のファイル)。
+#
+# **この 2 つは jar には届かない。**どちらも net/minecraft の側なので、
+# closure.ps1 は当てたあとに vanilla の木から同じ道の中身を上書きし(ChunkStatus)、
+# 上書きされない方も keep_vanilla_classes.py が公式のバイトコードへ戻す
+# (tools/build/kept-classes.txt に net/minecraft/server/commands/ScheduleCommand.class がある)。
+# つまり /schedule も構造物の生成の可否も vanilla の「サーバーで 1 つ」のままで、
+# CraftBukkit の世界ごとの扱いにはならない。規則を置いてあるのは、
+# `closure.ps1 -TouchedOnly` が Paper の側のファイルをそのままコンパイルするときに
+# serverLevelData の型が合わずに止まるのを防ぐため。
+
+# vanilla の ServerLevel.serverLevelData は ServerLevelData 型。1.18.2 の ServerLevelData は
+# getLevelName() しか持たないので、worldGenSettings は PrimaryLevelData へ戻して読む。
+# (1.19.4 では worldGenOptions().generateStructures() という名前だった)
+# nether / end の serverLevelData は DerivedLevelData なので、cast の前に見てサーバーの WorldData に落とす。
+versions: 1.16.1..1.18.2
+file: net/minecraft/world/level/chunk/ChunkStatus.java
+replace @1.16.1..1.16.5:
+    if (worldserver.worldDataServer.worldGenSettings().generateFeatures()) { // CraftBukkit
+replace @1.17..1.18.2:
+    if (worldserver.serverLevelData.worldGenSettings().generateFeatures()) { // CraftBukkit
+with:
+    if (((worldserver.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.getServer().getWorldData()).worldGenSettings().generateFeatures()) { // CraftBukkit
+
+# 1.16.5 の Paper は 3 か所で worldDataServer.overworldData() を読む。jar には届かないので、vanilla と同じく
+# サーバーの WorldData を読む形にする
+versions: 1.16.5..1.16.5
+file: net/minecraft/server/commands/ScheduleCommand.java
+replace:
+    .worldDataServer.overworldData()
+with:
+    .getServer().getWorldData().overworldData()
+count: 3
+
+# 同上。jar には届かない
+versions: 1.16.1..1.16.5
+file: net/minecraft/server/commands/DifficultyCommand.java
+replace:
+    if (world.worldDataServer.getDifficulty() == difficulty) { // Paper
+with:
+    if (world.getDifficulty() == difficulty) { // Paper
+
+# 1.17 の Paper の ScheduleCommand は vanilla の ServerLevelData.getScheduledEvents を読むので狭めが要らない
+
+# Paper 1.17 の /schedule の候補は PrimaryLevelData の overworldData() を読む。vanilla の ServerLevelData に無いので、
+# 実行の側(getScheduledEvents)と同じくサーバーの WorldData から引く
+versions: 1.17..1.17
+file: net/minecraft/server/commands/ScheduleCommand.java
+replace:
+    context.getSource().getLevel().serverLevelData.overworldData().getScheduledEvents()
+with:
+    context.getSource().getLevel().getServer().getWorldData().overworldData().getScheduledEvents()
+
+# アダプタ層の書き換え。vanilla の行ではない(Paper が持つ vanilla のファイル)。
+#
+# **この 2 つは jar には届かない。**どちらも net/minecraft の側なので、
+# closure.ps1 は当てたあとに vanilla の木から同じ道の中身を上書きし(ChunkStatus)、
+# 上書きされない方も keep_vanilla_classes.py が公式のバイトコードへ戻す
+# (tools/build/kept-classes.txt に net/minecraft/server/commands/ScheduleCommand.class がある)。
+# つまり /schedule も構造物の生成の可否も vanilla の「サーバーで 1 つ」のままで、
+# CraftBukkit の世界ごとの扱いにはならない。規則を置いてあるのは、
+# `closure.ps1 -TouchedOnly` が Paper の側のファイルをそのままコンパイルするときに
+# serverLevelData の型が合わずに止まるのを防ぐため。
+
+# nether / end の serverLevelData は DerivedLevelData なので、cast の前に見てサーバーの WorldData に落とす。
+versions: 1.19..1.19.2
+file: net/minecraft/world/level/chunk/ChunkStatus.java
+replace:
+    if (worldserver.serverLevelData.worldGenSettings().generateStructures()) { // CraftBukkit
+with:
+    if (((worldserver.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.getServer().getWorldData()).worldGenSettings().generateStructures()) { // CraftBukkit
+
+# アダプタ層の書き換え。vanilla の行ではない(Paper が持つ vanilla のファイル)。
+#
+# **この 2 つは jar には届かない。**どちらも net/minecraft の側なので、
+# closure.ps1 は当てたあとに vanilla の木から同じ道の中身を上書きし(ChunkStatus)、
+# 上書きされない方も keep_vanilla_classes.py が公式のバイトコードへ戻す
+# (tools/build/kept-classes.txt に net/minecraft/server/commands/ScheduleCommand.class がある)。
+# つまり /schedule も構造物の生成の可否も vanilla の「サーバーで 1 つ」のままで、
+# CraftBukkit の世界ごとの扱いにはならない。規則を置いてあるのは、
+# `closure.ps1 -TouchedOnly` が Paper の側のファイルをそのままコンパイルするときに
+# serverLevelData の型が合わずに止まるのを防ぐため。
+
+# nether / end の serverLevelData は DerivedLevelData なので、cast の前に見てサーバーの WorldData に落とす。
+versions: 1.19.3..1.19.4
+file: net/minecraft/world/level/chunk/ChunkStatus.java
+replace:
+    if (worldserver.serverLevelData.worldGenOptions().generateStructures()) { // CraftBukkit
+with:
+    if (((worldserver.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) worldserver.getServer().getWorldData()).worldGenOptions().generateStructures()) { // CraftBukkit
+
+versions: 1.17.1..1.19.4
+file: net/minecraft/server/commands/ScheduleCommand.java
+replace:
+    TimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = source.getLevel().serverLevelData.overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer
+with:
+    TimerQueue<MinecraftServer> customfunctioncallbacktimerqueue = ((source.getLevel().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) source.getLevel().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) source.getLevel().getServer().getWorldData()).overworldData().getScheduledEvents(); // CraftBukkit - SPIGOT-6667: Use world specific function timer

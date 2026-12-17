@@ -1,0 +1,13 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# ShifuEvents.blockDropArm は壊す前の様子(ブロックと BlockEntity)から BlockState を組む。
+# 1.20.5 の Paper はこの版を private にしている(1.20.6 から public)。可視性だけを広げる
+# (読んだ位置: Paper-Server HEAD:src/main/java/org/bukkit/craftbukkit/block/CraftBlockStates.java:302)
+versions: 1.17.1..1.20.5
+file: org/bukkit/craftbukkit/block/CraftBlockStates.java
+replace:
+    private static CraftBlockState getBlockState(World world, BlockPos blockPosition, net.minecraft.world.level.block.state.BlockState blockData, BlockEntity tileEntity) {
+with @1.17.1..1.19.4:
+    public static CraftBlockState getBlockState(World world, BlockPos blockPosition, net.minecraft.world.level.block.state.BlockState blockData, BlockEntity tileEntity) {
+with @1.20..1.20.5:
+    public static CraftBlockState getBlockState(World world, BlockPos blockPosition, net.minecraft.world.level.block.state.BlockState blockData, BlockEntity tileEntity) { // Shifu - 1.20.6 と同じく public

@@ -1,0 +1,21 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# プラグインが渡す文脈の source は ApiSource(ApiSource.forApi が包んだもの)。vanilla の resolveChatMessage は
+# source を NMS の CommandSourceStack として読むので、そのまま渡すと ClassCastException で落ちる。source だけ外した写しを渡す
+versions: 1.20.6..
+file: io/papermc/paper/command/brigadier/argument/SignedMessageResolverImpl.java
+replace @1.20.6..1.21:
+    final CommandContext<CommandSourceStack> type = erased;
+replace @1.21.1..1.21.1:
+    final MessageArgument.Message response = ((CommandContext<CommandSourceStack>) erased).getArgument(argumentName, SignedMessageResolverImpl.class).message;
+    MessageArgument.resolveChatMessage(response, erased, argumentName, (message) -> {
+replace @1.21.3..:
+    MessageArgument.resolveChatMessage(response, erased, argumentName, (message) -> {
+with @1.20.6..1.21:
+    final CommandContext<CommandSourceStack> type = erased.copyFor(dev.shifu.command.ApiSource.unwrap(erased.getSource())); // Shifu - vanilla へは NMS の source で渡す
+with @1.21.1..1.21.1:
+    final CommandContext<CommandSourceStack> type = erased.copyFor(dev.shifu.command.ApiSource.unwrap(erased.getSource())); // Shifu - vanilla へは NMS の source で渡す
+    final MessageArgument.Message response = type.getArgument(argumentName, SignedMessageResolverImpl.class).message;
+    MessageArgument.resolveChatMessage(response, type, argumentName, (message) -> {
+with @1.21.3..:
+    MessageArgument.resolveChatMessage(response, erased.copyFor(dev.shifu.command.ApiSource.unwrap(erased.getSource())), argumentName, (message) -> { // Shifu - vanilla へは NMS の source で渡す

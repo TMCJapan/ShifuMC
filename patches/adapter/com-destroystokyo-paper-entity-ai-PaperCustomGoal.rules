@@ -1,0 +1,79 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+# vanilla の Goal.Flag に UNKNOWN_BEHAVIOR は無い(enum に定数は足さない)。旗が無い goal はそのまま
+
+# Shifu の Goal は vanilla のまま(patches/vanilla-files.txt)。Paper 1.16.5 は vanilla のメソッドに別名
+# (shouldActivate / shouldStayActive / onTaskReset / setTypes / getGoalTypes)を足して、包みはその別名を上書きする。
+# vanilla の名前で上書きする
+versions: 1.15.2..1.16.5
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+replace:
+    this.setTypes(MobGoalHelper.paperToVanilla(handle.getTypes()));
+    if (this.getGoalTypes().size() == 0) {
+with:
+    this.setFlags(MobGoalHelper.paperToVanilla(handle.getTypes()));
+    if (this.getFlags().isEmpty()) {
+
+versions: 1.15.2..1.16.5
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+replace:
+    public boolean shouldActivate() {
+with:
+    public boolean canUse() {
+
+versions: 1.15.2..1.16.5
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+replace:
+    public boolean shouldStayActive() {
+with:
+    public boolean canContinueToUse() {
+
+versions: 1.15.2..1.16.5
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+replace:
+    public void onTaskReset() {
+with:
+    public void stop() {
+
+# アダプタ層の書き換え。vanilla の行ではない。
+# vanilla の Goal.Flag に UNKNOWN_BEHAVIOR は無い(enum に定数は足さない)。旗が無い goal はそのまま
+
+# 1.17 の Paper は Goal に OptimizedSmallEnumSet の別名 getGoalTypes を足して読む。vanilla の getFlags(EnumSet)を読む
+versions: 1.17..1.17
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+replace:
+    if (this.getGoalTypes().size() == 0) {
+with:
+    if (this.getFlags().isEmpty()) {
+
+# アダプタ層の書き換え。vanilla の行ではない。
+# vanilla の Goal.Flag に UNKNOWN_BEHAVIOR は無い(enum に定数は足さない)。旗が無い goal はそのまま
+versions: 1.15.2..1.20.6
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+replace @1.15.2..1.17:
+    this.getGoalTypes().addUnchecked(Flag.UNKNOWN_BEHAVIOR);
+replace @1.17.1..1.20.2:
+    this.getFlags().addUnchecked(Flag.UNKNOWN_BEHAVIOR);
+replace @1.20.4..1.20.6:
+    this.getFlags().add(Flag.UNKNOWN_BEHAVIOR);
+with:
+    // Shifu - vanilla の Flag に UNKNOWN_BEHAVIOR は無い
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 原案どおり
+versions: 1.21..
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+replace @1.21..1.21.3:
+    this.setFlags(MobGoalHelper.paperToVanilla(handle.getTypes()));
+    if (this.getFlags().size() == 0) {
+        this.getFlags().addUnchecked(Flag.UNKNOWN_BEHAVIOR);
+    }
+replace @1.21.4..:
+    this.setFlags(MobGoalHelper.paperToVanilla(handle.getTypes()));
+    if (this.getFlags().size() == 0) {
+        this.addFlag(Flag.UNKNOWN_BEHAVIOR);
+    }
+with:
+    this.setFlags(MobGoalHelper.paperToVanilla(handle.getTypes()));
+    // Shifu - vanilla の Goal.Flag に UNKNOWN_BEHAVIOR が無い。
+    // 種類を宣言しない目標は旗なしのままにする。vanilla の旗なしの目標と同じ扱いになる。

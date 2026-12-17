@@ -205,5 +205,151 @@ insert:
             self.assertEqual(entries[0].lines, [line])
 
 
+class ReplaceTest(Workspace):
+    def lock(self, version="26.2", adapter_root=None, **stages):
+        rules = self.rules(**stages)
+        entries, problems = anchors.resolve(self.tree, rules, version, adapter_root)
+        self.assertEqual(problems, [])
+
+        return rules, anchors.parse_lock(anchors.format_lock(version, entries))
+
+    def test_stop_zero(self):
+        _, problems = self.resolve(decompile="file: a/A.java\nreplace:\n    nothing();\nwith:\n    x();\n")
+
+        self.assertIn("replace が0 か所", problems[0])
+
+    def test_stop_count(self):
+        # 1 行の replace は行の一部として照合し、当たった行を数える
+        _, problems = self.resolve(decompile="file: a/A.java\nreplace:\n    level.\nwith:\n    world.\n")
+
+        self.assertIn("4 か所にある(1 か所のはず)", problems[0])
+
+    def test_stop_different_names_between_hits(self):
+        _, problems = self.resolve(decompile="""\
+file: a/A.java
+vars: state
+replace:
+    BlockState $state = level
+with:
+    BlockState $state = this.level
+count: 2
+""")
+        self.assertIn("当たった場所ごとに placeholder の名前が違う", problems[0])
+
+    def test_stop_different_names_in_one_hit(self):
+        _, problems = self.resolve(decompile="""\
+file: a/A.java
+vars: pos
+replace:
+    level.setBlock($pos, $pos, 3);
+""")
+        self.assertIn("$pos に", problems[0])
+        _, problems = self.resolve(decompile="""\
+file: a/A.java
+vars: pos
+replace:
+    BlockState blockState = level.getBlockState($pos);
+    level.setBlock($pos, $pos, 3);
+""")
+        self.assertIn("$pos に", problems[0])
+
+    def test_partial_placeholder(self):
+        entries, problems = self.resolve(decompile="""\
+file: a/A.java
+vars: other
+replace:
+    level.setBlock(pos, $other,
+with:
+    level.setBlock(pos, (BlockState) $other,
+""")
+        self.assertEqual(problems, [])
+        (entry,) = entries
+        self.assertEqual((entry.lines, entry.bind, entry.anchor, entry.head),
+                         ([9], {"other": "other"}, ["level.setBlock(pos, other,"], "replace"))
+
+    def test_partial_placeholder_is_whole_identifier(self):
+        # $x には識別子の全体だけが入る(ther に当てない)
+        _, problems = self.resolve(decompile="file: a/A.java\nvars: x\nreplace:\n    o$x, 3);\n")
+
+        self.assertIn("0 か所", problems[0])
+
+    def test_rules_in_one_file_apply_in_order(self):
+        # 後の規則は前の規則を当てた後の中身で照合する
+        rules, entries = self.lock(decompile="""\
+file: a/A.java
+replace:
+    level.setBlock(pos, other, 3);
+with:
+    level.setBlock(pos, other, 2);
+
+replace:
+    level.setBlock(pos, other, 2);
+with:
+    level.setBlock(pos, other, 1);
+""")
+        self.assertEqual([e.lines for e in entries], [[9], [9]])
+        anchors.apply(self.tree, rules, entries, "26.2")
+
+        self.assertIn("        level.setBlock(pos, other, 1);\n", self.read("a/A.java"))
+
+    def test_output_like_patch_adapter(self):
+        rules, entries = self.lock(decompile="""\
+file: a/A.java
+replace:
+    level.setBlock(blockPos, blockState, 3);
+with:
+    if (x) {
+        level.setBlock(blockPos, blockState, 3);
+    }
+
+replace:
+    void b() {
+    BlockState other = level.getBlockState(pos);
+with:
+        void b() {
+            BlockState other = level.getBlockState(pos);
+
+            foo();
+""")
+        anchors.apply(self.tree, rules, entries, "26.2")
+
+        # 空行のある with は字下げを落とさない(patch_adapter.py と同じ)
+        self.assertEqual(self.read("a/A.java"), JAVA.replace(
+            "        level.setBlock(blockPos, blockState, 3);\n",
+            "        if (x) {\n            level.setBlock(blockPos, blockState, 3);\n        }\n").replace(
+            "    void b() {\n        BlockState other = level.getBlockState(pos);\n",
+            "        void b() {\n            BlockState other = level.getBlockState(pos);\n\n            foo();\n"))
+
+    def test_adapter_tree(self):
+        adapter = os.path.join(self.root, "adapter")
+        self.write(adapter, "b/B.java", "class B {\n    int x = A.SLOT;\n}")
+        text = "file: b/B.java\nreplace:\n    A.SLOT\nwith:\n    A.SHIFU_SLOT\n"
+
+        _, problems = self.resolve(adapter=text)
+        self.assertIn("アダプタ層の木が無い", problems[0])
+
+        rules, entries = self.lock(adapter_root=adapter, adapter=text)
+        anchors.apply(self.tree, rules, entries, "26.2", adapter)
+
+        with open(os.path.join(adapter, "b", "B.java"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "class B {\n    int x = A.SHIFU_SLOT;\n}")
+
+    def test_stops_when_replace_changed_after_resolve(self):
+        text = "file: a/A.java\nreplace:\n    void b() {\nwith:\n    void c() {\n"
+        rules, entries = self.lock(decompile=text)
+        rules = self.rules(decompile=text.replace("void b()", "void a()"))
+
+        with self.assertRaises(LookupError):
+            anchors.apply(self.tree, rules, entries, "26.2")
+
+    def test_lock_roundtrip(self):
+        rules = self.rules(decompile="file: a/A.java\nvars: s\nreplace:\n    BlockState $s = level.getBlockState(pos);\n")
+        entries, _ = anchors.resolve(self.tree, rules, "26.2")
+        text = anchors.format_lock("26.2", entries)
+
+        self.assertIn("\nreplace:\n    BlockState other = level.getBlockState(pos);\n", text)
+        self.assertEqual(anchors.format_lock("26.2", anchors.parse_lock(text)), text)
+
+
 if __name__ == "__main__":
     unittest.main()

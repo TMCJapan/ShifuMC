@@ -1,0 +1,11 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# MinecraftServer.createLevel は Paper が loadLevel を割って作ったもので、呼ぶのは PaperWorldLoader.loadIniti
+versions: 1.21.9..
+file: io/papermc/paper/world/PaperWorldLoader.java
+replace @1.21.9..1.21.11:
+    this.server.createLevel(stem, info, levelStorageAccess, primaryLevelData);
+replace @26.1.1..:
+    this.server.createLevel(stem, loading, worldDataAndGenSettings);
+with:
+    throw new UnsupportedOperationException("Shifu: 世界の読み込みは vanilla の MinecraftServer.createLevels() が行う"); // Shifu - loadInitialWorlds は使わない

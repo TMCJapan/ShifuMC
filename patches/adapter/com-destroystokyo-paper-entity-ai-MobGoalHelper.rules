@@ -1,0 +1,109 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# vanilla の Goal.getFlags() は EnumSet
+versions: 1.15.2..1.20.2
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    public static EnumSet<GoalType> vanillaToPaper(OptimizedSmallEnumSet<Goal.Flag> types) {
+with:
+    public static EnumSet<GoalType> vanillaToPaper(EnumSet<Goal.Flag> types) {
+
+versions: 1.15.2..1.16.5
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    if (types.hasElement(MobGoalHelper.paperToVanilla(type))) {
+with:
+    if (types.contains(MobGoalHelper.paperToVanilla(type))) {
+
+versions: 1.17..1.20.2
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    if (types.hasElement(paperToVanilla(type))) {
+with:
+    if (types.contains(paperToVanilla(type))) {
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# vanilla の Flag に UNKNOWN_BEHAVIOR は無い(enum に定数は足さない。足すと後ろの ordinal がずれる)
+versions: 1.15.2..1.21.5
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    case UNKNOWN_BEHAVIOR:
+        return GoalType.UNKNOWN_BEHAVIOR;
+with:
+    // Shifu - vanilla の Flag に UNKNOWN_BEHAVIOR は無い
+
+versions: 1.15.2..1.21.5
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    case UNKNOWN_BEHAVIOR:
+        return Goal.Flag.UNKNOWN_BEHAVIOR;
+with:
+    case UNKNOWN_BEHAVIOR:
+        return null; // Shifu - vanilla の Flag に UNKNOWN_BEHAVIOR は無い
+
+# 原案どおり
+versions: 1.15.2..1.16.5
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    for (GoalType type : types) {
+        goals.add(MobGoalHelper.paperToVanilla(type));
+    }
+with:
+    for (GoalType type : types) {
+        final Goal.Flag flag = MobGoalHelper.paperToVanilla(type);
+        if (flag != null) { // Shifu - UNKNOWN_BEHAVIOR は null で返る
+            goals.add(flag);
+        }
+    }
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 原案の内容は正しい
+versions: 1.21.6..
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    case UNKNOWN_BEHAVIOR -> GoalType.UNKNOWN_BEHAVIOR;
+with:
+    // Shifu - vanilla の Goal.Flag に UNKNOWN_BEHAVIOR は無いので分岐ごと落とす
+
+# 原案の内容は正しい
+versions: 1.21.6..
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    case UNKNOWN_BEHAVIOR -> Goal.Flag.UNKNOWN_BEHAVIOR;
+with:
+    case UNKNOWN_BEHAVIOR -> null; // Shifu - vanilla に対応する旗が無い。呼び手で null を弾く
+
+# 原案どおり
+versions: 1.17..
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    for (GoalType type : types) {
+        goals.add(paperToVanilla(type));
+    }
+with:
+    for (GoalType type : types) {
+        final Goal.Flag flag = paperToVanilla(type);
+        if (flag != null) { // Shifu - UNKNOWN_BEHAVIOR は null で返る
+            goals.add(flag);
+        }
+    }
+
+# 1.21.3 の Paper は Goal.getFlags() を moonrise の OptimizedSmallEnumSet に替えて hasElement で見る。
+# vanilla の getFlags() は EnumSet なので contains で見る(1.21.4 の機能パッチ前の Paper も EnumSet のまま)
+# 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/ai/goal/Goal.java:60
+versions: 1.21..1.21.3
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+replace:
+    if (goal.getFlags().hasElement(paperToVanilla(type))) {
+with:
+    if (goal.getFlags().contains(paperToVanilla(type))) {
+
+versions: 1.21..1.21.3
+file: com/destroystokyo/paper/entity/ai/PaperMobGoals.java
+replace:
+    getGoal().getFlags().hasElement(
+with:
+    getGoal().getFlags().contains(
+count: 4

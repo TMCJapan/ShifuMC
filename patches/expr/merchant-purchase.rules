@@ -1,0 +1,13 @@
+# PlayerTradeEvent(村人)と PlayerPurchaseEvent(Bukkit の API で作った商人)。取引を確定する直前。
+# 取り消されたら null を返して、取引も経験値も飛ばす。
+# 式の一部を差し替える形なので、vanilla の式を第 1 引数に渡して包む。
+#
+# 読んだ位置(Paper 1.20.6):
+#   Paper-Server src/main/java/net/minecraft/world/inventory/MerchantResultSlot.java:52
+versions: 1.16.5..1.21.1
+file: net/minecraft/world/inventory/MerchantResultSlot.java
+vars: merchantOffer
+replace:
+    MerchantOffer $merchantOffer = this.slots.getActiveOffer();
+with:
+    MerchantOffer $merchantOffer = dev.shifu.event.PlayerEvents.merchantPurchase(this.slots.getActiveOffer(), this.merchant, player, stack);

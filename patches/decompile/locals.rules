@@ -1,0 +1,1484 @@
+# 逆コンパイルで消えた局所変数を戻す。作り方は tools/make_decompile_rules.py
+#
+# Mojang の元のソースは値をいったん変数に入れてから instanceof で見ている。
+# 逆コンパイラが 1 行にまとめると変数が消え、@Local で捕まえる MOD が当たらない。
+# 式は同じ回数だけ、同じ順で評価されるので、挙動は変わらない。
+versions: ..1.14.3
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+replace:
+    for (Sheep sheep : level.getEntitiesOfClass(Sheep.class, new AABB(blockPos))) {
+with:
+    java.util.List<? extends Sheep> list = level.getEntitiesOfClass(Sheep.class, new AABB(blockPos));
+    for (Sheep sheep : list) {
+
+# 逆コンパイルで消えた局所変数を戻す。作り方は tools/make_decompile_rules.py
+#
+# Mojang の元のソースは値をいったん変数に入れてから instanceof で見ている。
+# 逆コンパイラが 1 行にまとめると変数が消え、@Local で捕まえる MOD が当たらない。
+# 式は同じ回数だけ、同じ順で評価されるので、挙動は変わらない。
+versions: 1.16.1..1.21.5
+file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+vars: level
+replace:
+    for (LivingEntity livingEntity : $level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
+with @1.16.1..1.21.3:
+    java.util.List<? extends LivingEntity> list = $level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS);
+    for (LivingEntity livingEntity : list) {
+with @1.21.4..1.21.5:
+    java.util.List<? extends LivingEntity> entitiesOfClass = $level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS);
+    for (LivingEntity livingEntity : entitiesOfClass) {
+
+# 逆コンパイルで消えた局所変数を戻す。作り方は tools/make_decompile_rules.py
+#
+# Mojang の元のソースは値をいったん変数に入れてから instanceof で見ている。
+# 逆コンパイラが 1 行にまとめると変数が消え、@Local で捕まえる MOD が当たらない。
+# 式は同じ回数だけ、同じ順で評価されるので、挙動は変わらない。
+versions: 26.2..
+file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+replace:
+    if (level.getBlockEntity(target) instanceof SkullBlockEntity skullBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity skull = level.getBlockEntity(target);
+    if (skull instanceof SkullBlockEntity skullBlockEntity) {
+
+versions: 1.21.6..
+file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+replace:
+    for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
+with @1.21.6..1.21.11:
+    java.util.List<? extends Entity> entitiesOfClass = level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS);
+    for (Entity entity : entitiesOfClass) {
+with @26.1.1..:
+    java.util.List<? extends Entity> entities = level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS);
+    for (Entity entity : entities) {
+
+versions: 26.2..
+file: net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
+replace:
+    if (dispensed.getItem() instanceof BlockItem blockItem) {
+with:
+    net.minecraft.world.item.Item item = dispensed.getItem();
+    if (item instanceof BlockItem blockItem) {
+
+file: net/minecraft/server/MinecraftServer.java
+vars: player
+replace:
+    for (ServerPlayer $player : Lists.newArrayList(playerList.getPlayers())) {
+with @..1.21.11:
+    java.util.List<? extends ServerPlayer> list = Lists.newArrayList(playerList.getPlayers());
+    for (ServerPlayer $player : list) {
+with @26.1.1..:
+    java.util.List<? extends ServerPlayer> players = Lists.newArrayList(playerList.getPlayers());
+    for (ServerPlayer $player : players) {
+
+versions: ..1.14.3
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+    for (Entity entity : var2[var4]) {
+with:
+    var classInstanceMultiMap = var2[var4];
+    for (Entity entity : classInstanceMultiMap) {
+
+versions: ..1.14.3
+file: net/minecraft/server/players/GameProfileCache.java
+replace:
+    for (GameProfile gameProfile : Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i))) {
+with:
+    java.util.List<? extends GameProfile> list2 = Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i));
+    for (GameProfile gameProfile : list2) {
+
+versions: 1.15..1.15.1
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+    for (Entity entity : var2[var4]) {
+with:
+    var classInstanceMultiMap = var2[var4];
+    for (Entity entity : classInstanceMultiMap) {
+
+versions: 1.15..1.15.1
+file: net/minecraft/server/players/GameProfileCache.java
+replace:
+    for (GameProfile gameProfile : Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i))) {
+with:
+    java.util.List<? extends GameProfile> list2 = Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i));
+    for (GameProfile gameProfile : list2) {
+
+versions: 1.16.1..1.16.4
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+    for (Entity entity : var2[var4]) {
+with:
+    var classInstanceMultiMap = var2[var4];
+    for (Entity entity : classInstanceMultiMap) {
+
+versions: 1.16.1..1.16.1
+file: net/minecraft/server/players/GameProfileCache.java
+replace:
+    for (GameProfile gameProfile : Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i))) {
+with:
+    java.util.List<? extends GameProfile> list2 = Lists.newArrayList(Iterators.limit(this.profileMRUList.iterator(), i));
+    for (GameProfile gameProfile : list2) {
+
+versions: 1.17..1.19.4
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    if (this.player.level.getBlockEntity(pos) instanceof StructureBlockEntity structureBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level.getBlockEntity(pos);
+    if (blockEntity instanceof StructureBlockEntity structureBlockEntity) {
+
+versions: 1.17..1.19.4
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    BlockState blockState = this.player.level.getBlockState(pos);
+    if (this.player.level.getBlockEntity(pos) instanceof JigsawBlockEntity jigsawBlockEntity) {
+with:
+    BlockState blockState = this.player.level.getBlockState(pos);
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level.getBlockEntity(pos);
+    if (blockEntity instanceof JigsawBlockEntity jigsawBlockEntity) {
+
+versions: 1.17..1.19.4
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    BlockPos pos = packet.getPos();
+    if (this.player.level.getBlockEntity(pos) instanceof JigsawBlockEntity jigsawBlockEntity) {
+with:
+    BlockPos pos = packet.getPos();
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level.getBlockEntity(pos);
+    if (blockEntity instanceof JigsawBlockEntity jigsawBlockEntity) {
+
+versions: 1.17..1.19
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    if (this.player.containerMenu instanceof MerchantMenu merchantMenu) {
+with:
+    net.minecraft.world.inventory.AbstractContainerMenu abstractContainerMenu = this.player.containerMenu;
+    if (abstractContainerMenu instanceof MerchantMenu merchantMenu) {
+
+versions: 1.20.2..1.21.3
+file: net/minecraft/server/bossevents/CustomBossEvent.java
+replace:
+    for (Tag tag : nbt.getList("Players", 11)) {
+with:
+    var listTag = nbt.getList("Players", 11);
+    for (Tag tag : listTag) {
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    if (action.run(ServerGamePacketListenerImpl.this.player, entity, hand) instanceof InteractionResult.Success success) {
+with:
+    net.minecraft.world.InteractionResult interactionResult = action.run(ServerGamePacketListenerImpl.this.player, entity, hand);
+    if (interactionResult instanceof InteractionResult.Success success) {
+
+versions: 1.20..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+vars: blockPos structure
+replace:
+    if (this.player.level().getBlockEntity($blockPos) instanceof StructureBlockEntity $structure) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level().getBlockEntity($blockPos);
+    if (blockEntity instanceof StructureBlockEntity $structure) {
+
+versions: 1.21.5..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+vars: testBlock
+replace:
+    if (this.player.level().getBlockEntity(blockPos) instanceof TestBlockEntity $testBlock) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level().getBlockEntity(blockPos);
+    if (blockEntity instanceof TestBlockEntity $testBlock) {
+
+versions: 1.20..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+vars: state blockPos jigsaw
+replace:
+    BlockState $state = this.player.level().getBlockState($blockPos);
+    if (this.player.level().getBlockEntity($blockPos) instanceof JigsawBlockEntity $jigsaw) {
+with:
+    BlockState $state = this.player.level().getBlockState($blockPos);
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level().getBlockEntity($blockPos);
+    if (blockEntity instanceof JigsawBlockEntity $jigsaw) {
+
+versions: 1.20..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+vars: blockPos jigsaw
+replace:
+    BlockPos $blockPos = packet.getPos();
+    if (this.player.level().getBlockEntity($blockPos) instanceof JigsawBlockEntity $jigsaw) {
+with:
+    BlockPos $blockPos = packet.getPos();
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = this.player.level().getBlockEntity($blockPos);
+    if (blockEntity instanceof JigsawBlockEntity $jigsaw) {
+
+versions: 1.19.4..1.21.1
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    if (this.player.getControlledVehicle() instanceof Boat boat) {
+with:
+    net.minecraft.world.entity.Entity entity = this.player.getControlledVehicle();
+    if (entity instanceof Boat boat) {
+
+versions: 1.21.3..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+vars: boat
+replace:
+    if (this.player.getControlledVehicle() instanceof AbstractBoat $boat) {
+with @1.21.3..1.21.3:
+    net.minecraft.world.entity.Entity entity = this.player.getControlledVehicle();
+    if (entity instanceof AbstractBoat $boat) {
+with @1.21.4..1.21.11:
+    net.minecraft.world.entity.Entity controlledVehicle = this.player.getControlledVehicle();
+    if (controlledVehicle instanceof AbstractBoat $boat) {
+with @26.1.1..:
+    net.minecraft.world.entity.Entity vehicle = this.player.getControlledVehicle();
+    if (vehicle instanceof AbstractBoat $boat) {
+
+versions: 26.1.1..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    if (this.player.interactOn(target, hand, location) instanceof InteractionResult.Success success) {
+with:
+    net.minecraft.world.InteractionResult result = this.player.interactOn(target, hand, location);
+    if (result instanceof InteractionResult.Success success) {
+
+file: net/minecraft/server/players/PlayerList.java
+vars: objective
+replace:
+    for (Packet<?> packet : scoreboard.getStartTrackingPackets($objective)) {
+with @..1.21.3:
+    java.util.List<? extends Packet<?>> list = scoreboard.getStartTrackingPackets($objective);
+    for (Packet<?> packet : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends Packet<?>> startTrackingPackets = scoreboard.getStartTrackingPackets($objective);
+    for (Packet<?> packet : startTrackingPackets) {
+with @26.1.1..:
+    java.util.List<? extends Packet<?>> packets = scoreboard.getStartTrackingPackets($objective);
+    for (Packet<?> packet : packets) {
+
+file: net/minecraft/server/players/PlayerList.java
+vars: name
+replace:
+    for (String $name : team.getPlayers()) {
+with @..1.21.3:
+    java.util.Collection<? extends String> collection = team.getPlayers();
+    for (String $name : collection) {
+with @1.21.4..1.21.11:
+    java.util.Collection<? extends String> players = team.getPlayers();
+    for (String $name : players) {
+with @26.1.1..:
+    java.util.Collection<? extends String> teamPlayers = team.getPlayers();
+    for (String $name : teamPlayers) {
+
+versions: ..1.20.4
+file: net/minecraft/world/entity/LivingEntity.java
+replace:
+    for (Pair<MobEffectInstance, Float> pair : item.getFoodProperties().getEffects()) {
+with:
+    java.util.List<? extends Pair<MobEffectInstance, Float>> list = item.getFoodProperties().getEffects();
+    for (Pair<MobEffectInstance, Float> pair : list) {
+
+versions: ..1.18.2
+file: net/minecraft/world/entity/Mob.java
+replace:
+    for (ItemEntity itemEntity : this.level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(1.0, 0.0, 1.0))) {
+with:
+    java.util.List<? extends ItemEntity> list = this.level.getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(1.0, 0.0, 1.0));
+    for (ItemEntity itemEntity : list) {
+
+versions: 1.17..1.19.4
+file: net/minecraft/world/entity/animal/Bee.java
+replace:
+    if (Bee.this.level.getBlockEntity(Bee.this.hivePos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = Bee.this.level.getBlockEntity(Bee.this.hivePos);
+    if (blockEntity instanceof BeehiveBlockEntity beehiveBlockEntity) {
+
+versions: ..1.19.4
+file: net/minecraft/world/entity/animal/Cat.java
+replace:
+    for (Cat cat : this.cat.level.getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0))) {
+with:
+    java.util.List<? extends Cat> list = this.cat.level.getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0));
+    for (Cat cat : list) {
+
+versions: ..1.19.4
+file: net/minecraft/world/entity/animal/Cat.java
+replace:
+    for (ItemStack itemStack : lootTable.getRandomItems(builder.create(LootContextParamSets.GIFT))) {
+with:
+    java.util.List<? extends ItemStack> list = lootTable.getRandomItems(builder.create(LootContextParamSets.GIFT));
+    for (ItemStack itemStack : list) {
+
+versions: ..1.19.4
+file: net/minecraft/world/entity/animal/Panda.java
+replace:
+    for (Panda panda : this.level.getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0))) {
+with:
+    java.util.List<? extends Panda> list = this.level.getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0));
+    for (Panda panda : list) {
+
+versions: ..1.14.3
+file: net/minecraft/world/entity/animal/Pufferfish.java
+replace:
+    for (Mob mob : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB)) {
+with:
+    java.util.List<? extends Mob> list = this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB);
+    for (Mob mob : list) {
+
+versions: ..1.14.3
+file: net/minecraft/world/entity/monster/Ravager.java
+replace:
+    for (Entity entity : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE)) {
+with:
+    java.util.List<? extends Entity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE);
+    for (Entity entity : list) {
+
+versions: 1.15..1.15.1
+file: net/minecraft/world/entity/animal/Pufferfish.java
+replace:
+    for (Mob mob : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB)) {
+with:
+    java.util.List<? extends Mob> list = this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB);
+    for (Mob mob : list) {
+
+versions: 1.15..1.15.1
+file: net/minecraft/world/entity/monster/Ravager.java
+replace:
+    for (Entity entity : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE)) {
+with:
+    java.util.List<? extends Entity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE);
+    for (Entity entity : list) {
+
+versions: 1.16.1..1.16.4
+file: net/minecraft/world/entity/animal/Pufferfish.java
+replace:
+    for (Mob mob : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB)) {
+with:
+    java.util.List<? extends Mob> list = this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), NO_SPECTATORS_AND_NO_WATER_MOB);
+    for (Mob mob : list) {
+
+versions: 1.16.1..1.16.4
+file: net/minecraft/world/entity/monster/Ravager.java
+replace:
+    for (Entity entity : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE)) {
+with:
+    java.util.List<? extends Entity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), NO_RAVAGER_AND_ALIVE);
+    for (Entity entity : list) {
+
+versions: 1.17..1.19.4
+file: net/minecraft/world/entity/animal/Pufferfish.java
+replace:
+    for (Mob mob : this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), entity -> targetingConditions.test(this, entity))) {
+with:
+    java.util.List<? extends Mob> list = this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), entity -> targetingConditions.test(this, entity));
+    for (Mob mob : list) {
+
+versions: 1.20.6..
+file: net/minecraft/world/RandomizableContainer.java
+vars: level blockEntityPos
+replace:
+    if ($level.getBlockEntity($blockEntityPos) instanceof RandomizableContainer randomizableContainer) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $level.getBlockEntity($blockEntityPos);
+    if (blockEntity instanceof RandomizableContainer randomizableContainer) {
+
+versions: 1.21..
+file: net/minecraft/world/entity/Entity.java
+vars: coord collider
+replace:
+    for (double $coord : $collider.getCoords(Direction.Axis.Y)) {
+with @1.21..1.21.3:
+    var doubleList = $collider.getCoords(Direction.Axis.Y);
+    for (double $coord : doubleList) {
+with @1.21.4..:
+    var coords = $collider.getCoords(Direction.Axis.Y);
+    for (double $coord : coords) {
+
+versions: 1.20.5..1.21.1
+file: net/minecraft/world/entity/LivingEntity.java
+replace:
+    for (FoodProperties.PossibleEffect possibleEffect : component.effects()) {
+with:
+    java.util.List<? extends FoodProperties.PossibleEffect> list = component.effects();
+    for (FoodProperties.PossibleEffect possibleEffect : list) {
+
+versions: 1.20..1.21.1
+file: net/minecraft/world/entity/animal/Bee.java
+replace:
+    if (Bee.this.level().getBlockEntity(Bee.this.hivePos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = Bee.this.level().getBlockEntity(Bee.this.hivePos);
+    if (blockEntity instanceof BeehiveBlockEntity beehiveBlockEntity) {
+
+versions: 1.21.6..1.21.11
+file: net/minecraft/world/entity/Entity.java
+replace:
+    for (ServerPlayer serverPlayer : List.copyOf(oldLevel.players())) {
+with:
+    java.util.List<? extends ServerPlayer> list = List.copyOf(oldLevel.players());
+    for (ServerPlayer serverPlayer : list) {
+
+versions: 1.20..1.21.11
+file @1.20..1.21.10: net/minecraft/world/entity/animal/Cat.java
+file @1.21.11..1.21.11: net/minecraft/world/entity/animal/feline/Cat.java
+replace:
+    for (Cat cat : this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0))) {
+with @1.20..1.21.3:
+    java.util.List<? extends Cat> list = this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0));
+    for (Cat cat : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends Cat> entitiesOfClass = this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0));
+    for (Cat cat : entitiesOfClass) {
+
+versions: 1.20..1.21.1
+file: net/minecraft/world/entity/animal/Cat.java
+replace:
+    for (ItemStack itemStack : lootTable.getRandomItems(lootParams)) {
+with:
+    java.util.List<? extends ItemStack> list = lootTable.getRandomItems(lootParams);
+    for (ItemStack itemStack : list) {
+
+versions: 26.1.1..
+file: net/minecraft/world/entity/ExperienceOrb.java
+replace:
+    for (ExperienceOrb orb : this.level().getEntities(EntityTypeTest.forClass(ExperienceOrb.class), this.getBoundingBox().inflate(0.5), this::canMerge)) {
+with:
+    java.util.List<? extends ExperienceOrb> orbs = this.level().getEntities(EntityTypeTest.forClass(ExperienceOrb.class), this.getBoundingBox().inflate(0.5), this::canMerge);
+    for (ExperienceOrb orb : orbs) {
+
+versions: 26.2..
+file: net/minecraft/world/entity/LivingEntity.java
+replace:
+    if (entity.getOwner() instanceof ServerPlayer serverPlayer) {
+with:
+    net.minecraft.world.entity.Entity thrower = entity.getOwner();
+    if (thrower instanceof ServerPlayer serverPlayer) {
+
+versions: 26.2..
+file: net/minecraft/world/entity/animal/equine/TraderLlama.java
+replace:
+    if (this.llama.getLeashHolder() instanceof WanderingTrader wanderingTrader) {
+with:
+    net.minecraft.world.entity.Entity leashHolder = this.llama.getLeashHolder();
+    if (leashHolder instanceof WanderingTrader wanderingTrader) {
+
+versions: 26.1.1..
+file: net/minecraft/world/entity/animal/feline/Cat.java
+replace:
+    for (Cat otherCat : this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0))) {
+with:
+    java.util.List<? extends Cat> cats = this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0));
+    for (Cat otherCat : cats) {
+
+versions: 1.21.3..
+file @1.21.3..1.21.10: net/minecraft/world/entity/animal/Cat.java
+file @1.21.11..: net/minecraft/world/entity/animal/feline/Cat.java
+vars: catPos
+replace:
+    for (Player player : this.level().getEntitiesOfClass(Player.class, new AABB($catPos).inflate(2.0, 2.0, 2.0))) {
+with @1.21.3..1.21.3:
+    java.util.List<? extends Player> list = this.level().getEntitiesOfClass(Player.class, new AABB($catPos).inflate(2.0, 2.0, 2.0));
+    for (Player player : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends Player> entitiesOfClass = this.level().getEntitiesOfClass(Player.class, new AABB($catPos).inflate(2.0, 2.0, 2.0));
+    for (Player player : entitiesOfClass) {
+with @26.1.1..:
+    java.util.List<? extends Player> players = this.level().getEntitiesOfClass(Player.class, new AABB($catPos).inflate(2.0, 2.0, 2.0));
+    for (Player player : players) {
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/entity/animal/Fox.java
+replace:
+    if (serverLevel.getEntity(uUID) instanceof LivingEntity livingEntity) {
+with:
+    net.minecraft.world.entity.Entity entity = serverLevel.getEntity(uUID);
+    if (entity instanceof LivingEntity livingEntity) {
+
+versions: 1.20.2..1.21.3
+file: net/minecraft/world/entity/animal/Fox.java
+replace:
+    for (Tag tag : nbt.getList("Trusted", 11)) {
+with:
+    var listTag = nbt.getList("Trusted", 11);
+    for (Tag tag : listTag) {
+
+versions: 1.20..1.20.4
+file: net/minecraft/world/entity/animal/Panda.java
+replace:
+    for (Panda panda : this.level().getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0))) {
+with:
+    java.util.List<? extends Panda> list = this.level().getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0));
+    for (Panda panda : list) {
+
+versions: 1.20.5..1.21.1
+file: net/minecraft/world/entity/animal/Panda.java
+replace:
+    for (ItemStack itemStack : lootTable.getRandomItems(lootParams)) {
+with:
+    java.util.List<? extends ItemStack> list2 = lootTable.getRandomItems(lootParams);
+    for (ItemStack itemStack : list2) {
+
+versions: 1.20..1.21.1
+file: net/minecraft/world/entity/animal/Pufferfish.java
+replace:
+    for (Mob mob : this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), entity -> targetingConditions.test(this, entity))) {
+with:
+    java.util.List<? extends Mob> list = this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), entity -> targetingConditions.test(this, entity));
+    for (Mob mob : list) {
+
+versions: 1.21.11..
+file: net/minecraft/world/entity/animal/nautilus/AbstractNautilus.java
+replace:
+    if (this.getFirstPassenger() instanceof Player player) {
+with @1.21.11..1.21.11:
+    net.minecraft.world.entity.Entity firstPassenger = this.getFirstPassenger();
+    if (firstPassenger instanceof Player player) {
+with @26.1.1..:
+    net.minecraft.world.entity.Entity passenger = this.getFirstPassenger();
+    if (passenger instanceof Player player) {
+
+versions: 26.1.1..
+file: net/minecraft/world/entity/animal/polarbear/PolarBear.java
+replace:
+    for (PolarBear bear : PolarBear.this.level().getEntitiesOfClass(PolarBear.class, PolarBear.this.getBoundingBox().inflate(8.0, 4.0, 8.0))) {
+with:
+    java.util.List<? extends PolarBear> bears = PolarBear.this.level().getEntitiesOfClass(PolarBear.class, PolarBear.this.getBoundingBox().inflate(8.0, 4.0, 8.0));
+    for (PolarBear bear : bears) {
+
+versions: 1.20.2..
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+replace:
+    for (Entity entity : this.level().getEntities(this, this.getBoundingBox(), RIDABLE_MINECARTS)) {
+with @1.20.2..1.21.3:
+    java.util.List<? extends Entity> list = this.level().getEntities(this, this.getBoundingBox(), RIDABLE_MINECARTS);
+    for (Entity entity : list) {
+with @1.21.4..:
+    java.util.List<? extends Entity> entities = this.level().getEntities(this, this.getBoundingBox(), RIDABLE_MINECARTS);
+    for (Entity entity : entities) {
+
+versions: 1.21.6..
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+vars: mob
+replace:
+    for (Leashable $mob : Leashable.leashableLeashedTo(this)) {
+with @1.21.6..1.21.11:
+    java.util.List<? extends Leashable> list1 = Leashable.leashableLeashedTo(this);
+    for (Leashable $mob : list1) {
+with @26.1.1..:
+    java.util.List<? extends Leashable> knotLeashable = Leashable.leashableLeashedTo(this);
+    for (Leashable $mob : knotLeashable) {
+
+versions: 26.1.1..
+file: net/minecraft/world/entity/decoration/LeashFenceKnotEntity.java
+replace:
+    for (LeashFenceKnotEntity knot : level.getEntitiesOfClass(LeashFenceKnotEntity.class, new AABB(x - 1.0, y - 1.0, z - 1.0, x + 1.0, y + 1.0, z + 1.0))) {
+with:
+    java.util.List<? extends LeashFenceKnotEntity> knots = level.getEntitiesOfClass(LeashFenceKnotEntity.class, new AABB(x - 1.0, y - 1.0, z - 1.0, x + 1.0, y + 1.0, z + 1.0));
+    for (LeashFenceKnotEntity knot : knots) {
+
+versions: 1.20..
+file @1.20..26.2: net/minecraft/world/entity/monster/EnderMan.java
+file @26.3..: net/minecraft/world/entity/monster/Enderman.java
+vars: itemStack carryingBlock params
+replace:
+    for (ItemStack $itemStack : $carryingBlock.getDrops($params)) {
+with @1.20..1.21.3:
+    java.util.List<? extends ItemStack> list = $carryingBlock.getDrops($params);
+    for (ItemStack $itemStack : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends ItemStack> drops = $carryingBlock.getDrops($params);
+    for (ItemStack $itemStack : drops) {
+with @26.1.1..:
+    java.util.List<? extends ItemStack> blockDrops = $carryingBlock.getDrops($params);
+    for (ItemStack $itemStack : blockDrops) {
+
+versions: 1.16.1..1.20.4
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    for (ItemStack itemStack : entity.getArmorSlots()) {
+with:
+    java.lang.Iterable<? extends ItemStack> iterable = entity.getArmorSlots();
+    for (ItemStack itemStack : iterable) {
+
+versions: ..1.19.4
+file: net/minecraft/world/entity/player/Player.java
+replace:
+    for (LivingEntity livingEntity : this.level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(1.0, 0.25, 1.0))) {
+with:
+    java.util.List<? extends LivingEntity> list = this.level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(1.0, 0.25, 1.0));
+    for (LivingEntity livingEntity : list) {
+
+versions: ..1.19.4
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+replace:
+    for (LivingEntity livingEntity : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0))) {
+with:
+    java.util.List<? extends LivingEntity> list = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
+    for (LivingEntity livingEntity : list) {
+
+versions: ..1.14.3
+file: net/minecraft/world/entity/projectile/LlamaSpit.java
+replace:
+    for (Llama llama : this.level.getEntitiesOfClass(Llama.class, this.getBoundingBox().inflate(15.0))) {
+with:
+    java.util.List<? extends Llama> list = this.level.getEntitiesOfClass(Llama.class, this.getBoundingBox().inflate(15.0));
+    for (Llama llama : list) {
+
+versions: 1.15..1.15.1
+file: net/minecraft/world/entity/projectile/LlamaSpit.java
+replace:
+    for (Llama llama : this.level.getEntitiesOfClass(Llama.class, this.getBoundingBox().inflate(15.0))) {
+with:
+    java.util.List<? extends Llama> list = this.level.getEntitiesOfClass(Llama.class, this.getBoundingBox().inflate(15.0));
+    for (Llama llama : list) {
+
+versions: 1.19.3..1.19.4
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+replace:
+    for (LivingEntity livingEntity : this.level.getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
+with:
+    java.util.List<? extends LivingEntity> list = this.level.getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE);
+    for (LivingEntity livingEntity : list) {
+
+versions: 1.17..1.19.4
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+replace:
+    for (Axolotl axolotl : this.level.getEntitiesOfClass(Axolotl.class, aabb)) {
+with:
+    java.util.List<? extends Axolotl> list2 = this.level.getEntitiesOfClass(Axolotl.class, aabb);
+    for (Axolotl axolotl : list2) {
+
+versions: 1.19.4..1.19.4
+file: net/minecraft/world/entity/projectile/WitherSkull.java
+replace:
+    if (this.getOwner() instanceof LivingEntity livingEntity) {
+with:
+    net.minecraft.world.entity.Entity entity2 = this.getOwner();
+    if (entity2 instanceof LivingEntity livingEntity) {
+
+versions: ..1.19.4
+file: net/minecraft/world/item/LeadItem.java
+vars: world
+replace:
+    for (Mob mob : $world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0))) {
+with:
+    java.util.List<? extends Mob> list = $world.getEntitiesOfClass(Mob.class, new AABB(x - 7.0, y - 7.0, z - 7.0, x + 7.0, y + 7.0, z + 7.0));
+    for (Mob mob : list) {
+
+versions: ..1.14.1
+file: net/minecraft/world/level/ServerTickList.java
+replace:
+    for (TickNextTickData<T> tickNextTickData : this.fetchTicksInArea(box, false)) {
+with:
+    java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false);
+    for (TickNextTickData<T> tickNextTickData : list) {
+
+versions: 1.14.2..1.14.3
+file: net/minecraft/world/level/ServerTickList.java
+replace:
+    for (TickNextTickData<T> tickNextTickData : this.fetchTicksInArea(box, false, false)) {
+with:
+    java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false, false);
+    for (TickNextTickData<T> tickNextTickData : list) {
+
+versions: 1.15..1.15.1
+file: net/minecraft/world/level/ServerTickList.java
+replace:
+    for (TickNextTickData<T> tickNextTickData : this.fetchTicksInArea(box, false, false)) {
+with:
+    java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false, false);
+    for (TickNextTickData<T> tickNextTickData : list) {
+
+versions: ..1.15.2
+file: net/minecraft/world/level/block/Block.java
+replace:
+    for (Entity entity : world.getEntities(null, voxelShape.bounds())) {
+with:
+    java.util.List<? extends Entity> list = world.getEntities(null, voxelShape.bounds());
+    for (Entity entity : list) {
+
+versions: 1.16.1..1.16.4
+file: net/minecraft/world/level/ServerTickList.java
+replace:
+    for (TickNextTickData<T> tickNextTickData : this.fetchTicksInArea(box, false, false)) {
+with:
+    java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false, false);
+    for (TickNextTickData<T> tickNextTickData : list) {
+
+versions: 1.17..1.17
+file: net/minecraft/world/level/ServerTickList.java
+replace:
+    for (TickNextTickData<T> tickNextTickData : this.fetchTicksInArea(box, false, false)) {
+with:
+    java.util.List<? extends TickNextTickData<T>> list = this.fetchTicksInArea(box, false, false);
+    for (TickNextTickData<T> tickNextTickData : list) {
+
+versions: 1.20..1.20.2
+file: net/minecraft/world/entity/projectile/EvokerFangs.java
+replace:
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.2, 0.0, 0.2))) {
+with:
+    java.util.List<? extends LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.2, 0.0, 0.2));
+    for (LivingEntity livingEntity : list) {
+
+versions: 1.20.5..1.21.1
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    for (ItemStack itemStack : entity.getArmorAndBodyArmorSlots()) {
+with:
+    java.lang.Iterable<? extends ItemStack> iterable = entity.getArmorAndBodyArmorSlots();
+    for (ItemStack itemStack : iterable) {
+
+versions: 1.21.3..1.21.11
+file: net/minecraft/world/entity/monster/Ravager.java
+replace:
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), predicate)) {
+with @1.21.3..1.21.3:
+    java.util.List<? extends LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), predicate);
+    for (LivingEntity livingEntity : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), predicate);
+    for (LivingEntity livingEntity : entitiesOfClass) {
+
+versions: 1.21.4..1.21.5
+file: net/minecraft/world/entity/monster/Ravager.java
+replace:
+    for (LivingEntity livingEntity1 : this.level()
+    .getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), ROAR_TARGET_ON_CLIENT)) {
+with:
+    java.util.List<? extends LivingEntity> entitiesOfClass1 = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), ROAR_TARGET_ON_CLIENT);
+    for (LivingEntity livingEntity1 : entitiesOfClass1) {
+
+versions: 26.1.1..
+file: net/minecraft/world/entity/monster/Ravager.java
+replace:
+    for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), targetSelector)) {
+with:
+    java.util.List<? extends LivingEntity> entities = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), targetSelector);
+    for (LivingEntity entity : entities) {
+
+versions: 1.21.6..
+file: net/minecraft/world/entity/monster/Ravager.java
+vars: entity
+replace:
+    for (LivingEntity $entity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), ROAR_TARGET_ON_CLIENT)) {
+with @1.21.6..1.21.11:
+    java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), ROAR_TARGET_ON_CLIENT);
+    for (LivingEntity $entity : entitiesOfClass) {
+with @26.1.1..:
+    java.util.List<? extends LivingEntity> entities = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.0), ROAR_TARGET_ON_CLIENT);
+    for (LivingEntity $entity : entities) {
+
+versions: 1.21.4..1.21.11
+file: net/minecraft/world/entity/projectile/EvokerFangs.java
+replace:
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.2, 0.0, 0.2))) {
+with:
+    java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(0.2, 0.0, 0.2));
+    for (LivingEntity livingEntity : entitiesOfClass) {
+
+versions: 26.2..
+file: net/minecraft/world/entity/monster/Silverfish.java
+replace:
+    if (blockState.getBlock() instanceof InfestedBlock infestedBlock) {
+with:
+    net.minecraft.world.level.block.Block block = blockState.getBlock();
+    if (block instanceof InfestedBlock infestedBlock) {
+
+versions: 1.20..
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+vars: target
+replace:
+    for (LivingEntity $target : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0))) {
+with @1.20..1.20.4:
+    java.util.List<? extends LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
+    for (LivingEntity $target : list) {
+with @1.20.5..1.21.3:
+    java.util.List<? extends LivingEntity> list2 = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
+    for (LivingEntity $target : list2) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
+    for (LivingEntity $target : entitiesOfClass) {
+with @26.1.1..:
+    java.util.List<? extends LivingEntity> targets = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0));
+    for (LivingEntity $target : targets) {
+
+versions: 26.2..
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+replace:
+    if (this.level().getEntity(id) instanceof LivingEntity livingEntity) {
+with:
+    net.minecraft.world.entity.Entity ent = this.level().getEntity(id);
+    if (ent instanceof LivingEntity livingEntity) {
+
+versions: 1.20..
+file @1.20..1.21.4: net/minecraft/world/entity/projectile/ThrownPotion.java
+file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
+file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+vars: entity aabb
+replace:
+    for (LivingEntity $entity : this.level().getEntitiesOfClass(LivingEntity.class, $aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
+with @1.20..1.21.3:
+    java.util.List<? extends LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, $aabb, WATER_SENSITIVE_OR_ON_FIRE);
+    for (LivingEntity $entity : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends LivingEntity> entitiesOfClass = this.level().getEntitiesOfClass(LivingEntity.class, $aabb, WATER_SENSITIVE_OR_ON_FIRE);
+    for (LivingEntity $entity : entitiesOfClass) {
+with @26.1.1..:
+    java.util.List<? extends LivingEntity> burningOrWaterSensitiveEntities = this.level().getEntitiesOfClass(LivingEntity.class, $aabb, WATER_SENSITIVE_OR_ON_FIRE);
+    for (LivingEntity $entity : burningOrWaterSensitiveEntities) {
+
+versions: 1.20..1.21.11
+file @1.20..1.21.4: net/minecraft/world/entity/projectile/ThrownPotion.java
+file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
+file @1.21.11..1.21.11: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
+vars: aabb
+replace:
+    for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, $aabb)) {
+with @1.20..1.21.3:
+    java.util.List<? extends Axolotl> list2 = this.level().getEntitiesOfClass(Axolotl.class, $aabb);
+    for (Axolotl axolotl : list2) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends Axolotl> entitiesOfClass1 = this.level().getEntitiesOfClass(Axolotl.class, $aabb);
+    for (Axolotl axolotl : entitiesOfClass1) {
+
+versions: 1.20.2..1.21.3
+file: net/minecraft/world/entity/raid/Raid.java
+replace:
+    for (Tag tag : nbt.getList("HeroesOfTheVillage", 11)) {
+with:
+    var listTag = nbt.getList("HeroesOfTheVillage", 11);
+    for (Tag tag : listTag) {
+
+versions: 26.1.1..
+file: net/minecraft/world/entity/vehicle/ContainerEntity.java
+replace:
+    if (source.getDirectEntity() instanceof Player player) {
+with:
+    net.minecraft.world.entity.Entity directEntity = source.getDirectEntity();
+    if (directEntity instanceof Player player) {
+
+versions: 1.21.3..
+file: net/minecraft/world/item/MinecartItem.java
+vars: cart
+replace:
+    for (Entity entity : level.getEntities(null, $cart.getBoundingBox())) {
+with @1.21.3..1.21.3:
+    java.util.List<? extends Entity> list = level.getEntities(null, $cart.getBoundingBox());
+    for (Entity entity : list) {
+with @1.21.4..:
+    java.util.List<? extends Entity> entities = level.getEntities(null, $cart.getBoundingBox());
+    for (Entity entity : entities) {
+
+versions: 1.21..1.21.3
+file: net/minecraft/world/item/enchantment/EnchantmentHelper.java
+replace:
+    });
+    if (damageSource.getEntity() instanceof LivingEntity livingEntity) {
+with:
+    });
+    net.minecraft.world.entity.Entity entity = damageSource.getEntity();
+    if (entity instanceof LivingEntity livingEntity) {
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/level/ServerExplosion.java
+replace:
+    for (Entity entity : this.level.getEntities(this.source, new AABB((double)i, (double)k, (double)m, (double)j, (double)l, (double)n))) {
+with:
+    java.util.List<? extends Entity> list = this.level.getEntities(this.source, new AABB((double)i, (double)k, (double)m, (double)j, (double)l, (double)n));
+    for (Entity entity : list) {
+
+versions: 1.21.4..1.21.11
+file: net/minecraft/world/item/enchantment/EnchantmentHelper.java
+replace:
+    );
+    if (damageSource.getEntity() instanceof LivingEntity livingEntity) {
+with:
+    );
+    net.minecraft.world.entity.Entity entity1 = damageSource.getEntity();
+    if (entity1 instanceof LivingEntity livingEntity) {
+
+versions: 26.1.1..
+file: net/minecraft/world/item/enchantment/EnchantmentHelper.java
+replace:
+    if (killingBlow.getEntity() instanceof LivingEntity livingAttacker) {
+with:
+    net.minecraft.world.entity.Entity attacker = killingBlow.getEntity();
+    if (attacker instanceof LivingEntity livingAttacker) {
+
+versions: 1.21.4..
+file: net/minecraft/world/level/ServerExplosion.java
+vars: x0 y0 z0 x1 y1 z1
+replace:
+    for (Entity entity : this.level.getEntities(this.source, new AABB($x0, $y0, $z0, $x1, $y1, $z1))) {
+with:
+    java.util.List<? extends Entity> entities = this.level.getEntities(this.source, new AABB($x0, $y0, $z0, $x1, $y1, $z1));
+    for (Entity entity : entities) {
+
+versions: 1.17..
+file: net/minecraft/world/level/block/BeehiveBlock.java
+vars: level
+replace:
+    if ($level.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $level.getBlockEntity(pos);
+    if (blockEntity instanceof BeehiveBlockEntity beehiveBlockEntity) {
+
+versions: 1.16.2..
+file: net/minecraft/world/level/block/Block.java
+vars: collidingEntity level offsetShape
+replace:
+    for (Entity $collidingEntity : $level.getEntities(null, $offsetShape.bounds())) {
+with @1.16.2..1.21.3:
+    java.util.List<? extends Entity> list = $level.getEntities(null, $offsetShape.bounds());
+    for (Entity $collidingEntity : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends Entity> entities = $level.getEntities(null, $offsetShape.bounds());
+    for (Entity $collidingEntity : entities) {
+with @26.1.1..:
+    java.util.List<? extends Entity> collidingEntities = $level.getEntities(null, $offsetShape.bounds());
+    for (Entity $collidingEntity : collidingEntities) {
+
+versions: 1.17..
+file: net/minecraft/world/level/block/CampfireBlock.java
+vars: level campfire
+replace:
+    if ($level.getBlockEntity(pos) instanceof CampfireBlockEntity $campfire) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $level.getBlockEntity(pos);
+    if (blockEntity instanceof CampfireBlockEntity $campfire) {
+
+versions: 1.17..1.21.8
+file: net/minecraft/world/level/block/CommandBlock.java
+vars: level
+replace:
+    if (!$level.isClientSide) {
+    if ($level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+with:
+    if (!$level.isClientSide) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $level.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
+
+versions: 1.17..1.18.2
+file: net/minecraft/world/level/block/CommandBlock.java
+replace:
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, Random random) {
+    if (world.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+with:
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, Random random) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
+
+versions: 1.19..1.20.4
+file: net/minecraft/world/level/block/CommandBlock.java
+replace:
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+    if (world.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+with:
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
+
+versions: 26.2..
+file: net/minecraft/world/level/block/ChestBlock.java
+replace:
+    if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof ChestBlockEntity chestBlockEntity) {
+
+versions: 1.21.9..
+file: net/minecraft/world/level/block/CommandBlock.java
+vars: commandBlock
+replace:
+    if (!level.isClientSide()) {
+    if (level.getBlockEntity(pos) instanceof CommandBlockEntity $commandBlock) {
+with:
+    if (!level.isClientSide()) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity $commandBlock) {
+
+versions: 1.20.5..1.21.11
+file: net/minecraft/world/level/block/CommandBlock.java
+vars: level
+replace:
+    protected void tick(BlockState state, ServerLevel $level, BlockPos pos, RandomSource random) {
+    if ($level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+with:
+    protected void tick(BlockState state, ServerLevel $level, BlockPos pos, RandomSource random) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $level.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
+
+versions: 1.17..1.21.10
+file: net/minecraft/world/level/block/CommandBlock.java
+vars: level stack
+replace:
+    public void setPlacedBy(Level $level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack $stack) {
+    if ($level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+with:
+    public void setPlacedBy(Level $level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack $stack) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $level.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
+
+versions: 1.21.11..1.21.11
+file: net/minecraft/world/level/block/CommandBlock.java
+replace:
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+    if (level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+with:
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
+
+versions: 26.1.1..
+file: net/minecraft/world/level/block/CommandBlock.java
+replace:
+    protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+    if (level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlock) {
+with:
+    protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlock) {
+
+versions: 26.1.1..
+file: net/minecraft/world/level/block/CommandBlock.java
+replace:
+    if (level.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof CommandBlockEntity commandBlockEntity) {
+
+file: net/minecraft/world/level/block/DetectorRailBlock.java
+vars: connectionPos rail
+replace:
+    for (BlockPos $connectionPos : $rail.getConnections()) {
+with @..1.21.3:
+    java.util.List<? extends BlockPos> list = $rail.getConnections();
+    for (BlockPos $connectionPos : list) {
+with @1.21.4..:
+    java.util.List<? extends BlockPos> connections = $rail.getConnections();
+    for (BlockPos $connectionPos : connections) {
+
+versions: 1.16.3..1.16.4
+file: net/minecraft/world/level/block/entity/ChestBlockEntity.java
+replace:
+    for (Player player : world.getEntitiesOfClass(Player.class, new AABB(x - 5.0F, y - 5.0F, z - 5.0F, x + 1 + 5.0F, y + 1 + 5.0F, z + 1 + 5.0F))) {
+with:
+    java.util.List<? extends Player> list = world.getEntitiesOfClass(Player.class, new AABB(x - 5.0F, y - 5.0F, z - 5.0F, x + 1 + 5.0F, y + 1 + 5.0F, z + 1 + 5.0F));
+    for (Player player : list) {
+
+versions: 1.18..1.18.1
+file: net/minecraft/world/level/block/JukeboxBlock.java
+replace:
+    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+
+versions: 1.19..1.19
+file: net/minecraft/world/level/block/JukeboxBlock.java
+replace:
+    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+
+versions: 1.19.1..1.19.3
+file: net/minecraft/world/level/block/JukeboxBlock.java
+replace:
+    public void setRecord(@Nullable Entity user, LevelAccessor world, BlockPos pos, BlockState state, ItemStack stack) {
+    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+with:
+    public void setRecord(@Nullable Entity user, LevelAccessor world, BlockPos pos, BlockState state, ItemStack stack) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+
+versions: 1.19.1..1.19.3
+file: net/minecraft/world/level/block/JukeboxBlock.java
+replace:
+    if (!world.isClientSide) {
+    if (world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+with:
+    if (!world.isClientSide) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof JukeboxBlockEntity jukeboxBlockEntity) {
+
+versions: 1.21.9..
+file: net/minecraft/world/level/block/EnchantingTableBlock.java
+vars: enchantingTable
+replace:
+    if (level.getBlockEntity(pos) instanceof EnchantingTableBlockEntity $enchantingTable) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof EnchantingTableBlockEntity $enchantingTable) {
+
+versions: 26.2..
+file: net/minecraft/world/level/block/EndGatewayBlock.java
+replace:
+    if (level.getBlockEntity(pos) instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+
+versions: 1.21..
+file: net/minecraft/world/level/block/EndGatewayBlock.java
+vars: currentLevel portalEntryPos endGatewayBlockEntity
+replace @1.21..26.1.2:
+    if ($currentLevel.getBlockEntity($portalEntryPos) instanceof TheEndGatewayBlockEntity $endGatewayBlockEntity) {
+replace @26.2..:
+    if (currentLevel.getBlockEntity(portalEntryPos) instanceof TheEndGatewayBlockEntity endGatewayBlockEntity) {
+with @1.21..26.1.2:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $currentLevel.getBlockEntity($portalEntryPos);
+    if (blockEntity instanceof TheEndGatewayBlockEntity $endGatewayBlockEntity) {
+with @26.2..:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = currentLevel.getBlockEntity(portalEntryPos);
+    if (blockEntity instanceof TheEndGatewayBlockEntity endGatewayBlockEntity) {
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/level/block/LecternBlock.java
+replace:
+    private static void placeBook(@Nullable LivingEntity user, Level world, BlockPos pos, BlockState state, ItemStack stack) {
+    if (world.getBlockEntity(pos) instanceof LecternBlockEntity lecternBlockEntity) {
+with:
+    private static void placeBook(@Nullable LivingEntity user, Level world, BlockPos pos, BlockState state, ItemStack stack) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof LecternBlockEntity lecternBlockEntity) {
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/level/block/LecternBlock.java
+replace:
+    private void popBook(BlockState state, Level world, BlockPos pos) {
+    if (world.getBlockEntity(pos) instanceof LecternBlockEntity lecternBlockEntity) {
+with:
+    private void popBook(BlockState state, Level world, BlockPos pos) {
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = world.getBlockEntity(pos);
+    if (blockEntity instanceof LecternBlockEntity lecternBlockEntity) {
+
+versions: 26.2..
+file: net/minecraft/world/level/block/HopperBlock.java
+replace:
+    if (level.getBlockEntity(pos) instanceof HopperBlockEntity hopperBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof HopperBlockEntity hopperBlockEntity) {
+
+versions: 1.21.4..
+file: net/minecraft/world/level/block/LecternBlock.java
+vars: lectern
+replace @1.21.4..26.1.2:
+    if (level.getBlockEntity(pos) instanceof LecternBlockEntity $lectern) {
+replace @26.2..:
+    if (level.getBlockEntity(pos) instanceof LecternBlockEntity lectern) {
+with @1.21.4..1.21.11:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof LecternBlockEntity $lectern) {
+with @26.1.1..26.1.2:
+    net.minecraft.world.level.block.entity.BlockEntity entity = level.getBlockEntity(pos);
+    if (entity instanceof LecternBlockEntity $lectern) {
+with @26.2..:
+    net.minecraft.world.level.block.entity.BlockEntity entity = level.getBlockEntity(pos);
+    if (entity instanceof LecternBlockEntity lectern) {
+count @1.21.4..1.21.4: 2
+
+versions: 26.2..
+file: net/minecraft/world/level/block/LecternBlock.java
+replace:
+    if (level.getBlockEntity(pos) instanceof LecternBlockEntity lecternBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof LecternBlockEntity lecternBlockEntity) {
+
+versions: 1.21.3..
+file: net/minecraft/world/level/block/SculkSensorBlock.java
+vars: level sculk
+replace:
+    if ($level.getBlockEntity(pos) instanceof SculkSensorBlockEntity $sculk) {
+with @1.21.3..1.21.11:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = $level.getBlockEntity(pos);
+    if (blockEntity instanceof SculkSensorBlockEntity $sculk) {
+with @26.1.1..:
+    net.minecraft.world.level.block.entity.BlockEntity entity = $level.getBlockEntity(pos);
+    if (entity instanceof SculkSensorBlockEntity $sculk) {
+
+versions: 1.17..
+file: net/minecraft/world/level/block/TargetBlock.java
+vars: playerOwner
+replace:
+    if (projectile.getOwner() instanceof ServerPlayer $playerOwner) {
+with @1.17..1.21.3:
+    net.minecraft.world.entity.Entity entity = projectile.getOwner();
+    if (entity instanceof ServerPlayer $playerOwner) {
+with @1.21.4..:
+    net.minecraft.world.entity.Entity owner = projectile.getOwner();
+    if (owner instanceof ServerPlayer $playerOwner) {
+
+versions: 1.21..
+file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
+vars: state
+replace:
+    if ($state.getBlock() instanceof BeaconBeamBlock beaconBeamBlock) {
+with:
+    net.minecraft.world.level.block.Block block = $state.getBlock();
+    if (block instanceof BeaconBeamBlock beaconBeamBlock) {
+
+versions: 26.1.1..
+file: net/minecraft/world/level/block/entity/CreakingHeartBlockEntity.java
+replace:
+    if (serverLevel.getEntity(uuid) instanceof Creaking resolvedCreaking) {
+with:
+    net.minecraft.world.entity.Entity entity = serverLevel.getEntity(uuid);
+    if (entity instanceof Creaking resolvedCreaking) {
+
+versions: 1.19..
+file: net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
+vars: mob player
+replace:
+    if ($mob.getLastHurtByMob() instanceof ServerPlayer $player) {
+with @1.19..1.19.2:
+    net.minecraft.world.entity.LivingEntity livingEntity2 = $mob.getLastHurtByMob();
+    if (livingEntity2 instanceof ServerPlayer $player) {
+with @1.19.3..1.21.3:
+    net.minecraft.world.entity.LivingEntity livingEntity = $mob.getLastHurtByMob();
+    if (livingEntity instanceof ServerPlayer $player) {
+with @1.21.4..:
+    net.minecraft.world.entity.LivingEntity lastHurtByMob = $mob.getLastHurtByMob();
+    if (lastHurtByMob instanceof ServerPlayer $player) {
+
+versions: 1.20..1.21.11
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+vars: i
+replace:
+    for (Structure structure : map.getOrDefault($i, Collections.emptyList())) {
+with @1.20..1.21.3:
+    java.util.List<? extends Structure> list2 = map.getOrDefault($i, Collections.emptyList());
+    for (Structure structure : list2) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends Structure> list1 = map.getOrDefault($i, Collections.emptyList());
+    for (Structure structure : list1) {
+
+versions: 1.21.3..1.21.11
+file: net/minecraft/world/level/dimension/end/EndDragonFight.java
+replace:
+    if (this.level.getEntity(this.dragonUUID) instanceof EnderDragon enderDragon) {
+with:
+    net.minecraft.world.entity.Entity entity = this.level.getEntity(this.dragonUUID);
+    if (entity instanceof EnderDragon enderDragon) {
+
+versions: ..1.21.11
+file: net/minecraft/world/level/dimension/end/EndDragonFight.java
+replace:
+    for (EndCrystal endCrystal : this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox())) {
+with @..1.21.3:
+    java.util.List<? extends EndCrystal> list = this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox());
+    for (EndCrystal endCrystal : list) {
+with @1.21.4..1.21.11:
+    java.util.List<? extends EndCrystal> entitiesOfClass = this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox());
+    for (EndCrystal endCrystal : entitiesOfClass) {
+
+versions: 1.18.2..1.18.2
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+replace:
+    if (readLightweightData(file) instanceof CompoundTag compoundTag) {
+with:
+    net.minecraft.nbt.Tag tag = readLightweightData(file);
+    if (tag instanceof CompoundTag compoundTag) {
+
+versions: 1.18.2..1.18.2
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+replace:
+    if (readLightweightData(file1) instanceof CompoundTag compoundTag) {
+with:
+    net.minecraft.nbt.Tag tag = readLightweightData(file1);
+    if (tag instanceof CompoundTag compoundTag) {
+
+versions: 1.19..1.19.2
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+replace:
+    private static DataPackConfig getDataPacks(Path path, DataFixer dataFixer) {
+    try {
+    if (readLightweightData(path) instanceof CompoundTag compoundTag) {
+with:
+    private static DataPackConfig getDataPacks(Path path, DataFixer dataFixer) {
+    try {
+    net.minecraft.nbt.Tag tag = readLightweightData(path);
+    if (tag instanceof CompoundTag compoundTag) {
+
+versions: 1.19.3..1.19.4
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+replace:
+    private static WorldDataConfiguration getDataConfiguration(Path path, DataFixer dataFixer) {
+    try {
+    if (readLightweightData(path) instanceof CompoundTag compoundTag) {
+with:
+    private static WorldDataConfiguration getDataConfiguration(Path path, DataFixer dataFixer) {
+    try {
+    net.minecraft.nbt.Tag tag = readLightweightData(path);
+    if (tag instanceof CompoundTag compoundTag) {
+
+versions: 1.19..1.19.4
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+replace:
+    return (path, dataFixer) -> {
+    try {
+    if (readLightweightData(path) instanceof CompoundTag compoundTag) {
+with:
+    return (path, dataFixer) -> {
+    try {
+    net.minecraft.nbt.Tag tag = readLightweightData(path);
+    if (tag instanceof CompoundTag compoundTag) {
+
+versions: 1.20..1.20.2
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+replace:
+    try {
+    if (readLightweightData(path) instanceof CompoundTag compoundTag) {
+with:
+    try {
+    net.minecraft.nbt.Tag tag = readLightweightData(path);
+    if (tag instanceof CompoundTag compoundTag) {
+
+versions: 1.20.4..1.21.11
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+replace:
+    if (readLightweightData(path) instanceof CompoundTag compoundTag) {
+with @1.20.4..1.21.3:
+    net.minecraft.nbt.Tag tag = readLightweightData(path);
+    if (tag instanceof CompoundTag compoundTag) {
+with @1.21.4..1.21.11:
+    net.minecraft.nbt.Tag lightweightData = readLightweightData(path);
+    if (lightweightData instanceof CompoundTag compoundTag) {
+
+# 無名クラスが捕まえた変数の名前。逆コンパイラは map と付けるが公式は tags で、
+# 合成の欄が val$tags になる。fabric-tag-api の @Accessor がこの欄を狙う
+# (field_53694 -> val$tags)。名前だけで、命令列は変わらない。
+versions: 1.21.4..1.21.11
+file: net/minecraft/core/MappedRegistry.java
+replace:
+    static <T> MappedRegistry.TagSet<T> fromMap(final Map<TagKey<T>, HolderSet.Named<T>> map) {
+with:
+    static <T> MappedRegistry.TagSet<T> fromMap(final Map<TagKey<T>, HolderSet.Named<T>> tags) {
+
+versions: 1.21.4..1.21.11
+file: net/minecraft/core/MappedRegistry.java
+replace:
+    return Optional.ofNullable(map.get(key));
+with:
+    return Optional.ofNullable(tags.get(key));
+
+versions: 1.21.4..1.21.11
+file: net/minecraft/core/MappedRegistry.java
+replace:
+    map.forEach(action);
+with:
+    tags.forEach(action);
+
+versions: 1.21.4..1.21.11
+file: net/minecraft/core/MappedRegistry.java
+replace:
+    return map.values().stream();
+with:
+    return tags.values().stream();
+
+# GameRuleCommand.register の無名クラスが捕まえる局所変数。公式は base で、
+# 合成の欄が val$base になる。fabric-game-rule-api の @Shadow がこれを狙う
+# (field_64600 -> val$base。1.21.10 の公式の jar も val$base)。名前だけで、命令列は変わらない。
+versions: 1.21.3..1.21.5
+file: net/minecraft/server/commands/GameRuleCommand.java
+replace:
+    final LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("gamerule").requires(source -> source.hasPermission(2));
+with:
+    final LiteralArgumentBuilder<CommandSourceStack> base = Commands.literal("gamerule").requires(source -> source.hasPermission(2));
+
+# GameRuleCommand.register の無名クラスが捕まえる局所変数。公式は base で、
+# 合成の欄が val$base になる。fabric-game-rule-api の @Shadow がこれを狙う
+# (field_64600 -> val$base。1.21.10 の公式の jar も val$base)。名前だけで、命令列は変わらない。
+versions: 1.21.6..1.21.10
+file: net/minecraft/server/commands/GameRuleCommand.java
+replace:
+    final LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("gamerule").requires(Commands.hasPermission(2));
+with:
+    final LiteralArgumentBuilder<CommandSourceStack> base = Commands.literal("gamerule").requires(Commands.hasPermission(2));
+
+versions: 1.21.3..1.21.10
+file: net/minecraft/server/commands/GameRuleCommand.java
+replace:
+    literalArgumentBuilder.then(
+with:
+    base.then(
+
+# GameRuleCommand.register の無名クラスが捕まえる局所変数。公式は base で、
+# 合成の欄が val$base になる。fabric-game-rule-api の @Shadow がこれを狙う
+# (field_64600 -> val$base)。名前だけで、命令列は変わらない。
+versions: 1.21.11..1.21.11
+file: net/minecraft/server/commands/GameRuleCommand.java
+replace:
+    final LiteralArgumentBuilder<CommandSourceStack> literalArgumentBuilder = Commands.literal("gamerule")
+with:
+    final LiteralArgumentBuilder<CommandSourceStack> base = Commands.literal("gamerule")
+
+versions: 1.21.11..1.21.11
+file: net/minecraft/server/commands/GameRuleCommand.java
+replace:
+    literalArgumentBuilder.then(GameRuleCommand.buildRuleArguments(rule, literalArgumentBuilder1))
+with:
+    base.then(GameRuleCommand.buildRuleArguments(rule, literalArgumentBuilder1))
+
+versions: 1.21.3..1.21.11
+file: net/minecraft/server/commands/GameRuleCommand.java
+replace:
+    dispatcher.register(literalArgumentBuilder);
+with:
+    dispatcher.register(base);
+
+versions: 26.2..
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    private <T extends BlockEntity> void removeGameEventListener(final T blockEntity, final ServerLevel level) {
+    if (blockEntity.getBlockState().getBlock() instanceof EntityBlock entityBlock) {
+with:
+    private <T extends BlockEntity> void removeGameEventListener(final T blockEntity, final ServerLevel level) {
+    net.minecraft.world.level.block.Block block = blockEntity.getBlockState().getBlock();
+    if (block instanceof EntityBlock entityBlock) {
+
+versions: 26.2..
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    private <T extends BlockEntity> void addGameEventListener(final T blockEntity, final ServerLevel level) {
+    if (blockEntity.getBlockState().getBlock() instanceof EntityBlock entityBlock) {
+with:
+    private <T extends BlockEntity> void addGameEventListener(final T blockEntity, final ServerLevel level) {
+    net.minecraft.world.level.block.Block block = blockEntity.getBlockState().getBlock();
+    if (block instanceof EntityBlock entityBlock) {
+
+versions: 26.1.1..
+file: net/minecraft/world/level/dimension/end/EnderDragonFight.java
+replace:
+    if (this.level.getEntity(this.dragonUUID) instanceof EnderDragon actuallyDragon) {
+with:
+    net.minecraft.world.entity.Entity dragon = this.level.getEntity(this.dragonUUID);
+    if (dragon instanceof EnderDragon actuallyDragon) {
+
+versions: 26.1.1..
+file: net/minecraft/world/level/dimension/end/EnderDragonFight.java
+replace:
+    for (EndCrystal crystal : this.level.getEntitiesOfClass(EndCrystal.class, spike.getTopBoundingBox())) {
+with:
+    java.util.List<? extends EndCrystal> spikeCrystals = this.level.getEntitiesOfClass(EndCrystal.class, spike.getTopBoundingBox());
+    for (EndCrystal crystal : spikeCrystals) {
+
+versions: 26.2..
+file: net/minecraft/world/level/levelgen/structure/StructurePiece.java
+replace:
+    if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof ChestBlockEntity chestBlockEntity) {
+
+versions: 26.2..
+file: net/minecraft/world/level/levelgen/structure/StructurePiece.java
+replace:
+    if (level.getBlockEntity(pos) instanceof DispenserBlockEntity dispenserBlockEntity) {
+with:
+    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+    if (blockEntity instanceof DispenserBlockEntity dispenserBlockEntity) {

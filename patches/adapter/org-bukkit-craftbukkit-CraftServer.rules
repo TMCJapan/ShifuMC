@@ -1,0 +1,261 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 1.16.1 の vanilla の DedicatedServerSettings は Path だけを取る(registryAccess は 1.16.2 から)
+versions: ..1.16.1
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    new DedicatedServerSettings(console.options)
+with @..1.15.2:
+    new DedicatedServerSettings(java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の main と同じ場所を読む */
+with @1.16.1..1.16.1:
+    new DedicatedServerSettings(java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
+
+# アダプタ層の書き換え。vanilla の行ではない。
+versions: 1.16.2..1.16.5
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    new DedicatedServerSettings(this.console.registryAccess(), console.options)
+with:
+    new DedicatedServerSettings(this.console.registryAccess(), java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
+
+# 1.16.5 の CraftBukkit が ServerLevel に足した欄 worldDataServer は vanilla に無い(CraftWorld の規則と同じ)。
+# 難易度は PrimaryLevelData の側にしか無いので、主世界以外はサーバーの WorldData(3 次元で 1 つ)に入れる
+versions: 1.16.1..1.16.5
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    world.worldDataServer.setDifficulty(config.difficulty);
+with:
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).setDifficulty(config.difficulty); // Shifu
+
+versions: 1.16.1..1.16.5
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    return GameMode.getByValue(this.console.getLevel(net.minecraft.world.level.Level.OVERWORLD).worldDataServer.getGameType().getId());
+with:
+    return GameMode.getByValue(this.console.getLevel(net.minecraft.world.level.Level.OVERWORLD).serverLevelData.getGameType().getId()); // Shifu
+
+versions: 1.16.1..1.16.5
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    ((CraftWorld) world).getHandle().worldDataServer.setGameType(GameType.byId(mode.getValue()));
+with:
+    ((CraftWorld) world).getHandle().serverLevelData.setGameType(GameType.byId(mode.getValue())); // Shifu
+
+# アダプタ層の書き換え。vanilla の行ではない。
+versions: 1.17..
+file: org/bukkit/craftbukkit/CraftServer.java
+replace @1.17..1.20.1:
+    new DedicatedServerSettings(console.options)
+replace @1.20.2..:
+    new DedicatedServerSettings(this.console.options)
+with:
+    new DedicatedServerSettings(java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
+
+versions: 1.19..
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    io.papermc.paper.configuration.GlobalConfiguration.get().misc.loadPermissionsYmlBeforePlugins
+with:
+    true /* Shifu - Paper の設定は読まないので既定値を書く */
+count: 4
+
+# データパックの読み直しのあとに MinecraftServer が syncCommands を呼ぶ(patches/wire)。
+# 1.20.5 の CraftServer.syncCommands は dispatcher を組み直す側(1.19.4 の枝と同じ)。
+# dispatcher の組み直しは bukkit-commands = paper ならプラグインが無くても要る(Bukkit の bukkit: のコマンドが消える)が、
+# vanilla は読み直しでコマンドの木を送り直さない(sendCommands の呼び手は参加時と op の変更だけ)ので、
+# 送るところはプラグインが 1 つも無いときは飛ばす。
+versions: 1.16.1..1.20.5
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    // Refresh commands
+with @1.16.1..1.19.4:
+            if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
+
+            // Refresh commands
+with @1.20..1.20.5:
+    if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
+
+# 1.17.1 の CraftServer.removeRecipe は RecipeManager.recipes の中の表(CraftBukkit の
+# Object2ObjectLinkedOpenHashMap)から直に消す。vanilla の表は ImmutableMap で消せないので、
+# 写しを作って置き換える RecipeManager.removeRecipe(patches/hand)へ向ける
+versions: 1.15.2..1.17.1
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    for (Object2ObjectLinkedOpenHashMap<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {
+        if (recipes.remove(mcKey) != null) {
+            return true;
+        }
+    }
+
+    return false;
+with:
+    return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - vanilla の表は書き換えられない
+
+# CraftBukkit は Dimension.getType を this.type にしている。vanilla の NormalDimension.getType は OVERWORLD を返すので、
+# createWorld が主世界を置き換える。vanilla の行は残し、手書きの Dimension.shifuType を読む。
+versions: ..1.15.2
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    used = server.getDimension().getType().getId() + 1 == dimension; // Paper - getDimensionID returns the dimension - 1, so we have to add 1
+with:
+    used = server.getDimension().shifuType().getId() + 1 == dimension; // Paper - getDimensionID returns the dimension - 1, so we have to add 1
+
+versions: 1.15.2..1.15.2
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    DimensionType dimensionManager = handle.getDimension().getType();
+with:
+    DimensionType dimensionManager = handle.getDimension().shifuType();
+
+versions: ..1.15.2
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    console.levels.put(internal.getDimension().getType(), internal);
+with:
+    console.levels.put(internal.getDimension().shifuType(), internal);
+
+versions: ..1.15.1
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    console.levels.remove(handle.getDimension().getType());
+with:
+    console.levels.remove(handle.getDimension().shifuType());
+
+versions: ..1.15.2
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    if (!(console.levels.containsKey(handle.getDimension().getType()))) {
+with:
+    if (!(console.levels.containsKey(handle.getDimension().shifuType()))) {
+
+versions: ..1.15.2
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    if (handle.getDimension().getType() == DimensionType.OVERWORLD) {
+with:
+    if (handle.getDimension().shifuType() == DimensionType.OVERWORLD) {
+
+# createWorld。Paper 1.14 は世界の名前で作った DimensionType(internalDimension)を鍵に console.levels へ入れる。
+# 上の規則は鍵を Dimension.shifuType で読むので、Dimension の構築子に internalDimension を渡す。1.14.1 の CraftBukkit と同じ形。
+#
+# 読んだ位置: Paper 1.14 と 1.14.1 の Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftServer.java(createWorld)
+versions: ..1.14
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    DimensionType internalDimension = new DimensionType(dimension, name, name, (w, manager) -> actualDimension.create(w), actualDimension.hasSkyLight()) {
+with:
+    DimensionType internalDimension = new DimensionType(dimension, name, name, (w, manager) -> actualDimension.factory.apply(w, manager), actualDimension.hasSkyLight()) {
+
+# 1.16.4 の CraftBukkit は Main.forceUpgrade に次元の型(DIMENSION_TYPE_REGISTRY)の鍵を渡す(Paper の Main が型を替えている)。
+# vanilla の Main.forceUpgrade は ImmutableSet<ResourceKey<Level>> を取るので、同じ場所の Level の鍵にする
+versions: 1.16.1..1.16.4
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    return ResourceKey.create(Registry.DIMENSION_TYPE_REGISTRY, ((ResourceKey) entry.getKey()).location());
+with:
+    return ResourceKey.create(Registry.DIMENSION_REGISTRY, ((ResourceKey) entry.getKey()).location());
+
+# Bukkit.createMap。Paper は MapItem.getMapId の既定を -1 に変えて、札の無い地図で新しい地図を作る。vanilla の既定は 0 で、
+# 毎回 map_0 を返す。札に -1 を入れて渡すと、-1 の地図は無いので vanilla の行が新しい地図を作る。
+#
+# 読んだ位置(Paper 1.16.5): Paper-Server の HEAD:src/main/java/net/minecraft/world/item/MapItem.java(getMapId)
+versions: ..1.16.5
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(Items.MAP, 1);
+with:
+    net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(Items.MAP, 1);
+        stack.getOrCreateTag().putInt("map", -1); // Shifu - vanilla の既定は 0
+
+# reload の難易度。Paper 1.17 は PrimaryLevelData に狭めた serverLevelData.setDifficulty を呼ぶ。nether / end は
+# DerivedLevelData なので、CraftWorld と同じくサーバーの WorldData に落とす
+versions: 1.17..1.17
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    world.serverLevelData.setDifficulty(config.difficulty);
+with:
+    ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).setDifficulty(config.difficulty);
+
+# removeRecipe。Paper 1.18 は CraftBukkit が Object2ObjectLinkedOpenHashMap に替えた RecipeManager.recipes を
+# 直に回して消す。vanilla の表は型が違い、中身も書き換えられないので、1.18.1 の Paper と同じく
+# RecipeManager.removeRecipe(patches/hand)を呼ぶ。
+# 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftServer.java:1532-1540、
+# Paper-Server HEAD 同じファイルの 1536
+versions: 1.18..1.18
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    for (Object2ObjectLinkedOpenHashMap<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {
+with:
+    if (true) return this.getServer().getRecipeManager().removeRecipe(mcKey); // Shifu - 1.18.1 の Paper と同じ呼び方。下は通らない
+    for (Map<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {
+
+# respawnDimension は Paper が PrimaryLevelData に足した欄。ServerLevel.serverLevelData の
+# 宣言の型は vanilla では ServerLevelData なので、読む側で降ろす。
+versions: 1.21.9..1.21.11
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    this.console.overworld().serverLevelData.respawnDimension = ((CraftWorld) world).getHandle().dimension();
+with:
+    ((net.minecraft.world.level.storage.PrimaryLevelData) this.console.overworld().serverLevelData).respawnDimension = ((CraftWorld) world).getHandle().dimension(); // Shifu - 欄の型は vanilla のまま
+
+# データパックの読み直しのあとに MinecraftServer が syncCommands を呼ぶ(patches/wire)。
+# vanilla は読み直しでコマンドの木を送り直さない(sendCommands の呼び手は参加時と op の変更だけ)ので、
+# プラグインが 1 つも無いときは送らない。
+versions: 1.20.6..
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    Commands dispatcher = this.getHandle().getServer().getCommands(); // Paper - We now register directly to the dispatcher.
+with:
+    if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
+    Commands dispatcher = this.getHandle().getServer().getCommands(); // Paper - We now register directly to the dispatcher.
+
+# MapItemSavedData.id。Paper は ServerLevel.getMapData で入れるが、Shifu は vanilla の getMapData に
+# 足さない(プラグインが無くても読み出しが 2 回になる)。id を読むのは CraftMapView.getId だけで、
+# CraftMapView はここ(getMap)か createMap(setMapData で入る)か MapInitializeEvent(発火層で入れる)で渡る。
+versions: 1.20..
+file: org/bukkit/craftbukkit/CraftServer.java
+vars: mapData
+replace:
+    return $mapData.mapView;
+with @1.20..1.20.4:
+    if ($mapData.id == null) $mapData.id = "map_" + id; return $mapData.mapView; // Shifu - getMapData の代わりにここで id を入れる
+with @1.20.5..:
+    if ($mapData.id == null) $mapData.id = new MapId(id); return $mapData.mapView; // Shifu - getMapData の代わりにここで id を入れる
+
+# Paper は MinecraftServer の構築子で worldLoader を受け取る。Shifu の構築子は vanilla のままなので、
+# Main が控えたものを読む(patches/wire/net-minecraft-server-Main.rules)。
+versions: 1.19.3..26.1.2
+file: org/bukkit/craftbukkit/CraftServer.java
+vars: context
+replace @1.19.3..1.20.1:
+    WorldLoader.DataLoadContext $context = console.worldLoader;
+replace @1.20.2..1.21.8:
+    WorldLoader.DataLoadContext $context = this.console.worldLoader;
+replace @1.21.9..26.1.2:
+    WorldLoader.DataLoadContext $context = this.console.worldLoaderContext;
+with:
+    WorldLoader.DataLoadContext $context = dev.shifu.event.ShifuBootstrap.worldLoader;
+
+# 既定(bukkit-commands = vanilla)でプラグインが無いときは、dispatcher を組み直さない。
+# syncCommands は knownCommands の全部(bukkit:<名前>、minecraft:<名前> を含む)から dispatcher を組み直し、
+# それがクライアントへ送る木と、プレイヤーとコンソールが打つ先になる。組み直さなければ vanilla の dispatcher のまま。
+# paper のときと、プラグインがあるときは Paper と同じく組み直す。
+#
+# 読んだ位置(Paper 1.20.5): Paper-Server@0d7eef2d7 src/main/java/org/bukkit/craftbukkit/CraftServer.java:592
+versions: ..1.20.5
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    // Clear existing commands
+with:
+    if (!dev.shifu.event.ShifuBootstrap.paperBukkitCommands && this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - プラグインが無ければ木は vanilla のまま
+    // Clear existing commands
+
+# setFallbackCommands のすぐあとで CraftCommandMap.shifuAfterFallbackCommands を呼ぶ(CraftCommandMap の規則)。
+# プラグインの数がここで決まっている。
+versions: 1.20.6..
+file: org/bukkit/craftbukkit/CraftServer.java
+replace:
+    commandMap.setFallbackCommands();
+with:
+    this.commandMap.setFallbackCommands();
+    this.commandMap.shifuAfterFallbackCommands(); // Shifu - プラグインが無いときの木

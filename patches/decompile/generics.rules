@@ -1,0 +1,1005 @@
+# 逆コンパイラが型引数を落としたところ。javac が推論できないので、
+# **型の witness を書き足すだけ**にする。命令列は変わらない(ジェネリクスは消去される)。
+#
+# 1.20.6 の decompileJar は paperweight 自身がコンパイルしないので、
+# 出力がそのままでは通らないファイルがある。
+
+# PiglinAi の行動の並び(1.18.2 の枝と同じ形)。逆コンパイラが構築子の型引数を落としているので、
+# 要素が raw になって ImmutableList が ImmutableList<Behavior> に推論される。
+# 並びの側に witness を書き、raw な構築子には型引数を戻す。
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(
+        new LookAtTargetSink(45, 90),
+with:
+    ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
+        new LookAtTargetSink(45, 90),
+
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(
+        avoidRepellent(),
+with:
+    ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
+        avoidRepellent(),
+
+versions: 1.16.1..1.18.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(
+        new StopAttackingIfTargetInvalid<>(livingEntity -> !isNearestValidAttackTarget(piglin, livingEntity)),
+with:
+    ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
+        new StopAttackingIfTargetInvalid<>(livingEntity -> !isNearestValidAttackTarget(piglin, livingEntity)),
+
+versions: 1.16.1..1.16.1
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(new GoToWantedItem<>(PiglinAi::isNotHoldingLovedItemInOffHand, 1.0F, true, 9), new StopAdmiringIfItemTooFarAway(9)),
+with:
+    ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(new GoToWantedItem<>(PiglinAi::isNotHoldingLovedItemInOffHand, 1.0F, true, 9), new StopAdmiringIfItemTooFarAway(9)),
+
+versions: 1.19..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(
+        new StopAttackingIfTargetInvalid<>(target -> !isNearestValidAttackTarget(piglin, target)),
+with:
+    ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
+        new StopAttackingIfTargetInvalid<>(target -> !isNearestValidAttackTarget(piglin, target)),
+
+versions: 1.16.2..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(
+        new GoToWantedItem<>(PiglinAi::isNotHoldingLovedItemInOffHand, 1.0F, true, 9),
+with:
+    ImmutableList.<net.minecraft.world.entity.ai.behavior.Behavior<? super Piglin>>of(
+        new GoToWantedItem<>(PiglinAi::isNotHoldingLovedItemInOffHand, 1.0F, true, 9),
+
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    new RunIf(Piglin::canHunt, new StartHuntingHoglin<>()),
+with:
+    new RunIf<Piglin>(Piglin::canHunt, new StartHuntingHoglin<>()),
+
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    new RunIf(PiglinAi::hasCrossbow, new BackUpIfTooClose<>(5, 0.75F)),
+with:
+    new RunIf<Piglin>(PiglinAi::hasCrossbow, new BackUpIfTooClose<>(5, 0.75F)),
+
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    new EraseMemoryIf(PiglinAi::isNearZombified, MemoryModuleType.ATTACK_TARGET)
+with:
+    new EraseMemoryIf<Piglin>(PiglinAi::isNearZombified, MemoryModuleType.ATTACK_TARGET)
+
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    new RunIf(Entity::isPassenger, createIdleLookBehaviors()),
+with:
+    new RunIf<Piglin>(Entity::isPassenger, createIdleLookBehaviors()),
+
+versions: 1.16.1..1.19.2
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    new DismountOrSkipMounting(8, PiglinAi::wantsToStopRiding)
+with:
+    new DismountOrSkipMounting<Piglin, Entity>(8, PiglinAi::wantsToStopRiding)
+
+# 逆コンパイラが型引数を落としたところ。javac が推論できないので、
+# **型の witness を書き足すだけ**にする。命令列は変わらない(ジェネリクスは消去される)。
+#
+# 1.20.6 の decompileJar は paperweight 自身がコンパイルしないので、
+# 出力がそのままでは通らないファイルがある。
+versions: 1.19.3..1.21.1
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(
+        StopAttackingIfTargetInvalid.create(target -> !isNearestValidAttackTarget(piglin, target)),
+with:
+    ImmutableList.<net.minecraft.world.entity.ai.behavior.BehaviorControl<? super Piglin>>of(
+        StopAttackingIfTargetInvalid.create(target -> !isNearestValidAttackTarget(piglin, target)),
+
+# 逆コンパイラが型引数を落としたところ。javac が推論できないので、
+# **型の witness を書き足すだけ**にする。命令列は変わらない(ジェネリクスは消去される)。
+#
+# 1.20.6 の decompileJar は paperweight 自身がコンパイルしないので、
+# 出力がそのままでは通らないファイルがある。
+versions: 1.19.3..1.21.3
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    BehaviorBuilder.triggerIf(piglin -> !piglin.isDancing(), GoToTargetLocation.create(MemoryModuleType.CELEBRATE_LOCATION, 2, 1.0F)),
+with:
+    BehaviorBuilder.<Piglin>triggerIf(piglin -> !piglin.isDancing(), GoToTargetLocation.create(MemoryModuleType.CELEBRATE_LOCATION, 2, 1.0F)),
+
+versions: 1.19.3..1.21.3
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    new RunOne<LivingEntity>(
+with:
+    new RunOne<Piglin>(
+
+versions: 1.19.3..1.21.3
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    EraseMemoryIf.<PathfinderMob>create(PiglinAi::wantsToStopFleeing, MemoryModuleType.AVOID_TARGET)
+with:
+    EraseMemoryIf.<Piglin>create(PiglinAi::wantsToStopFleeing, MemoryModuleType.AVOID_TARGET)
+
+versions: 1.19.3..1.21.3
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    DismountOrSkipMounting.<LivingEntity>create(8, PiglinAi::wantsToStopRiding)
+with:
+    DismountOrSkipMounting.<Piglin>create(8, PiglinAi::wantsToStopRiding)
+
+# 逆コンパイラが基本型を型変数に直接 cast している。javac は箱に入れないと通さない。
+# 箱に入れるのは元から起きていること(List<T> に入れている)なので、結果は変わらない
+versions: ..1.21.3
+file: net/minecraft/nbt/TagParser.java
+vars: tag
+replace:
+    list.add((T)((NumericTag)$tag).getAsByte());
+with:
+    list.add((T)(Object)((NumericTag)$tag).getAsByte());
+
+versions: ..1.21.3
+file: net/minecraft/nbt/TagParser.java
+vars: tag
+replace:
+    list.add((T)((NumericTag)$tag).getAsLong());
+with:
+    list.add((T)(Object)((NumericTag)$tag).getAsLong());
+
+versions: ..1.21.3
+file: net/minecraft/nbt/TagParser.java
+vars: tag
+replace:
+    list.add((T)((NumericTag)$tag).getAsInt());
+with:
+    list.add((T)(Object)((NumericTag)$tag).getAsInt());
+
+# 逆コンパイラが型引数を落としている。private の構築子はダイヤモンドで推論できない
+versions: 1.15..1.21.3
+file: net/minecraft/util/SortedArraySet.java
+replace:
+    return new SortedArraySet<>(initialCapacity, Comparator.naturalOrder());
+with:
+    return new SortedArraySet<T>(initialCapacity, Comparator.naturalOrder());
+
+# MutableValue は Settings<T> の内部クラス。外側の実体を付けないと raw type になる
+versions: ..1.15.2
+file: net/minecraft/server/dedicated/Settings.java
+replace:
+    return new Settings.MutableValue<>(string, object1, function1);
+with:
+    return this.new MutableValue<V>(string, object1, function1);
+
+# MutableValue は Settings<T> の内部クラス。外側の実体を付けないと raw type になる
+versions: 1.16.1..1.21.3
+file: net/minecraft/server/dedicated/Settings.java
+replace:
+    return new Settings.MutableValue<>(key, object, stringifier);
+with:
+    return this.new MutableValue<V>(key, object, stringifier);
+
+versions: 1.20.5..1.21.3
+file: net/minecraft/core/component/DataComponentPatch.java
+replace:
+    public static final Codec<DataComponentPatch> CODEC = Codec.dispatchedMap(DataComponentPatch.PatchKey.CODEC, DataComponentPatch.PatchKey::valueCodec)
+with:
+    public static final Codec<DataComponentPatch> CODEC = Codec.<DataComponentPatch.PatchKey, Object>dispatchedMap(DataComponentPatch.PatchKey.CODEC, DataComponentPatch.PatchKey::valueCodec)
+
+# toMap の K が Object に落ちて newEnumMap に渡らない
+versions: 1.19.4..1.21.3
+file: net/minecraft/world/entity/animal/Sheep.java
+replace:
+    Arrays.stream(DyeColor.values()).collect(Collectors.toMap(color -> (DyeColor)color, Sheep::createSheepColor))
+with @1.19.4..1.20.6:
+    Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, float[]>toMap(color -> color, Sheep::createSheepColor))
+with @1.21..1.21.3:
+    Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, Integer>toMap(color -> color, Sheep::createSheepColor))
+
+# Either.right の左側が Object に落ちる
+versions: 1.20.5..1.20.6
+file: net/minecraft/world/entity/Mob.java
+replace:
+    this.delayedLeashInfo = NbtUtils.readBlockPos(nbt, "leash").map(Either::right).orElse(null);
+with:
+    this.delayedLeashInfo = NbtUtils.readBlockPos(nbt, "leash").<Either<UUID, BlockPos>>map(Either::right).orElse(null);
+
+# Collection<RecipeHolder<?>> から Collection<RecipeHolder<T>> へは直に cast できない
+versions: 1.20.5..1.21.1
+file: net/minecraft/world/item/crafting/RecipeManager.java
+replace:
+    return (Collection<RecipeHolder<T>>)this.byType.get(type);
+with:
+    return (Collection<RecipeHolder<T>>)(Collection)this.byType.get(type);
+
+# Stream.empty() の要素型が定まらず、joining に渡らない
+versions: 1.20.5..1.20.6
+file: net/minecraft/commands/arguments/item/ItemInput.java
+replace:
+    return resourceLocation != null && !optional.isEmpty() ? Stream.of(resourceLocation.toString() + "=" + optional.get()) : Stream.empty();
+with:
+    return resourceLocation != null && !optional.isEmpty() ? Stream.of(resourceLocation.toString() + "=" + optional.get()) : Stream.<String>empty();
+
+versions: 1.19..1.21.3
+file: net/minecraft/util/datafix/DataFixers.java
+vars: schema162
+replace:
+    $schema162, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap(), catVariants -> {
+with:
+    $schema162, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap<String>(), catVariants -> {
+
+versions: 1.19..1.21.3
+file: net/minecraft/util/datafix/DataFixers.java
+vars: schema163
+replace:
+    $schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap(), frogVariants -> {
+with:
+    $schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap<String>(), frogVariants -> {
+
+# holders の鍵は ResourceKey<Object>。ResourceKey<T> のままでは入らない
+versions: 1.19.3..1.21.3
+file: net/minecraft/core/RegistrySetBuilder.java
+replace:
+    return (Holder.Reference<T>)this.holders.computeIfAbsent(key, key2 -> Holder.Reference.createStandAlone(this.owner, (ResourceKey<Object>)key2));
+with:
+    return (Holder.Reference<T>)this.holders.computeIfAbsent((ResourceKey<Object>)key, key2 -> Holder.Reference.createStandAlone(this.owner, (ResourceKey<Object>)key2));
+
+# HolderOwner<Object> を HolderOwner<T> として返すには cast が要る
+versions: 1.20.4..1.21.3
+file: net/minecraft/core/RegistrySetBuilder.java
+replace:
+    public <T> HolderOwner<T> cast() {
+        return this;
+    }
+with:
+    public <T> HolderOwner<T> cast() {
+        return (HolderOwner<T>)this;
+    }
+
+# ResourceKey<? extends Registry<T>> から ResourceKey<WritableRegistry<?>> へは 1 段では届かない
+versions: 1.19.3..1.20.4
+file: net/minecraft/core/registries/BuiltInRegistries.java
+replace:
+    WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)key, registry, lifecycle);
+with:
+    WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)(ResourceKey<?>)key, registry, lifecycle);
+
+# ResourceKey<? extends Registry<T>> から ResourceKey<WritableRegistry<?>> へは 1 段では届かない
+versions: 1.20.5..1.21.3
+file: net/minecraft/core/registries/BuiltInRegistries.java
+replace:
+    WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)key, registry, RegistrationInfo.BUILT_IN);
+with:
+    WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)(ResourceKey<?>)key, registry, RegistrationInfo.BUILT_IN);
+
+# Paper が addEffect(MobEffectInstance, Cause) を足したので、null が両方に当たる
+versions: 1.17.1..1.21.3
+file: net/minecraft/world/entity/LivingEntity.java
+replace:
+    public final boolean addEffect(MobEffectInstance effect) {
+        return this.addEffect(effect, null);
+    }
+with:
+    public final boolean addEffect(MobEffectInstance effect) {
+        return this.addEffect(effect, (Entity)null);
+    }
+
+# CommandNode<CommandSourceStack>.createBuilder() から見ると 1 段では届かない
+versions: ..1.21.3
+file: net/minecraft/commands/Commands.java
+replace:
+    ArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = commandNode.createBuilder();
+with:
+    ArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = (ArgumentBuilder<SharedSuggestionProvider, ?>)(ArgumentBuilder<?, ?>)commandNode.createBuilder();
+
+# Component::literal は MutableComponent を返す。Filterable の型引数を明示する
+versions: 1.20.5..1.21.3
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    List<Filterable<Component>> list = pages.stream().map(page -> this.filterableFromOutgoing(page).map(Component::literal)).toList();
+with:
+    List<Filterable<Component>> list = pages.stream().map(page -> this.filterableFromOutgoing(page).<Component>map(Component::literal)).toList();
+
+# Object2IntMap.Entry のメソッド参照は受け手が Object になって当たらない。
+# comparing の型引数を書く(comparingInt とラムダに書き換えると、ラムダが 1 つ増えて
+# 公式の lambda$…$N の番号がずれる。公式はメソッド参照 getIntValue をそのまま渡している)
+versions: 1.17..1.21.3
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+    .sorted(Comparator.comparing(Entry::getIntValue).reversed())
+with:
+    .sorted(Comparator.<Entry<String>, Integer>comparing(Entry::getIntValue).reversed())
+
+# 逆コンパイラが無名クラスの中の局所変数を外側と同じ名前にして、自分自身で初期化している。
+# Mojang の版は i1 / j1 / k1 / l1。外側の i / j を読む形に戻す
+versions: 1.20..1.21.3
+file: net/minecraft/core/BlockPos.java
+replace:
+    int i = this.index % i;
+    int j = this.index / i;
+    int k = j % j;
+    int l = j / j;
+    this.index++;
+    return this.cursor.set(startX + i, startY + k, startZ + l);
+with:
+    int i1 = this.index % i;
+    int j1 = this.index / i;
+    int k1 = j1 % j;
+    int l1 = j1 / j;
+    this.index++;
+    return this.cursor.set(startX + i1, startY + k1, startZ + l1);
+
+# unwrapKey().map(...) と orElseGet の型が揃わない。どちらも文字列に直してから繋ぐ
+versions: 1.19..1.21.3
+file: net/minecraft/commands/arguments/item/ItemInput.java
+replace:
+    return this.item.unwrapKey().map(ResourceKey::location).orElseGet(() -> "unknown[" + this.item + "]").toString();
+with:
+    return this.item.unwrapKey().<Object>map(ResourceKey::location).orElseGet(() -> "unknown[" + this.item + "]").toString();
+
+# OldUsersConverter は、1.19.4 の逆コンパイラが file3 = new File(worldPlayersDirectory, …) と名前を残しているので直すものが無い
+
+# instanceof のパターンに実引数付きの型を書くと、javac 17 は「安全に cast できない」で止める。
+# パターンは型引数を ? にして、使う 2 か所に cast を書く(cast は同じクラス間なので
+# checkcast は出ない。局所変数を足すと公式に無い番号の欄が 1 つ増える)
+versions: 1.17..1.19.4
+file: net/minecraft/commands/Commands.java
+replace:
+    if (argumentBuilder instanceof RequiredArgumentBuilder<SharedSuggestionProvider, ?> requiredArgumentBuilder
+        && requiredArgumentBuilder.getSuggestionsProvider() != null) {
+        requiredArgumentBuilder.suggests(SuggestionProviders.safelySwap(requiredArgumentBuilder.getSuggestionsProvider()));
+with:
+    if (argumentBuilder instanceof RequiredArgumentBuilder<?, ?> requiredArgumentBuilder
+        && requiredArgumentBuilder.getSuggestionsProvider() != null) {
+        ((RequiredArgumentBuilder<SharedSuggestionProvider, ?>) requiredArgumentBuilder).suggests(SuggestionProviders.safelySwap(((RequiredArgumentBuilder<SharedSuggestionProvider, ?>) requiredArgumentBuilder).getSuggestionsProvider()));
+
+# Either.left の右の型引数が決まらず、exceptionallyAsync のラムダの返り値と合わない
+versions: 1.19..1.19.4
+file: net/minecraft/server/level/ChunkMap.java
+replace:
+        return Either.left(chunkAccess);
+    } else {
+        return Either.left(this.createEmptyChunk(pos));
+with:
+        return Either.<ChunkAccess, ChunkHolder.ChunkLoadingFailure>left(chunkAccess);
+    } else {
+        return Either.<ChunkAccess, ChunkHolder.ChunkLoadingFailure>left(this.createEmptyChunk(pos));
+
+# Map<ResourceLocation, Recipe<?>> から Map<ResourceLocation, T> へは直に cast できない(公式は raw の Map に cast している)。
+# 1.20.1 に RecipeHolder は無い(1.20.2 から)。1.19.4 の枝と同じ形
+versions: 1.19..1.20.1
+file: net/minecraft/world/item/crafting/RecipeManager.java
+replace:
+    return this.recipes.getOrDefault(type, Collections.emptyMap());
+with:
+    return (Map<ResourceLocation, T>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
+
+# 設定の段の PacketSet の型引数の直しは置かない(設定の段は 1.20.2 から)
+
+# Class<? extends Packet<T>> と生の Class<BundleDelimiterPacket> を != で比べていて、javac が比べられない型と言う。
+# 片方を Class<?> に上げるだけにする(上への cast は命令にならず、比べ方は if_acmp のまま)。
+# Paper は equals に書き換えている(読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/network/ConnectionProtocol.java:338-339)
+versions: 1.20..1.20.1
+file: net/minecraft/network/ConnectionProtocol.java
+replace:
+    this.classToId.keySet().stream().filter(type -> type != BundleDelimiterPacket.class).forEach(consumer);
+with:
+    this.classToId.keySet().stream().filter(type -> (Class<?>) type != BundleDelimiterPacket.class).forEach(consumer);
+
+# Map<ResourceLocation, RecipeHolder<?>> から Map<ResourceLocation, RecipeHolder<T>> へは直に cast できない。
+# 1.20.4 の byType は表を返す(1.20.5 の枝の Collection の規則と同じ直し方)
+versions: 1.20.2..1.20.4
+file: net/minecraft/world/item/crafting/RecipeManager.java
+replace:
+    return (Map<ResourceLocation, RecipeHolder<T>>)this.recipes.getOrDefault(type, Collections.emptyMap());
+with:
+    return (Map<ResourceLocation, RecipeHolder<T>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
+
+# 設定の段の PacketSet の型引数を、逆コンパイラが共通の listener に落としている。Paper も同じ所を
+# 「decompile fix」で直している(型引数は消えるので命令列は変わらない)。1.20.4 は Paper が
+# ConnectionProtocol を持っていて木から写す側に入る
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/network/ConnectionProtocol.java:454,468
+versions: 1.20.2..1.20.4
+file: net/minecraft/network/ConnectionProtocol.java
+replace:
+    new ConnectionProtocol.PacketSet<ClientCommonPacketListener>()
+with:
+    new ConnectionProtocol.PacketSet<net.minecraft.network.protocol.configuration.ClientConfigurationPacketListener>()
+
+versions: 1.20.2..1.20.4
+file: net/minecraft/network/ConnectionProtocol.java
+replace:
+    new ConnectionProtocol.PacketSet<ServerCommonPacketListener>()
+with:
+    new ConnectionProtocol.PacketSet<net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener>()
+
+# 無名クラスの中の局所変数に、外側の引数と同じ名前(registryLookup)が付いていて、右辺の registryLookup が
+# 自分を指す。名前だけ分ける(Paper は holderlookup_c)。1.20.4 は Paper が Commands を持っていて木から写す側に入る
+# 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/commands/Commands.java:617
+versions: 1.20..1.20.4
+file: net/minecraft/commands/Commands.java
+replace:
+    final HolderLookup.RegistryLookup<T> registryLookup = registryLookup.lookupOrThrow(registryRef);
+    return new HolderLookup.Delegate<T>(registryLookup) {
+with:
+    final HolderLookup.RegistryLookup<T> registryLookup2 = registryLookup.lookupOrThrow(registryRef);
+    return new HolderLookup.Delegate<T>(registryLookup2) {
+
+versions: 1.20..1.20.4
+file: net/minecraft/commands/Commands.java
+replace:
+    Optional<HolderSet.Named<T>> optional = registryLookup.get(tag);
+    return optional.orElseGet(() -> HolderSet.emptyNamed(registryLookup, tag));
+with:
+    Optional<HolderSet.Named<T>> optional = registryLookup2.get(tag);
+    return optional.orElseGet(() -> HolderSet.emptyNamed(registryLookup2, tag));
+
+# thenApplyAsync の結果の型が Either<ChunkAccess, Object> に落ち、handleChunkLoadFailure の返りと合わない。
+# 型引数を書く(消えるので命令列は変わらない)。1.20.4 は Paper が ChunkMap を持っていて木から写す側に入る
+versions: 1.20..1.20.4
+file: net/minecraft/server/level/ChunkMap.java
+replace:
+    })).thenApplyAsync(nbt -> {
+with:
+    })).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(nbt -> {
+
+# Util.IdentityStrategy を Strategy<K> として返すには cast が要る(1.19.4 と同じ)。
+# 1.20.2 は Paper が Util を持っていて木から写す側に入る
+versions: ..1.20.2
+file: net/minecraft/Util.java
+replace:
+    return Util.IdentityStrategy.INSTANCE;
+with:
+    return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
+
+# 1.17.1 の木(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
+# Object になって getBlockState(pos) が通らない。EmptyTickList.empty() は比べる相手から型が決まらず
+# EmptyTickList<Object> になる。どちらも型引数を書くだけ
+versions: ..1.16.5
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    ((ProtoTickList)this.blockTicks).copyOut(
+with:
+    ((ProtoTickList<Block>)this.blockTicks).copyOut(
+
+versions: ..1.16.5
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    ((ProtoTickList)this.liquidTicks).copyOut(
+with:
+    ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(
+
+# 1.17.1 の木(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
+# Object になって getBlockState(pos) が通らない。EmptyTickList.empty() は比べる相手から型が決まらず
+# EmptyTickList<Object> になる。どちらも型引数を書くだけ
+versions: 1.17..1.17
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    ((ProtoTickList)this.blockTicks).copyOut(this.level.getBlockTicks(), pos -> this.getBlockState(pos).getBlock());
+with:
+    ((ProtoTickList<Block>)this.blockTicks).copyOut(this.level.getBlockTicks(), pos -> this.getBlockState(pos).getBlock());
+
+versions: 1.17..1.17
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    ((ProtoTickList)this.liquidTicks).copyOut(this.level.getLiquidTicks(), pos -> this.getFluidState(pos).getType());
+with:
+    ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(this.level.getLiquidTicks(), pos -> this.getFluidState(pos).getType());
+
+# 1.17.1 の木(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
+# Object になって getBlockState(pos) が通らない。EmptyTickList.empty() は比べる相手から型が決まらず
+# EmptyTickList<Object> になる。どちらも型引数を書くだけ
+versions: 1.17.1..1.17.1
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    ((ProtoTickList)this.blockTicks).copyOut(
+with:
+    ((ProtoTickList<Block>)this.blockTicks).copyOut(
+
+versions: 1.17.1..1.17.1
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    ((ProtoTickList)this.liquidTicks).copyOut(
+with:
+    ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(
+
+versions: 1.14.1..1.17.1
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    if (this.blockTicks == EmptyTickList.empty()) {
+with:
+    if (this.blockTicks == EmptyTickList.<Block>empty()) {
+
+versions: 1.14.1..1.17.1
+file: net/minecraft/world/level/chunk/LevelChunk.java
+replace:
+    if (this.liquidTicks == EmptyTickList.empty()) {
+with:
+    if (this.liquidTicks == EmptyTickList.<Fluid>empty()) {
+
+# 同じ木。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
+# LongConsumer)の 2 つがあり、型を書かない lambda ではどちらか決まらない。公式は LongPredicate と
+# LongConsumer の版を呼ぶ(javap -c で LongSet.removeIf:(Ljava/util/function/LongPredicate;)Z)ので、
+# lambda をその型へ cast する。lambda への cast は checkcast を出さないので命令列は変わらない
+# (引数に long を書く形は verify_additive.py の許す形に無い)
+versions: 1.17..1.17
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+    this.chunksToUnload.removeIf(pos -> this.chunkVisibility.get(pos) != Visibility.HIDDEN ? true : this.processChunkUnload(pos));
+with:
+    this.chunksToUnload.removeIf((java.util.function.LongPredicate) pos -> this.chunkVisibility.get(pos) != Visibility.HIDDEN ? true : this.processChunkUnload(pos));
+
+# 同じ木。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
+# LongConsumer)の 2 つがあり、型を書かない lambda ではどちらか決まらない。公式は LongPredicate と
+# LongConsumer の版を呼ぶ(javap -c で LongSet.removeIf:(Ljava/util/function/LongPredicate;)Z)ので、
+# lambda をその型へ cast する。lambda への cast は checkcast を出さないので命令列は変わらない
+# (引数に long を書く形は verify_additive.py の許す形に無い)
+versions: 1.17.1..1.17.1
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+    this.chunksToUnload.removeIf(pos ->
+with:
+    this.chunksToUnload.removeIf((java.util.function.LongPredicate) pos ->
+
+versions: 1.17..1.17.1
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+    this.getAllChunksToSave().forEach(pos -> {
+with:
+    this.getAllChunksToSave().forEach((java.util.function.LongConsumer) pos -> {
+
+versions: 1.17..1.17.1
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+    allChunksToSave.removeIf(pos -> {
+with:
+    allChunksToSave.removeIf((java.util.function.LongPredicate) pos -> {
+
+versions: 1.17..1.17.1
+file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
+replace:
+    .forEach(
+        chunkPos -> {
+with:
+    .forEach(
+        (java.util.function.LongConsumer) chunkPos -> {
+
+versions: 1.17..1.17
+file: net/minecraft/world/level/entity/EntitySectionStorage.java
+replace:
+    this.sections.keySet().forEach(sectionPos -> set.add(getChunkKeyFromSectionKey(sectionPos)));
+with:
+    this.sections.keySet().forEach((java.util.function.LongConsumer) sectionPos -> set.add(getChunkKeyFromSectionKey(sectionPos)));
+
+versions: 1.17.1..1.17.1
+file: net/minecraft/world/level/entity/EntitySectionStorage.java
+replace:
+    this.sections.keySet().forEach(sectionPos ->
+with:
+    this.sections.keySet().forEach((java.util.function.LongConsumer) sectionPos ->
+
+# 逆コンパイラが switch の別の case の局所変数に同じ名前(ix)を付けている。case の間は
+# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(命令列は変わらない)。
+# 1.18.1 は Paper が NbtUtils を持っているので木から写す側に入る。String.format に Locale は渡さない
+versions: 1.18..1.18.1
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    int ix = list.stream().mapToInt(String::length).max().orElse(0);
+    String stringx = Strings.repeat(" ", ix);
+with:
+    int ix1 = list.stream().mapToInt(String::length).max().orElse(0);
+    String stringx = Strings.repeat(" ", ix1);
+
+versions: 1.18..1.18.1
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    int ix = 0;
+with:
+    int ix2 = 0;
+
+versions: 1.18..1.18.1
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    ix = Math.max(ix, String.format("%X", i3).length());
+with:
+    ix2 = Math.max(ix2, String.format("%X", i3).length());
+
+versions: 1.18..1.18.1
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    stringBuilder.append(String.format("0x%0" + ix + "X", asIntArray[i2]));
+with:
+    stringBuilder.append(String.format("0x%0" + ix2 + "X", asIntArray[i2]));
+
+# RecordCodecBuilder.create(…).comapFlatMap(…) と続けて呼ぶので、create の型引数が代入先から決まらず、
+# ラムダの引数が Object になる。型引数を書く(消去したあとの命令列は同じ)
+versions: 1.18..1.18.1
+file: net/minecraft/world/level/levelgen/WorldGenSettings.java
+replace:
+    public static final Codec<WorldGenSettings> CODEC = RecordCodecBuilder.create(
+with:
+    public static final Codec<WorldGenSettings> CODEC = RecordCodecBuilder.<WorldGenSettings>create(
+
+# 逆コンパイラが型引数を生の ImmutableList にしていて、thenCompose の結果が Object になる。推論に任せる
+# (消去したあとの型は同じ)
+versions: 1.16.1..1.18.1
+file: net/minecraft/server/MinecraftServer.java
+replace:
+    CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList>supplyAsync(
+with @1.16.1..1.17.1:
+    CompletableFuture<Void> completableFuture = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(
+with @1.18..1.18.1:
+    CompletableFuture<Void> completableFuture = CompletableFuture.supplyAsync(
+
+# 1.16.5 の chunk の実体の区画(ClassInstanceMultiMap<Entity>[])。逆コンパイラが配列の要素の型引数を落としていて、
+# 拡張 for の要素が Object になる
+versions: ..1.16.5
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+    ClassInstanceMultiMap[] var2 = chunk.getEntitySections();
+with:
+    ClassInstanceMultiMap<Entity>[] var2 = chunk.getEntitySections();
+
+versions: ..1.16.5
+file: net/minecraft/server/level/ChunkMap.java
+replace:
+    ClassInstanceMultiMap[] var6 = wrapped.getEntitySections();
+with:
+    ClassInstanceMultiMap<Entity>[] var6 = wrapped.getEntitySections();
+
+# ServerLevel.getTypeCount の比べ方の型の規則は外した。1.15.2 の木はそのまま通る
+
+# RecipeManager.getAllRecipesFor の cast の規則は外した。1.15.2 の木はそのまま通る
+
+# Registry の 3 つ(根の表の型、register と registerMapping の戻り値)の規則は外した。1.15.2 の Registry は ResourceKey を使わず、木はそのまま通る
+
+# 1.15.2 の木。逆コンパイラはラムダの型を書かないので、IntConsumer と Consumer<Integer> のどちらの
+# tryAdvance か決まらない。公式は IntConsumer の版を呼ぶ。ラムダの型を書いても命令は変わらない
+versions: ..1.15.2
+file: net/minecraft/core/BlockPos.java
+replace:
+    if (ofInt.tryAdvance(i -> ints[0] = i) && ofInt.tryAdvance(i -> ints[1] = i)) {
+        ofInt.tryAdvance(i -> ints[2] = i);
+with:
+    if (ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[0] = i) && ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[1] = i)) {
+        ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[2] = i);
+
+# 1.15.2 の木。visit は <T extends Value<T>> で、? の鍵と型からは T が決まらない
+versions: 1.14.3..1.15.2
+file: net/minecraft/world/level/GameRules.java
+replace:
+    consumer.visit(key, type);
+with:
+    consumer.visit((GameRules.Key<T>) key, (GameRules.Type<T>) type);
+
+# 1.15.2 の木。列の型が推論できない
+versions: ..1.15.2
+file: net/minecraft/util/thread/StrictQueue.java
+replace:
+    this.queueList = IntStream.range(0, i).mapToObj(i1 -> Queues.newConcurrentLinkedQueue()).collect(Collectors.toList());
+with:
+    this.queueList = IntStream.range(0, i).mapToObj(i1 -> Queues.<Runnable>newConcurrentLinkedQueue()).collect(Collectors.toList());
+
+# 1.16.5 の getTypeCount。逆コンパイラがメソッド参照の比べ方の型引数を落としていて、javac が要素の型を推論できない。
+# 型引数を書くだけで、メソッド参照はそのまま(invokedynamic の先は変わらない)
+versions: 1.16.4..1.16.5
+file: net/minecraft/server/level/ServerLevel.java
+replace:
+    .sorted(Comparator.comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
+with:
+    .sorted(Comparator.<it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<ResourceLocation>, Integer>comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
+
+# 逆コンパイラが switch の別の case の局所変数に同じ名前(ix)を付けている。case の間は
+# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(命令列は変わらない)。
+# 1.19.3 は Paper が NbtUtils を持っているので木から写す側に入る
+versions: 1.19..1.19.3
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    int ix = list.stream().mapToInt(String::length).max().orElse(0);
+    String stringx = Strings.repeat(" ", ix);
+with:
+    int ix1 = list.stream().mapToInt(String::length).max().orElse(0);
+    String stringx = Strings.repeat(" ", ix1);
+
+versions: 1.19..1.19.3
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    int ix = 0;
+with:
+    int ix2 = 0;
+
+versions: 1.19..1.19
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    ix = Math.max(ix, String.format("%X", i3).length());
+with:
+    ix2 = Math.max(ix2, String.format("%X", i3).length());
+
+# 1.19 の vanilla は String.format に Locale を渡さない(Locale.ROOT は 1.19.1 から)
+versions: 1.19..1.19
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    stringBuilder.append(String.format("0x%0" + ix + "X", asIntArray[i2]));
+with:
+    stringBuilder.append(String.format("0x%0" + ix2 + "X", asIntArray[i2]));
+
+versions: 1.19.1..1.19.3
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    ix = Math.max(ix, String.format(Locale.ROOT, "%X", i3).length());
+with:
+    ix2 = Math.max(ix2, String.format(Locale.ROOT, "%X", i3).length());
+
+versions: 1.19.1..1.19.3
+file: net/minecraft/nbt/NbtUtils.java
+replace:
+    stringBuilder.append(String.format(Locale.ROOT, "0x%0" + ix + "X", asIntArray[i2]));
+with:
+    stringBuilder.append(String.format(Locale.ROOT, "0x%0" + ix2 + "X", asIntArray[i2]));
+
+# 上と同じく、switch の MAX と MIN の case に同じ名前(d1)が付いている
+versions: 1.19..1.19.3
+file: net/minecraft/world/level/levelgen/DensityFunctions.java
+replace:
+    double d1 = this.argument2.minValue();
+with:
+    double d3 = this.argument2.minValue();
+
+versions: 1.19..1.19.3
+file: net/minecraft/world/level/levelgen/DensityFunctions.java
+vars: densities applier
+replace:
+    $densities[i2] = d2 < d1 ? d2 : Math.min(d2, this.argument2.compute($applier.forIndex(i2)));
+with:
+    $densities[i2] = d2 < d3 ? d2 : Math.min(d2, this.argument2.compute($applier.forIndex(i2)));
+
+# findCodec が返すのは ? super B / ? extends CustomPacketPayload。逆コンパイラが cast を落としている。
+# 1.21.11 の同じ行には (StreamCodec<B, T>) が付いている。
+# このファイルは patches/wire/net-minecraft-network-protocol-common-custom-CustomPacketPayload.rules で
+# 触るようになったので、vanilla の jar からではなく組み直す側に回る。
+versions: 1.20.5..1.21.3
+file: net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
+replace:
+    StreamCodec<B, T> streamCodec = this.findCodec(id.id);
+with:
+    StreamCodec<B, T> streamCodec = (StreamCodec<B, T>) this.findCodec(id.id);
+
+# 1.21.3 の Leashable の static メソッドは <E extends Entity & Leashable> を取る。逆コンパイラは
+# 交差型の cast を (Entity) に落とすので推論が通らない。Paper 1.21.3 と同じく交差型に戻す
+# (読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/entity/Leashable.java:52)
+versions: 1.21..1.21.3
+file: net/minecraft/world/entity/Leashable.java
+replace:
+    dropLeash((Entity)this,
+with:
+    dropLeash((Entity & Leashable)this,
+count: 2
+
+versions: 1.21..1.21.3
+file: net/minecraft/world/entity/Leashable.java
+replace:
+    Either<UUID, BlockPos> either = NbtUtils.readBlockPos(nbt, "leash").map(Either::right).orElse(null);
+with:
+    Either<UUID, BlockPos> either = NbtUtils.readBlockPos(nbt, "leash").map(Either::<UUID, BlockPos>right).orElse(null);
+
+versions: 1.21..1.21.3
+file: net/minecraft/world/entity/Leashable.java
+replace:
+    legacyElasticRangeLeashBehaviour((Entity)this, leashHolder, distance);
+with:
+    legacyElasticRangeLeashBehaviour((Entity & Leashable)this, leashHolder, distance);
+
+versions: 1.21..1.21.3
+file: net/minecraft/world/entity/Leashable.java
+replace:
+    setLeashedTo((Entity)this, leashHolder, sendPacket);
+with:
+    setLeashedTo((Entity & Leashable)this, leashHolder, sendPacket);
+
+versions: 1.21..1.21.3
+file: net/minecraft/world/entity/Leashable.java
+replace:
+    return getLeashHolder((Entity)this);
+with:
+    return getLeashHolder((Entity & Leashable)this);
+
+versions: 1.21..1.21.1
+file: net/minecraft/world/entity/Entity.java
+replace:
+    Leashable.tickLeash((Entity)((Leashable)this));
+with:
+    Leashable.tickLeash((Entity & Leashable)((Leashable)this));
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/entity/Entity.java
+replace:
+    Leashable.tickLeash(serverLevel2, (Entity)((Leashable)this));
+with:
+    Leashable.tickLeash(serverLevel2, (Entity & Leashable)((Leashable)this));
+
+# 1.21.3 の木で通らないところ。1.21.4 の mache(paper-server/src/minecraft/java の同じファイル)と
+# Paper 1.21.3(Paper-Server HEAD:src/main/java)の直し方に合わせる。どれも型の witness か、
+# 消去後に命令の出ない cast だけ
+versions: 1.21.3..1.21.3
+file: net/minecraft/Util.java
+replace:
+    for (K enum_ : (Enum[])enumClass.getEnumConstants()) {
+with:
+    for (K enum_ : enumClass.getEnumConstants()) {
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/resources/RegistryDataLoader.java
+replace:
+    private static final Comparator<ResourceKey<?>> ERROR_KEY_COMPARATOR = Comparator.comparing(ResourceKey::registry).thenComparing(ResourceKey::location);
+with:
+    private static final Comparator<ResourceKey<?>> ERROR_KEY_COMPARATOR = Comparator.<ResourceKey<?>, ResourceLocation>comparing(ResourceKey::registry).thenComparing(ResourceKey::location);
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+replace:
+    ImmutableList.of(
+        StopAttackingIfTargetInvalid.create((world, target) -> !isNearestValidAttackTarget(world, piglin, target)),
+with:
+    ImmutableList.<BehaviorControl<? super Piglin>>of(
+        StopAttackingIfTargetInvalid.create((world, target) -> !isNearestValidAttackTarget(world, piglin, target)),
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/item/crafting/Ingredient.java
+replace:
+    optional -> optional.<HolderSet.Direct<Item>>map(ingredient -> ingredient.values).orElse(HolderSet.direct())
+with:
+    optional -> optional.<HolderSet<Item>>map(ingredient -> ingredient.values).orElse(HolderSet.direct())
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/item/crafting/RecipeMap.java
+replace:
+    return (Collection<RecipeHolder<T>>)this.byType.get(type);
+with:
+    return (Collection<RecipeHolder<T>>)(Collection<?>)this.byType.get(type);
+
+versions: 1.16.1..1.21.3
+file: net/minecraft/world/level/GameRules.java
+vars: visitor
+replace:
+    $visitor.visit(key, type);
+    type.callVisitor($visitor, key);
+with:
+    $visitor.visit((GameRules.Key<T>)key, (GameRules.Type<T>)type);
+    ((GameRules.Type<T>)type).callVisitor($visitor, (GameRules.Key<T>)key);
+
+# DataComponentPatch は 1.19.4 に無い
+
+# toMap の K が Object に落ちて newEnumMap に渡らない
+versions: ..1.19.3
+file: net/minecraft/world/entity/animal/Sheep.java
+replace:
+    Arrays.stream(DyeColor.values()).collect(Collectors.toMap(dyeColor -> (DyeColor)dyeColor, Sheep::createSheepColor))
+with:
+    Arrays.stream(DyeColor.values()).collect(Collectors.<DyeColor, DyeColor, float[]>toMap(dyeColor -> dyeColor, Sheep::createSheepColor))
+
+# Mob の delayedLeashInfo(Either.right)は 1.18.2 に無い。引き綱は leashInfoTag を読む
+
+# Map<ResourceLocation, Recipe<?>> から Map<ResourceLocation, Recipe<C>> へは直に cast できない(公式は raw の Map に cast している)。
+# 1.14.2 の既定の値は Maps.newHashMap()
+versions: ..1.14.2
+file: net/minecraft/world/item/crafting/RecipeManager.java
+replace:
+    return (Map<ResourceLocation, Recipe<C>>)this.recipes.getOrDefault(type, Maps.newHashMap());
+with:
+    return (Map<ResourceLocation, Recipe<C>>)(Map)this.recipes.getOrDefault(type, Maps.newHashMap());
+
+# Mob の delayedLeashInfo(Either.right)は 1.18.2 に無い。引き綱は leashInfoTag を読む
+
+# Map<ResourceLocation, Recipe<?>> から Map<ResourceLocation, Recipe<C>> へは直に cast できない(公式は raw の Map に cast している)
+versions: 1.14.3..1.18.2
+file: net/minecraft/world/item/crafting/RecipeManager.java
+replace:
+    return (Map<ResourceLocation, Recipe<C>>)this.recipes.getOrDefault(type, Collections.emptyMap());
+with:
+    return (Map<ResourceLocation, Recipe<C>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
+
+# 逆コンパイラが要素の cast を raw な Recipe にしている。返り値の List<T> に届かない
+versions: 1.16.1..1.18.2
+file: net/minecraft/world/item/crafting/RecipeManager.java
+vars: type
+replace:
+    return this.byType($type).values().stream().map(recipe -> (Recipe)recipe).collect(Collectors.toList());
+with:
+    return this.byType($type).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());
+
+# Registry は 1.16.5 では Paper の別名(getWorldRegistry)を写すので触ったファイルになり、vanilla の木から組む。
+# 逆コンパイラは根の表の型を WritableRegistry<WritableRegistry<?>> のまま代入し、raw の register の戻り値を
+# T に戻していない。どちらも消去すると同じ型(WritableRegistry と Object)なので、命令は増えない
+versions: 1.16.1..1.16.5
+file: net/minecraft/core/Registry.java
+replace:
+    WritableRegistry<R> writableRegistry = WRITABLE_REGISTRY;
+with:
+    WritableRegistry<R> writableRegistry = (WritableRegistry<R>) (WritableRegistry) WRITABLE_REGISTRY;
+
+versions: 1.16.1..1.16.1
+file: net/minecraft/core/Registry.java
+replace:
+    return ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry);
+with:
+    return (T) ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry);
+
+versions: 1.16.1..1.16.1
+file: net/minecraft/core/Registry.java
+replace:
+    return ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry);
+with:
+    return (T) ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry);
+
+# 1.16.1 の WritableRegistry.register は ResourceKey<T> を取り、根の表の鍵(ResourceKey<Registry<T>>)と型が合わない。
+# 鍵を raw にして戻り値を R に戻す。raw への cast は命令を出さず、戻り値の checkcast は公式と同じ
+versions: 1.16.1..1.16.1
+file: net/minecraft/core/Registry.java
+replace:
+    return writableRegistry.register(resourceKey, registry);
+with:
+    return (R) writableRegistry.register((ResourceKey) resourceKey, registry);
+
+versions: 1.16.2..1.16.5
+file: net/minecraft/core/Registry.java
+replace:
+    return ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry, Lifecycle.stable());
+with:
+    return (T) ((WritableRegistry)registry).register(ResourceKey.create(registry.key, id), entry, Lifecycle.stable());
+
+versions: 1.16.2..1.16.5
+file: net/minecraft/core/Registry.java
+replace:
+    return ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry, Lifecycle.stable());
+with:
+    return (T) ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry, Lifecycle.stable());
+
+# ItemInput の部品を並べる Stream.empty() は 1.18.2 に無い(serialize は NBT をそのまま書く)
+
+# 猫と蛙の種類を直す EntityVariantFix(raw な Int2ObjectOpenHashMap)は 1.18.2 の DataFixers に無い
+
+# RegistrySetBuilder と BuiltInRegistries は 1.18.2 に無い(登録は Registry / BuiltinRegistries)
+
+# Paper が addEffect(MobEffectInstance, Cause) を足したので、null が両方に当たる
+versions: 1.17..1.17
+file: net/minecraft/world/entity/LivingEntity.java
+replace:
+    public boolean addEffect(MobEffectInstance effect) {
+        return this.addEffect(effect, null);
+    }
+with:
+    public boolean addEffect(MobEffectInstance effect) {
+        return this.addEffect(effect, (Entity)null);
+    }
+
+versions: 1.21.3..1.21.3
+file: net/minecraft/world/level/block/state/StateHolder.java
+replace:
+    map.put(property, property.getPossibleValues().stream().map(value -> states.get(this.makeNeighbourValues(property, value))).toArray());
+with:
+    map.put(property, (S[])property.getPossibleValues().stream().map(value -> states.get(this.makeNeighbourValues(property, value))).toArray());
+
+# switch の case null, default は最後に置く(前にあると後ろの case が届かない)。並べ替えても
+# javac の出す typeSwitch の並びは case の順で、mache 1.21.4 と同じ並びになる
+versions: 1.21..1.21.3
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+replace:
+    case null, default -> this.pickup;
+    case Player player when this.pickup == AbstractArrow.Pickup.DISALLOWED -> AbstractArrow.Pickup.ALLOWED;
+    case OminousItemSpawner ominousItemSpawner -> AbstractArrow.Pickup.DISALLOWED;
+with:
+    case Player player when this.pickup == AbstractArrow.Pickup.DISALLOWED -> AbstractArrow.Pickup.ALLOWED;
+    case OminousItemSpawner ominousItemSpawner -> AbstractArrow.Pickup.DISALLOWED;
+    case null, default -> this.pickup;

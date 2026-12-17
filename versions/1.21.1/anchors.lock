@@ -1,8 +1,1025 @@
 # Shifu anchors.lock 1.21.1
 # tools/shifu.py resolve 1.21.1 が書く。手で直さない。
-# 規則ごとに、照合先のファイル、anchor の先頭の行番号(1 始まり、count が 2 以上なら全部)、
-# placeholder に入った名前、名前を入れた anchor、照合先ファイルの sha1(改行を LF にそろえた中身)。
-# 照合した木: anon は書式 A の前の段まで当てた木、wire は anon の後、events は wire の後。
+# 規則ごとに、照合先のファイル、anchor(書式 B は replace)の先頭の行番号(1 始まり、count が 2 以上なら全部)、
+# placeholder に入った名前、名前を入れた anchor / replace、照合先ファイルの sha1(改行を LF にそろえた中身)。
+# 照合した木: adapter は Paper の src/main/java(HEAD)。anon は書式 A の前の段まで当てた木、wire は anon の後、
+# events は wire の後、decompile は events の後、expr は decompile の後。
+# sha1 はその段を当てる前の中身。書式 B の行番号は、同じファイルで前に並ぶ規則を当てた後の中身での位置。
+
+[adapter/ca-spottedleaf-moonrise-common-PlatformHooks.rules#1]
+file: ca/spottedleaf/moonrise/common/PlatformHooks.java
+sha1: 59509d7813231c811a5881e3e90e8871ca9bdb76
+line: 111
+replace:
+    INSTANCE = ServiceLoader.load(PlatformHooks.class, PlatformHooks.class.getClassLoader()).findFirst()
+        .orElseThrow(() -> new RuntimeException("Failed to locate PlatformHooks"));
+
+[adapter/ca-spottedleaf-moonrise-common-util-TickThread.rules#1]
+file: ca/spottedleaf/moonrise/common/util/TickThread.java
+sha1: b0941786feebf2800e9d4f136b5911c00c79d23d
+line: 121
+replace:
+    public static boolean isTickThread() {
+        return Thread.currentThread() instanceof TickThread;
+    }
+
+[adapter/com-destroystokyo-paper-entity-ai-MobGoalHelper.rules#4]
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+sha1: ef6d5205f9360553cbaf603f8d4080e6bd61009e
+line: 309
+replace:
+    case UNKNOWN_BEHAVIOR:
+        return GoalType.UNKNOWN_BEHAVIOR;
+
+[adapter/com-destroystokyo-paper-entity-ai-MobGoalHelper.rules#5]
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+sha1: ef6d5205f9360553cbaf603f8d4080e6bd61009e
+line: 333
+replace:
+    case UNKNOWN_BEHAVIOR:
+        return Goal.Flag.UNKNOWN_BEHAVIOR;
+
+[adapter/com-destroystokyo-paper-entity-ai-MobGoalHelper.rules#9]
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+sha1: ef6d5205f9360553cbaf603f8d4080e6bd61009e
+line: 319
+replace:
+    for (GoalType type : types) {
+        goals.add(paperToVanilla(type));
+    }
+
+[adapter/com-destroystokyo-paper-entity-ai-MobGoalHelper.rules#10]
+file: com/destroystokyo/paper/entity/ai/MobGoalHelper.java
+sha1: ef6d5205f9360553cbaf603f8d4080e6bd61009e
+line: 294
+replace:
+    if (goal.getFlags().hasElement(paperToVanilla(type))) {
+
+[adapter/com-destroystokyo-paper-entity-ai-MobGoalHelper.rules#11]
+file: com/destroystokyo/paper/entity/ai/PaperMobGoals.java
+sha1: 97c51f317a8bcbb9baae5305db1450578765fbf5
+line: 122 145 175 198
+replace:
+    getGoal().getFlags().hasElement(
+
+[adapter/com-destroystokyo-paper-entity-ai-PaperCustomGoal.rules#7]
+file: com/destroystokyo/paper/entity/ai/PaperCustomGoal.java
+sha1: 11df756f117b3cdf8bd8d624f812e3ec7b4dde06
+line: 15
+replace:
+    this.setFlags(MobGoalHelper.paperToVanilla(handle.getTypes()));
+    if (this.getFlags().size() == 0) {
+        this.getFlags().addUnchecked(Flag.UNKNOWN_BEHAVIOR);
+    }
+
+[adapter/io-papermc-paper-PaperBootstrap.rules#1]
+file: io/papermc/paper/PaperBootstrap.java
+sha1: 03f0b047f64ce002811364f7767f6207b2fe0b7f
+line: 21
+replace:
+        Main.main(options);
+    }
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#1]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 34
+replace:
+    this.vanilla.adventure = this.bar;
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#2]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 55
+replace:
+    this.maybeBroadcast(ClientboundBossEventPacket::createUpdateNamePacket);
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#3]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 60
+replace:
+    this.maybeBroadcast(ClientboundBossEventPacket::createUpdateProgressPacket);
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#4]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 65 70
+replace:
+    this.maybeBroadcast(ClientboundBossEventPacket::createUpdateStylePacket);
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#5]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 75
+replace:
+    this.maybeBroadcast(ClientboundBossEventPacket::createUpdatePropertiesPacket);
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#6]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 83
+replace:
+    private void maybeBroadcast(final Function<BossEvent, ClientboundBossEventPacket> fn) {
+        if (this.vanilla != null) {
+            this.vanilla.broadcast(fn);
+        }
+    }
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#7]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 5
+replace:
+    import java.util.function.Function;
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#8]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 10
+replace:
+    import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
+
+[adapter/io-papermc-paper-adventure-BossBarImplementationImpl.rules#9]
+file: io/papermc/paper/adventure/BossBarImplementationImpl.java
+sha1: 87bc3802689f0a7b7dbd2539baa4d780708e223c
+line: 13
+replace:
+    import net.minecraft.world.BossEvent;
+
+[adapter/io-papermc-paper-adventure-ImprovedChatDecorator.rules#1]
+file: io/papermc/paper/adventure/ImprovedChatDecorator.java
+sha1: 60a928035cffd2910dce30eaae2dcafaf94c1d50
+line: 17
+replace:
+    public final class ImprovedChatDecorator implements ChatDecorator {
+
+[adapter/io-papermc-paper-adventure-ImprovedChatDecorator.rules#2]
+file: io/papermc/paper/adventure/ImprovedChatDecorator.java
+sha1: 60a928035cffd2910dce30eaae2dcafaf94c1d50
+line: 24
+replace:
+    @Override
+    public CompletableFuture<Component> decorate(final @Nullable ServerPlayer sender, final Component message) {
+
+[adapter/io-papermc-paper-adventure-ImprovedChatDecorator.rules#3]
+file: io/papermc/paper/adventure/ImprovedChatDecorator.java
+sha1: 60a928035cffd2910dce30eaae2dcafaf94c1d50
+line: 28
+replace:
+    @Override
+    public CompletableFuture<Component> decorate(final @Nullable ServerPlayer sender, final @Nullable CommandSourceStack commandSourceStack, final Component message) {
+
+[adapter/io-papermc-paper-command-brigadier-ApiMirrorRootNode.rules#1]
+file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
+sha1: 0b834f17af1e0bc84204f6b05567c14cfb25b42f
+line: 247
+replace:
+    private CommandNode<CommandSourceStack> simpleUnwrap(final CommandNode<CommandSourceStack> node) {
+        return node.createBuilder()
+            .redirect(node.getRedirect() == null ? null : this.unwrapNode(node.getRedirect()))
+            .build();
+    }
+
+[adapter/io-papermc-paper-command-brigadier-ApiMirrorRootNode.rules#2]
+file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
+sha1: 0b834f17af1e0bc84204f6b05567c14cfb25b42f
+line: 244
+replace:
+    return new WrappedArgumentCommandNode<>(pureNode.getName(), pureArgumentType, nativeArgumentType, pureNode.getCommand(), pureNode.getRequirement(), redirectNode, pureNode.getRedirectModifier(), pureNode.isFork(), suggestionProvider);
+
+[adapter/io-papermc-paper-command-brigadier-PaperBrigadier.rules#1]
+file: io/papermc/paper/command/brigadier/PaperBrigadier.java
+sha1: a880a540df33cdac3efbf3bf750cebf89c4359a7
+line: 51
+replace:
+    Map<CommandNode<CommandSourceStack>, String> map = PaperCommands.INSTANCE.getDispatcherInternal().getSmartUsage(argumentCommandNode, DUMMY);
+
+[adapter/io-papermc-paper-command-brigadier-argument-SignedMessageResolverImpl.rules#1]
+file: io/papermc/paper/command/brigadier/argument/SignedMessageResolverImpl.java
+sha1: f48f8e8e61f095cb8ba2e8413edf2e25f409bfa3
+line: 24
+replace:
+    final MessageArgument.Message response = ((CommandContext<CommandSourceStack>) erased).getArgument(argumentName, SignedMessageResolverImpl.class).message;
+    MessageArgument.resolveChatMessage(response, erased, argumentName, (message) -> {
+
+[adapter/io-papermc-paper-command-brigadier-argument.rules#1]
+file: io/papermc/paper/command/brigadier/argument/VanillaArgumentProviderImpl.java
+sha1: 38172dde32b76d89c7007a032c4f210a3e651554
+line: 105 112 119 126 134 136 144 153
+replace:
+    (CommandSourceStack) sourceStack
+
+[adapter/io-papermc-paper-command-brigadier-bukkit-BukkitCommandNode.rules#1]
+file: io/papermc/paper/command/brigadier/bukkit/BukkitCommandNode.java
+sha1: 0b0561c58ec28aa87fbfe0c12c6a33f1e4c53389
+line: 40
+replace:
+    if (source instanceof net.minecraft.commands.CommandSourceStack commandSourceStack && commandSourceStack.source == CommandSource.NULL) {
+
+[adapter/io-papermc-paper-configuration-perworld.rules#1]
+file: io/papermc/paper/configuration/PaperConfigurations.java
+sha1: 797fe9f6a812af7994a60aabb55d3b05973ddefb
+line: 327
+replace:
+    level.convertable.levelDirectory.path()
+
+[adapter/io-papermc-paper-configuration-perworld.rules#2]
+file: io/papermc/paper/configuration/Configurations.java
+sha1: 3138ebb95ac90154ace3d35373e56be4045bd556
+line: 280
+replace:
+    level.convertable.levelDirectory.path()
+
+[adapter/minecraft-namespace.rules#1]
+file: io/papermc/paper/command/brigadier/PaperCommands.java
+sha1: 59228a63962fd8dc381105f881504d0121b78916
+line: 56
+replace:
+    this.buildContext = commandBuildContext;
+
+[adapter/minecraft-namespace.rules#2]
+file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
+sha1: 0b834f17af1e0bc84204f6b05567c14cfb25b42f
+line: 222
+replace:
+    return this.wrapNode(this.getDispatcher().getRoot().getChild(name));
+
+[adapter/minecraft-namespace.rules#3]
+file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
+sha1: 0b834f17af1e0bc84204f6b05567c14cfb25b42f
+line: 217
+replace:
+    return Collections2.transform(this.getDispatcher().getRoot().getChildren(), this::wrapNode);
+
+[adapter/minecraft-namespace.rules#4]
+file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
+sha1: 0b834f17af1e0bc84204f6b05567c14cfb25b42f
+line: 236
+replace:
+    this.getDispatcher().getRoot().removeCommand(name);
+
+[adapter/minecraft-namespace.rules#5]
+file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
+sha1: 0b834f17af1e0bc84204f6b05567c14cfb25b42f
+line: 242
+replace:
+    this.getDispatcher().getRoot().clearAll();
+
+[adapter/minecraft-namespace.rules#6]
+file: org/bukkit/craftbukkit/command/VanillaCommandWrapper.java
+sha1: b3913f5236afe4b5c2c1cffa0db41e80ab215355
+line: 55
+bind: source=icommandlistener
+replace:
+    this.commands().performPrefixedCommand(icommandlistener, this.toDispatcher(args, this.getName()), this.toDispatcher(args, commandLabel)); // Paper
+
+[adapter/minecraft-namespace.rules#7]
+file: org/bukkit/craftbukkit/command/VanillaCommandWrapper.java
+sha1: b3913f5236afe4b5c2c1cffa0db41e80ab215355
+line: 69
+bind: source=icommandlistener
+replace:
+    ParseResults<CommandSourceStack> parsed = this.commands().getDispatcher().parse(this.toDispatcher(args, this.getName()), icommandlistener); // Paper
+
+[adapter/mod-menu-views.rules#1]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1435
+replace:
+    player.containerMenu.transferTo(container, craftPlayer);
+
+[adapter/mod-menu-views.rules#2]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1437
+replace:
+    InventoryOpenEvent event = new InventoryOpenEvent(container.getBukkitView());
+
+[adapter/mod-menu-views.rules#3]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1442
+replace:
+    container.transferTo(player.containerMenu, craftPlayer);
+
+[adapter/mod-menu-views.rules#4]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1645
+replace:
+    InventoryCloseEvent event = new InventoryCloseEvent(human.containerMenu.getBukkitView(), reason); // Paper
+
+[adapter/mod-menu-views.rules#5]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1647
+replace:
+    human.containerMenu.transferTo(human.inventoryMenu, human.getBukkitEntity());
+
+[adapter/mod-menu-views.rules#6]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1806
+replace:
+    InventoryView view = container.getBukkitView();
+
+[adapter/mod-menu-views.rules#7]
+file: org/bukkit/craftbukkit/entity/CraftHumanEntity.java
+sha1: 44a5028fd3c2a8c8857e5ad4a0d1e72dbcd953ba
+line: 318 361 401 434 513 576
+replace:
+    return this.getHandle().containerMenu.getBukkitView();
+
+[adapter/mod-menu-views.rules#9]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 2661
+replace:
+    if (container.getBukkitView().getType() != prop.getType()) {
+
+[adapter/mod-menu-views.rules#10]
+file: org/bukkit/craftbukkit/entity/CraftHumanEntity.java
+sha1: 44a5028fd3c2a8c8857e5ad4a0d1e72dbcd953ba
+line: 464
+replace:
+    MenuType<?> windowType = CraftContainer.getNotchInventoryType(inventory.getTopInventory());
+
+[adapter/moonrise-prefeature.rules#1]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 218 237 442
+replace:
+    ca.spottedleaf.moonrise.common.util.ChunkSystem.getVisibleChunkHolders(this.world)
+
+[adapter/moonrise-prefeature.rules#2]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 427 2473
+replace:
+    ca.spottedleaf.moonrise.common.util.ChunkSystem.scheduleChunkLoad(
+
+[adapter/moonrise-prefeature.rules#3]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 645
+replace:
+    DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+
+    return chunkDistanceManager.getChunkHolderManager().getPluginChunkTickets(x, z); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#4]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 649
+replace:
+    public Map<Plugin, Collection<Chunk>> getPluginChunkTickets() {
+        Map<Plugin, ImmutableList.Builder<Chunk>> ret = new HashMap<>();
+        DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
+
+        for (Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> chunkTickets : chunkDistanceManager.getChunkHolderManager().getTicketsCopy().long2ObjectEntrySet()) {  // Paper - rewrite chunk system
+            long chunkKey = chunkTickets.getLongKey();
+            SortedArraySet<Ticket<?>> tickets = chunkTickets.getValue();
+
+            Chunk chunk = null;
+            for (Ticket<?> ticket : tickets) {
+                if (ticket.getType() != TicketType.PLUGIN_TICKET) {
+                    continue;
+                }
+
+                if (chunk == null) {
+                    chunk = this.getChunkAt(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey));
+                }
+
+                ret.computeIfAbsent((Plugin) ticket.key, (key) -> ImmutableList.builder()).add(chunk);
+            }
+        }
+
+        return ret.entrySet().stream().collect(ImmutableMap.toImmutableMap(Map.Entry::getKey, (entry) -> entry.getValue().build()));
+    }
+
+[adapter/moonrise-prefeature.rules#5]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 1331
+replace:
+    return this.getHandle().moonrise$getPlayerChunkLoader().getAPIViewDistance(); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#6]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 1336
+replace:
+    return this.getHandle().moonrise$getPlayerChunkLoader().getAPITickDistance(); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#7]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 2463
+replace:
+    if (viewDistance < 2 || viewDistance > 32) {
+        throw new IllegalArgumentException("View distance " + viewDistance + " is out of range of [2, 32]");
+    }
+    this.getHandle().chunkSource.chunkMap.setServerViewDistance(viewDistance);
+
+[adapter/moonrise-prefeature.rules#8]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 2468
+replace:
+    if (simulationDistance < 2 || simulationDistance > 32) {
+        throw new IllegalArgumentException("Simulation distance " + simulationDistance + " is out of range of [2, 32]");
+    }
+    this.getHandle().chunkSource.setSimulationDistance(simulationDistance); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#9]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 2473
+replace:
+    return this.getHandle().moonrise$getPlayerChunkLoader().getAPISendViewDistance(); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#10]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 2478
+replace:
+    this.getHandle().chunkSource.setSendViewDistance(viewDistance); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#11]
+file: io/papermc/paper/command/PaperCommand.java
+sha1: af790c286144c38d9aafc6c02b5928a702824093
+line: 45
+replace:
+    commands.put(Set.of("fixlight"), new FixLightCommand()); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#12]
+file: io/papermc/paper/command/PaperCommand.java
+sha1: af790c286144c38d9aafc6c02b5928a702824093
+line: 46
+replace:
+    commands.put(Set.of("debug", "chunkinfo", "holderinfo"), new ChunkDebugCommand());  // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#13]
+file: io/papermc/paper/configuration/GlobalConfiguration.java
+sha1: 0671e794243ad1780b95f2a5c439ef951ec442ef
+line: 248
+replace:
+    ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.init(this);
+
+[adapter/moonrise-prefeature.rules#14]
+file: io/papermc/paper/threadedregions/TickRegions.java
+sha1: 39193dee5ef72155f70f229e4ad027e7cd2f58c8
+line: 7
+replace:
+    return ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ThreadedTicketLevelPropagator.SECTION_SHIFT;
+
+[adapter/moonrise-prefeature.rules#15]
+file: org/bukkit/craftbukkit/util/DelegatedGeneratorAccess.java
+sha1: d63f00211c05fbcadc69b3c7564e6b42a46e7ca8
+line: 833
+replace:
+    // Paper start - rewrite chunk system
+    @Override
+    public java.util.List<net.minecraft.world.entity.Entity> moonrise$getHardCollidingEntities(final net.minecraft.world.entity.Entity entity, final net.minecraft.world.phys.AABB box, final java.util.function.Predicate<? super net.minecraft.world.entity.Entity> predicate) {
+        return this.handle.moonrise$getHardCollidingEntities(entity, box, predicate);
+    }
+    // Paper end - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#16]
+file: org/spigotmc/WatchdogThread.java
+sha1: 99d12c000f2d3cf8b0df86ce7b948a17709f7c9f
+line: 193
+replace:
+    ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.dumpAllChunkLoadInfo(MinecraftServer.getServer(), isLongTimeout); // Paper - rewrite chunk system
+
+[adapter/moonrise-prefeature.rules#17]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3495
+replace:
+    return it.unimi.dsi.fastutil.longs.LongSets.unmodifiable(
+        this.getHandle().moonrise$getChunkLoader().getSentChunksRaw().clone()
+    );
+
+[adapter/moonrise-prefeature.rules#18]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3501
+replace:
+    final it.unimi.dsi.fastutil.longs.LongOpenHashSet rawChunkKeys = this.getHandle().moonrise$getChunkLoader().getSentChunksRaw();
+    final it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<org.bukkit.Chunk> chunks = new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>(rawChunkKeys.size());
+    final org.bukkit.World world = this.getWorld();
+
+    final it.unimi.dsi.fastutil.longs.LongIterator iter = this.getHandle().moonrise$getChunkLoader().getSentChunksRaw().longIterator();
+    while (iter.hasNext()) chunks.add(world.getChunkAt(iter.nextLong(), false));
+
+    return it.unimi.dsi.fastutil.objects.ObjectSets.unmodifiable(chunks);
+
+[adapter/moonrise-prefeature.rules#19]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3507
+replace:
+    return this.getHandle().moonrise$getChunkLoader().getSentChunksRaw().contains(chunkKey);
+
+[adapter/moonrise-prefeature.rules#20]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3519
+replace:
+    return ca.spottedleaf.moonrise.common.util.ChunkSystem.getLoadViewDistance(this.getHandle()) - 1;
+
+[adapter/moonrise-prefeature.rules#21]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3524
+replace:
+    // Paper - rewrite chunk system - TODO do this better
+    ((ca.spottedleaf.moonrise.patches.chunk_system.player.ChunkSystemServerPlayer)this.getHandle())
+        .moonrise$getViewDistanceHolder().setLoadViewDistance(viewDistance + 1);
+
+[adapter/moonrise-prefeature.rules#22]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3529
+replace:
+    return ca.spottedleaf.moonrise.common.util.ChunkSystem.getTickViewDistance(this.getHandle());
+
+[adapter/moonrise-prefeature.rules#23]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3534
+replace:
+    // Paper - rewrite chunk system - TODO do this better
+    ((ca.spottedleaf.moonrise.patches.chunk_system.player.ChunkSystemServerPlayer)this.getHandle())
+        .moonrise$getViewDistanceHolder().setTickViewDistance(simulationDistance);
+
+[adapter/moonrise-prefeature.rules#24]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3539
+replace:
+    return ca.spottedleaf.moonrise.common.util.ChunkSystem.getSendViewDistance(this.getHandle());
+
+[adapter/moonrise-prefeature.rules#25]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 3544
+replace:
+    // Paper - rewrite chunk system - TODO do this better
+    ((ca.spottedleaf.moonrise.patches.chunk_system.player.ChunkSystemServerPlayer)this.getHandle())
+        .moonrise$getViewDistanceHolder().setSendViewDistance(viewDistance);
+
+[adapter/moonrise-prefeature.rules#26]
+file: org/bukkit/craftbukkit/CraftChunk.java
+sha1: 113555fd60cc88584f416f3af673eaf3e5ae571b
+line: 130
+replace:
+    return this.getCraftWorld().getHandle().getChunkEntities(this.x, this.z); // Paper - rewrite chunk system
+
+[adapter/org-bukkit-craftbukkit-CraftChunk.rules#4]
+file: org/bukkit/craftbukkit/CraftChunk.java
+sha1: 113555fd60cc88584f416f3af673eaf3e5ae571b
+line: 64
+replace:
+    this.worldServer = chunk.level;
+
+[adapter/org-bukkit-craftbukkit-CraftServer-cwlayout.rules#1]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 1326
+bind: dataTag=dynamic
+replace:
+    Dynamic<?> dynamic;
+
+[adapter/org-bukkit-craftbukkit-CraftServer-entityclose.rules#1]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 1482
+replace:
+    handle.getChunkSource().close(save);
+
+[adapter/org-bukkit-craftbukkit-CraftServer-worldorder.rules#1]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 1525
+replace:
+    public void addWorld(World world) {
+
+[adapter/org-bukkit-craftbukkit-CraftServer-worldorder.rules#2]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 1520
+bind: level=worldServer
+replace:
+    if (worldServer == null) return null;
+
+[adapter/org-bukkit-craftbukkit-CraftServer.rules#6]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 1046
+replace:
+    new DedicatedServerSettings(this.console.options)
+
+[adapter/org-bukkit-craftbukkit-CraftServer.rules#7]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 583 603 3145 3155
+replace:
+    io.papermc.paper.configuration.GlobalConfiguration.get().misc.loadPermissionsYmlBeforePlugins
+
+[adapter/org-bukkit-craftbukkit-CraftServer.rules#22]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 618
+replace:
+    Commands dispatcher = this.getHandle().getServer().getCommands(); // Paper - We now register directly to the dispatcher.
+
+[adapter/org-bukkit-craftbukkit-CraftServer.rules#23]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 2013
+bind: mapData=worldmap
+replace:
+    return worldmap.mapView;
+
+[adapter/org-bukkit-craftbukkit-CraftServer.rules#24]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 1369
+bind: context=worldloader_a
+replace:
+    WorldLoader.DataLoadContext worldloader_a = this.console.worldLoader;
+
+[adapter/org-bukkit-craftbukkit-CraftServer.rules#26]
+file: org/bukkit/craftbukkit/CraftServer.java
+sha1: 0787b59e13ffb06491bbf5120ef596714a1f4b57
+line: 597
+replace:
+    commandMap.setFallbackCommands();
+
+[adapter/org-bukkit-craftbukkit-CraftWorld-environment.rules#1]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 157
+replace:
+    private Environment environment;
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#10]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 927
+replace:
+    explosionType = net.minecraft.world.level.Level.ExplosionInteraction.STANDARD; // Break blocks, don't decay drops
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#11]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 932
+replace:
+    return !this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, explosionType).wasCanceled;
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#17]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 1663
+replace:
+    this.world.serverLevelData.worldGenOptions()
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#18]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 1673
+replace:
+    this.world.serverLevelData.settings.hardcore = hardcore;
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#19]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 837
+replace:
+    return this.world.serverLevelData.getLevelName();
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#20]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 329
+replace:
+    BlockPos spawn = this.world.getSharedSpawnPos();
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#23]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 330
+replace:
+    float yaw = this.world.getSharedSpawnAngle();
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#24]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 345
+replace:
+    this.world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use ServerLevel#setDefaultSpawnPos
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#43]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 1431
+replace:
+    this.world.pvpMode = pvp;
+
+[adapter/org-bukkit-craftbukkit-CraftWorld.rules#44]
+file: org/bukkit/craftbukkit/CraftWorld.java
+sha1: fc9657bc6ec1bd90eb3830a983b8592c073e86e9
+line: 1426
+replace:
+    return this.world.pvpMode;
+
+[adapter/org-bukkit-craftbukkit-Main.rules#5]
+file: org/bukkit/craftbukkit/Main.java
+sha1: 856e934dcc44bb768a94a966e2b1d51bfc911fc4
+line: 140
+replace:
+    this.acceptsAll(Main.asList("nogui"), "Disables the graphical console");
+
+[adapter/org-bukkit-craftbukkit-Main.rules#6]
+file: org/bukkit/craftbukkit/Main.java
+sha1: 856e934dcc44bb768a94a966e2b1d51bfc911fc4
+line: 187
+replace:
+    // Paper start
+    acceptsAll(asList("server-name"), "Name of the server")
+            .withRequiredArg()
+            .ofType(String.class)
+            .defaultsTo("Unknown Server")
+            .describedAs("Name");
+    // Paper end
+
+[adapter/org-bukkit-craftbukkit-block-CraftBlockEntityState.rules#1]
+file: org/bukkit/craftbukkit/block/CraftBlockEntityState.java
+sha1: cd94dd2dda88262803b12da03ffc28724cb0a373
+line: 203
+replace:
+    return this.getSnapshot().persistentDataContainer;
+
+[adapter/org-bukkit-craftbukkit-block-CraftChest.rules#2]
+file: org/bukkit/craftbukkit/block/CraftChest.java
+sha1: f77988cfef8ae799f4d48959f0bd0ecceadd43b9
+line: 52
+replace:
+    MenuProvider nms = blockChest.getMenuProvider(this.data, world.getHandle(), this.getPosition(), true);
+
+[adapter/org-bukkit-craftbukkit-block-CraftChest.rules#3]
+file: org/bukkit/craftbukkit/block/CraftChest.java
+sha1: f77988cfef8ae799f4d48959f0bd0ecceadd43b9
+line: 54
+replace:
+    if (nms instanceof ChestBlock.DoubleInventory) {
+
+[adapter/org-bukkit-craftbukkit-block-CraftChest.rules#4]
+file: org/bukkit/craftbukkit/block/CraftChest.java
+sha1: f77988cfef8ae799f4d48959f0bd0ecceadd43b9
+line: 55
+replace:
+    inventory = new CraftInventoryDoubleChest((ChestBlock.DoubleInventory) nms);
+
+[adapter/org-bukkit-craftbukkit-boss-CraftDragonBattle.rules#1]
+file: org/bukkit/craftbukkit/boss/CraftDragonBattle.java
+sha1: f22306be8438e1620a6c692b5a34318f443cdc44
+line: 147
+replace:
+    public boolean spawnNewGateway() {
+        return this.handle.spawnNewGatewayIfPossible();
+    }
+
+[adapter/org-bukkit-craftbukkit-boss-CraftDragonBattle.rules#2]
+file: org/bukkit/craftbukkit/boss/CraftDragonBattle.java
+sha1: f22306be8438e1620a6c692b5a34318f443cdc44
+line: 96
+replace:
+    return this.handle.respawnDragon(list.stream().map(enderCrystal -> ((CraftEnderCrystal) enderCrystal).getHandle()).collect(Collectors.toList()));
+
+[adapter/org-bukkit-craftbukkit-command-BukkitCommandWrapper.rules#1]
+file: org/bukkit/craftbukkit/command/BukkitCommandWrapper.java
+sha1: c5bf2710f56804855f7d18c4876c86d567e99d14
+line: 24
+replace:
+    public class BukkitCommandWrapper implements com.mojang.brigadier.Command<CommandSourceStack>, Predicate<CommandSourceStack>, SuggestionProvider<CommandSourceStack>, com.destroystokyo.paper.brigadier.BukkitBrigadierCommand<CommandSourceStack> { // Paper
+
+[adapter/org-bukkit-craftbukkit-command-BukkitCommandWrapper.rules#4]
+file: org/bukkit/craftbukkit/command/BukkitCommandWrapper.java
+sha1: c5bf2710f56804855f7d18c4876c86d567e99d14
+line: 41
+replace:
+    com.destroystokyo.paper.event.brigadier.CommandRegisteredEvent<CommandSourceStack> event = new com.destroystokyo.paper.event.brigadier.CommandRegisteredEvent<>(label, this, this.command, root, literal, defaultArgs);
+    if (!event.callEvent()) {
+        return null;
+    }
+    literal = event.getLiteral();
+    if (event.isRawCommand()) {
+        defaultNode.clientNode = literal;
+        literal = defaultNode;
+    }
+
+[adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules#1]
+file: org/bukkit/craftbukkit/command/CraftCommandMap.java
+sha1: 19e72232549e7768fcbe07cfaca0976f8f67816a
+line: 14
+replace:
+    public Map<String, Command> getKnownCommands() {
+
+[adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules#2]
+file: org/bukkit/craftbukkit/command/CraftCommandMap.java
+sha1: 19e72232549e7768fcbe07cfaca0976f8f67816a
+line: 10
+replace:
+    public CraftCommandMap(Server server) {
+
+[adapter/org-bukkit-craftbukkit-entity-CraftAllay.rules#1]
+file: org/bukkit/craftbukkit/entity/CraftAllay.java
+sha1: 05efb619d85a0ff67ed9ce8b2d8c1c8e1480e600
+line: 86
+bind: allay=nmsAllay
+replace:
+    Allay nmsAllay = this.getHandle().duplicateAllay();
+
+[adapter/org-bukkit-craftbukkit-entity-CraftEntity.rules#2]
+file: org/bukkit/craftbukkit/entity/CraftEntity.java
+sha1: 3670de2a5bb39db21301d634292b3b9add3255e5
+line: 279
+replace:
+    this.entity.changeDimension(new DimensionTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3D(location), Vec3.ZERO, location.getPitch(), location.getYaw(), DimensionTransition.DO_NOTHING, TeleportCause.PLUGIN));
+
+[adapter/org-bukkit-craftbukkit-entity-CraftEntity.rules#3]
+file: org/bukkit/craftbukkit/entity/CraftEntity.java
+sha1: 3670de2a5bb39db21301d634292b3b9add3255e5
+line: 691
+replace:
+    this.getHandle().visibleByDefault = visible;
+
+[adapter/org-bukkit-craftbukkit-entity-CraftHumanEntity.rules#2]
+file: org/bukkit/craftbukkit/entity/CraftHumanEntity.java
+sha1: 44a5028fd3c2a8c8857e5ad4a0d1e72dbcd953ba
+line: 367
+replace:
+    AbstractContainerMenu container = new CraftContainer(inventory, player, player.nextContainerCounter());
+
+[adapter/org-bukkit-craftbukkit-entity-CraftHumanEntity.rules#3]
+file: org/bukkit/craftbukkit/entity/CraftHumanEntity.java
+sha1: 44a5028fd3c2a8c8857e5ad4a0d1e72dbcd953ba
+line: 451
+replace:
+    container = new CraftContainer(inventory, this.getHandle(), player.nextContainerCounter());
+
+[adapter/org-bukkit-craftbukkit-entity-CraftLivingEntity.rules#1]
+file: org/bukkit/craftbukkit/entity/CraftLivingEntity.java
+sha1: b8307cb1be46499f7258e6802e17ea9744d59ebe
+line: 529
+replace:
+    addEffect(org.bukkit.craftbukkit.potion.CraftPotionUtil.fromBukkit(effect), EntityPotionEffectEvent.Cause.PLUGIN)
+
+[adapter/org-bukkit-craftbukkit-entity-CraftLivingEntity.rules#2]
+file: org/bukkit/craftbukkit/entity/CraftLivingEntity.java
+sha1: b8307cb1be46499f7258e6802e17ea9744d59ebe
+line: 837 843
+replace:
+    getHandle().craftAttributes
+
+[adapter/org-bukkit-craftbukkit-entity-CraftPlayer.rules#27]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 2453
+replace:
+    new DiscardedPayload(id, Unpooled.wrappedBuffer(message))
+
+[adapter/org-bukkit-craftbukkit-entity-CraftPlayer.rules#28]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 1206
+replace:
+    this.clientWorldBorder = null;
+
+[adapter/org-bukkit-craftbukkit-entity-CraftPlayer.rules#29]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 1210
+replace:
+    this.clientWorldBorder = craftBorder;
+
+[adapter/org-bukkit-craftbukkit-entity-CraftPlayer.rules#32]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 2029d1753c75c293fc7a0355366fa8c9deb0f24f
+line: 2053
+replace:
+    this.invertedVisibilityEntities.put(entity.getUniqueId(), invertedPlugins);
+
+[adapter/org-bukkit-craftbukkit-event-CraftEventFactory.rules#1]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 748
+bind: level=world
+replace:
+    double radius = world.spigotConfig.expMerge;
+
+[adapter/org-bukkit-craftbukkit-event-CraftEventFactory.rules#2]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1071
+replace:
+    if (event.shouldPlayDeathSound() && event.getDeathSound() != null && event.getDeathSoundCategory() != null) {
+
+[adapter/org-bukkit-craftbukkit-event-CraftEventFactory.rules#4]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 986
+replace:
+    private static final java.util.function.Function<org.bukkit.inventory.ItemStack, Entity.DefaultDrop> FROM_FUNCTION = stack -> {
+
+[adapter/org-bukkit-craftbukkit-event-CraftEventFactory.rules#6]
+file: org/bukkit/craftbukkit/event/CraftEventFactory.java
+sha1: 7c10969fb935dfe54ef48924207a74e2b63b0675
+line: 1059
+replace:
+    private static void populateFields(net.minecraft.world.entity.LivingEntity victim, EntityDeathEvent event) {
+
+[adapter/org-bukkit-craftbukkit-inventory-CraftContainer.rules#1]
+file: org/bukkit/craftbukkit/inventory/CraftContainer.java
+sha1: d681587b142a8df270a31fc2b031a46e1deb35b7
+line: 184
+replace:
+    new LecternMenu(windowId, top, new SimpleContainerData(1), bottom)
+
+[adapter/org-bukkit-craftbukkit-inventory-CraftInventory.rules#1]
+file: org/bukkit/craftbukkit/inventory/CraftInventory.java
+sha1: 430663cee565467249f36de0eeaf0a1492937a40
+line: 528
+replace:
+    this.inventory instanceof LecternBlockEntity.LecternInventory
+
+[adapter/org-bukkit-craftbukkit-inventory-CraftInventoryLectern.rules#1]
+file: org/bukkit/craftbukkit/inventory/CraftInventoryLectern.java
+sha1: c97eb9199a1a10bf179bff88d9e9ab4df45657b7
+line: 15
+replace:
+    if (inventory instanceof LecternBlockEntity.LecternInventory) {
+
+[adapter/org-bukkit-craftbukkit-inventory-CraftInventoryLectern.rules#2]
+file: org/bukkit/craftbukkit/inventory/CraftInventoryLectern.java
+sha1: c97eb9199a1a10bf179bff88d9e9ab4df45657b7
+line: 16
+replace:
+    this.tile = ((LecternBlockEntity.LecternInventory) inventory).getLectern();
+
+[adapter/org-bukkit-craftbukkit-inventory-util-CraftMenuBuilder.rules#1]
+file: org/bukkit/craftbukkit/inventory/util/CraftMenuBuilder.java
+sha1: 1e37586ecab5bb50a660845db5fc12ae52792233
+line: 19 25
+replace:
+    nextContainerCounter()
+
+[adapter/org-bukkit-craftbukkit-inventory-util-CraftMenus.rules#1]
+file: org/bukkit/craftbukkit/inventory/util/CraftMenus.java
+sha1: ef88a5f239485babdf73387d28d0be40c58888c0
+line: 43 73
+replace:
+    player.nextContainerCounter()
+
+[adapter/org-bukkit-craftbukkit-packs-CraftDataPackManager.rules#1]
+file: org/bukkit/craftbukkit/packs/CraftDataPackManager.java
+sha1: eb3d7513f8a7c79d12d5bfdf512b7f33592834b0
+line: 55
+replace:
+    return craftWorld.getHandle().serverLevelData.getDataConfiguration().dataPacks().getEnabled().stream().map(packName -> {
+
+[adapter/org-bukkit-craftbukkit-packs-CraftDataPackManager.rules#2]
+file: org/bukkit/craftbukkit/packs/CraftDataPackManager.java
+sha1: eb3d7513f8a7c79d12d5bfdf512b7f33592834b0
+line: 69
+replace:
+    return craftWorld.getHandle().serverLevelData.getDataConfiguration().dataPacks().getDisabled().stream().map(packName -> {
+
+[adapter/org-bukkit-craftbukkit-util-CraftChatMessage.rules#1]
+file: org/bukkit/craftbukkit/util/CraftChatMessage.java
+sha1: c1cfd18308154465777a331e997da85e7c2070a6
+line: 286
+replace:
+    public static String fromComponent(Component component) {
+        if (component == null) return "";
+
+[adapter/org-bukkit-craftbukkit-util-CraftChatMessage.rules#2]
+file: org/bukkit/craftbukkit/util/CraftChatMessage.java
+sha1: c1cfd18308154465777a331e997da85e7c2070a6
+line: 297
+replace:
+    for (Component c : component) {
+
+[adapter/org-bukkit-craftbukkit-util-CraftMagicNumbers-bukkitpack.rules#1]
+file: org/bukkit/craftbukkit/util/CraftMagicNumbers.java
+sha1: b4f654b4ab17841a3ace595102b9d3a8ff61b760
+line: 339
+replace:
+    file.getParentFile().mkdirs();
 
 [anon/net-minecraft-commands-CommandSource.rules#1]
 file: net/minecraft/commands/CommandSource.java
@@ -8967,3 +9984,836 @@ line: 166
 bind: featureHolder=holder2
 anchor:
                 ConfiguredFeature<?, ?> configuredFeature2 = holder2.value();
+
+[decompile/captures.rules#1]
+file: net/minecraft/core/BlockPos.java
+sha1: 5ab1a281762f0d0bf1eff933dfebb0a572dca4a7
+line: 363
+replace:
+    int i = this.x;
+    int j = this.y;
+    int k = this.currentDepth - Math.abs(i) - Math.abs(j);
+    if (k <= rangeZ) {
+        this.zMirror = k != 0;
+        blockPos = this.cursor.set(j + i, k + j, l + k);
+
+[decompile/captures.rules#2]
+file: net/minecraft/server/players/OldUsersConverter.java
+sha1: b8c30ee24ad06071ca8c1c329866419145e8f3d2
+line: 304
+replace:
+    File file = new File(file, fileName + ".dat");
+    File file2 = new File(playerDataFolder, uuid + ".dat");
+    OldUsersConverter.ensureDirectoryExists(playerDataFolder);
+    if (!file.renameTo(file2)) {
+
+[decompile/captures.rules#3]
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+sha1: 2d85f63b74afe4293b260ea9388de05afb8818eb
+line: 206
+replace:
+    String string = Objects.requireNonNull(ServerLoginPacketListenerImpl.this.requestedUsername, "Player name not initialized");
+
+[decompile/captures.rules#5]
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+sha1: 2d85f63b74afe4293b260ea9388de05afb8818eb
+line: 208
+replace:
+    try {
+        ProfileResult profileResult = ServerLoginPacketListenerImpl.this.server
+            .getSessionService()
+            .hasJoinedServer(string, string, this.getAddress());
+        if (profileResult != null) {
+            GameProfile gameProfile = profileResult.profile();
+            ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameProfile.getName(), gameProfile.getId());
+            ServerLoginPacketListenerImpl.this.startClientVerification(gameProfile);
+        } else if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
+            ServerLoginPacketListenerImpl.LOGGER.warn("Failed to verify username but will let them in anyway!");
+            ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(string));
+        } else {
+            ServerLoginPacketListenerImpl.this.disconnect(Component.translatable("multiplayer.disconnect.unverified_username"));
+            ServerLoginPacketListenerImpl.LOGGER.error("Username '{}' tried to join with an invalid session", string);
+        }
+    } catch (AuthenticationUnavailableException var4) {
+        if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
+            ServerLoginPacketListenerImpl.LOGGER.warn("Authentication servers are down but will let them in anyway!");
+            ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(string));
+
+[decompile/captures.rules#6]
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+sha1: 2fa7851b3495087e077f0682f6b8bcd2f3530328
+line: 534
+replace:
+    public FileVisitResult visitFile(Path path, BasicFileAttributes basicFileAttributes) throws IOException {
+        if (!path.equals(path)) {
+            LevelStorageSource.LOGGER.debug("Deleting {}", path);
+            Files.delete(path);
+
+[decompile/captures.rules#7]
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+sha1: 2fa7851b3495087e077f0682f6b8bcd2f3530328
+line: 544
+replace:
+    public FileVisitResult postVisitDirectory(Path path, @Nullable IOException iOException) throws IOException {
+        if (iOException != null) {
+            throw iOException;
+        } else {
+            if (path.equals(LevelStorageAccess.this.levelDirectory.path())) {
+                LevelStorageAccess.this.lock.close();
+                Files.deleteIfExists(path);
+
+[decompile/captures.rules#8]
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+sha1: 2fa7851b3495087e077f0682f6b8bcd2f3530328
+line: 553
+replace:
+    Files.delete(path);
+    return FileVisitResult.CONTINUE;
+
+[decompile/exprs.rules#12]
+file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
+sha1: 7074e5a380199c70d479adb749f040d2ba573ad5
+line: 1086
+replace:
+    } while (!((double)mutableBlockPos.getY() < g));
+
+[decompile/exprs.rules#13]
+file: net/minecraft/server/ReloadableServerResources.java
+sha1: 6e51cc175b0bdb09261c18f1aa537bb524f9e3c8
+line: 155
+replace:
+    case CREATE_NEW -> tagCreatingWrapper;
+    case FAIL -> readOnlyWrapper;
+
+[decompile/generics.rules#12]
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+sha1: cc19d24884b149ea943958f32c1f807854645c83
+line: 172
+replace:
+    ImmutableList.of(
+        StopAttackingIfTargetInvalid.create(target -> !isNearestValidAttackTarget(piglin, target)),
+
+[decompile/generics.rules#13]
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+sha1: cc19d24884b149ea943958f32c1f807854645c83
+line: 193
+replace:
+    BehaviorBuilder.triggerIf(piglin -> !piglin.isDancing(), GoToTargetLocation.create(MemoryModuleType.CELEBRATE_LOCATION, 2, 1.0F)),
+
+[decompile/generics.rules#14]
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+sha1: cc19d24884b149ea943958f32c1f807854645c83
+line: 195
+replace:
+    new RunOne<LivingEntity>(
+
+[decompile/generics.rules#15]
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+sha1: cc19d24884b149ea943958f32c1f807854645c83
+line: 228
+replace:
+    EraseMemoryIf.<PathfinderMob>create(PiglinAi::wantsToStopFleeing, MemoryModuleType.AVOID_TARGET)
+
+[decompile/generics.rules#16]
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+sha1: cc19d24884b149ea943958f32c1f807854645c83
+line: 250
+replace:
+    DismountOrSkipMounting.<LivingEntity>create(8, PiglinAi::wantsToStopRiding)
+
+[decompile/generics.rules#17]
+file: net/minecraft/nbt/TagParser.java
+sha1: a38409f7a30f364ab18db989cbf0c49215f3fce3
+line: 256
+bind: tag=tag
+replace:
+    list.add((T)((NumericTag)tag).getAsByte());
+
+[decompile/generics.rules#18]
+file: net/minecraft/nbt/TagParser.java
+sha1: a38409f7a30f364ab18db989cbf0c49215f3fce3
+line: 258
+bind: tag=tag
+replace:
+    list.add((T)((NumericTag)tag).getAsLong());
+
+[decompile/generics.rules#19]
+file: net/minecraft/nbt/TagParser.java
+sha1: a38409f7a30f364ab18db989cbf0c49215f3fce3
+line: 260
+bind: tag=tag
+replace:
+    list.add((T)((NumericTag)tag).getAsInt());
+
+[decompile/generics.rules#20]
+file: net/minecraft/util/SortedArraySet.java
+sha1: ef841913f378fab670a6b2e31b0fa1fe5bb1379e
+line: 31
+replace:
+    return new SortedArraySet<>(initialCapacity, Comparator.naturalOrder());
+
+[decompile/generics.rules#22]
+file: net/minecraft/server/dedicated/Settings.java
+sha1: aca2a9c451764a7effe09fe5329698f530e40807
+line: 122
+replace:
+    return new Settings.MutableValue<>(key, object, stringifier);
+
+[decompile/generics.rules#23]
+file: net/minecraft/core/component/DataComponentPatch.java
+sha1: b81d65f53ce75b8203c9ca2ef0f9794f7e26c30f
+line: 22
+replace:
+    public static final Codec<DataComponentPatch> CODEC = Codec.dispatchedMap(DataComponentPatch.PatchKey.CODEC, DataComponentPatch.PatchKey::valueCodec)
+
+[decompile/generics.rules#24]
+file: net/minecraft/world/entity/animal/Sheep.java
+sha1: 5e0ebc664f8a0df66caff4a9721ee685324b4390
+line: 84
+replace:
+    Arrays.stream(DyeColor.values()).collect(Collectors.toMap(color -> (DyeColor)color, Sheep::createSheepColor))
+
+[decompile/generics.rules#26]
+file: net/minecraft/world/item/crafting/RecipeManager.java
+sha1: b98ccffb3b03e17f820c72ee17ef72b390708136
+line: 117
+replace:
+    return (Collection<RecipeHolder<T>>)this.byType.get(type);
+
+[decompile/generics.rules#28]
+file: net/minecraft/util/datafix/DataFixers.java
+sha1: 69a488ade72f77fda40cbcf4f67579d98383400d
+line: 1086
+bind: schema162=schema162
+replace:
+    schema162, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap(), catVariants -> {
+
+[decompile/generics.rules#29]
+file: net/minecraft/util/datafix/DataFixers.java
+sha1: 69a488ade72f77fda40cbcf4f67579d98383400d
+line: 1123
+bind: schema163=schema163
+replace:
+    schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap(), frogVariants -> {
+
+[decompile/generics.rules#30]
+file: net/minecraft/core/RegistrySetBuilder.java
+sha1: 0ba95f7d3cb7bb2f99c5a413fdf6cd297b05de0b
+line: 411
+replace:
+    return (Holder.Reference<T>)this.holders.computeIfAbsent(key, key2 -> Holder.Reference.createStandAlone(this.owner, (ResourceKey<Object>)key2));
+
+[decompile/generics.rules#31]
+file: net/minecraft/core/RegistrySetBuilder.java
+sha1: 0ba95f7d3cb7bb2f99c5a413fdf6cd297b05de0b
+line: 416
+replace:
+    public <T> HolderOwner<T> cast() {
+        return this;
+    }
+
+[decompile/generics.rules#33]
+file: net/minecraft/core/registries/BuiltInRegistries.java
+sha1: 99eae937ed8e0ef2ab6a6c06f9e4be5f5b4b3890
+line: 322
+replace:
+    WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)key, registry, RegistrationInfo.BUILT_IN);
+
+[decompile/generics.rules#34]
+file: net/minecraft/world/entity/LivingEntity.java
+sha1: 10414ab1242759e7ef744453ccdafe51c69f994b
+line: 943
+replace:
+    public final boolean addEffect(MobEffectInstance effect) {
+        return this.addEffect(effect, null);
+    }
+
+[decompile/generics.rules#35]
+file: net/minecraft/commands/Commands.java
+sha1: c0fb626f35a7d28a9c1bdc323948ad5a14db6c2c
+line: 388
+replace:
+    ArgumentBuilder<SharedSuggestionProvider, ?> argumentBuilder = commandNode.createBuilder();
+
+[decompile/generics.rules#36]
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+sha1: 6a2e76a21c303ca7568353c6864b196a165449ce
+line: 828
+replace:
+    List<Filterable<Component>> list = pages.stream().map(page -> this.filterableFromOutgoing(page).map(Component::literal)).toList();
+
+[decompile/generics.rules#37]
+file: net/minecraft/server/level/ServerLevel.java
+sha1: 38f148724a666327e9c51610a679dc8cd0bb1ee7
+line: 1663
+replace:
+    .sorted(Comparator.comparing(Entry::getIntValue).reversed())
+
+[decompile/generics.rules#38]
+file: net/minecraft/core/BlockPos.java
+sha1: 5ab1a281762f0d0bf1eff933dfebb0a572dca4a7
+line: 440
+replace:
+    int i = this.index % i;
+    int j = this.index / i;
+    int k = j % j;
+    int l = j / j;
+    this.index++;
+    return this.cursor.set(startX + i, startY + k, startZ + l);
+
+[decompile/generics.rules#39]
+file: net/minecraft/commands/arguments/item/ItemInput.java
+sha1: fcbf928f47d0fb6304dcc5c1ff3b1697ac710347
+line: 81
+replace:
+    return this.item.unwrapKey().map(ResourceKey::location).orElseGet(() -> "unknown[" + this.item + "]").toString();
+
+[decompile/generics.rules#86]
+file: net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
+sha1: 450c610682fe1bdb32094ceedaeb55478a7f6663
+line: 40
+replace:
+    StreamCodec<B, T> streamCodec = this.findCodec(id.id);
+
+[decompile/generics.rules#87]
+file: net/minecraft/world/entity/Leashable.java
+sha1: 6845e94672158665978c32b1623b125a7911a1f3
+line: 43 104
+replace:
+    dropLeash((Entity)this,
+
+[decompile/generics.rules#88]
+file: net/minecraft/world/entity/Leashable.java
+sha1: 6845e94672158665978c32b1623b125a7911a1f3
+line: 52
+replace:
+    Either<UUID, BlockPos> either = NbtUtils.readBlockPos(nbt, "leash").map(Either::right).orElse(null);
+
+[decompile/generics.rules#89]
+file: net/minecraft/world/entity/Leashable.java
+sha1: 6845e94672158665978c32b1623b125a7911a1f3
+line: 169
+replace:
+    legacyElasticRangeLeashBehaviour((Entity)this, leashHolder, distance);
+
+[decompile/generics.rules#90]
+file: net/minecraft/world/entity/Leashable.java
+sha1: 6845e94672158665978c32b1623b125a7911a1f3
+line: 180
+replace:
+    setLeashedTo((Entity)this, leashHolder, sendPacket);
+
+[decompile/generics.rules#91]
+file: net/minecraft/world/entity/Leashable.java
+sha1: 6845e94672158665978c32b1623b125a7911a1f3
+line: 203
+replace:
+    return getLeashHolder((Entity)this);
+
+[decompile/generics.rules#92]
+file: net/minecraft/world/entity/Entity.java
+sha1: 0f81745d3be2ca42a0feb5ace421e99c7fcd7925
+line: 498
+replace:
+    Leashable.tickLeash((Entity)((Leashable)this));
+
+[decompile/generics.rules#99]
+file: net/minecraft/world/level/GameRules.java
+sha1: 430872bb72067dca18d19125733cc4db8061d29f
+line: 253
+bind: visitor=consumer
+replace:
+    consumer.visit(key, type);
+    type.callVisitor(consumer, key);
+
+[decompile/generics.rules#112]
+file: net/minecraft/world/entity/projectile/AbstractArrow.java
+sha1: 2e73da3a486c17180f93ce0a551de6bacd5abbc6
+line: 568
+replace:
+    case null, default -> this.pickup;
+    case Player player when this.pickup == AbstractArrow.Pickup.DISALLOWED -> AbstractArrow.Pickup.ALLOWED;
+    case OminousItemSpawner ominousItemSpawner -> AbstractArrow.Pickup.DISALLOWED;
+
+[decompile/locals.rules#2]
+file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+sha1: 8b2e082b385e27f0f91e5e630bdae0f6cf438251
+line: 59
+bind: level=world
+replace:
+    for (LivingEntity livingEntity : world.getEntitiesOfClass(LivingEntity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
+
+[decompile/locals.rules#6]
+file: net/minecraft/server/MinecraftServer.java
+sha1: 67b8f9233e8931f4934b084fe216f9af0c5606a6
+line: 1669
+bind: player=serverPlayer
+replace:
+    for (ServerPlayer serverPlayer : Lists.newArrayList(playerList.getPlayers())) {
+
+[decompile/locals.rules#17]
+file: net/minecraft/server/bossevents/CustomBossEvent.java
+sha1: b1fa6068d8acd243a69c332bbaf8c943687bdb04
+line: 172
+replace:
+    for (Tag tag : nbt.getList("Players", 11)) {
+
+[decompile/locals.rules#19]
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+sha1: 6a2e76a21c303ca7568353c6864b196a165449ce
+line: 701
+bind: blockPos=blockPos structure=structureBlockEntity
+replace:
+    if (this.player.level().getBlockEntity(blockPos) instanceof StructureBlockEntity structureBlockEntity) {
+
+[decompile/locals.rules#21]
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+sha1: 6a2e76a21c303ca7568353c6864b196a165449ce
+line: 753
+bind: state=blockState blockPos=blockPos jigsaw=jigsawBlockEntity
+replace:
+    BlockState blockState = this.player.level().getBlockState(blockPos);
+    if (this.player.level().getBlockEntity(blockPos) instanceof JigsawBlockEntity jigsawBlockEntity) {
+
+[decompile/locals.rules#22]
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+sha1: 6a2e76a21c303ca7568353c6864b196a165449ce
+line: 773
+bind: blockPos=blockPos jigsaw=jigsawBlockEntity
+replace:
+    BlockPos blockPos = packet.getPos();
+    if (this.player.level().getBlockEntity(blockPos) instanceof JigsawBlockEntity jigsawBlockEntity) {
+
+[decompile/locals.rules#23]
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+sha1: 6a2e76a21c303ca7568353c6864b196a165449ce
+line: 1263
+replace:
+    if (this.player.getControlledVehicle() instanceof Boat boat) {
+
+[decompile/locals.rules#26]
+file: net/minecraft/server/players/PlayerList.java
+sha1: 74dbe22909768d1e03bc085c38ff79d0d181eca4
+line: 307
+bind: objective=objective
+replace:
+    for (Packet<?> packet : scoreboard.getStartTrackingPackets(objective)) {
+
+[decompile/locals.rules#27]
+file: net/minecraft/server/players/PlayerList.java
+sha1: 74dbe22909768d1e03bc085c38ff79d0d181eca4
+line: 596
+bind: name=string
+replace:
+    for (String string : team.getPlayers()) {
+
+[decompile/locals.rules#41]
+file: net/minecraft/world/RandomizableContainer.java
+sha1: a4d63d1e05a0c5c806c04dcfd14682e7ea39be05
+line: 46
+bind: level=world blockEntityPos=pos
+replace:
+    if (world.getBlockEntity(pos) instanceof RandomizableContainer randomizableContainer) {
+
+[decompile/locals.rules#42]
+file: net/minecraft/world/entity/Entity.java
+sha1: 0f81745d3be2ca42a0feb5ace421e99c7fcd7925
+line: 942
+bind: coord=d collider=voxelShape
+replace:
+    for (double d : voxelShape.getCoords(Direction.Axis.Y)) {
+
+[decompile/locals.rules#43]
+file: net/minecraft/world/entity/LivingEntity.java
+sha1: 10414ab1242759e7ef744453ccdafe51c69f994b
+line: 3510
+replace:
+    for (FoodProperties.PossibleEffect possibleEffect : component.effects()) {
+
+[decompile/locals.rules#44]
+file: net/minecraft/world/entity/animal/Bee.java
+sha1: 251f7620340dedbf53beb8e8be93b71f78d16fc4
+line: 731
+replace:
+    if (Bee.this.level().getBlockEntity(Bee.this.hivePos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
+
+[decompile/locals.rules#46]
+file: net/minecraft/world/entity/animal/Cat.java
+sha1: 0e19fdbc16f470cca19c7959b13682c79e02d0c9
+line: 517
+replace:
+    for (Cat cat : this.cat.level().getEntitiesOfClass(Cat.class, new AABB(this.goalPos).inflate(2.0))) {
+
+[decompile/locals.rules#47]
+file: net/minecraft/world/entity/animal/Cat.java
+sha1: 0e19fdbc16f470cca19c7959b13682c79e02d0c9
+line: 579
+replace:
+    for (ItemStack itemStack : lootTable.getRandomItems(lootParams)) {
+
+[decompile/locals.rules#54]
+file: net/minecraft/world/entity/animal/Fox.java
+sha1: 3264086b1e9c918baf1920fb22d3629e785bb2fd
+line: 412
+replace:
+    for (Tag tag : nbt.getList("Trusted", 11)) {
+
+[decompile/locals.rules#56]
+file: net/minecraft/world/entity/animal/Panda.java
+sha1: 761cc1e1a66d8557a9d208deb2bb17d71de70b84
+line: 549
+replace:
+    for (ItemStack itemStack : lootTable.getRandomItems(lootParams)) {
+
+[decompile/locals.rules#57]
+file: net/minecraft/world/entity/animal/Pufferfish.java
+sha1: 7bf11faded43012f8ce16dea6b67d7d4c17ffbf8
+line: 144
+replace:
+    for (Mob mob : this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(0.3), entity -> targetingConditions.test(this, entity))) {
+
+[decompile/locals.rules#60]
+file: net/minecraft/world/entity/decoration/ArmorStand.java
+sha1: 24ed67321208569b72dae2fb98d24a723a6080c8
+line: 293
+replace:
+    for (Entity entity : this.level().getEntities(this, this.getBoundingBox(), RIDABLE_MINECARTS)) {
+
+[decompile/locals.rules#63]
+file: net/minecraft/world/entity/monster/EnderMan.java
+sha1: f4253fe37b6bf6d5130b40ce560704fb42adfacc
+line: 364
+bind: itemStack=itemStack2 carryingBlock=blockState params=builder
+replace:
+    for (ItemStack itemStack2 : blockState.getDrops(builder)) {
+
+[decompile/locals.rules#80]
+file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
+sha1: cc19d24884b149ea943958f32c1f807854645c83
+line: 653
+replace:
+    for (ItemStack itemStack : entity.getArmorAndBodyArmorSlots()) {
+
+[decompile/locals.rules#87]
+file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
+sha1: e2899e87f8afab672420a91594c03f84f6901daa
+line: 234
+bind: target=livingEntity
+replace:
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(5.0))) {
+
+[decompile/locals.rules#89]
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+sha1: 108ece8ab750676693368680a6d09b3ee9374d88
+line: 121
+bind: entity=livingEntity aabb=aABB
+replace:
+    for (LivingEntity livingEntity : this.level().getEntitiesOfClass(LivingEntity.class, aABB, WATER_SENSITIVE_OR_ON_FIRE)) {
+
+[decompile/locals.rules#90]
+file: net/minecraft/world/entity/projectile/ThrownPotion.java
+sha1: 108ece8ab750676693368680a6d09b3ee9374d88
+line: 135
+bind: aabb=aABB
+replace:
+    for (Axolotl axolotl : this.level().getEntitiesOfClass(Axolotl.class, aABB)) {
+
+[decompile/locals.rules#91]
+file: net/minecraft/world/entity/raid/Raid.java
+sha1: e791a9d2ac9c675d23917ac81d7e7110b2d93489
+line: 135
+replace:
+    for (Tag tag : nbt.getList("HeroesOfTheVillage", 11)) {
+
+[decompile/locals.rules#94]
+file: net/minecraft/world/item/enchantment/EnchantmentHelper.java
+sha1: 7b7e527ae5f657f1125282f35bbdf31830aacb26
+line: 309
+replace:
+    });
+    if (damageSource.getEntity() instanceof LivingEntity livingEntity) {
+
+[decompile/locals.rules#99]
+file: net/minecraft/world/level/block/BeehiveBlock.java
+sha1: 2931328f82b7db1c924062e7ebb4b11955323880
+line: 185
+bind: level=world
+replace:
+    if (world.getBlockEntity(pos) instanceof BeehiveBlockEntity beehiveBlockEntity) {
+
+[decompile/locals.rules#100]
+file: net/minecraft/world/level/block/Block.java
+sha1: 6afd4a5bd5f695216a0f13a4ae3d7eaaeaa544da
+line: 140
+bind: collidingEntity=entity level=world offsetShape=voxelShape
+replace:
+    for (Entity entity : world.getEntities(null, voxelShape.bounds())) {
+
+[decompile/locals.rules#101]
+file: net/minecraft/world/level/block/CampfireBlock.java
+sha1: fd43a5b9750ac5e304e02951c13f7607d62e413f
+line: 93
+bind: level=world campfire=campfireBlockEntity
+replace:
+    if (world.getBlockEntity(pos) instanceof CampfireBlockEntity campfireBlockEntity) {
+
+[decompile/locals.rules#102]
+file: net/minecraft/world/level/block/CommandBlock.java
+sha1: 417d579786c65b5cafb43551f5a40adc5f4f0b22
+line: 61
+bind: level=world
+replace:
+    if (!world.isClientSide) {
+    if (world.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+
+[decompile/locals.rules#107]
+file: net/minecraft/world/level/block/CommandBlock.java
+sha1: 417d579786c65b5cafb43551f5a40adc5f4f0b22
+line: 89
+bind: level=world
+replace:
+    protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+    if (world.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+
+[decompile/locals.rules#108]
+file: net/minecraft/world/level/block/CommandBlock.java
+sha1: 417d579786c65b5cafb43551f5a40adc5f4f0b22
+line: 152
+bind: level=world stack=itemStack
+replace:
+    public void setPlacedBy(Level world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack itemStack) {
+    if (world.getBlockEntity(pos) instanceof CommandBlockEntity commandBlockEntity) {
+
+[decompile/locals.rules#112]
+file: net/minecraft/world/level/block/DetectorRailBlock.java
+sha1: 048b71dd65b94e114599b09045e870d0e3cdaf36
+line: 137
+bind: connectionPos=blockPos rail=railState
+replace:
+    for (BlockPos blockPos : railState.getConnections()) {
+
+[decompile/locals.rules#120]
+file: net/minecraft/world/level/block/EndGatewayBlock.java
+sha1: ba56bf36258c710db5dc6bf88ec78ad5694acc28
+line: 111
+bind: currentLevel=world portalEntryPos=pos endGatewayBlockEntity=theEndGatewayBlockEntity
+replace:
+    if (world.getBlockEntity(pos) instanceof TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+
+[decompile/locals.rules#127]
+file: net/minecraft/world/level/block/TargetBlock.java
+sha1: e195e2155fad249fa831262ee12b6d51954440b0
+line: 45
+bind: playerOwner=serverPlayer
+replace:
+    if (projectile.getOwner() instanceof ServerPlayer serverPlayer) {
+
+[decompile/locals.rules#128]
+file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
+sha1: 05859728664dc9a8de138d247c7cedf500c1e792
+line: 141
+bind: state=blockState
+replace:
+    if (blockState.getBlock() instanceof BeaconBeamBlock beaconBeamBlock) {
+
+[decompile/locals.rules#130]
+file: net/minecraft/world/level/block/entity/SculkCatalystBlockEntity.java
+sha1: 4f8908df00a9c3fe60d2660a48fbdd16de601596
+line: 122
+bind: mob=deadEntity player=serverPlayer
+replace:
+    if (deadEntity.getLastHurtByMob() instanceof ServerPlayer serverPlayer) {
+
+[decompile/locals.rules#131]
+file: net/minecraft/world/level/chunk/ChunkGenerator.java
+sha1: 063af8eb2dc2af57493c09a1c335b316f3686221
+line: 366
+bind: i=k
+replace:
+    for (Structure structure : map.getOrDefault(k, Collections.emptyList())) {
+
+[decompile/locals.rules#133]
+file: net/minecraft/world/level/dimension/end/EndDragonFight.java
+sha1: 12d143c99a263f9fa79bb782f295940a7d99fa61
+line: 538
+replace:
+    for (EndCrystal endCrystal : this.level.getEntitiesOfClass(EndCrystal.class, endSpike.getTopBoundingBox())) {
+
+[decompile/locals.rules#140]
+file: net/minecraft/world/level/storage/LevelStorageSource.java
+sha1: 2fa7851b3495087e077f0682f6b8bcd2f3530328
+line: 245
+replace:
+    if (readLightweightData(path) instanceof CompoundTag compoundTag) {
+
+[expr/block-damage-source.rules#1]
+file: net/minecraft/world/level/block/CactusBlock.java
+sha1: aa7ed0445b42677aae39f4182930c784b16d4271
+line: 116
+replace:
+    entity.hurt(world.damageSources().cactus(), 1.0F);
+
+[expr/block-damage-source.rules#2]
+file: net/minecraft/world/level/block/CampfireBlock.java
+sha1: bbc190d7405785aab93f1bf8c3f2e6d071dae49a
+line: 115
+replace:
+    entity.hurt(world.damageSources().campfire(), (float)this.fireDamage);
+
+[expr/block-damage-source.rules#3]
+file: net/minecraft/world/level/block/MagmaBlock.java
+sha1: 77da6347b2463dab8ba2da53b880b46cbc518d6f
+line: 31
+replace:
+    entity.hurt(world.damageSources().hotFloor(), 1.0F);
+
+[expr/block-damage-source.rules#4]
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
+sha1: faf27b574744afbfac8f9540017b13ea4ed2b67d
+line: 156
+replace:
+    entity.causeFallDamage(fallDistance + 2.0F, 2.0F, world.damageSources().stalagmite());
+
+[expr/block-damage-source.rules#5]
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+sha1: a1199c4dfebe5fe5d3e05247fab6f96d4f77b33f
+line: 94
+replace:
+    entity.hurt(world.damageSources().sweetBerryBush(), 1.0F);
+
+[expr/block-damage-source.rules#6]
+file: net/minecraft/world/level/block/entity/ConduitBlockEntity.java
+sha1: 65db9e333432a370c02cfdd1fbd3013e4b48baf2
+line: 218
+replace:
+    blockEntity.destroyTarget.hurt(world.damageSources().magic(), 4.0F);
+
+[expr/block-damage-source.rules#7]
+file: net/minecraft/world/entity/Entity.java
+sha1: 772ff06db1ac6f901c2d9d8a3e82a57265228cec
+line: 542
+replace:
+    this.damageSources().lava()
+
+[expr/end-exit-respawn.rules#1]
+file: net/minecraft/world/level/block/EndPortalBlock.java
+sha1: 2aea859d569200764924106983f6251d180a6fad
+line: 101
+replace:
+    return serverPlayer.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING);
+
+[expr/ender-pearl.rules#1]
+file: net/minecraft/world/entity/projectile/ThrownEnderpearl.java
+sha1: ce37539d249988e7e2ec54f1566aa1e7b895ab77
+line: 93
+replace:
+    entity.hurt(this.damageSources().fall(), 5.0F);
+
+[expr/fail-move-clip.rules#2]
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+sha1: 87e9022a6ca99845c49efddab2448f7731222a11
+line: 988
+bind: bl4=bl4
+replace:
+    || (!bl4 || !serverLevel.noCollision(this.player, aABB)) && !this.isPlayerCollidingWithAnythingNew(serverLevel, aABB, d, e, f)) {
+
+[expr/killed-entity.rules#1]
+file: net/minecraft/world/entity/LivingEntity.java
+sha1: a7428f901658b2682809b27ca7af7827ffa8099a
+line: 1407
+replace:
+    entity.killedEntity(serverLevel, this)
+
+[expr/merchant-purchase.rules#1]
+file: net/minecraft/world/inventory/MerchantResultSlot.java
+sha1: 734a29005694843a758d8217ea0b7fc9a4e87cfc
+line: 51
+bind: merchantOffer=merchantOffer
+replace:
+    MerchantOffer merchantOffer = this.slots.getActiveOffer();
+
+[expr/profile-lookup.rules#2]
+file: net/minecraft/server/Services.java
+sha1: 35fab6e5f3a48d7292885705c9a1b91ef1cd9406
+line: 20
+bind: profileRepository=gameProfileRepository serviceAccess=authenticationService
+replace:
+    GameProfileRepository gameProfileRepository = authenticationService.createProfileRepository();
+
+[expr/reload-resources.rules#1]
+file: net/minecraft/server/commands/ReloadCommand.java
+sha1: 0479b758e2a332618607b10cc21912d6d0465ea0
+line: 19
+bind: source=source dataPacks=dataPacks
+replace:
+    source.getServer().reloadResources(dataPacks).exceptionally(throwable -> {
+
+[expr/shoulder-mount.rules#1]
+file: net/minecraft/world/entity/player/Player.java
+sha1: 59b56a17a583f056d832a68378435b9861166e02
+line: 1856
+replace:
+    this.respawnEntityOnShoulder(this.getShoulderEntityLeft());
+    this.setShoulderEntityLeft(new CompoundTag());
+
+[expr/shoulder-mount.rules#2]
+file: net/minecraft/world/entity/player/Player.java
+sha1: 59b56a17a583f056d832a68378435b9861166e02
+line: 1858
+replace:
+    this.respawnEntityOnShoulder(this.getShoulderEntityRight());
+    this.setShoulderEntityRight(new CompoundTag());
+
+[expr/shoulder-mount.rules#3]
+file: net/minecraft/server/players/PlayerList.java
+sha1: 4a5372babbe1a5269dd97d22f7854c5931d1c154
+line: 262
+bind: serverLevel2=serverLevel2
+replace:
+    vehicle -> !serverLevel2.addWithUUID(vehicle) ? null : vehicle
+
+[expr/spawn-cancel.rules#1]
+file: net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
+sha1: 51d2fac822d44762ea91f1192fe6162588f694f0
+line: 268
+replace:
+    return world.addFreshEntity(entity);
+
+[expr/structure-generate.rules#1]
+file: net/minecraft/world/level/levelgen/structure/StructureStart.java
+sha1: 35c162dcec468cc37fccce9cd5ddaf13875c9ab3
+line: 92
+replace:
+    structurePiece.postProcess(world, structureAccessor, chunkGenerator, random, chunkBox, chunkPos, blockPos2);
+
+[expr/turtle.rules#1]
+file: net/minecraft/world/entity/animal/Turtle.java
+sha1: 81c15347eb75d5e9d4cc03e78a35a60a2feebfc6
+line: 397
+replace:
+                && !this.turtle.getHomePos().closerToCenterThan(this.turtle.position(), 64.0)
+    );
+
+[expr/turtle.rules#2]
+file: net/minecraft/world/entity/player/Player.java
+sha1: 59b56a17a583f056d832a68378435b9861166e02
+line: 2076
+bind: predicate=predicate itemStack2=itemStack2
+replace:
+    if (predicate.test(itemStack2)) {
+
+[expr/turtle.rules#3]
+file: net/minecraft/world/entity/player/Player.java
+sha1: 59b56a17a583f056d832a68378435b9861166e02
+line: 2068
+bind: itemStack=itemStack predicate=predicate
+replace:
+    ItemStack itemStack = ProjectileWeaponItem.getHeldProjectile(this, predicate);
+
+[expr/wither-skull.rules#1]
+file: net/minecraft/world/entity/projectile/WitherSkull.java
+sha1: dd688a5322cbcdbf4a20969fbfcbf7b6d53e6e57
+line: 70
+bind: var8=var8
+replace:
+    bl = var8.hurt(this.damageSources().magic(), 5.0F);

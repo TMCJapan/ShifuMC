@@ -1,0 +1,71 @@
+# 肩のオウム(SHOULDER_ENTITY)。CreatureSpawnEvent が取り消されて世界に入らなかったときも、vanilla は肩を空にするので
+# オウムが消えていた。Paper は respawnEntityOnShoulder の成否を見て、入ったときだけ空にする。
+# 空にする行の new CompoundTag() を発火の第 1 引数に包み、取り消されたときだけ今の肩の中身を返す(同じ値を入れ直す)。
+# 取り消しの印は spawn-reason.rules の肩の規則(insert-after の shoulderSpawned)が立てる。登録が無ければ印は立たず、
+# new CompoundTag() がそのまま渡る。
+#
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:327
+file @..1.21.8: net/minecraft/world/entity/player/Player.java
+file @1.21.9..: net/minecraft/server/level/ServerPlayer.java
+replace:
+    this.respawnEntityOnShoulder(this.getShoulderEntityLeft());
+    this.setShoulderEntityLeft(new CompoundTag());
+with @..1.21.11:
+    this.respawnEntityOnShoulder(this.getShoulderEntityLeft());
+    this.setShoulderEntityLeft(dev.shifu.event.EntityEvents.shoulderTag(new CompoundTag(), this.getShoulderEntityLeft()));
+with @26.1.1..26.1.1:
+    this.respawnEntityOnShoulder(this.getShoulderEntityLeft());
+    this.setShoulderEntityLeft(dev.shifu.event.EntityEvents.shoulderDone(new CompoundTag(), this.getShoulderEntityLeft()));
+with @26.1.2..:
+    this.respawnEntityOnShoulder(this.getShoulderEntityLeft());
+    this.setShoulderEntityLeft(dev.shifu.event.EntityEvents.shoulderTag(new CompoundTag(), this.getShoulderEntityLeft()));
+
+file @..1.21.8: net/minecraft/world/entity/player/Player.java
+file @1.21.9..: net/minecraft/server/level/ServerPlayer.java
+replace:
+    this.respawnEntityOnShoulder(this.getShoulderEntityRight());
+    this.setShoulderEntityRight(new CompoundTag());
+with @..1.21.11:
+    this.respawnEntityOnShoulder(this.getShoulderEntityRight());
+    this.setShoulderEntityRight(dev.shifu.event.EntityEvents.shoulderTag(new CompoundTag(), this.getShoulderEntityRight()));
+with @26.1.1..26.1.1:
+    this.respawnEntityOnShoulder(this.getShoulderEntityRight());
+    this.setShoulderEntityRight(dev.shifu.event.EntityEvents.shoulderDone(new CompoundTag(), this.getShoulderEntityRight()));
+with @26.1.2..:
+    this.respawnEntityOnShoulder(this.getShoulderEntityRight());
+    this.setShoulderEntityRight(dev.shifu.event.EntityEvents.shoulderTag(new CompoundTag(), this.getShoulderEntityRight()));
+
+# 参加したプレイヤーの乗り物(MOUNT)。Paper は addWithUUID(実体, MOUNT) で渡すが、vanilla の行は式のラムダの中なので
+# 囲む形では入らない。addWithUUID に渡す実体を発火の第 1 引数に包み、理由を置いてそのまま返す。
+#
+# 読んだ位置(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/net/minecraft/server/players/PlayerList.java:428
+versions: ..1.21.1
+file: net/minecraft/server/players/PlayerList.java
+vars: serverLevel2
+replace @..1.15.2:
+    entity2 -> !level.addWithUUID(entity2) ? null : entity2
+replace @1.16.1..1.21.1:
+    vehicle -> !$serverLevel2.addWithUUID(vehicle) ? null : vehicle
+with @..1.15.2:
+    entity2 -> !level.addWithUUID(dev.shifu.event.EntityEvents.mountReason(entity2)) ? null : entity2
+with @1.16.1..1.21.1:
+    vehicle -> !$serverLevel2.addWithUUID(dev.shifu.event.EntityEvents.mountReason(vehicle)) ? null : vehicle
+
+# 参加したプレイヤーの乗り物(MOUNT)。Paper は addWithUUID(実体, MOUNT) で渡すが、vanilla の行は式のラムダの中なので
+# 囲む形では入らない。addWithUUID に渡す実体を発火の第 1 引数に包み、理由を置いてそのまま返す。
+#
+# 読んだ位置(Paper 26.3): paper-server@e415f5e03 patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:189
+versions: 1.21.3..
+file: net/minecraft/server/level/ServerPlayer.java
+replace @1.21.3..1.21.3:
+    entityx -> !serverLevel.addWithUUID(entityx) ? null : entityx
+replace @1.21.4..1.21.11:
+    entity2 -> !serverLevel.addWithUUID(entity2) ? null : entity2
+replace @26.1.1..:
+    e -> !serverLevel.addWithUUID(e) ? null : e
+with @1.21.3..1.21.3:
+    entityx -> !serverLevel.addWithUUID(dev.shifu.event.EntityEvents.mountReason(entityx)) ? null : entityx
+with @1.21.4..1.21.11:
+    entity2 -> !serverLevel.addWithUUID(dev.shifu.event.EntityEvents.mountReason(entity2)) ? null : entity2
+with @26.1.1..:
+    e -> !serverLevel.addWithUUID(dev.shifu.event.EntityEvents.mountReason(e)) ? null : e

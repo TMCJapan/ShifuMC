@@ -1,0 +1,32 @@
+# AsyncPlayerSendSuggestionsEvent。補完候補を送る直前。候補の差し替えと取り消しが効く。
+# 1.20.4 は送る行がラムダの式 1 つなので、vanilla の候補を発火層の第 1 引数に包む。
+# 取り消されたら空の候補を送る(Paper は送らない。どちらも何も出ない)。
+# プラグインが AsyncTabCompleteEvent で候補を出した経路は、PlayerEvents.asyncTabComplete の中で出す。
+#
+# 読んだ位置(Paper 1.20.4): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(sendServerSuggestions)
+versions: 1.15.2..1.20.4
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace @1.15.2..1.20.1:
+    .thenAccept(suggestions -> this.connection.send(new ClientboundCommandSuggestionsPacket(packet.getId(), suggestions)));
+replace @1.20.2..1.20.4:
+    .thenAccept(suggestions -> this.send(new ClientboundCommandSuggestionsPacket(packet.getId(), suggestions)));
+with @1.15.2..1.20.1:
+    .thenAccept(suggestions -> this.connection.send(new ClientboundCommandSuggestionsPacket(packet.getId(), dev.shifu.event.PlayerEvents.suggestionsToSend(suggestions, this, packet))));
+with @1.20.2..1.20.4:
+    .thenAccept(suggestions -> this.send(new ClientboundCommandSuggestionsPacket(packet.getId(), dev.shifu.event.PlayerEvents.suggestionsToSend(suggestions, this, packet))));
+
+# AsyncPlayerSendSuggestionsEvent。vanilla の補完を送る直前(ラムダの中)。
+#
+# Paper はラムダの中で発火し、取り消されたか空なら送らない。Shifu は送る値を発火層に渡して包み、
+# 取り消されたら空の補完を送る(クライアントの表示は送らないときと同じく何も出ない)。
+# 補完の文字列は、要求の番号で発火層が控えたもの(AsyncTabCompleteEvent の入口で控える)を引く。
+# packet を渡すとラムダが捕まえる値が増え、合成のメソッドの記述子が公式と変わるので渡さない。
+#
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
+#   (handleCustomCommandSuggestions の sendServerSuggestions)
+versions: 26.3..
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+replace:
+    .thenAccept(suggestions -> this.send(new ClientboundCommandSuggestionsPacket(clientId, suggestions)));
+with:
+    .thenAccept(suggestions -> this.send(new ClientboundCommandSuggestionsPacket(clientId, dev.shifu.event.PlayerEvents.sendSuggestions(suggestions, this.player, clientId))));

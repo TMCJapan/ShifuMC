@@ -197,5 +197,71 @@ insert @1.21..:
         self.assertEqual(problems("file: A.java\nanchor:\n    this.adventure$locale = x;\n"), [])
 
 
+FORMAT_B = """\
+# 鞍の位置は vanilla ではインスタンスの定数
+file: a/A.java
+method: a/A foo()V
+method @1.21..: a/A bar()V
+replace:
+    AbstractMountInventoryMenu.SLOT_SADDLE
+with:
+    AbstractMountInventoryMenu.SHIFU_SLOT_SADDLE
+count: 2
+
+replace:
+    if (x) {
+        y();
+"""
+
+
+class FormatBTest(unittest.TestCase):
+    def test_parse(self):
+        first, second = parse(FORMAT_B, "adapter/x.rules")
+
+        self.assertEqual(first.head, "replace")
+        one = first.select("1.20.6")
+        self.assertEqual((one.target, one.anchor, one.before, one.after, one.count),
+                         ("a/A.java", ["AbstractMountInventoryMenu.SLOT_SADDLE"],
+                          ["AbstractMountInventoryMenu.SHIFU_SLOT_SADDLE"], [], 2))
+        self.assertEqual(one.methods, ["a/A foo()V"])
+        self.assertEqual(first.select("26.2").methods, ["a/A foo()V", "a/A bar()V"])
+        self.assertEqual(first.lead, ["# 鞍の位置は vanilla ではインスタンスの定数"])
+
+        # file は引き継ぐ。method は直後の規則だけ。with が無ければ空、count は 1
+        two = second.select("26.2")
+        self.assertEqual((two.target, two.anchor, two.before, two.count, two.methods),
+                         ("a/A.java", ["if (x) {", "    y();"], [], 1, []))
+
+    def test_with_variants(self):
+        text = "file: A.java\nreplace @..1.20.6:\n    a(x);\nreplace @1.21..:\n    a(y);\nwith @1.21..:\n    b(y);\n"
+        (rule,) = parse(text)
+
+        self.assertEqual((rule.select("1.20.6").anchor, rule.select("1.20.6").before), (["a(x);"], []))
+        self.assertEqual((rule.select("26.2").anchor, rule.select("26.2").before), (["a(y);"], ["b(y);"]))
+
+    def test_forms_do_not_mix(self):
+        with self.assertRaises(ValueError):
+            parse("file: A.java\nreplace:\n    a();\ninsert:\n    b();\n")
+
+        with self.assertRaises(ValueError):
+            parse("file: A.java\nanchor:\n    a();\nwith:\n    b();\n")
+
+    def test_method_needs_rule(self):
+        with self.assertRaises(ValueError):
+            parse("file: A.java\nreplace:\n    a();\nmethod: a/A foo()V\n")
+
+    def test_lint_with_name_from_replace(self):
+        self.assertEqual(problems("file: A.java\nvars: v\nreplace:\n    int $v = 1;\nwith:\n    int $v = 2;\n"), [])
+        (one,) = problems("file: A.java\nvars: v w\nreplace:\n    int $v = 1;\nwith:\n    int $w = 2;\n")
+        self.assertIn("replace", one)
+
+    def test_this_is_java(self):
+        # Paper のコードに $this という名前の引数がある
+        self.assertEqual(problems("file: A.java\nreplace:\n    vanilla.setPercent($this.progress());\n"), [])
+        self.assertEqual(substitute(["$this.a();"], {}), ["$this.a();"])
+        # 宣言すれば placeholder(patches/events/item-menu.rules で使う)
+        self.assertEqual(problems("file: A.java\nvars: this\nreplace:\n    $this.a();\n"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

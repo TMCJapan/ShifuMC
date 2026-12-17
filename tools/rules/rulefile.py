@@ -1,37 +1,47 @@
-"""全バージョン共通の差し込み規則(書式 A)を読む。
+"""全バージョン共通の規則を読む。書式 A(差し込み)と書式 B(書き換え)の両方。
 
-書式は tools/apply_events.py の書式 A に、次の 3 つを足したもの。
+書式 A は tools/apply_events.py の書式、書式 B は tools/patch_adapter.py の書式に、次の 3 つを
+足したもの。書式 B の規則は replace: で始まり、with: が本体、count: は with: の後に書く。
+method: は replace: の前に書き、次の規則に付く(1 つの規則に何行でも書ける)。
 
 欄の version range。欄名の後に `@<下限>..<上限>` を書く。両端を含む。片側は省略できる。
-file: / anchor: / insert: / insert-after: / count: のどれにも付けられる。
+versions: と vars: 以外のどの欄にも付けられる。
 
     anchor @..1.20.6:
         BlockState blockState = level.getBlockState(pos);
     anchor @1.21.11..:
         BlockState state = level.getBlockState(pos);
 
-同じ欄の variant は続けて書く。1 つの版に当たる variant は 1 つまで。
-anchor と file はその版に当たる variant が無いと resolve で止まる。
-insert / insert-after は無ければ空、count は無ければ 1。
+同じ欄の variant は続けて書く。1 つの版に当たる variant は 1 つまで(method はその版に当たる行を全部使う)。
+anchor / replace と file はその版に当たる variant が無いと resolve で止まる。
+insert / insert-after / with は無ければ空、count は無ければ 1。
 
 規則全体の version range。`versions: 1.21.11..` を規則の前に書く。範囲の外の版では規則ごと無い。
 
 placeholder。バージョンで名前が変わる局所変数を規則ごとに `vars: state pos` で宣言し、
 本体では `$state` と書く。宣言していない `$x` は Java の文字のまま扱う。
 直前が識別子の文字(英数字、_、$)の `$x` は Java の識別子の一部(`adventure$locale`)なので置き換えない。
-名前は anchor の照合で決まる(tools/shifu.py resolve)。insert で使う placeholder は anchor にも要る。
+名前は anchor(書式 B は replace)の照合で決まる(tools/shifu.py resolve)。insert / with で使う
+placeholder は anchor / replace にも要る。Paper のコードには `$this` という引数がある。vars に宣言して
+いない予約語の `$this` などは Java の識別子として扱い、Linter も宣言漏れとしない。
 
-規則の区切り。anchor の欄が来ると新しい規則が始まる。ただし直前の欄も anchor なら、同じ規則の
-variant になる。file は書式 A と同じく、次に file が来るまで後の規則に引き継がれる。
-続けて書いた file の欄は 1 つの variant の並びになる。versions と vars は次の規則に付く。
+規則の区切り。anchor か replace の欄が来ると新しい規則が始まる。ただし直前の欄も同じ欄なら、同じ規則の
+variant になる。file は次に file が来るまで後の規則に引き継がれる。
+続けて書いた file の欄は 1 つの variant の並びになる。versions、vars、method は次の規則に付く。
 """
 
 import re
 
-KEYS = ("versions", "file", "vars", "anchor", "insert", "insert-after", "count")
-BODY_KEYS = ("anchor", "insert", "insert-after")
+KEYS = ("versions", "file", "vars", "method", "anchor", "insert", "insert-after", "replace", "with", "count")
+BODY_KEYS = ("anchor", "insert", "insert-after", "replace", "with")
+# 書式ごとの規則の頭(照合する欄)と本体の欄
+FORMS = {"anchor": ("insert", "insert-after"), "replace": ("with",)}
 NAME = re.compile(r"[A-Za-z_][\w]*")
 IDENT = r"[A-Za-z_$][\w$]*"
+JAVA_KEYWORDS = set("""abstract assert boolean break byte case catch char class const continue default do double
+else enum extends final finally float for goto if implements import instanceof int interface long native new package
+private protected public return short static strictfp super switch synchronized this throw throws transient try
+void volatile while true false null""".split())
 
 
 def version_key(text):
@@ -118,8 +128,10 @@ class Rule:
         self.where = where
         self.versions = None
         self.vars = []
-        self.fields = {key: [] for key in ("file", "anchor", "insert", "insert-after", "count")}
+        self.fields = {key: [] for key in ("file", "method") + BODY_KEYS + ("count",)}
         self.lead = []
+        # 照合する欄。書式 A は anchor、書式 B は replace
+        self.head = "anchor"
 
     @property
     def id(self):
@@ -143,25 +155,33 @@ class Rule:
             return None
 
         target = self.pick("file", version)
-        anchor = self.pick("anchor", version)
+        anchor = self.pick(self.head, version)
 
         if target is None:
             raise LookupError(f"{self.id}: {version} の file が無い")
 
         if anchor is None:
-            raise LookupError(f"{self.id}: {version} の anchor が無い")
+            raise LookupError(f"{self.id}: {version} の {self.head} が無い")
 
-        return Selected(self, version, target, anchor,
-                        self.pick("insert", version) or [],
-                        self.pick("insert-after", version) or [],
-                        self.pick("count", version) or 1)
+        if self.head == "replace":
+            before, after = self.pick("with", version) or [], []
+        else:
+            before, after = self.pick("insert", version) or [], self.pick("insert-after", version) or []
+
+        selected = Selected(self, version, target, anchor, before, after, self.pick("count", version) or 1)
+        selected.methods = [one.value for one in self.fields["method"] if one.covers(version)]
+
+        return selected
 
     def __repr__(self):
         return f"Rule({self.id})"
 
 
 class Selected:
-    """ある版で使う規則の中身。anchor と本体は placeholder を含んだまま。"""
+    """ある版で使う規則の中身。anchor と本体は placeholder を含んだまま。
+
+    書式 B では anchor が replace、before が with。after は空。
+    """
 
     def __init__(self, rule, version, target, anchor, before, after, count):
         self.rule = rule
@@ -179,6 +199,10 @@ class Selected:
     @property
     def vars(self):
         return self.rule.vars
+
+    @property
+    def head(self):
+        return self.rule.head
 
 
 def split_key(stripped, source, number):
@@ -210,6 +234,7 @@ def parse(text, source="<rules>"):
     files = []
     pending_versions = None
     pending_vars = None
+    methods = []
     rule = None
     body = None
     last = None
@@ -252,34 +277,42 @@ def parse(text, source="<rules>"):
                 raise ValueError(f"{source}:{number}: placeholder の名前が重なる")
 
             pending_vars = names
+        elif key == "method":
+            methods.append(Variant(value, range_, f"{source}:{number}"))
         elif key == "file":
             if last != "file":
                 files = []
 
             check(files, range_, key, number)
             files.append(Variant(value, range_, f"{source}:{number}"))
-        elif key == "anchor":
-            if last != "anchor":
+        elif key in FORMS:
+            if last != key:
                 if not files:
                     raise ValueError(f"{source}:{number}: file が先に要る")
 
                 rule = Rule(source, len(rules) + 1, f"{source}:{number}")
+                rule.head = key
                 rule.fields["file"] = list(files)
+                rule.fields["method"] = methods
                 rule.versions = pending_versions
                 rule.vars = pending_vars or []
                 rule.lead = lead
                 rules.append(rule)
                 pending_versions = None
                 pending_vars = None
+                methods = []
 
             lead = []
-            check(rule.fields["anchor"], range_, key, number)
+            check(rule.fields[key], range_, key, number)
             variant = Variant([], range_, f"{source}:{number}")
-            rule.fields["anchor"].append(variant)
+            rule.fields[key].append(variant)
             body = variant.value
         else:
-            if rule is None or last in ("versions", "vars", "file"):
-                raise ValueError(f"{source}:{number}: anchor が先に要る")
+            if rule is None or last in ("versions", "vars", "file", "method"):
+                raise ValueError(f"{source}:{number}: anchor か replace が先に要る")
+
+            if key != "count" and key not in FORMS[rule.head]:
+                raise ValueError(f"{source}:{number}: {rule.head} の規則に {key} は書けない")
 
             check(rule.fields[key], range_, key, number)
 
@@ -292,17 +325,17 @@ def parse(text, source="<rules>"):
 
         last = key
 
-    if pending_versions is not None or pending_vars is not None:
-        raise ValueError(f"{source}: 最後の versions / vars の後に規則が無い")
+    if pending_versions is not None or pending_vars is not None or methods:
+        raise ValueError(f"{source}: 最後の versions / vars / method の後に規則が無い")
 
     for one in rules:
         for key in BODY_KEYS:
             for variant in one.fields[key]:
                 trim(variant.value)
 
-        for variant in one.fields["anchor"]:
+        for variant in one.fields[one.head]:
             if not variant.value:
-                raise ValueError(f"{variant.where}: anchor が空")
+                raise ValueError(f"{variant.where}: {one.head} が空")
 
     return rules
 
@@ -349,8 +382,9 @@ def lint(rules):
 
     for rule in rules:
         declared = set(rule.vars)
-        anchor_variants = rule.fields["anchor"]
-        body_variants = [v for key in ("insert", "insert-after") for v in rule.fields[key]]
+        head = rule.head
+        anchor_variants = rule.fields[head]
+        body_variants = [v for key in FORMS[head] for v in rule.fields[key]]
         anchors = [v.value for v in anchor_variants]
         bodies = [v.value for v in body_variants]
         in_all = set().union(set(), *(used(lines, declared) for lines in anchors + bodies))
@@ -366,13 +400,14 @@ def lint(rules):
 
                 for name in sorted(used(body.value, declared) - used(anchor.value, declared)):
                     problems.append(f"{body.where}: ${name} を使っているが、"
-                                    f"同じ版の anchor({anchor.where})に無い(名前が決まらない)")
+                                    f"同じ版の {head}({anchor.where})に無い(名前が決まらない)")
 
         # 宣言していない $x。Java の識別子として正しい書き方か(前が識別子の文字か)を見る。
+        # 宣言していない予約語($this)は Java の識別子
         for lines in anchors + bodies:
             for line in lines:
                 for match in re.finditer(r"(?<![\w$])\$([A-Za-z_]\w*)", line):
-                    if match.group(1) not in declared:
+                    if match.group(1) not in declared and match.group(1) not in JAVA_KEYWORDS:
                         problems.append(f"{rule.where}: ${match.group(1)} を使っているが vars に宣言が無い")
 
     return problems

@@ -1,0 +1,55 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+versions: 1.21.10..
+file: org/bukkit/craftbukkit/entity/CraftEntity.java
+replace @1.21.10..26.1.2:
+    TeleportTransition.DO_NOTHING,
+    cause
+replace @26.2..:
+    TeleportTransition.DO_NOTHING,
+    cause,
+    TeleportTransition.PassengerTeleportationMode.POSITION_RIDER
+with:
+    TeleportTransition.DO_NOTHING
+
+# テレポートの理由。Paper は TeleportTransition に cause を持たせて渡すが、
+# vanilla の record には無い。発火層に呼ぶ直前で置いておく。
+versions: 1.21..
+file: org/bukkit/craftbukkit/entity/CraftEntity.java
+replace @1.21..1.21.1:
+    this.entity.changeDimension(new DimensionTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3D(location), Vec3.ZERO, location.getPitch(), location.getYaw(), DimensionTransition.DO_NOTHING, TeleportCause.PLUGIN));
+replace @1.21.3..1.21.4:
+    this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3D(location), Vec3.ZERO, location.getPitch(), location.getYaw(), Set.of(), TeleportTransition.DO_NOTHING, TeleportCause.PLUGIN));
+replace @1.21.5..1.21.8:
+    this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3(location), Vec3.ZERO, location.getPitch(), location.getYaw(), Set.of(), TeleportTransition.DO_NOTHING, TeleportCause.PLUGIN));
+replace @1.21.9..1.21.9:
+    this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3(location), Vec3.ZERO, location.getYaw(), location.getPitch(), Set.of(), TeleportTransition.DO_NOTHING, TeleportCause.PLUGIN));
+replace @1.21.10..:
+    return this.entity.teleport(new TeleportTransition(
+        ((CraftWorld) location.getWorld()).getHandle(),
+with @1.21..1.21.1:
+    dev.shifu.event.ShifuEvents.teleportCause(this.entity, TeleportCause.PLUGIN); // Shifu - vanilla の DimensionTransition は理由を運べない
+    this.entity.changeDimension(new DimensionTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3D(location), Vec3.ZERO, location.getPitch(), location.getYaw(), DimensionTransition.DO_NOTHING));
+with @1.21.3..1.21.4:
+    dev.shifu.event.ShifuEvents.teleportCause(this.entity, TeleportCause.PLUGIN); // Shifu - vanilla の TeleportTransition は理由を運べない
+    this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3D(location), Vec3.ZERO, location.getPitch(), location.getYaw(), Set.of(), TeleportTransition.DO_NOTHING));
+with @1.21.5..1.21.8:
+    dev.shifu.event.ShifuEvents.teleportCause(this.entity, TeleportCause.PLUGIN); // Shifu - vanilla の TeleportTransition は理由を運べない
+    this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3(location), Vec3.ZERO, location.getPitch(), location.getYaw(), Set.of(), TeleportTransition.DO_NOTHING));
+with @1.21.9..1.21.9:
+    dev.shifu.event.ShifuEvents.teleportCause(this.entity, TeleportCause.PLUGIN); // Shifu - vanilla の TeleportTransition は理由を運べない
+    this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3(location), Vec3.ZERO, location.getYaw(), location.getPitch(), Set.of(), TeleportTransition.DO_NOTHING));
+with @1.21.10..:
+    dev.shifu.event.ShifuEvents.teleportCause(this.entity, cause); // Shifu - vanilla の TeleportTransition は理由を運べない
+    return this.entity.teleport(new TeleportTransition(
+        ((CraftWorld) location.getWorld()).getHandle(),
+
+# 表示の既定を見えないにした実体は、invertedVisibilityEntities に無くても canSee が false になる。
+# 同じく PlayerList.shifuVisibilityChanged を立てる(CraftPlayer.rules の同じ旗の説明を参照)。
+# 読んだ位置: D:/minecraft/.pw/paper-server/src/main/java HEAD:org/bukkit/craftbukkit/entity/CraftEntity.java:756
+versions: 1.19.4..
+file: org/bukkit/craftbukkit/entity/CraftEntity.java
+replace:
+    this.getHandle().visibleByDefault = visible;
+with:
+    this.getHandle().visibleByDefault = visible;
+    if (!visible) net.minecraft.server.players.PlayerList.shifuVisibilityChanged = true; // Shifu

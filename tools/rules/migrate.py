@@ -1,13 +1,17 @@
-"""ver/* ブランチの書式 A の規則(patches/anon、wire、events)を、全バージョン共通の規則にまとめる。
+"""ver/* ブランチの規則を、全バージョン共通の規則にまとめる。
 
-    python tools/rules/migrate.py <出力の patches> <版>... [--tree <版>=<木>]...
+    python tools/rules/migrate.py <出力の patches> <版>... [--stages <段>,...] [--tree [<段>:]<版>=<木>]...
 
-<版> は古い順。ブランチ ver/<版> の patches を git から読む。--tree はその版の書式 A の前の段の木で、
-次の 3 つに使う。
+<版> は古い順。ブランチ ver/<版> の patches を git から読む。--stages を省くと書式 A の段
+(anon、wire、events)。書式 B の段(adapter、decompile、expr)は --stages adapter,decompile,expr で選ぶ。
+--tree はその版でその段の規則を照合する木。<段>: を省くと書式 A の段の木(書式 A の前の段の木)。
+書式 B の段の木は、adapter が Paper の src/main/java、decompile が events まで当てた木、expr が
+decompile まで当てた木。木は次の 3 つに使う。
   - placeholder にしようとした名前がフィールドでないか(木に this.<名前> が無いか)
   - placeholder にした anchor が木で 1 つの名前の組に定まるか。複数か所になるものは placeholder にしない
   - 同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わらないか。
-    入れ替わるなら、その版の対応を切って元のファイルに残す(差し込む順が出力の違いになる)
+    入れ替わるなら、その版の対応を切って元のファイルに残す(差し込む順が出力の違いになる)。
+    書式 B は同じファイルの規則を順に当てるので、同じファイルの 2 つの規則の順が入れ替わるものは全部切る
 
 隣り合う版の間で規則を対応づける。対応づけるのは次のどれかで、相手が 1 つに決まるものだけ。
   1. file、anchor、insert、insert-after、count が全部同じ
@@ -23,6 +27,12 @@ placeholder(名前は新しい版の名前)。それ以外は違う欄に versio
 anchor の一部の版だけが名前の置き換えで揃うときは、その版の variant だけ placeholder にする。
 一部の版にしか無い規則は、規則の前に versions: を付ける。
 置き場所は新しい版のファイル(26.2 の構成)。範囲の端は、調べた版の最古と最新なら開いておく。
+
+書式 B の replace は anchor、with は insert と同じに扱う。replace は前後の空白を落として比べる
+(patch_adapter.py の照合と同じ)。with は当てたときに同じ行になる形にそろえて比べる。
+replace も with も 1 行なら前後の空白を落とし、それ以外は共通の字下げを落とす。
+ただし with に空行があると patch_adapter.py は字下げを落とさないので、そのまま残す。
+method: は版ごとの並びが同じものを 1 つの variant にする。
 """
 
 import os
@@ -37,6 +47,7 @@ import anchors  # noqa: E402
 import rulefile  # noqa: E402
 
 STAGES = ("anon", "wire", "events")
+STAGES_B = ("adapter", "decompile", "expr")
 KEYWORDS = set("""abstract assert boolean break byte case catch char class const continue default do double else
 enum extends final finally float for goto if implements import instanceof int interface long native new package
 private protected public return short static strictfp super switch synchronized this throw throws transient try
@@ -58,12 +69,14 @@ class Old:
         self.after = []
         self.count = 1
         self.lead = []
+        # 書式 B の method: の並び。書式 A は空
+        self.methods = ()
 
     def akey(self):
         return tuple(line.strip() for line in self.anchor)
 
     def full(self):
-        return (self.target, self.akey(), tuple(self.before), tuple(self.after), self.count)
+        return (self.target, self.akey(), tuple(self.before), tuple(self.after), self.count, self.methods)
 
     def body(self):
         return (tuple(self.before), tuple(self.after))
@@ -130,14 +143,121 @@ def read_old(text, version, source):
     return rules, rulefile.trim(lead)
 
 
+def dedent(lines):
+    """共通の字下げを落とす。空行は数えない。"""
+    base = min((len(line) - len(line.lstrip()) for line in lines if line.strip()), default=0)
+
+    return [line[base:] if line.strip() else "" for line in lines]
+
+
+def canonical_with(old, new):
+    """with を、patch_adapter.apply で同じ行になる形にそろえる。"""
+    if len(old) == 1 and len(new) <= 1:
+        return [new[0].strip()] if new else []
+
+    # 空行があると base は 0(字下げを落とさない)
+    base = min(len(text) - len(text.lstrip()) for text in new) if new else 0
+
+    return [text[base:] if text.strip() else "" for text in new]
+
+
+def read_old_b(text, version, source):
+    """書式 B。(規則の並び, ファイルの終わりのコメント)。tools/patch_adapter.py の parse と同じ読み方。
+
+    塊の中のコメントの行は patch_adapter.py では読み飛ばされる。次の file / method / count / replace の
+    前にあるものは次の規則の前のコメントにする。with の前にあるものは読めないので止める。
+    """
+    rules = []
+    target = None
+    count = 1
+    methods = []
+    rule = None
+    section = None
+    lead = []
+    pending = []
+
+    def blank():
+        if pending and pending[-1]:
+            pending.append("")
+
+    for number, raw in enumerate(text.split("\n"), 1):
+        stripped = raw.strip()
+        key = next((k for k in ("file:", "count:", "method:") if stripped.startswith(k)), None)
+
+        if stripped in ("replace:", "with:"):
+            key = stripped
+
+        if key == "with:" and any(pending):
+            raise ValueError(f"{version} {source}:{number}: with の前のコメントは置き場所が無い")
+
+        if key and key != "with:":
+            lead.extend(pending)
+            pending = []
+
+        if key == "file:":
+            target = stripped[len("file:"):].strip()
+            section = None
+        elif key == "count:":
+            count = int(stripped[len("count:"):].strip())
+        elif key == "method:":
+            methods.append(stripped[len("method:"):].strip())
+            section = None
+        elif key == "replace:":
+            rule = Old(version, source, len(rules) + 1, target)
+            rule.count = count
+            rule.methods = tuple(methods)
+            rule.lead = rulefile.trim(lead)
+            rules.append(rule)
+            count = 1
+            methods = []
+            lead = []
+            section = rule.anchor
+        elif key == "with:":
+            pending = []
+            section = rule.before
+        elif section is None:
+            if stripped and not stripped.startswith("#"):
+                raise ValueError(f"{version} {source}:{number}: 読めない行: {stripped}")
+
+            if stripped:
+                pending.append(raw.rstrip())
+            else:
+                blank()
+        elif stripped.startswith("#"):
+            pending.append(raw.rstrip())
+        else:
+            if stripped and any(pending):
+                raise ValueError(f"{version} {source}:{number}: 塊の途中のコメントは置き場所が無い")
+
+            if not stripped:
+                blank()
+            else:
+                pending = []
+
+            section.append(raw.rstrip())
+
+    for one in rules:
+        rulefile.trim(one.anchor)
+        rulefile.trim(one.before)
+
+        if not one.anchor:
+            raise ValueError(f"{version} {source}#{one.index}: replace の中身が無い")
+
+        one.before = canonical_with(one.anchor, one.before)
+        one.anchor = dedent(one.anchor)
+
+    return rules, rulefile.trim(pending)
+
+
 def git(repo, *args):
     return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, check=True).stdout.decode("utf-8")
 
 
-def load_version(repo, version):
+def load_version(repo, version, stage_names=STAGES):
     """段ごとの規則の並び(apply_events.py の os.walk と同じ順)と、ファイルごとの情報。"""
-    names = git(repo, "ls-tree", "-r", "--name-only", f"ver/{version}", *[f"patches/{s}" for s in STAGES]).split()
-    stages = {stage: [] for stage in STAGES}
+    names = git(repo, "ls-tree", "-r", "--name-only", f"ver/{version}",
+                *[f"patches/{s}" for s in stage_names]).split()
+    stages = {stage: [] for stage in stage_names}
     files = {}
 
     def order(path):
@@ -147,7 +267,8 @@ def load_version(repo, version):
 
     for path in sorted((n for n in names if n.endswith(".rules")), key=order):
         source = path[len("patches/"):]
-        rules, tail = read_old(git(repo, "show", f"ver/{version}:{path}"), version, source)
+        read = read_old_b if source.split("/")[0] in STAGES_B else read_old
+        rules, tail = read(git(repo, "show", f"ver/{version}:{path}"), version, source)
         stages[source.split("/")[0]].extend(rules)
         files[source] = (rules, tail)
 
@@ -435,7 +556,7 @@ LINES = {}
 
 def tree_lines(trees, version, target):
     """その版の木のファイルの行。木が無ければ None。"""
-    key = (version, target)
+    key = (trees.get(version), target)
 
     if key not in LINES:
         path = os.path.join(trees.get(version) or "", target.replace("/", os.sep))
@@ -479,8 +600,32 @@ def walk_key(source):
     return [(1, p) if i < len(parts) - 1 else (0, p) for i, p in enumerate(parts)]
 
 
-def order_conflicts(versions, per_version, chains, layout, trees):
-    """同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わるもの。(Chain, 版) の並び。"""
+def same_result(lines, first, second):
+    """書式 B の規則を first の順と second の順で当てて、どちらも当たり、同じ中身になるか。"""
+    def run(order):
+        for rule in order:
+            hits = anchors.find_replace(lines_now[0], rule.anchor)
+
+            if len(hits) != rule.count:
+                return None
+
+            lines_now[0] = anchors.replace_at(lines_now[0], rule.anchor, rule.before, hits)
+
+        return lines_now[0]
+
+    lines_now = [lines]
+    one = run(first)
+    lines_now = [lines]
+
+    return one is not None and one == run(second)
+
+
+def order_conflicts(versions, per_version, chains, layout, trees, stages=STAGES):
+    """同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わるもの。(Chain, 版) の並び。
+
+    trees は {段: {版: 木}}。書式 B の段は、同じファイルの規則の順が入れ替わり、その版の木で
+    入れ替えた順に当てると結果が変わる(または確かめられない)ものの、順が入れ替わる組の全部。
+    """
     rank = {}
 
     for source, placed in layout.items():
@@ -491,24 +636,31 @@ def order_conflicts(versions, per_version, chains, layout, trees):
     out = []
 
     for version in versions:
-        for stage in STAGES:
+        for stage in stages:
             groups = defaultdict(list)
 
             for position, rule in enumerate(per_version[version][stage]):
                 groups[rule.target].append((position, rule))
 
-            for group in groups.values():
+            for target, group in groups.items():
                 if len(group) < 2:
                     continue
 
-                where = [(p, r, spans(trees, r)) for p, r in group]
+                if stage in STAGES_B:
+                    placed = [r for _, r in sorted(group, key=lambda pr: rank[id(owner[id(pr[1])])])]
+                    lines = tree_lines(trees[stage], version, target)
+
+                    if placed == [r for _, r in group] or                             (lines is not None and same_result(lines, [r for _, r in group], placed)):
+                        continue
+
+                where = [(p, r, [] if stage in STAGES_B else spans(trees[stage], r)) for p, r in group]
 
                 for k, (p1, r1, s1) in enumerate(where):
                     for p2, r2, s2 in where[k + 1:]:
                         same_start = r1.before and r2.before and {a for a, _ in s1} & {a for a, _ in s2}
                         same_end = r1.after and r2.after and {b for _, b in s1} & {b for _, b in s2}
 
-                        if not (same_start or same_end):
+                        if stage not in STAGES_B and not (same_start or same_end):
                             continue
 
                         c1, c2 = owner[id(r1)], owner[id(r2)]
@@ -640,6 +792,7 @@ class Unified:
         self.dropped_vars = False
         members = chain.members
         latest = members[-1]
+        self.form = "B" if chain.stage in STAGES_B else "A"
         self.lead = latest.lead
         self.members = members
         present = [m.version for m in members]
@@ -653,7 +806,7 @@ class Unified:
             bind = {name: ident for (v, ident), name in classes.items() if v == m.version}
             anchor, names = template_lines(m.anchor, bind)
 
-            if names and not self.resolves(m, anchor, names, trees):
+            if names and not self.resolves(m, anchor, names, trees, self.form):
                 self.dropped_vars = True
                 anchor, names = m.anchor, set()
 
@@ -664,11 +817,12 @@ class Unified:
                 "insert": template_lines(m.before, bind)[0],
                 "insert-after": template_lines(m.after, bind)[0],
                 "count": m.count,
+                "method": m.methods,
             }
 
         names = sorted(set(classes.values()))
 
-        for key in ("file", "anchor", "insert", "insert-after", "count"):
+        for key in ("file", "method", "anchor", "insert", "insert-after", "count"):
             # anchor は前後の空白を落として比べる(照合と同じ)。書くのは連続の中で一番新しい版の形
             if key == "anchor":
                 same = lambda x: tuple(line.strip() for line in x)  # noqa: E731
@@ -699,8 +853,8 @@ class Unified:
         first = "\n".join(line for _, lines in self.fields["anchor"] for line in lines)
         self.vars = sorted(used, key=lambda name: first.find("$" + name))
 
-        # 無い insert は空、無い count は 1 と同じなので書かない
-        for key in ("insert", "insert-after"):
+        # 無い insert / method は空、無い count は 1 と同じなので書かない
+        for key in ("insert", "insert-after", "method"):
             self.fields[key] = [(r, v) for r, v in self.fields[key] if v]
 
         self.fields["count"] = [(r, v) for r, v in self.fields["count"] if v != 1]
@@ -713,7 +867,7 @@ class Unified:
             self.kind = "vars" if self.vars else "same"
 
     @staticmethod
-    def resolves(m, anchor, names, trees):
+    def resolves(m, anchor, names, trees, form="A"):
         """placeholder にした anchor が、その版の木で 1 つの名前の組に定まるか(複数か所にならないか)。"""
         lines = tree_lines(trees, m.version, m.target)
 
@@ -721,7 +875,10 @@ class Unified:
             return True
 
         try:
-            anchors.match_anchor(lines, anchor, names, m.count)
+            if form == "B":
+                anchors.match_replace(lines, anchor, names, m.count)
+            else:
+                anchors.match_anchor(lines, anchor, names, m.count)
         except LookupError as problem:
             # 書式 A の前の木に無い行(前の段が足す行)なら、木では確かめられない
             return str(problem) == "0 か所"
@@ -732,11 +889,11 @@ class Unified:
         return any(r is not None for key in self.fields for r, _ in self.fields[key])
 
 
-def link(versions, per_version, trees):
+def link(versions, per_version, trees, stages=STAGES):
     """段ごとの Chain の並び。"""
     chains = []
 
-    for stage in STAGES:
+    for stage in stages:
         previous = None
 
         for version in versions:
@@ -853,9 +1010,14 @@ def write_file(rules, tail):
         if rule.vars:
             out.append("vars: " + " ".join(rule.vars))
 
+        for range_, methods in rule.fields.get("method", []):
+            out.extend(f"method{' @' + str(range_) if range_ else ''}: {one}" for one in methods)
+
+        names = {"anchor": "replace", "insert": "with"} if getattr(rule, "form", "A") == "B" else {}
+
         for key in ("anchor", "insert", "insert-after"):
             for range_, lines in rule.fields[key]:
-                write_body(out, key, range_, lines)
+                write_body(out, names.get(key, key), range_, lines)
 
         for range_, value in rule.fields["count"]:
             out.append(f"count{' @' + str(range_) if range_ else ''}: {value}")
@@ -869,12 +1031,22 @@ def write_file(rules, tail):
 
 def main():
     args = sys.argv[1:]
-    trees = {}
+    stages = STAGES
+    by_stage = defaultdict(dict)
 
     while "--tree" in args:
         at = args.index("--tree")
-        version, _, root = args[at + 1].partition("=")
-        trees[version] = root
+        head, _, root = args[at + 1].partition("=")
+        stage, _, version = head.rpartition(":")
+
+        for one in [stage] if stage else STAGES:
+            by_stage[one][version] = root
+
+        del args[at:at + 2]
+
+    if "--stages" in args:
+        at = args.index("--stages")
+        stages = tuple(args[at + 1].split(","))
         del args[at:at + 2]
 
     out_root = args[0]
@@ -886,14 +1058,14 @@ def main():
     stats["top"] = []
 
     for version in versions:
-        per_version[version], files_by_version[version] = load_version(repo, version)
+        per_version[version], files_by_version[version] = load_version(repo, version, stages)
 
-    chains = link(versions, per_version, trees)
+    chains = [chain for stage in stages for chain in link(versions, per_version, by_stage[stage], (stage,))]
     layout = place(versions, chains, files_by_version)
 
     # 同じ行に差し込む規則の順が元と入れ替わるなら、その版の対応を切る(順が出力の違いになる)
     while True:
-        conflicts = order_conflicts(versions, per_version, chains, layout, trees)
+        conflicts = order_conflicts(versions, per_version, chains, layout, by_stage, stages)
 
         if not conflicts:
             break
@@ -923,7 +1095,7 @@ def main():
         unified = []
 
         for chain in layout.get(source, []):
-            one = Unified(chain, versions, trees)
+            one = Unified(chain, versions, by_stage[chain.stage])
             unified.append(one)
             count(stats, one, versions, f"{source}#{len(unified)}")
 
@@ -960,10 +1132,10 @@ def count(stats, one, versions, rule_id):
     if one.dropped_vars:
         stats["placeholder をやめた(複数か所)"] += 1
 
-    for key in ("anchor", "insert", "insert-after"):
+    for key in ("anchor", "insert", "insert-after", "method", "file", "count"):
         stats[f"variant 数 {key} {len(one.fields[key]):2d}"] += 1
 
-    total = sum(len(one.fields[key]) for key in ("anchor", "insert", "insert-after"))
+    total = sum(len(one.fields[key]) for key in ("anchor", "insert", "insert-after", "method", "file", "count"))
     stats.setdefault("top", []).append((total, rule_id))
 
 

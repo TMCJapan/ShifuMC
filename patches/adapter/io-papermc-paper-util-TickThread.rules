@@ -1,0 +1,8 @@
+# 1.19.4 の isTickThreadFor は isTickThread を通さず instanceof を直に書いている。同じ判定へ向ける
+versions: 1.19.2..1.19.4
+file: io/papermc/paper/util/TickThread.java
+replace:
+    return Thread.currentThread() instanceof TickThread;
+with:
+    return isTickThread(); // Shifu - vanilla のサーバースレッドは TickThread ではない
+count: 2

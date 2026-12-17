@@ -1,0 +1,91 @@
+# EntityDamageByBlockEvent(ブロックからの被害。CactusBlock・CampfireBlock・MagmaBlock・PointedDripstoneBlock・SweetBerryBushBlock・ConduitBlockEntity)。Paper 26.3 は hurt に渡す DamageSource の後ろに
+# .eventBlockDamager(世界, 位置) を付けて元のブロックを持たせるが、Shifu はどこでも持たせておらず、原因が CUSTOM になっていた。
+# vanilla の式は書き換えられないので、ウィザースカルの規則と同じく vanilla の式を発火層の第 1 引数に渡して包む
+# (行の一部として照合する)。溶岩は CraftBukkit が足した欄 lastLavaContact を使うので写していない。
+#
+# 読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/CactusBlock.java、paper-server/patches/sources/net/minecraft/world/level/block/CampfireBlock.java、paper-server/patches/sources/net/minecraft/world/level/block/MagmaBlock.java、paper-server/patches/sources/net/minecraft/world/level/block/PointedDripstoneBlock.java、paper-server/patches/sources/net/minecraft/world/level/block/SweetBerryBushBlock.java、paper-server/patches/sources/net/minecraft/world/level/block/entity/ConduitBlockEntity.java
+versions: 1.20.4..
+file: net/minecraft/world/level/block/CactusBlock.java
+vars: level
+replace @1.20.4..1.21.1:
+    entity.hurt(world.damageSources().cactus(), 1.0F);
+replace @1.21.3..:
+    $level.damageSources().cactus()
+with @1.20.4..1.21.1:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().cactus(), world, pos), 1.0F);
+with @1.21.3..:
+    dev.shifu.event.ShifuEvents.blockSource($level.damageSources().cactus(), $level, pos)
+
+versions: 1.20.4..
+file: net/minecraft/world/level/block/CampfireBlock.java
+vars: level
+replace @1.20.4..1.20.6:
+    entity.hurt(world.damageSources().inFire(), (float)this.fireDamage);
+replace @1.21..1.21.1:
+    entity.hurt(world.damageSources().campfire(), (float)this.fireDamage);
+replace @1.21.3..:
+    $level.damageSources().campfire()
+with @1.20.4..1.20.6:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().inFire(), world, pos), (float)this.fireDamage);
+with @1.21..1.21.1:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().campfire(), world, pos), (float)this.fireDamage);
+with @1.21.3..:
+    dev.shifu.event.ShifuEvents.blockSource($level.damageSources().campfire(), $level, pos)
+
+versions: 1.20.4..
+file: net/minecraft/world/level/block/MagmaBlock.java
+vars: level
+replace @1.20.4..1.21.1:
+    entity.hurt(world.damageSources().hotFloor(), 1.0F);
+replace @1.21.3..:
+    $level.damageSources().hotFloor()
+with @1.20.4..1.21.1:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().hotFloor(), world, pos), 1.0F);
+with @1.21.3..:
+    dev.shifu.event.ShifuEvents.blockSource($level.damageSources().hotFloor(), $level, pos)
+
+versions: 1.20.4..
+file: net/minecraft/world/level/block/PointedDripstoneBlock.java
+vars: level
+replace @1.20.4..1.21.1:
+    entity.causeFallDamage(fallDistance + 2.0F, 2.0F, world.damageSources().stalagmite());
+replace @1.21.3..:
+    $level.damageSources().stalagmite()
+with @1.20.4..1.21.1:
+    entity.causeFallDamage(fallDistance + 2.0F, 2.0F, dev.shifu.event.ShifuEvents.blockSource(world.damageSources().stalagmite(), world, pos));
+with @1.21.3..:
+    dev.shifu.event.ShifuEvents.blockSource($level.damageSources().stalagmite(), $level, pos)
+
+versions: 1.20.4..
+file: net/minecraft/world/level/block/SweetBerryBushBlock.java
+vars: level
+replace @1.20.4..1.21.1:
+    entity.hurt(world.damageSources().sweetBerryBush(), 1.0F);
+replace @1.21.3..:
+    $level.damageSources().sweetBerryBush()
+with @1.20.4..1.21.1:
+    entity.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().sweetBerryBush(), world, pos), 1.0F);
+with @1.21.3..:
+    dev.shifu.event.ShifuEvents.blockSource($level.damageSources().sweetBerryBush(), $level, pos)
+
+versions: 1.20.4..
+file: net/minecraft/world/level/block/entity/ConduitBlockEntity.java
+vars: level
+replace @1.20.4..1.21.1:
+    blockEntity.destroyTarget.hurt(world.damageSources().magic(), 4.0F);
+replace @1.21.3..:
+    $level.damageSources().magic()
+with @1.20.4..1.21.1:
+    blockEntity.destroyTarget.hurt(dev.shifu.event.ShifuEvents.blockSource(world.damageSources().magic(), world, pos), 4.0F);
+with @1.21.3..1.21.11:
+    dev.shifu.event.ShifuEvents.blockSource($level.damageSources().magic(), $level, pos)
+with @26.1.1..:
+    dev.shifu.event.ShifuEvents.blockSource($level.damageSources().magic(), $level, worldPosition)
+
+# 溶岩(Paper は lastLavaContact を渡す。Shifu の同じ欄は shifuLastLavaContact)。
+versions: 1.20.4..
+file: net/minecraft/world/entity/Entity.java
+replace:
+    this.damageSources().lava()
+with:
+    dev.shifu.event.ShifuEvents.lavaSource(this.damageSources().lava(), this)

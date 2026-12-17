@@ -1,0 +1,42 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# vanilla の LecternBlockEntity.bookAccess は無名クラスなので、CraftBukkit の名前付き
+# LecternInventory の instanceof が当たらず tile が常に null だった。
+# 書見台の無名クラスは patches/anon で shifuLectern を上書きして自身を返す(1.21.11 と同じ形)
+versions: 1.16.5..1.21.1
+file: org/bukkit/craftbukkit/inventory/CraftInventoryLectern.java
+replace:
+    if (inventory instanceof LecternBlockEntity.LecternInventory) {
+with:
+    if (inventory.shifuLectern() != null) {
+
+versions: 1.16.5..1.21.1
+file: org/bukkit/craftbukkit/inventory/CraftInventoryLectern.java
+replace:
+    this.tile = ((LecternBlockEntity.LecternInventory) inventory).getLectern();
+with:
+    this.tile = inventory.shifuLectern();
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 中身は原案と同じで、with の相対字下げだけ直した
+versions: 1.21.3..1.21.4
+file: org/bukkit/craftbukkit/inventory/CraftInventoryLectern.java
+replace:
+    if (inventory instanceof LecternBlockEntity.LecternInventory) {
+                this.tile = ((LecternBlockEntity.LecternInventory) inventory).getLectern();
+with:
+    if (inventory.shifuLectern() != null) {
+        this.tile = inventory.shifuLectern();
+
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 中身は原案と同じで、with の相対字下げだけ直した
+versions: 1.21.5..
+file: org/bukkit/craftbukkit/inventory/CraftInventoryLectern.java
+replace:
+    if (inventory instanceof LecternBlockEntity.LecternInventory) {
+                this.provider = ((LecternBlockEntity.LecternInventory) inventory).getLectern();
+with:
+    if (inventory.shifuLectern() != null) {
+        this.provider = inventory.shifuLectern();
