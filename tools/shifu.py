@@ -5,6 +5,7 @@
     python tools/shifu.py lint
     python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
     python tools/shifu.py src <バージョン> <出力の木>
+    python tools/shifu.py javac <バージョン> <出力> [--base-tree <木>] [--adapter-tree <木>]
 
 resolve は <木> で anchor を照合して versions/<バージョン>/anchors.lock を書き、--base-tree の木で前の段
 (patches/access、narrow、shim、hand)を照合して versions/<バージョン>/pretree.lock を書く。--check は書かずに
@@ -21,6 +22,10 @@ apply は lock の anchor で規則を当てる。<木> には patches/anon、wi
 pretree は書式 A の前の段まで当てた木を作る(tools/rules/pretree.py)。
 src は src/event、src/paper、shifu-bootstrap、shifu-events から、そのバージョンのソースの木を <出力の木> に書く
 (tools/rules/srctree.py)。
+javac は src/event と、規則と hand を当てた vanilla の木のうち dev.shifu を参照するか書き換えたファイルと、
+patches/adapter で書き換えたアダプタ層のファイルを javac でコンパイルし、エラーを <出力>/errors.txt に書く
+(tools/rules/javacheck.py)。--base-tree と --adapter-tree は resolve と同じく local.toml で省ける。
+JDK は local.toml の jdk か環境変数 SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25 で渡す。
 lint は patches の規則の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
 戻せるかを見る。
 """
@@ -34,6 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "rules"))
 
 import anchors  # noqa: E402
+import javacheck  # noqa: E402
 import prestage  # noqa: E402
 import pretree  # noqa: E402
 import rulefile  # noqa: E402
@@ -236,9 +242,34 @@ def cmd_src(args):
     return 0
 
 
+def local_toml(version):
+    path = os.path.join(version_dir(version), "local.toml")
+
+    if not os.path.isfile(path):
+        return {}
+
+    with open(path, "rb") as handle:
+        return tomllib.load(handle)
+
+
+def cmd_javac(args):
+    base = take(args, "--base-tree")
+    adapter = take(args, "--adapter-tree")
+    version, out = args
+    load()
+
+    try:
+        return javacheck.run(version, out, input_tree(version, base, "base_tree", "--base-tree"),
+                             input_tree(version, adapter, "adapter_tree", "--adapter-tree"), local_toml(version),
+                             src_entries(version))
+    except (LookupError, ValueError) as problem:
+        print(problem, file=sys.stderr)
+        return 1
+
+
 def main():
     commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "pretree": pretree.main,
-                "src": cmd_src}
+                "src": cmd_src, "javac": cmd_javac}
 
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         print(__doc__, file=sys.stderr)
