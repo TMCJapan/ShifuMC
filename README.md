@@ -64,6 +64,8 @@ Paper の作業場を作り(既定はリポジトリの親の `shifu-pw/<版>`)�
 `build/<版>/dist` に置いて、空の場所で起動して Done まで見る。中間物も `build/<版>/` に置く(git 管理外)。
 JDK と Paper の clone 元は `tools/env.local.sh`(git 管理外)か環境変数で渡す。名前は `tools/make/env.sh` の頭にある。
 段ごとの中身は `tools/make/build.sh` の頭に書いてある。
+規則は `versions/<版>/pretree.lock` と `anchors.lock` と照合して当て、合わなければ止まる。
+`required-members.txt` が変わって合わなくなったときは、`SHIFU_VERSION=<版> sh tools/make/relock.sh` で lock を作り直す。
 
 ## ライセンス
 

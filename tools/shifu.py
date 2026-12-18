@@ -340,6 +340,9 @@ def cmd_env(args):
         # Spigot 向けのプラグインを写す表(tools/make/make_plugin_mappings.py)を作るか。
         # ブランチの closure.sh で作っていたのは 1.14〜1.19.4
         "PLUGIN_MAPPINGS": "1" if key <= (1, 19, 4) else "",
+        # Shifu が触ったファイルだけを Paper-Server に写すか(tools/make/env.sh の shifu_stage_tree)。
+        # ブランチで closure.ps1 -TouchedOnly で組んでいたのは 1.14〜1.19.4
+        "TOUCHED_ONLY": "1" if key <= (1, 19, 4) else "",
     }
 
     for name, value in values.items():

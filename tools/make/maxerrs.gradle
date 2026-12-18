@@ -1,6 +1,10 @@
 allprojects {
     tasks.withType(JavaCompile).configureEach {
-        options.compilerArgs.addAll(['-Xmaxerrs', '5000'])
+        // -Xdiags:verbose は、候補が 1 つのメソッドの引数違いを「incompatible types」に縮めずに
+        // 「method X in class Y cannot be applied」で出させる(tools/make/required_members.py が読む形)。
+        // 1.16.5 の ChunkStatus.getStatus(String) は vanilla の getStatus(int) と同じ名前なので、
+        // 縮めた形では要求に入らず、shim が写した ChunkSerializer.getStatus(CompoundTag) が組めなかった。
+        options.compilerArgs.addAll(['-Xmaxerrs', '5000', '-Xdiags:verbose'])
         // 差分コンパイルだと、前の回に通ったファイルを見直さないので
         // エラーの数が「今の木の状態」ではなく「前の回との差」になる。
         // 同じ入力で 496 と 617 を行き来したのはこれが原因。

@@ -42,6 +42,7 @@ class EnvTest(unittest.TestCase):
         self.assertEqual(values["SETUP"], "'setup-classic.sh'")
         self.assertEqual(values["MOONRISE"], "'1'")
         self.assertEqual(values["PLUGIN_MAPPINGS"], "''")
+        self.assertEqual(values["TOUCHED_ONLY"], "''")
         self.assertEqual((values["JDK_MIN"], values["JDK_MAX"]), ("'21'", "'21'"))
 
     def test_spigot(self):
@@ -49,6 +50,7 @@ class EnvTest(unittest.TestCase):
         self.assertEqual(values["LAYOUT"], "'classic'")
         self.assertEqual(values["SETUP"], "'setup-spigot.sh'")
         self.assertEqual(values["PLUGIN_MAPPINGS"], "'1'")
+        self.assertEqual(values["TOUCHED_ONLY"], "'1'")
         self.assertEqual((values["JDK_MIN"], values["JDK_MAX"]), ("'17'", "'17'"))
 
 

@@ -78,7 +78,8 @@ shifu_patch() {
 before=999999
 rm -f "$GAP.prev"
 
-for round in 1 2 3 4 5 6 7 8 9 10; do
+# 1.16.5 は LinkCheck の分を足して 10 周かかった
+for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
     shifu_patch
 
     # javac まで届かずに落ちた回は掛け直す。paperweight は設定の段で git を起動して有無を確かめ、
@@ -110,7 +111,21 @@ for round in 1 2 3 4 5 6 7 8 9 10; do
 
     if [ "$count" = "0" ]; then
         echo "COMPILED"
-        break
+
+        # Shifu が触ったファイルだけを組むバージョン(tools/shifu.py env の TOUCHED_ONLY)は、触っていない
+        # クラスを公式のバイトコードに戻す。Paper がそこに足したメンバーを別のクラスが参照していると、
+        # compile は通っても実行時に NoSuchFieldError になる(1.16.5 で 152 件)。LinkCheck で数えて要求に足し、
+        # 足したものがあればもう 1 周回す(ブランチの tools/link_to_required.py を手で回していた手順)。
+        [ -n "$TOUCHED_ONLY" ] || break
+        sh "$SHIFU/tools/make/postcompile.sh" --link-only
+        cp "$REQ" "$REQ.bak"
+        added=$(python "$SHIFU/tools/make/link_to_required.py" "$BUILD/link-missing.txt" "$REQ" "$TREE" | tail -1)
+        echo "round $round: LinkCheck から足した要求 $added"
+        [ "$added" != "0" ] || break
+
+        before=999999
+        rm -f "$GAP.prev"
+        continue
     fi
 
     # javac は宣言の段でエラーがあると本体の段まで進まない。空の required-members.txt から始めると、
@@ -145,18 +160,11 @@ for round in 1 2 3 4 5 6 7 8 9 10; do
 done
 
 if [ "$count" != "0" ]; then
-    echo "10 回で閉じなかった" >&2
+    echo "15 回で閉じなかった" >&2
     exit 1
 fi
 
-# 要求が揃った木を、lock と照合しながら当て直す。
-# lock はブランチの required-members.txt(作業の履歴で増えた分を含む)で作った木に合わせてある。
-# ここで作った required-members.txt はコンパイルに要る分だけなので、shim が足す宣言が減って lock と合わない
-# バージョンがある(1.21.1)。そのときは最後の回と同じく lock 無しで当てた木で進め、そう書き残す。
-if shifu_patch --locked; then
-    echo "LOCKED"
-else
-    echo "lock と合わない。lock 無しで当てた木で進める" >&2
-    shifu_patch
-    echo "UNLOCKED"
-fi
+# 要求が揃った木を、lock と照合しながら当て直す。lock を作った木と違えば止まる。
+# required-members.txt が変わって shim が足す宣言が変わったときは、tools/make/relock.sh で lock を作り直す。
+shifu_patch --locked
+echo "LOCKED"

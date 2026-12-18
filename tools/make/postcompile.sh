@@ -1,7 +1,9 @@
 #!/bin/sh
 # コンパイルしたあと、jar を作る前にやること。
 #
-#     SHIFU_VERSION=<バージョン> sh tools/make/postcompile.sh
+#     SHIFU_VERSION=<バージョン> sh tools/make/postcompile.sh [--link-only]
+#
+# --link-only は 4 と 5 だけを行う(tools/make/closure.sh が、Shifu が触ったファイルだけを組むバージョンで呼ぶ)。
 #
 # 出力の一覧(lvt-differs.txt など)は build/<バージョン>/ に書く。
 #
@@ -27,6 +29,8 @@
 set -e
 set -o pipefail
 
+LINK_ONLY=
+[ "${1:-}" = --link-only ] && LINK_ONLY=1
 . "$(dirname "$0")/env.sh"
 CLASSES=$PW/paper-server/build/classes/java/main
 
@@ -116,6 +120,14 @@ if [ -d "$BUILD/run/libraries" ]; then
     set -- "$(cygpath -m "$BUILD/run/libraries")"
 else
     set -- "$(cygpath -m "$HOME/.gradle/caches/modules-2/files-2.1")" "$(cygpath -m "$API_LIBS")"
+fi
+
+if [ -n "$LINK_ONLY" ]; then
+    # 作りたての作業場には Paper-API の jar がまだ無い(LinkCheck は無い置き場を渡すと止まる)
+    [ -d "$API_LIBS" ] || set -- "$(cygpath -m "$HOME/.gradle/caches/modules-2/files-2.1")"
+    python tools/make/keep_vanilla_classes.py "$CLASSES_M" "$MOJANG"
+    "$JAVA_HOME/bin/java" -cp "$CP" dev.shifu.lvtmatch.LinkCheck "$CLASSES_M"         "$(cygpath -m "$BUILD/kept-classes.txt")"         "$(cygpath -m "$BUILD/link-missing.txt")" "$MOJANG" "$@" | tail -2
+    exit 0
 fi
 
 "$JAVA_HOME/bin/java" -cp "$CP" dev.shifu.lvtmatch.FrameFix "$CLASSES_M" "$MOJANG" "$@" \

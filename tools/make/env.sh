@@ -19,7 +19,8 @@
 #   SHIFU_BASE     vanilla の基点コミット  既定: 作業場の履歴の「paper Imports」
 #
 # 読める変数: SHIFU PW BUILD TREE SOURCES ADAPTER RESOURCES LAYOUT JAVA GRADLEW MC_VERSION
-#             PAPER_COMMIT MOONRISE SETUP JDK_MIN JDK_MAX PLUGIN_MAPPINGS BUNDLER_JAR SERVER_JAR GRADLE_SKIP
+#             PAPER_COMMIT MOONRISE SETUP JDK_MIN JDK_MAX PLUGIN_MAPPINGS TOUCHED_ONLY BUNDLER_JAR SERVER_JAR
+#             GRADLE_SKIP
 
 # 呼び出し元の位置からリポジトリのルートを探す。tools/make/ の直下でも
 # tools/make/<道具>/ の下でも同じように効くように、目印が見つかるまで上へ辿る。
@@ -251,9 +252,19 @@ shifu_stage_tree() {
     #
     # 写すのは python 1 回で行う。ファイルごとに mkdir と cp を起こすと 1 周に 3000 回ほど fork し、
     # このマシンでは子が 0xC0000005 で落ちて「cp: Permission denied」で止まる(1.21 で 2 回続けて止まった)。
+    #
+    # 1.19.4 までは Shifu が触ったファイルだけを写す(tools/shifu.py env の TOUCHED_ONLY。ブランチの
+    # closure.ps1 -TouchedOnly)。Paper が持つだけのファイルは Paper の版のまま組む。逆コンパイルした木は
+    # そのままでは通らないファイルが多い(1.16.5 の MenuType.MenuSupplier は中身の無い interface)。
+    # 触っていないクラスは postcompile で公式のバイトコードに戻る。versions/<バージョン>/vanilla-files.txt に
+    # 書いたものは、触っていなくても vanilla の木から写す。
     (
-        git -C "$PW/Paper-Server" ls-files -- src/main/java/net src/main/java/com \
-            src/main/java/ca | sed 's|^src/main/java/||'
+        if [ -z "$TOUCHED_ONLY" ]; then
+            git -C "$PW/Paper-Server" ls-files -- src/main/java/net src/main/java/com \
+                src/main/java/ca | sed 's|^src/main/java/||'
+        elif [ -f "$SHIFU/versions/$SHIFU_VERSION/vanilla-files.txt" ]; then
+            grep -v '^#' "$SHIFU/versions/$SHIFU_VERSION/vanilla-files.txt"
+        fi
         git -C "$TREE" status --porcelain | sed 's/^...//'
     ) | python -c '
 import os, shutil, sys
