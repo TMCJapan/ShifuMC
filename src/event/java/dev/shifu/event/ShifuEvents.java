@@ -1253,7 +1253,7 @@ public final class ShifuEvents {
     private record Award(net.minecraft.world.phys.Vec3 pos, int value) {
     }
 
-// ShifuEvents.awardGoesOn @..1.21.1
+// ShifuEvents.awardGoesOn @..1.21.5
     /**
      * {@code ExperienceOrb.award} のループで、既にあるオーブへ足す判定({@code tryMergeToExisting})の手前。
      * 死亡の控えを取っている最中なら、その回の量を控えに入れて false を返し、呼ぶ側はその回を飛ばす。
@@ -1264,32 +1264,10 @@ public final class ShifuEvents {
      *
      * <p>控えた分は {@link #releaseExperience} が、量が変えられていなければ同じ位置で
      * もう 1 度 award に通す(足し込むかどうかはそのとき vanilla が決める)。
-     */
-    public static boolean awardGoesOn(final net.minecraft.world.phys.Vec3 pos, final int value) {
-        final DeathCapture current = capture;
-
-        if (current == null) {
-            return true;
-        }
-
-        current.awards.add(new Award(pos, value));
-
-        return false;
-    }
-
-// ShifuEvents.awardGoesOn @1.21.3..1.21.5
-    /**
-     * {@code ExperienceOrb.award} のループで、既にあるオーブへ足す判定({@code tryMergeToExisting})の手前。
-     * 死亡の控えを取っている最中なら、その回の量を控えに入れて false を返し、呼ぶ側はその回を飛ばす。
      *
-     * <p>足し込まれた経験値は新しいオーブにならず addFreshEntity を通らないので、{@link #addEntityGoesOn} では
-     * 控えられない。そのため PlayerDeathEvent / EntityDeathEvent の {@code getDroppedExp} に入らず、
-     * {@code setDroppedExp(0)} でも消せなかった。控えを取っていなければ参照 1 つの比較で true。
-     *
-     * <p>控えた分は {@link #releaseExperience} が、量が変えられていなければ同じ位置でもう 1 度 award に通す
-     * (足し込むかどうかはそのとき vanilla が決める)。1.21.5 の award は向きを取らない。
+     * <p>この範囲の award は向きを取らない。{@code direction} は使わず、呼ぶ側は {@code Vec3.ZERO} を渡す。
      */
-    public static boolean awardGoesOn(final net.minecraft.world.phys.Vec3 pos, final int value) {
+    public static boolean awardGoesOn(final net.minecraft.world.phys.Vec3 pos, final net.minecraft.world.phys.Vec3 direction, final int value) {
         final DeathCapture current = capture;
 
         if (current == null) {
@@ -3006,7 +2984,7 @@ public final class ShifuEvents {
         return infectionFired == victim;
     }
 
-// ShifuEvents.killedEntity @1.21.3..
+// ShifuEvents.killedEntity @1.19..
     /**
      * EntityDeathEvent(殺した側の {@code killedEntity} が false を返した死亡。ゾンビが村人をゾンビ村人に変えたとき)。
      * vanilla の {@code die} は {@code killedEntity} が true のときだけ {@code dropAllDeathLoot} を呼ぶので、
@@ -3344,7 +3322,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3409,7 +3387,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3470,7 +3448,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3531,7 +3509,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3593,7 +3571,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3663,7 +3641,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3733,7 +3711,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3803,7 +3781,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3873,7 +3851,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -3943,7 +3921,7 @@ public final class ShifuEvents {
      * @return vanilla の続きへ進んでよいか。取り消されたら false
      */
     public static boolean entityDamageBefore(
-            final LivingEntity entity,
+            final LivingEntity entity, final ServerLevel level,
             final net.minecraft.world.damagesource.DamageSource source, final float amount) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return true;
@@ -4712,10 +4690,11 @@ public final class ShifuEvents {
      *
      * @return 世界に入れてよいか
      */
-    public static boolean playerDropItem(final ServerPlayer player,
+    public static boolean playerDropItem(final LivingEntity dropper,
                                          final net.minecraft.world.entity.item.ItemEntity entity,
                                          final boolean thrownFromHand) {
-        if (player.isDeadOrDying()
+        if (!(dropper instanceof ServerPlayer player)
+                || player.isDeadOrDying()
                 || !listening(org.bukkit.event.player.PlayerDropItemEvent.getHandlerList())) {
             return true;
         }
@@ -4753,10 +4732,11 @@ public final class ShifuEvents {
      *
      * @return 世界に入れてよいか
      */
-    public static boolean playerDropItem(final ServerPlayer player,
+    public static boolean playerDropItem(final LivingEntity dropper,
                                          final net.minecraft.world.entity.item.ItemEntity entity,
                                          final boolean thrownFromHand) {
-        if (player.getHealth() <= 0.0F
+        if (!(dropper instanceof ServerPlayer player)
+                || player.getHealth() <= 0.0F
                 || !listening(org.bukkit.event.player.PlayerDropItemEvent.getHandlerList())) {
             return true;
         }
@@ -5832,7 +5812,7 @@ public final class ShifuEvents {
      *
      * @return 続けてよいか
      */
-    public static boolean pearlLanding(final ServerPlayer player, final Entity pearl) {
+    public static boolean pearlLanding(final ServerPlayer player, final ServerLevel level, final Vec3 pos) {
         pearlPlayer = null;
         pearlTo = null;
         if (!listening(PlayerTeleportEvent.getHandlerList())) {
@@ -5840,9 +5820,7 @@ public final class ShifuEvents {
         }
 
         final Location from = player.getBukkitEntity().getLocation();
-        final Location to = pearl.getBukkitEntity().getLocation();
-        to.setPitch(from.getPitch());
-        to.setYaw(from.getYaw());
+        final Location to = new Location(level.getWorld(), pos.x, pos.y, pos.z, from.getYaw(), from.getPitch());
         final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), from, to.clone(), TeleportCause.ENDER_PEARL);
         if (!event.callEvent()) {
             return false;
@@ -5870,7 +5848,7 @@ public final class ShifuEvents {
      *
      * @return 続けてよいか
      */
-    public static boolean pearlLanding(final ServerPlayer player, final Entity pearl) {
+    public static boolean pearlLanding(final ServerPlayer player, final ServerLevel level, final Vec3 pos) {
         pearlPlayer = null;
         pearlTo = null;
         if (!listening(PlayerTeleportEvent.getHandlerList())) {
@@ -5878,9 +5856,7 @@ public final class ShifuEvents {
         }
 
         final Location from = player.getBukkitEntity().getLocation();
-        final Location to = pearl.getBukkitEntity().getLocation();
-        to.setPitch(from.getPitch());
-        to.setYaw(from.getYaw());
+        final Location to = new Location(level.getWorld(), pos.x, pos.y, pos.z, from.getYaw(), from.getPitch());
         final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), from, to.clone(), TeleportCause.ENDER_PEARL);
         if (!event.callEvent()) {
             return false;
@@ -5908,7 +5884,7 @@ public final class ShifuEvents {
      *
      * @return 続けてよいか
      */
-    public static boolean pearlLanding(final ServerPlayer player, final Entity pearl) {
+    public static boolean pearlLanding(final ServerPlayer player, final ServerLevel level, final Vec3 pos) {
         pearlPlayer = null;
         pearlTo = null;
         if (!listening(PlayerTeleportEvent.getHandlerList())) {
@@ -5916,9 +5892,7 @@ public final class ShifuEvents {
         }
 
         final Location from = player.getBukkitEntity().getLocation();
-        final Location to = pearl.getBukkitEntity().getLocation();
-        to.setPitch(from.getPitch());
-        to.setYaw(from.getYaw());
+        final Location to = new Location(level.getWorld(), pos.x, pos.y, pos.z, from.getYaw(), from.getPitch());
         final PlayerTeleportEvent event = new PlayerTeleportEvent(player.getBukkitEntity(), from, to.clone(), TeleportCause.ENDER_PEARL);
         if (!event.callEvent()) {
             return false;
@@ -12903,7 +12877,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -12942,7 +12916,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -12979,7 +12953,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -13016,7 +12990,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(org.bukkit.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -13055,7 +13029,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -13093,7 +13067,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -13131,7 +13105,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -13169,7 +13143,7 @@ public final class ShifuEvents {
      *
      * @return その位置を vanilla のとおり壊してよいか
      */
-    public static boolean tntPrimeByExplosion(final net.minecraft.world.level.Level level, final BlockPos pos,
+    public static boolean tntPrimeByExplosion(final ServerLevel level, final BlockPos pos,
                                               final net.minecraft.world.level.Explosion explosion) {
         if (!listening(com.destroystokyo.paper.event.block.TNTPrimeEvent.getHandlerList())) {
             return true;
@@ -17380,17 +17354,44 @@ public final class ShifuEvents {
         return true;
     }
 
-// ShifuEvents.blockFormOverTime @1.17..1.20.2
+// ShifuEvents.blockFormOverTime @1.19..1.20.2
     /**
      * BlockFormEvent(銅などが時間で変わる)。vanilla の置く行の前で呼ぶ。登録があれば次の状態をここで求め、
      * Paper と同じく置く前に出して、取り消されなければ置く(CraftEventFactory.handleBlockFormEvent)。
      * 次の状態を求めるのはここか vanilla の行のどちらか 1 度だけ。
      *
+     * <p>{@code random} は使わない。この範囲の getNext は乱数を取らない。
+     *
      * @return ここで済ませたか(true なら vanilla の行を走らせない)。登録が無ければ false
      */
     public static boolean blockFormOverTime(final net.minecraft.world.level.block.ChangeOverTimeBlock<?> block,
                                             final net.minecraft.world.level.block.state.BlockState state,
-                                            final net.minecraft.server.level.ServerLevel level, final BlockPos pos) {
+                                            final net.minecraft.server.level.ServerLevel level, final BlockPos pos,
+                                            final net.minecraft.util.RandomSource random) {
+        if (!listening(org.bukkit.event.block.BlockFormEvent.getHandlerList())) {
+            return false;
+        }
+
+        block.getNext(state).ifPresent(next ->
+                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(level, pos, next, 3));
+
+        return true;
+    }
+
+// ShifuEvents.blockFormOverTime @1.17..1.18.2
+    /**
+     * BlockFormEvent(銅などが時間で変わる)。vanilla の置く行の前で呼ぶ。登録があれば次の状態をここで求め、
+     * Paper と同じく置く前に出して、取り消されなければ置く(CraftEventFactory.handleBlockFormEvent)。
+     * 次の状態を求めるのはここか vanilla の行のどちらか 1 度だけ。
+     *
+     * <p>{@code random} は使わない。この範囲の getNext は乱数を取らない。
+     *
+     * @return ここで済ませたか(true なら vanilla の行を走らせない)。登録が無ければ false
+     */
+    public static boolean blockFormOverTime(final net.minecraft.world.level.block.ChangeOverTimeBlock<?> block,
+                                            final net.minecraft.world.level.block.state.BlockState state,
+                                            final net.minecraft.server.level.ServerLevel level, final BlockPos pos,
+                                            final java.util.Random random) {
         if (!listening(org.bukkit.event.block.BlockFormEvent.getHandlerList())) {
             return false;
         }
@@ -17419,14 +17420,15 @@ public final class ShifuEvents {
     /**
      * ブロックからの被害の DamageSource に元のブロックを持たせる(EntityDamageByBlockEvent にするため。Paper の .directBlock と同じ)。
      * 登録が無ければ渡されたものをそのまま返す。
+     * この範囲の directBlock は Level を取る。呼ぶ側はどれも Level を渡す。
      */
     public static net.minecraft.world.damagesource.DamageSource blockSource(final net.minecraft.world.damagesource.DamageSource source,
-                                                                           final net.minecraft.world.level.Level level, final BlockPos pos) {
+                                                                           final net.minecraft.world.level.LevelAccessor level, final BlockPos pos) {
         if (!listening(org.bukkit.event.entity.EntityDamageEvent.getHandlerList())) {
             return source;
         }
 
-        return source.directBlock(level, pos);
+        return source.directBlock((net.minecraft.world.level.Level) level, pos);
     }
 
 // ShifuEvents.blockDamager @..1.20.2
@@ -17503,7 +17505,7 @@ public final class ShifuEvents {
      * die の頭で出し、取り消されたら村人を生き返らせる(Paper と同じく変身しない)。取り消されなかったその死亡が
      * このあとここに来たときは、イベントを出さない。落とし物と経験値はイベントのすぐあとに出し終えているので、ここで捕まえた分は捨てる。
      */
-    public static void entityDeath(final LivingEntity victim,
+    public static void entityDeath(final ServerLevel level, final LivingEntity victim,
                                    final net.minecraft.world.damagesource.DamageSource source,
                                    final List<net.minecraft.world.entity.Entity.DefaultDrop> drops) {
         if (drops == null) {
@@ -17562,7 +17564,8 @@ public final class ShifuEvents {
      * die の頭で出し、取り消されたら村人を生き返らせる(Paper と同じく変身しない)。取り消されなかったその死亡が
      * このあとここに来たときは、イベントを出さない。落とし物と経験値はイベントのすぐあとに出し終えているので、ここで捕まえた分は捨てる。
      */
-    public static void entityDeath(final LivingEntity victim,
+    public static void entityDeath(final ServerLevel level, final LivingEntity victim,
+                                   final net.minecraft.world.damagesource.DamageSource source,
                                    final List<net.minecraft.world.entity.Entity.DefaultDrop> drops) {
         if (drops == null) {
             return;
@@ -17620,7 +17623,8 @@ public final class ShifuEvents {
      * die の頭で出し、取り消されたら村人を生き返らせる(Paper と同じく変身しない)。取り消されなかったその死亡が
      * このあとここに来たときは、イベントを出さない。落とし物と経験値はイベントのすぐあとに出し終えているので、ここで捕まえた分は捨てる。
      */
-    public static void entityDeath(final LivingEntity victim,
+    public static void entityDeath(final ServerLevel level, final LivingEntity victim,
+                                   final net.minecraft.world.damagesource.DamageSource source,
                                    final List<net.minecraft.world.entity.item.ItemEntity> drops) {
         if (drops == null) {
             return;
@@ -17675,7 +17679,8 @@ public final class ShifuEvents {
      * EntityDeathEvent。vanilla が落とし物と経験値を出し終えた直後(控えから世界へ出す)。
      * 取り消されたら蘇生はせず、落とし物と経験値を vanilla のとおり出す。
      */
-    public static void entityDeath(final LivingEntity victim,
+    public static void entityDeath(final ServerLevel level, final LivingEntity victim,
+                                   final net.minecraft.world.damagesource.DamageSource source,
                                    final List<net.minecraft.world.entity.item.ItemEntity> drops) {
         if (drops == null) {
             return;
@@ -17816,7 +17821,8 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim,
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
                                               final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
@@ -17827,7 +17833,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, source, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -17865,7 +17871,8 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim,
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
                                               final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
@@ -17876,7 +17883,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, source, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -17914,7 +17921,8 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim,
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
                                               final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
@@ -17925,7 +17933,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, source, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -17963,7 +17971,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -17973,7 +17983,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18011,7 +18021,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18021,7 +18033,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18059,7 +18071,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18069,7 +18083,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18107,7 +18121,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18117,7 +18133,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18155,7 +18171,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18165,7 +18183,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18203,7 +18221,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18213,7 +18233,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18251,7 +18271,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18261,7 +18283,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18299,7 +18321,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18309,7 +18333,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18347,7 +18371,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18357,7 +18383,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18395,7 +18421,9 @@ public final class ShifuEvents {
      *
      * @return 取り消されたか。true なら呼び手は die を抜ける
      */
-    public static boolean infectionDeathEvent(final LivingEntity victim) {
+    public static boolean infectionDeathEvent(final ServerLevel level,
+                                              final LivingEntity victim,
+                                              final net.minecraft.world.damagesource.DamageSource source) {
         if (infectionVictim != victim) {
             return false;
         }
@@ -18405,7 +18433,7 @@ public final class ShifuEvents {
         infectionDrops = null;
         infectionEquipment = null;
         infectionEvent = null;
-        entityDeath(victim, drops);
+        entityDeath(level, victim, source, drops);
         infectionVictim = null;
 
         final org.bukkit.event.entity.EntityDeathEvent cancelled = infectionEvent;
@@ -18441,51 +18469,6 @@ public final class ShifuEvents {
      */
     public static boolean infectionDropped(final LivingEntity victim) {
         return infectionFired == victim;
-    }
-
-// ShifuEvents.killedEntity @1.20.6..1.21.1
-    /**
-     * EntityDeathEvent(殺した側の {@code killedEntity} が false を返した死亡。ゾンビが村人をゾンビ村人に変えたとき)。
-     * vanilla の {@code die} は {@code killedEntity} が true のときだけ {@code dropAllDeathLoot} を呼ぶので、
-     * {@link #entityDeath} の差し込みを通らない。Paper は EntityDeathEvent を {@code killedEntity} より前に出すので出る。
-     * 落とし物は vanilla が出さないので空で出す。
-     * 取り消しによる蘇生はしない({@link #entityDeath} と同じ)。
-     *
-     *
-     * @return {@code killedEntity} の値をそのまま
-     */
-    public static boolean killedEntity(final boolean killed,
-                                       final LivingEntity victim,
-                                       final net.minecraft.world.damagesource.DamageSource source) {
-        if (killed || !listening(org.bukkit.event.entity.EntityDeathEvent.getHandlerList())) {
-            return killed;
-        }
-
-        entityDeath(victim, source, beginDeathDrops());
-
-        return killed;
-    }
-
-// ShifuEvents.killedEntity @1.19..1.20.5
-    /**
-     * EntityDeathEvent(殺した側の {@code killedEntity} が false を返した死亡。ゾンビが村人をゾンビ村人に変えたとき)。
-     * vanilla の {@code die} は {@code killedEntity} が true のときだけ {@code dropAllDeathLoot} を呼ぶので、
-     * {@link #entityDeath} の差し込みを通らない。Paper は EntityDeathEvent を {@code killedEntity} より前に出すので出る。
-     * 落とし物は vanilla が出さないので空で出す。
-     * 取り消しによる蘇生はしない({@link #entityDeath} と同じ)。
-     *
-     *
-     * @return {@code killedEntity} の値をそのまま
-     */
-    public static boolean killedEntity(final boolean killed,
-                                       final LivingEntity victim) {
-        if (killed || !listening(org.bukkit.event.entity.EntityDeathEvent.getHandlerList())) {
-            return killed;
-        }
-
-        entityDeath(victim, beginDeathDrops());
-
-        return killed;
     }
 
 // ShifuEvents.signInWorld @1.17..

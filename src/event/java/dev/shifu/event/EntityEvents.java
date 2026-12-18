@@ -15051,7 +15051,7 @@ public final class EntityEvents {
         }
 
         armorStandFired = stand;
-        ShifuEvents.entityDeath(stand, source, drops);
+        ShifuEvents.entityDeath((ServerLevel) stand.level(), stand, source, drops);
     }
 
 // EntityEvents.armorStandDeath @1.20.2..1.20.5
@@ -15070,7 +15070,7 @@ public final class EntityEvents {
         }
 
         armorStandFired = stand;
-        ShifuEvents.entityDeath(stand, drops);
+        ShifuEvents.entityDeath((ServerLevel) stand.level(), stand, source, drops);
     }
 
 // EntityEvents.armorStandDeath @..1.20.1
@@ -15089,7 +15089,7 @@ public final class EntityEvents {
         }
 
         armorStandFired = stand;
-        ShifuEvents.entityDeath(stand, drops);
+        ShifuEvents.entityDeath(((org.bukkit.craftbukkit.CraftWorld) stand.getBukkitEntity().getWorld()).getHandle(), stand, source, drops);
     }
 
 // EntityEvents.armorStandKill @1.20.6..1.21.1
