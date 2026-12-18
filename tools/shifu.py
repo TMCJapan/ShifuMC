@@ -335,6 +335,12 @@ def cmd_env(args):
         # paperweight の版を Paper の build.gradle.kts の書いたものから差し替える(tools/make/setup.sh)。
         # 空なら差し替えない
         "PAPERWEIGHT": conf.get("paperweight", ""),
+        # classic の vanilla の木の作り方。空なら paperweight の decompileJar.jar、codebook なら
+        # tools/make/vanilla-tree.ps1(tools/make/setup-classic.sh)
+        "VANILLA_TREE": conf.get("vanilla_tree", ""),
+        # classic の Paper のパッチの当て方(tools/make/setup-classic.sh)。空ならファイルごと、am なら
+        # paperweight の git am が通ったところまで使う
+        "PAPER_APPLY": conf.get("paper_apply", ""),
         # 1.16.5 以前の Paper は ./paper の bash と maven で組む版で、tools/make/setup-spigot.sh で作業場を作る
         "SETUP": "setup.sh" if conf["layout"] != "classic" else (
             "setup-spigot.sh" if key < (1, 17) else "setup-classic.sh"),

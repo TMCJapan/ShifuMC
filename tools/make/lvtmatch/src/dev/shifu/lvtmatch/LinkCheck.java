@@ -139,14 +139,35 @@ public final class LinkCheck {
         System.out.println("unknown " + unknown.size() + " -> " + out.resolveSibling("link-unknown.txt"));
     }
 
-    /** 4 つめより後ろは、親や interface を読むためのライブラリ(jar か jar のあるディレクトリ)。 */
+    /**
+     * 4 つめより後ろは、親や interface を読むためのライブラリ(jar か、jar かクラスのあるディレクトリ)。
+     * {@code @<ファイル>} は 1 行 1 つの一覧(gradle が書いた compile-classpath.txt)。
+     * 並べるとコマンド行の長さの上限を超えるので、ファイルで渡す。
+     */
     private static URLClassLoader classpath(final String[] args) throws IOException {
         final List<URL> urls = new ArrayList<>();
+        final List<String> entries = new ArrayList<>();
 
         for (int i = 4; i < args.length; i++) {
-            final Path entry = Path.of(args[i]);
+            if (args[i].startsWith("@")) {
+                for (final String line : Files.readAllLines(Path.of(args[i].substring(1)), StandardCharsets.UTF_8)) {
+                    // gradle の一覧には、まだ作られていない出力のディレクトリも載る
+                    if (!line.isBlank() && Files.exists(Path.of(line.strip()))) {
+                        entries.add(line.strip());
+                    }
+                }
+            } else {
+                entries.add(args[i]);
+            }
+        }
+
+        for (final String name : entries) {
+            final Path entry = Path.of(name);
 
             if (Files.isDirectory(entry)) {
+                // paper-api のようなプロジェクトの依存は、jar ではなくクラスのディレクトリで渡ってくる
+                urls.add(entry.toUri().toURL());
+
                 try (Stream<Path> walk = Files.walk(entry)) {
                     for (final Path jar : (Iterable<Path>) walk.filter(p -> p.toString().endsWith(".jar"))::iterator) {
                         urls.add(jar.toUri().toURL());

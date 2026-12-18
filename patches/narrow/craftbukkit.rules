@@ -12,7 +12,9 @@
 #
 # 代わりに、Paper から写した本体の側で絞る。入る値は同じ(サーバー側の世界)で、
 # vanilla の行は 1 行も触らない。
-versions: 1.19..1.19.4
+# 1.19 と 1.19.1 は要求に loadCallback / unloadCallback が上がらず(呼ぶのは Paper の ChunkHolder だけで、
+# Shifu はそれを vanilla の版で組む)、写した本体が無い。chunkProvider、addLoadedChunk、removeLoadedChunk、getSeed の規則は 1.19.2 から
+versions: 1.19.2..1.19.4
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
     ServerChunkCache chunkProvider = this.level.getChunkSource();
@@ -42,14 +44,14 @@ with:
     net.minecraft.server.level.ServerChunkCache chunkProvider = ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource();
 count: 2
 
-versions: 1.19..1.20.6
+versions: 1.19.2..1.20.6
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
     this.level.getChunkSource().addLoadedChunk(this);
 with:
     ((net.minecraft.server.level.ServerLevel) this.level).getChunkSource().addLoadedChunk(this);
 
-versions: 1.19..1.20.6
+versions: 1.19.2..1.20.6
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
     this.level.getChunkSource().removeLoadedChunk(this); // Paper
@@ -63,7 +65,7 @@ replace:
 with:
     ((net.minecraft.server.level.ServerLevel) this.level).startTickingChunk(this);
 
-versions: 1.19..1.20.6
+versions: 1.19.2..1.20.6
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
     this.level.getSeed()

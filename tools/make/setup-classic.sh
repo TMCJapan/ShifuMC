@@ -26,9 +26,27 @@ say() {
 
 # パッチは LF、作業ツリーは autocrlf で CRLF になると 1 件目から当たらない。
 # git の設定は触らず、この中だけ環境変数で渡す。
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false
+# 1.17 の Paper の .gitattributes は「* text=auto」だけ(eol=lf が無い)で、autocrlf を切っても
+# core.eol の既定(native)で build-data が CRLF になり、patchCraftBukkitPatches が当たらなかった。
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false
+export GIT_CONFIG_KEY_1=core.eol GIT_CONFIG_VALUE_1=lf
 
 shifu_clone_paper
+
+# その版の Paper の作業場で手で直してあった組み立ての設定(versions/<版>/<名前>)を $1 に当てる。
+# 当て終わっていれば何もしない。
+shifu_apply_version_patch() {
+    _patch=$SHIFU/versions/$SHIFU_VERSION/$2
+    if [ -f "$_patch" ] && ! git -C "$1" apply --reverse --check "$_patch" 2>/dev/null; then
+        git -C "$1" apply "$_patch"
+        say "$2 を当てた"
+    fi
+}
+
+# papermc.io/repo は 403、1.17 の quilt の yarn は 404 で、commit のままでは組めない(paper.patch)。
+# 1.18.2 の Paper-Server は build.gradle.kts の hunk がファイルごとの当て方で外れる(paper-server.patch)。
+# 1.20.5 の Paper-API は adventure 4.17.0-SNAPSHOT がもう取れない(paper-api.patch)。
+shifu_apply_version_patch "$PW" paper.patch
 
 say "Paper: $(git -C "$PW" log --oneline -1)"
 
@@ -53,12 +71,40 @@ patch_repo() {
         return
     fi
 
-    git -C "$_repo" am --abort 2>/dev/null || true
-    git -C "$_repo" reset --hard -q "$_init"
+    # PAPER_APPLY = am(version.toml の paper_apply)の版は、paperweight の git am が通ったところまでを使い、
+    # 止まったパッチから後ろだけをファイルごとに当てる。paper の作業場がそう作ってあった
+    # (1.17 と 1.18 は全部が通り、1.17.1 は 848 件中 847 件が通った)。この 3 つの版をファイルごとに
+    # 当て直すと、1.17 と 1.17.1 では Entity.java と Level.java で hunk が別の場所に入った。
+    # それ以外の版は素の状態(Initial)からファイルごとに当てる。
+    _done=0
+    _all=$(ls "$_patches" | grep -c '[.]patch$')
+
+    if [ "$PAPER_APPLY" = am ]; then
+        _done=$(git -C "$_repo" rev-list --count "$_init..HEAD")
+        git -C "$_repo" am --quit 2>/dev/null || true
+        git -C "$_repo" reset --hard -q HEAD
+    else
+        git -C "$_repo" am --abort 2>/dev/null || true
+        git -C "$_repo" reset --hard -q "$_init"
+    fi
     git -C "$_repo" clean -fdq
-    python -u "$SHIFU/tools/make/apply_classic_by_file.py" "$_patches" "$_repo" || true
+
+    if [ "$_done" -eq 0 ]; then
+        python -u "$SHIFU/tools/make/apply_classic_by_file.py" "$_patches" "$_repo" || true
+    elif [ "$_done" -lt "$_all" ]; then
+        _rest=$BUILD/patches-rest/$(basename "$_repo")
+        rm -rf "$_rest"
+        mkdir -p "$_rest"
+        for _name in $(ls "$_patches" | grep '[.]patch$' | sort | tail -n "+$((_done + 1))"); do
+            cp "$_patches/$_name" "$_rest/"
+        done
+        say "$_repo: git am で $_done / $_all 件。残りをファイルごとに当てる"
+        python -u "$SHIFU/tools/make/apply_classic_by_file.py" "$_rest" "$_repo" || true
+    else
+        say "$_repo: git am で $_all 件すべて当たっている"
+    fi
     git -C "$_repo" add -A
-    git -C "$_repo" -c user.name=shifu -c user.email=shifu@local commit -qm "paper Patched"
+    git -C "$_repo" -c user.name=shifu -c user.email=shifu@local commit -q --allow-empty -m "paper Patched"
     say "$_repo: $(git -C "$_repo" log --oneline -1)"
 }
 
@@ -70,6 +116,7 @@ if [ ! -d "$PW/Paper-API/.git" ]; then
 fi
 
 patch_repo "$PW/Paper-API" "$PW/patches/api"
+shifu_apply_version_patch "$PW/Paper-API" paper-api.patch
 
 # 2. NMS の逆コンパイルと Paper-Server の Initial。ここも git am で落ちてよい。
 #    git の起動が WinError 5 で落ちて「git が PATH に無い」と言われることがある。掛け直す。
@@ -82,8 +129,18 @@ if [ ! -d "$PW/Paper-Server/.git" ]; then
 fi
 
 patch_repo "$PW/Paper-Server" "$PW/patches/server"
+shifu_apply_version_patch "$PW/Paper-Server" paper-server.patch
 
 # 3. vanilla の木。decompileJar.jar の Java だけを取り出して 1 コミットにする。
+#    VANILLA_TREE(version.toml の vanilla_tree)がある版は tools/make/vanilla-tree.ps1 で作る。
+#    paper の作業場の木がその作り方で作ってあり、規則のアンカーと lock はその木に合わせてある。
+if [ ! -d "$TREE/.git" ] && [ -n "$VANILLA_TREE" ]; then
+    CODEBOOK_JDK=${SHIFU_JDK22:-${SHIFU_JDK21:?codebook を走らせる JDK 21 以上を SHIFU_JDK22 か SHIFU_JDK21 で渡す}}
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$SHIFU/tools/make/vanilla-tree.ps1")" \
+        -Paper "$(cygpath -w "$PW")" -JavaHome "$(cygpath -w "$JAVA_HOME")" \
+        -CodebookJava "$(cygpath -w "$CODEBOOK_JDK")" -Tools "$(cygpath -w "$BUILD/vanilla-tree")" -Mode "$VANILLA_TREE"
+fi
+
 if [ ! -d "$TREE/.git" ]; then
     mkdir -p "$TREE"
     unzip -qo "$PW/.gradle/caches/paperweight/taskCache/decompileJar.jar" -d "$TREE"

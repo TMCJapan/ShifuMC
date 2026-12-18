@@ -122,9 +122,24 @@ else
     set -- "$(cygpath -m "$HOME/.gradle/caches/modules-2/files-2.1")" "$(cygpath -m "$API_LIBS")"
 fi
 
+# LinkCheck には、closure.sh の compileJava が書いたそのバージョンの依存の一覧(tools/make/maxerrs.gradle)を
+# 渡す。gradle のキャッシュ全体を渡していたころは、別の版の paper-api(26.2.build.135)や authlib を読んで、
+# 作りたての作業場で missing が 590〜941 件出た(起動して run/libraries ができると 0 件)。
+# 一覧が無い作業場(この版より前に組んだもの)では、上と同じ置き場を渡す。
+LINK_LIBS=$BUILD/compile-classpath.txt
+if [ -f "$LINK_LIBS" ]; then
+    LINK_LIBS="@$(cygpath -m "$LINK_LIBS")"
+else
+    LINK_LIBS=
+fi
+
 if [ -n "$LINK_ONLY" ]; then
-    # 作りたての作業場には Paper-API の jar がまだ無い(LinkCheck は無い置き場を渡すと止まる)
-    [ -d "$API_LIBS" ] || set -- "$(cygpath -m "$HOME/.gradle/caches/modules-2/files-2.1")"
+    if [ -n "$LINK_LIBS" ]; then
+        set -- "$LINK_LIBS"
+    else
+        # 作りたての作業場には Paper-API の jar がまだ無い(LinkCheck は無い置き場を渡すと止まる)
+        [ -d "$API_LIBS" ] || set -- "$(cygpath -m "$HOME/.gradle/caches/modules-2/files-2.1")"
+    fi
     python tools/make/keep_vanilla_classes.py "$CLASSES_M" "$MOJANG"
     "$JAVA_HOME/bin/java" -cp "$CP" dev.shifu.lvtmatch.LinkCheck "$CLASSES_M"         "$(cygpath -m "$BUILD/kept-classes.txt")"         "$(cygpath -m "$BUILD/link-missing.txt")" "$MOJANG" "$@" | tail -2
     exit 0
@@ -155,6 +170,7 @@ fi
 # そのメソッドに入った時点で NoSuchFieldError / NoSuchMethodError になる
 # (1.19.4 の TicketType.PLUGIN、PlayerChatMessage.requireResult)。ここで数える。
 # 親や interface を読むために、公式の jar とライブラリも渡す。
+[ -z "$LINK_LIBS" ] || set -- "$LINK_LIBS"
 "$JAVA_HOME/bin/java" -cp "$CP" dev.shifu.lvtmatch.LinkCheck "$CLASSES_M" \
     "$(cygpath -m "$BUILD/kept-classes.txt")" \
     "$(cygpath -m "$BUILD/link-missing.txt")" "$MOJANG" "$@" | tail -2

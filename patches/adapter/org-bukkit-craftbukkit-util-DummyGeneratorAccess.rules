@@ -24,3 +24,22 @@ replace:
     public <T> void getEntitiesByClass(Class<? extends T> clazz, Entity except, AABB box, List<? super T> into, Predicate<? super T> predicate) {}
 with:
     public <T> void getEntitiesByClass(Class<? extends T> clazz, Entity except, AABB box, List<? super T> into, Predicate<? super T> predicate) {}
+
+# 1.20 と 1.20.1 の Paper も EntityGetter に getEntitiesByClass を、BlockGetter に getFluidIfLoaded を
+# 抽象メソッドとして足している。どちらもアダプタ層から呼ぶのはこのクラスの上書きだけで、要求に上がらない
+# (1.20.2 からは DelegatedGeneratorAccess が呼ぶので要求に上がり、宣言が足される)。上書きの印だけ外す
+versions: 1.20..1.20.1
+file: org/bukkit/craftbukkit/util/DummyGeneratorAccess.java
+replace:
+    @Override
+    public <T> void getEntitiesByClass(Class<? extends T> clazz, Entity except, AABB box, List<? super T> into, Predicate<? super T> predicate) {}
+with:
+    public <T> void getEntitiesByClass(Class<? extends T> clazz, Entity except, AABB box, List<? super T> into, Predicate<? super T> predicate) {}
+
+versions: 1.20..1.20.1
+file: org/bukkit/craftbukkit/util/DummyGeneratorAccess.java
+replace:
+    @Override
+    public FluidState getFluidIfLoaded(BlockPos blockposition) {
+with:
+    public FluidState getFluidIfLoaded(BlockPos blockposition) {

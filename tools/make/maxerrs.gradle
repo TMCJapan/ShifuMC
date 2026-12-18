@@ -9,5 +9,23 @@ allprojects {
         // エラーの数が「今の木の状態」ではなく「前の回との差」になる。
         // 同じ入力で 496 と 617 を行き来したのはこれが原因。
         options.incremental = false
+
+        // サーバーの compileJava が使う依存を書き出す(tools/make/postcompile.sh の LinkCheck が読む)。
+        // gradle のキャッシュ全体を渡すと、別の版の paper-api や authlib のクラスを読んで
+        // 作りたての作業場で missing が 590〜941 件出た(1.21〜26.2)。
+        // 回によってはコンパイルが落ちるので、doLast ではなく doFirst で書く。
+        def out = System.getenv("SHIFU_BUILD")
+        if (out != null && project.name.toLowerCase() == "paper-server" && name == "compileJava") {
+            // configuration cache(mache)は実行時に project を触ると落ちるので、設定の段で取っておく
+            def runtime = project.configurations.findByName("runtimeClasspath")
+            def list = new File(out, "compile-classpath.txt")
+            doFirst { task ->
+                def files = new LinkedHashSet<File>(task.classpath.files)
+                if (runtime != null) {
+                    files.addAll(runtime.files)
+                }
+                list.text = files.collect { it.absolutePath }.join("\n") + "\n"
+            }
+        }
     }
 }

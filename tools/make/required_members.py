@@ -7,16 +7,22 @@
     python tools/required_members.py <vanilla-gap.txt> > docs/backlog/required-members.txt
 """
 
+import os
 import re
 import sys
 
 WHERE = re.compile(r"^(?:minecraft|main)[\\/]java[\\/](.+?\.java):(\d+): error:")
 SYMBOL = re.compile(r"^\s*symbol:\s+(class|method|variable) ([\w$]+)")
 LOCATION = re.compile(r"^\s*location: (?:class|interface|variable \w+ of type|record component \w+ of type|@?interface) ([\w.<>]+)")
-MEMBER = re.compile(r"(?:method|constructor) ([\w$]+) in (?:class|interface|record) ([\w.]+(?:<[^>]*>)?) cannot be applied")
+MEMBER = re.compile(r"(?:method|constructor) ([\w$]+) in (?:class|interface|record|enum) ([\w.]+(?:<[^>]*>)?) cannot be applied")
 ACCESS = re.compile(r"([\w$]+) has (?:private|protected) access in ([\w.]+)")
 # 総称メソッドは `<T>getEntitiesByClass(` の形で出る。型引数を飛ばす
 ABSTRACT = re.compile(r"does not override abstract method (?:<[^>]+>\s*)?(\w+)\(")
+# `@Override` の付いたメソッドが上の型に無い。javac は名前を出さないので、エラーの位置から下のソースを読む
+# (1.19.3 の FlatLevelSource.createState。CraftBukkit が引数を足した版の上書き)
+NO_SUPER = "error: method does not override or implement a method from a supertype"
+DECLARED = re.compile(r"^\s*(?:(?:public|protected|private|static|final|synchronized|default)\s+)*"
+                      r"(?:<[^>]+>\s*)?[\w.$<>\[\], ?]+\s+(\w+)\s*\(")
 # 引数違いは 2 つの形で出る。片方だけ見ていると、Paper が足した多重定義
 # (disconnect(Component, Cause) など)が要求に入らない。
 NO_METHOD = re.compile(r"no suitable (?:method|constructor) found for ([\w$]+)\(")
@@ -46,8 +52,27 @@ def bound_of(lines, number, name):
     return name
 
 
+def overridden(adapter, where, number):
+    """エラーの位置(`@Override` の行)から下で、最初に宣言されているメソッドの名前。"""
+    try:
+        with open(os.path.join(adapter, where), encoding="utf-8", errors="replace") as handle:
+            source = handle.read().split("\n")
+    except OSError:
+        return None
+
+    for line in source[number:number + 4]:
+        hit = DECLARED.match(line)
+
+        if hit:
+            return hit.group(1)
+
+    return None
+
+
 def main():
     lines = open(sys.argv[1], encoding="utf-8", errors="replace").read().split("\n")
+    # 3 つめの引数はコンパイルしたソースの置き場(tools/make/closure.sh の ADAPTER)
+    adapter = sys.argv[3] if len(sys.argv) > 3 else None
     wanted = {}
     where = None
 
@@ -60,6 +85,15 @@ def main():
 
         if spot:
             where = spot.group(1).replace("\\", "/")
+
+            if adapter and NO_SUPER in line:
+                name = overridden(adapter, where, int(spot.group(2)))
+
+                # 型はエラーの出たファイルの型にする(生成器が継承をたどって上の型に足す)。
+                # `(supertype)` の abstract にすると、同じ名前の宣言を木のすべての型に足してしまう
+                # (1.19.3 で inactiveTick が FireworkRocketEntity にまで入り、規則のアンカーが増えた)
+                if name:
+                    add(where.rsplit("/", 1)[-1][:-len(".java")], "method", name)
 
         for name, owner in MEMBER.findall(line):
             add(owner, "method", name)

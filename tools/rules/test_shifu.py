@@ -49,6 +49,17 @@ class EnvTest(unittest.TestCase):
         self.assertEqual(values["TOUCHED_ONLY"], "''")
         self.assertEqual((values["JDK_MIN"], values["JDK_MAX"]), ("'21'", "'21'"))
 
+    def test_vanilla_tree(self):
+        # paper の作業場の木と同じ作り方(tools/make/vanilla-tree.ps1)
+        self.assertEqual(self.values("1.17")["VANILLA_TREE"], "'codebook'")
+        self.assertEqual(self.values("1.20.2")["VANILLA_TREE"], "'vineflower'")
+        self.assertEqual(self.values("1.20.4")["VANILLA_TREE"], "''")
+
+    def test_paper_apply(self):
+        # paper の作業場が git am の結果だった版(tools/make/setup-classic.sh)
+        self.assertEqual(self.values("1.18")["PAPER_APPLY"], "'am'")
+        self.assertEqual(self.values("1.18.1")["PAPER_APPLY"], "''")
+
     def test_spigot(self):
         values = self.values("1.16.5")
         self.assertEqual(values["LAYOUT"], "'classic'")
