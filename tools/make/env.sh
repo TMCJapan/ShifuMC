@@ -68,6 +68,8 @@ export SHIFU_PAPER
 # Paper のクローンの Minecraft の版。1.17.1 の gradle.properties は `mcVersion = 1.17.1` と
 # 等号の前後に空白を置き、worktree では行末が CRLF になる。
 shifu_mc_version() {
+    # 無いファイルを sed に渡すと、pipefail で呼び出し側の set -e が止める
+    [ -f "$PW/gradle.properties" ] || return 0
     sed -n 's/^mcVersion *= *//p' "$PW/gradle.properties" 2>/dev/null | tr -d '\r' | head -1
 }
 
@@ -293,11 +295,16 @@ shifu_clone_paper() {
         mkdir -p "$(dirname "$PW")"
         git clone --no-checkout --no-hardlinks "$_origin" "$PW"
         git -C "$PW" remote set-url origin https://github.com/PaperMC/Paper.git
+        _fresh=1
     fi
 
     shifu_fetch_commit "$PW" "$_origin" "$PAPER_COMMIT"
 
-    if [ "$(git -C "$PW" rev-parse HEAD 2>/dev/null)" != "$PAPER_COMMIT" ]; then
+    # --no-checkout で clone した直後は、元の HEAD が PAPER_COMMIT と同じでもファイルが無い
+    # (1.21.4、作業場の HEAD から clone した)ので、checkout では戻らない。reset で置く。
+    if [ -n "${_fresh:-}" ]; then
+        git -C "$PW" reset -q --hard "$PAPER_COMMIT"
+    elif [ "$(git -C "$PW" rev-parse HEAD 2>/dev/null)" != "$PAPER_COMMIT" ]; then
         git -C "$PW" checkout -q "$PAPER_COMMIT"
     fi
 
@@ -319,7 +326,7 @@ shifu_clone_paper() {
         git -C "$PW/$_path" checkout -q "$_sha"
     done
 
-    unset _origin _mode _type _sha _path _url _from
+    unset _origin _fresh _mode _type _sha _path _url _from
 }
 
 # 手元の作業場は commit を detached HEAD で持っていて、ref が無いと clone に入らない。

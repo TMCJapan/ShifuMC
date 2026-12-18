@@ -300,6 +300,34 @@ def imports_for(old, new, blocks):
     return out, blocks
 
 
+def imports_asked(old, new, rel, asked):
+    """要求に出た単純名のうち、Paper のファイルが import していて vanilla のファイルに無いもの。
+
+    規則が差し込む行は Paper の書き方のまま単純名を使うことがある(1.21.3 の LivingEntity の
+    `EntityPotionEffectEvent`、`CraftEventFactory`)。宣言を足さないファイルでは imports_for が
+    走らないので、要求(エラーの出たファイルの型が owner)から拾う。
+    vanilla のファイルに同じ単純名が既にあれば足さない(意味が変わる。imports_for と同じ)。
+    """
+    me = rel.rsplit("/", 1)[-1][:-len(".java")]
+    have = {line.strip() for line in old if ms.IMPORT.match(line.strip())}
+    body = "\n".join(line for line in old if not ms.IMPORT.match(line.strip()))
+    known = set(WORD.findall(body)) | {text.split("//")[0].strip().rstrip(";").rsplit(".", 1)[-1] for text in have}
+    out = []
+
+    for line in new:
+        text = line.strip()
+
+        if not ms.IMPORT.match(text) or text in have or text.startswith("import static"):
+            continue
+
+        name = text.split("//")[0].strip().rstrip(";").rsplit(".", 1)[-1]
+
+        if me in asked.get(name, ()) and name not in known and text not in out:
+            out.append(text)
+
+    return out
+
+
 OWNER = re.compile(r"^([\w$.<>()]+)\s+\(\d+\)$")
 ENTRY = re.compile(r"^    (\w+)\s+([\w$]+)$")
 EXTENDS = re.compile(r"\b(?:class|interface|enum|record)\s+[\w$]+(?:<[^{]*?>)?\s*"
@@ -570,12 +598,20 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
 
                 blocks.append((owner, member, ms.unfinal(block)))
 
+            asked_imports = imports_asked(old, new, rel, asked)
+
             if not blocks:
+                if asked_imports:
+                    imports += len(asked_imports)
+                    spot = ms.import_spot(old)
+                    io.open(os.path.join(base, name), "w", encoding="utf-8", newline="\n").write(
+                        "\n".join(old[:spot] + asked_imports + old[spot:]))
                 continue
 
             files += 1
             total += len(blocks)
             adds, blocks = imports_for(old, new, blocks)
+            adds += [one for one in asked_imports if one not in adds]
             imports += len(adds)
 
             if adds:

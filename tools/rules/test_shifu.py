@@ -36,6 +36,10 @@ class EnvTest(unittest.TestCase):
         self.assertEqual(values["MOONRISE"], "''")
         self.assertEqual((values["JDK_MIN"], values["JDK_MAX"]), ("'25'", "'99'"))
         self.assertRegex(values["PAPER_COMMIT"], r"^'[0-9a-f]{40}'$")
+        self.assertEqual(values["PAPERWEIGHT"], "''")
+
+    def test_paperweight_pin(self):
+        self.assertEqual(self.values("26.1.1")["PAPERWEIGHT"], "'2.0.0-beta.21'")
 
     def test_classic(self):
         values = self.values("1.21.1")

@@ -32,6 +32,12 @@ if [ "$CHECK" = "--check" ]; then
     fi
 else
     shifu_clone_paper
+
+    # version.toml の paperweight(26.1.1)。Paper の commit が引く SNAPSHOT がいまは解決できないとき、版を固定する
+    if [ -n "$PAPERWEIGHT" ]; then
+        sed -i 's/id("io.papermc.paperweight.core") version "[^"]*"/id("io.papermc.paperweight.core") version "'"$PAPERWEIGHT"'"/' "$PW/build.gradle.kts"
+        say "paperweight: $(grep -o 'paperweight.core") version "[^"]*"' "$PW/build.gradle.kts")"
+    fi
 fi
 
 say "Paper: $(git -C "$PW" log --oneline -1)"

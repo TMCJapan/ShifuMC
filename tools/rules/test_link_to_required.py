@@ -23,7 +23,8 @@ class LinkToRequiredTest(unittest.TestCase):
                 handle.write(required)
 
             out = subprocess.run([sys.executable, SCRIPT, missing_path, required_path, tree],
-                                 capture_output=True, text=True, check=True, encoding="utf-8").stdout
+                                 capture_output=True, text=True, check=True, encoding="utf-8",
+                                 env=dict(os.environ, PYTHONIOENCODING="utf-8")).stdout
 
             with open(required_path, encoding="utf-8") as handle:
                 return out.strip().splitlines()[-1], handle.read()

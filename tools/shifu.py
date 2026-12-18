@@ -332,6 +332,9 @@ def cmd_env(args):
         "LAYOUT": conf["layout"],
         "PAPER_COMMIT": conf["paper_commit"],
         "MOONRISE": "1" if conf.get("moonrise") else "",
+        # paperweight の版を Paper の build.gradle.kts の書いたものから差し替える(tools/make/setup.sh)。
+        # 空なら差し替えない
+        "PAPERWEIGHT": conf.get("paperweight", ""),
         # 1.16.5 以前の Paper は ./paper の bash と maven で組む版で、tools/make/setup-spigot.sh で作業場を作る
         "SETUP": "setup.sh" if conf["layout"] != "classic" else (
             "setup-spigot.sh" if key < (1, 17) else "setup-classic.sh"),

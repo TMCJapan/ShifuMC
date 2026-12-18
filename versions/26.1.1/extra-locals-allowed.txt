@@ -1,0 +1,12 @@
+# check_extra_locals.py が許す場所。1 行 1 か所で「クラス メソッド<TAB>型<TAB># 理由」。
+# 差し込みが足した局所変数はここに載せない(発火層か欄に移して消す)。
+# 載せてあるのは、差し込みのためにクラスをコンパイルし直すと出てくる、差し込みではない変数だけ。
+#
+# 逆コンパイラ: 公式は式の途中の値をスタックに置くが、逆コンパイルしたソースは名前の付いた
+# 変数(var4、var10000 など)にする。patches/decompile で公式の形に戻したら、その行を消す。
+
+net/minecraft/world/level/LevelReader canSeeSkyFromBelowWater	Lnet/minecraft/core/BlockPos;	# 逆コンパイラの一時変数(差し込みではない)。for の var4
+net/minecraft/world/level/block/state/BlockBehaviour$Properties lambda$offsetType$1	D	# 逆コンパイラの一時変数(差し込みではない)。y
+net/minecraft/world/item/AdventureModePredicate areSameBlocks	Z	# 26.1.1 の逆コンパイルが try-with-resources の戻り値を var7 に受ける(差し込みではない。try の中で返す形にすると命令列が公式と合わない)
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator lambda$fillFromNoise$0	Lnet/minecraft/world/level/chunk/ChunkAccess;	# 26.1.1 の逆コンパイルが try-finally の戻り値を var20 に受ける(差し込みではない。try の中で返す形にすると命令列が公式と合わない)
+net/minecraft/server/network/config/PrepareSpawnTask$Ready spawn	Lnet/minecraft/server/level/ServerPlayer;	# 26.1.1 の逆コンパイルが try-with-resources の戻り値を var7 に受ける(差し込みではない。参加位置のイベントを PrepareSpawnTask に差し込んだので、クラスごとコンパイルし直すと出る)
