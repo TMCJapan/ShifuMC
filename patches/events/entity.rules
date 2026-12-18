@@ -68,7 +68,7 @@ anchor @1.21.3..:
 
     this.noActionTime = 0;
 insert @..1.21.1:
-    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, (net.minecraft.server.level.ServerLevel) this.getCommandSenderWorld(), source, amount)) {
+    if (!dev.shifu.event.ShifuEvents.entityDamageBefore(this, source, amount)) {
         return false;
     }
 insert @1.21.3..1.21.3:
@@ -176,11 +176,14 @@ insert @1.20.2..:
             dev.shifu.event.ShifuEvents.beginDeathDrops();
     if (!dev.shifu.event.ShifuEvents.infectionDropped(this)) {
 insert-after @..1.18.2:
-    dev.shifu.event.ShifuEvents.entityDeath((net.minecraft.server.level.ServerLevel) this.level, this, $source, shifuDeathDrops);
-insert-after @1.19..1.19.4:
+    dev.shifu.event.ShifuEvents.entityDeath(this, shifuDeathDrops);
+insert-after @1.19..1.20.5:
     }
-    dev.shifu.event.ShifuEvents.entityDeath((net.minecraft.server.level.ServerLevel) this.level, this, $source, shifuDeathDrops);
-insert-after @1.20..:
+    dev.shifu.event.ShifuEvents.entityDeath(this, shifuDeathDrops);
+insert-after @1.20.6..1.21.1:
+    }
+    dev.shifu.event.ShifuEvents.entityDeath(this, $source, shifuDeathDrops);
+insert-after @1.21.3..:
     }
     dev.shifu.event.ShifuEvents.entityDeath(serverLevel, this, $source, shifuDeathDrops);
 

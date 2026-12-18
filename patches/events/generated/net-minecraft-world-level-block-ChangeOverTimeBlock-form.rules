@@ -7,16 +7,18 @@ versions: 1.17..
 file: net/minecraft/world/level/block/ChangeOverTimeBlock.java
 vars: level
 anchor @1.17..1.19.4:
-    this.getNext(state).ifPresent(state1 -> $level.setBlockAndUpdate(pos, state1));
+    this.getNext(state).ifPresent(state1 -> world.setBlockAndUpdate(pos, state1));
 anchor @1.20..1.20.2:
-    this.getNext(state).ifPresent(statex -> $level.setBlockAndUpdate(pos, statex));
+    this.getNext(state).ifPresent(statex -> world.setBlockAndUpdate(pos, statex));
 anchor @1.20.4..1.21.3:
     this.getNextState(state, $level, pos, random).ifPresent(degraded -> $level.setBlockAndUpdate(pos, degraded));
 anchor @1.21.4..1.21.11:
     this.getNextState(state, $level, pos, random).ifPresent(blockState -> $level.setBlockAndUpdate(pos, blockState));
 anchor @26.1.1..:
     this.getNextState(state, $level, pos, random).ifPresent(weatheredState -> $level.setBlockAndUpdate(pos, weatheredState));
-insert:
+insert @1.17..1.20.2:
+    if (!dev.shifu.event.ShifuEvents.blockFormOverTime(this, state, world, pos)) {
+insert @1.20.4..:
     if (!dev.shifu.event.ShifuEvents.blockFormOverTime(this, state, $level, pos, random)) {
 insert-after:
     }

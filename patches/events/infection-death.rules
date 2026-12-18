@@ -14,16 +14,34 @@ anchor:
     if (!this.isRemoved() && !this.dead) {
     Entity $sourceEntity = $source.getEntity();
     LivingEntity $killer = this.getKillCredit();
-insert-after @1.19..1.20.6:
+insert-after @1.19..1.20.5:
     if (dev.shifu.event.ShifuEvents.infectionDeath(this, $sourceEntity)) {
         this.dead = true;
         this.dropAllDeathLoot($source);
-        if (dev.shifu.event.ShifuEvents.infectionDeathEvent((ServerLevel) this.getCommandSenderWorld(), this, $source)) {
+        if (dev.shifu.event.ShifuEvents.infectionDeathEvent(this)) {
             this.dead = false;
             return;
         }
     }
-insert-after @1.21..26.1.2:
+insert-after @1.20.6..1.20.6:
+    if (dev.shifu.event.ShifuEvents.infectionDeath(this, $sourceEntity)) {
+        this.dead = true;
+        this.dropAllDeathLoot($source);
+        if (dev.shifu.event.ShifuEvents.infectionDeathEvent(this, $source)) {
+            this.dead = false;
+            return;
+        }
+    }
+insert-after @1.21..1.21.1:
+    if (dev.shifu.event.ShifuEvents.infectionDeath(this, $sourceEntity)) {
+        this.dead = true;
+        this.dropAllDeathLoot((ServerLevel) this.level(), $source);
+        if (dev.shifu.event.ShifuEvents.infectionDeathEvent(this, $source)) {
+            this.dead = false;
+            return;
+        }
+    }
+insert-after @1.21.3..26.1.2:
     if (dev.shifu.event.ShifuEvents.infectionDeath(this, $sourceEntity)) {
         this.dead = true;
         this.dropAllDeathLoot((ServerLevel) this.level(), $source);
