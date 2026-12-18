@@ -1,10 +1,12 @@
 """書式 A の前の段まで当てた木(resolve と apply に渡す木)を作る。
 
-    python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
+    python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>] [--paper <作業場>]
+        [--required <required-members.txt>]
 
 手順は各ブランチの tools/closure.sh の 1 周目の前半と同じ。使うのは unify の tools と patches と
-versions/<バージョン>/ だけで、Paper の作業場(version.toml の paper)は読むだけ。required-members.txt は
-version.toml の worktree(git 管理外の docs/backlog/required-members.txt)から読む。
+versions/<バージョン>/ だけで、Paper の作業場(--paper、省くと version.toml の paper)は読むだけ。
+required-members.txt は --required で渡す。省くと version.toml の worktree(git 管理外の
+docs/backlog/required-members.txt)から読む。tools/make/closure.sh は build/<バージョン>/required-members.txt を渡す。
 
   1. vanilla の基点 commit(tree の履歴で件名が base_subject で終わる最初の commit)を取り出す
   2. tools/shim/add_new_files.py で、Paper が丸ごと足すファイルを置く
@@ -131,13 +133,13 @@ def lock_path(version):
     return os.path.join(version_dir(version), "pretree.lock")
 
 
-def build_base(version, out, chosen, work):
+def build_base(version, out, chosen, work, paper=None, required=None):
     """手順 1〜3。"""
     conf = config(version)
-    paper = conf["paper"]
+    paper = paper or conf["paper"]
     tree = os.path.join(paper, conf["tree"])
     sources = os.path.join(paper, conf["sources"])
-    required = os.path.join(conf["worktree"], "docs", "backlog", "required-members.txt")
+    required = required or os.path.join(conf["worktree"], "docs", "backlog", "required-members.txt")
     yields = prestage.yields_for(chosen)
 
     extract(tree, base_commit(tree, conf["base_subject"]), out)
@@ -181,7 +183,8 @@ def build_base(version, out, chosen, work):
     prestage.apply_adds(out, groups, yields)
 
 
-def build(version, out, base_only=False, work=None):
+def build(version, out, base_only=False, work=None, paper=None, required=None, locked=True):
+    """locked が False なら pretree.lock と照合せずに当てる(closure の途中の回。要求がまだ揃っていない)。"""
     if os.path.exists(out):
         raise SystemExit(f"{out} がもうある")
 
@@ -190,7 +193,7 @@ def build(version, out, base_only=False, work=None):
     work = work or tempfile.mkdtemp(prefix=f"pretree-{version}-")
 
     try:
-        build_base(version, out, chosen, work)
+        build_base(version, out, chosen, work, paper, required)
     finally:
         if own:
             shutil.rmtree(work, ignore_errors=True)
@@ -198,24 +201,28 @@ def build(version, out, base_only=False, work=None):
     if base_only:
         return
 
-    with open(lock_path(version), encoding="utf-8") as handle:
-        entries = prestage.parse_lock(handle.read())
+    entries = None
 
-    _, tree = prestage.run(out, chosen, entries)
+    if locked:
+        with open(lock_path(version), encoding="utf-8") as handle:
+            entries = prestage.parse_lock(handle.read())
+
+    _, tree = prestage.run(out, chosen, entries, lenient=not locked)
     prestage.write(tree)
 
 
 def main(args):
     base_only = "--base" in args
     args = [arg for arg in args if arg != "--base"]
-    work = None
+    options = {}
 
-    if "--work" in args:
-        at = args.index("--work")
-        work = args[at + 1]
-        del args[at:at + 2]
+    for name in ("--work", "--paper", "--required"):
+        if name in args:
+            at = args.index(name)
+            options[name[2:]] = args[at + 1]
+            del args[at:at + 2]
 
     version, out = args
-    build(version, out, base_only, work)
+    build(version, out, base_only, **options)
     print(f"{version}: {out}")
     return 0

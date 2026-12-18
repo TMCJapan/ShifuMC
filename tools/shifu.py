@@ -6,6 +6,10 @@
     python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
     python tools/shifu.py src <バージョン> <出力の木>
     python tools/shifu.py javac <バージョン> <出力> [--base-tree <木>] [--adapter-tree <木>]
+    python tools/shifu.py tree <バージョン> <出力の木> --paper <作業場> --adapter <木> --required <ファイル>
+        --work <作業場所> [--locked]
+    python tools/shifu.py env <バージョン>
+    python tools/shifu.py methods <バージョン> <出力>
 
 resolve は <木> で anchor を照合して versions/<バージョン>/anchors.lock を書き、--base-tree の木で前の段
 (patches/access、narrow、shim、hand)を照合して versions/<バージョン>/pretree.lock を書く。--check は書かずに
@@ -26,6 +30,14 @@ javac は src/event と、規則と hand を当てた vanilla の木のうち de
 patches/adapter で書き換えたアダプタ層のファイルを javac でコンパイルし、エラーを <出力>/errors.txt に書く
 (tools/rules/javacheck.py)。--base-tree と --adapter-tree は resolve と同じく local.toml で省ける。
 JDK は local.toml の jdk か環境変数 SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25 で渡す。
+tree は tools/make/closure.sh が 1 周ごとに呼ぶ。pretree で書式 A の前の段まで当てた木を <出力の木> に作り、
+patches/anon、wire、events、decompile、expr を当てる。patches/adapter は --adapter の木(Paper の作業場の
+src/main/java。closure.sh が素に戻してから渡す)にその場で当てる。--required は closure が育てている
+required-members.txt。--locked が無ければ lock と照合せずに照合し直して当てる(要求が揃う前の回は make_shim の
+出力が lock を作ったときと違う)。--locked なら pretree.lock と anchors.lock で当て、違えば止まる。
+env は versions/<バージョン>/version.toml の値を sh の代入の形で書く(tools/make/env.sh が読む)。
+methods は patches/decompile/exprs.rules のうちそのバージョンに当たる規則の method: を <出力> に書く
+(tools/make/postcompile.sh の SemDiff に渡す)。
 lint は patches の規則の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
 戻せるかを見る。
 """
@@ -267,9 +279,91 @@ def cmd_javac(args):
         return 1
 
 
+def cmd_tree(args):
+    locked = "--locked" in args
+    args = [arg for arg in args if arg != "--locked"]
+    paper = take(args, "--paper")
+    adapter = take(args, "--adapter")
+    required = take(args, "--required")
+    work = take(args, "--work")
+    version, out = args
+    rules = load()
+
+    try:
+        pretree.build(version, out, work=work, paper=paper, required=required, locked=locked)
+    except LookupError as problem:
+        print(f"pretree.lock: {problem}", file=sys.stderr)
+        return 1
+
+    if locked:
+        with open(lock_path(version), encoding="utf-8") as handle:
+            entries = anchors.parse_lock(handle.read())
+    else:
+        entries, problems = anchors.resolve(out, rules, version, adapter)
+
+        if problems:
+            for line in problems:
+                print(line, file=sys.stderr)
+
+            print(f"止まった: {len(problems)} 件", file=sys.stderr)
+            return 1
+
+    try:
+        files = anchors.apply(out, rules, entries, version, adapter)
+    except LookupError as problem:
+        print(f"anchors.lock: {problem}", file=sys.stderr)
+        return 1
+
+    print(f"{version}: 当てた規則 {len(entries)} 件 / {files} ファイル{'(lock で照合)' if locked else ''}")
+    return 0
+
+
+def cmd_env(args):
+    """sh の代入。値は単一引用符で囲む。"""
+    (version,) = args
+
+    with open(os.path.join(version_dir(version), "version.toml"), "rb") as handle:
+        conf = tomllib.load(handle)
+
+    low, high = javacheck.jdk_major(version)
+    key = rulefile.version_key(version)
+    values = {
+        "MC_VERSION": conf["mc"],
+        "LAYOUT": conf["layout"],
+        "PAPER_COMMIT": conf["paper_commit"],
+        "MOONRISE": "1" if conf.get("moonrise") else "",
+        # 1.16.5 以前の Paper は ./paper の bash と maven で組む版で、tools/make/setup-spigot.sh で作業場を作る
+        "SETUP": "setup.sh" if conf["layout"] != "classic" else (
+            "setup-spigot.sh" if key < (1, 17) else "setup-classic.sh"),
+        "JDK_MIN": str(low),
+        "JDK_MAX": str(high or 99),
+        # Spigot 向けのプラグインを写す表(tools/make/make_plugin_mappings.py)を作るか。
+        # ブランチの closure.sh で作っていたのは 1.14〜1.19.4
+        "PLUGIN_MAPPINGS": "1" if key <= (1, 19, 4) else "",
+    }
+
+    for name, value in values.items():
+        print(f"{name}='{value}'")
+
+    return 0
+
+
+def cmd_methods(args):
+    version, out = args
+    rules = load()["decompile"]
+    lines = [f"method: {method}" for one in anchors.selected_for(rules, version)
+             if one.rule.source == "decompile/exprs.rules" for method in one.methods]
+
+    with open(out, "w", encoding="utf-8", newline="\n") as handle:
+        handle.writelines(line + "\n" for line in lines)
+
+    print(f"{version}: method {len(lines)} 件")
+    return 0
+
+
 def main():
     commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "pretree": pretree.main,
-                "src": cmd_src, "javac": cmd_javac}
+                "src": cmd_src, "javac": cmd_javac, "tree": cmd_tree, "env": cmd_env, "methods": cmd_methods}
 
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         print(__doc__, file=sys.stderr)

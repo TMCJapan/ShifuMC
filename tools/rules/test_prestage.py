@@ -177,6 +177,31 @@ class RunTest(Workspace):
         with self.assertRaises(LookupError):
             prestage.run(self.tree, self.chosen("1.20.6"), entries)
 
+    def test_lenient_skips_narrow_that_misses(self):
+        # 2 つ目は shim が写す本体(paperThing)の中を狭める。本体が木にまだ無ければ当たらない
+        self.put(self.patches, "narrow/foo.rules", """file: a/Foo.java
+replace:
+    final String name = "x";
+with:
+    final String name = "y";
+
+file: a/Foo.java
+replace:
+    Object paperBody;
+with:
+    String paperBody;
+""")
+
+        with self.assertRaises(LookupError):
+            prestage.run(self.tree, self.chosen("1.20.6"))
+
+        found, tree = prestage.run(self.tree, self.chosen("1.20.6"), lenient=True)
+        ids = {entry.id for entry in found}
+
+        self.assertIn("narrow/foo.rules#1", ids)
+        self.assertNotIn("narrow/foo.rules#2", ids)
+        self.assertIn('final String name = "y";', tree.get("a/Foo.java"))
+
     def test_access_count_mismatch_stops(self):
         self.put(self.tree, "a/Foo.java", FOO.replace("    private int count;\n", ""))
 

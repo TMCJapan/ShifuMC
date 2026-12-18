@@ -52,6 +52,19 @@ java -jar shifu-<版>.jar nogui
 Minecraft のサーバー本体は入っていない。初回の起動時に Mojang の公式 server.jar を
 取ってきて、手元で組み立てる。
 
+## unify で組む
+
+`unify` ブランチだけで、1 つの版のサーバーの jar を組める。今は 26.3、1.21.1、1.16.5 で試した。
+
+```
+sh tools/make/build.sh <版>
+```
+
+Paper の作業場を作り(既定はリポジトリの親の `shifu-pw/<版>`)、規則を当ててコンパイルし、jar を
+`build/<版>/dist` に置いて、空の場所で起動して Done まで見る。中間物も `build/<版>/` に置く(git 管理外)。
+JDK と Paper の clone 元は `tools/env.local.sh`(git 管理外)か環境変数で渡す。名前は `tools/make/env.sh` の頭にある。
+段ごとの中身は `tools/make/build.sh` の頭に書いてある。
+
 ## ライセンス
 
 GPLv3。Paper (Bukkit / CraftBukkit / Spigot 由来) のライセンスを継承する。

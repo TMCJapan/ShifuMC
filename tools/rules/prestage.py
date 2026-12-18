@@ -504,15 +504,30 @@ def run_access(tree, rules, found):
         tree.text[target] = "\n".join(lines)
 
 
-def run_narrow(tree, rules, found, resolving, entries):
-    """narrow(書式 B)を当てる。anchors の照合をそのまま使う。"""
+def run_narrow(tree, rules, found, resolving, entries, lenient=False):
+    """narrow(書式 B)を当てる。anchors の照合をそのまま使う。
+
+    lenient なら当たらない規則を飛ばす(closure の途中の回。shim が写す本体がまだ無い規則がある)。
+    """
     by_id = {}
 
     if resolving:
-        done, problems = anchors.apply_replace_stage(tree, rules, by_id, resolving=True)
+        pending = list(rules)
 
-        if problems:
-            raise LookupError(problems[0])
+        while pending:
+            done, problems = anchors.apply_replace_stage(tree, pending, by_id, resolving=True)
+
+            if problems and not lenient:
+                raise LookupError(problems[0])
+
+            # 止まったファイルは書き換わっていないので、止まった規則を除いて当て直す
+            stopped = {problem.split(": ", 1)[0] for problem in problems}
+            pending = [rule for rule in pending if rule.target not in done and rule.id not in stopped]
+
+            for rule in pending:
+                by_id.pop(rule.id, None)
+
+        rules = [rule for rule in rules if rule.id in by_id]
     else:
         by_id = {e.id: anchors.Entry(e.id, e.target, e.sha1, e.lines, e.bind, e.text, "replace")
                  for e in entries if e.head == "replace"}
@@ -542,7 +557,7 @@ def run_adds(tree, blocks, yields, found, old=False):
             tree.text[target] = "\n".join(merged)
 
 
-def run(root, chosen, entries=None):
+def run(root, chosen, entries=None, lenient=False):
     """前の段を当てる。entries(lock)を渡すと lock と照合する。(Entry の並び, 書き換えたファイルの名前)。
 
     lock と違えば LookupError。
@@ -551,7 +566,7 @@ def run(root, chosen, entries=None):
     found = []
     yields = yields_for(chosen)
     run_access(tree, chosen["access"], found)
-    run_narrow(tree, chosen["narrow"], found, entries is None, entries or [])
+    run_narrow(tree, chosen["narrow"], found, entries is None, entries or [], lenient)
     old = chosen["version"] in OLD_ADDS
     run_adds(tree, chosen["shim"], yields, found, old)
     run_adds(tree, chosen["hand"], set(), found, old)
