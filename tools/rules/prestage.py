@@ -330,9 +330,10 @@ class Source:
 
 SOURCES_HEADER = """\
 # Shifu sources.lock {version}
-# patches/hand の塊に書いてあった「読んだ位置」のコメント。[塊の id] ごとに、コメントを外した本体の
-# 何行目(0 始まり)の前にあったか(at)、読んだもの(read: <commit> <Paper の作業場からのパス>[:<行>])、
-# 元のコメントの行(text)。tools/rules/prestage.py が塊を読むときに text を at の位置へ戻す。
+# patches/hand の塊と、Java のソース(src/event など)の塊に書いてあった「読んだ位置」のコメント。[塊の id] ごとに、
+# コメントを外した本体の何行目(0 始まり)の前にあったか(at)、読んだもの(read: <commit> <Paper の作業場からの
+# パス>[:<行>])、元のコメントの行(text)。塊を読むときに text を at の位置へ戻す(hand は tools/rules/prestage.py、
+# Java のソースは tools/rules/srctree.py)。
 # commit はコメントに書いてあった commit。HEAD としか書いていないものは、移したときの作業場の HEAD
 # (vanilla の木は基点 commit)。ほかのバージョンの作業場で確かめたものは、後ろに @<そのバージョン>。
 """

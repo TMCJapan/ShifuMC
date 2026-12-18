@@ -34,6 +34,7 @@ import tomllib
 
 import prestage
 import rulefile
+import srctree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PATCHES = os.path.join(ROOT, "patches")
@@ -121,7 +122,7 @@ def load(version):
 
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as handle:
-            sources = prestage.parse_sources(handle.read(), path)
+            sources = [one for one in prestage.parse_sources(handle.read(), path) if not srctree.is_src(one)]
 
     return prestage.selected(rules, version, sources)
 

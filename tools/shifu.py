@@ -4,6 +4,7 @@
     python tools/shifu.py apply <バージョン> <木> [--adapter <木>]
     python tools/shifu.py lint
     python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
+    python tools/shifu.py src <バージョン> <出力の木>
 
 resolve は <木> で anchor を照合して versions/<バージョン>/anchors.lock を書き、--base-tree の木で前の段
 (patches/access、narrow、shim、hand)を照合して versions/<バージョン>/pretree.lock を書く。--check は書かずに
@@ -18,7 +19,10 @@ apply は lock の anchor で規則を当てる。<木> には patches/anon、wi
 <木> は resolve に渡したのと同じ段の木。
 
 pretree は書式 A の前の段まで当てた木を作る(tools/rules/pretree.py)。
-lint は patches の規則の書き方と、versions/<バージョン>/sources.lock が塊に戻せるかを見る。
+src は src/event、src/paper、shifu-bootstrap、shifu-events から、そのバージョンのソースの木を <出力の木> に書く
+(tools/rules/srctree.py)。
+lint は patches の規則の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
+戻せるかを見る。
 """
 
 import difflib
@@ -33,6 +37,7 @@ import anchors  # noqa: E402
 import prestage  # noqa: E402
 import pretree  # noqa: E402
 import rulefile  # noqa: E402
+import srctree  # noqa: E402
 
 PATCHES = os.path.join(ROOT, "patches")
 
@@ -184,15 +189,56 @@ def cmd_apply(args):
     return 0
 
 
+def src_entries(version):
+    """versions/<バージョン>/sources.lock の、Java のソースの分。"""
+    path = prestage.sources_path(version_dir(version))
+
+    if not os.path.isfile(path):
+        return []
+
+    with open(path, encoding="utf-8") as handle:
+        return [one for one in prestage.parse_sources(handle.read(), path) if srctree.is_src(one)]
+
+
+def load_src():
+    """Java のソースの目印と、全部のバージョンの sources.lock の src の分を戻せるか見る。"""
+    versions = sorted(os.listdir(os.path.join(ROOT, "versions")), key=rulefile.version_key)
+    problems = srctree.lint(ROOT, {version: src_entries(version) for version in versions})
+
+    if problems:
+        for line in problems:
+            print(line, file=sys.stderr)
+
+        raise SystemExit(f"Java のソースの誤り {len(problems)} 件")
+
+
 def cmd_lint(args):
     load()
     load_pre()
+    load_src()
     print("誤りなし")
     return 0
 
 
+def cmd_src(args):
+    version, out = args
+
+    with open(os.path.join(version_dir(version), "version.toml"), "rb") as handle:
+        mc = tomllib.load(handle)["mc"]
+
+    try:
+        count = srctree.write_tree(ROOT, version, mc, src_entries(version), out)
+    except ValueError as problem:
+        print(problem, file=sys.stderr)
+        return 1
+
+    print(f"{version}: {count} ファイル")
+    return 0
+
+
 def main():
-    commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "pretree": pretree.main}
+    commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "pretree": pretree.main,
+                "src": cmd_src}
 
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         print(__doc__, file=sys.stderr)
