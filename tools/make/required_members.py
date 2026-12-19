@@ -52,8 +52,38 @@ def bound_of(lines, number, name):
     return name
 
 
+STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+# 無名クラスの始まり(`new Container() {`)
+ANONYMOUS = re.compile(r"\bnew\s+([\w.]+)\s*(?:<[^{]*>)?\s*\([^{]*\)\s*\{\s*$")
+
+
+def enclosing_anonymous(source, number):
+    """`@Override` の行(1 から数える)を囲む型が無名クラスなら、その親の型の単純名。そうでなければ None。
+
+    上へ波括弧を数え、閉じていない `{` の行を囲みの始まりとみる。文字列と行末の注釈の中の括弧は数えない
+    """
+    depth = 0
+
+    for line in reversed(source[:number - 1]):
+        code = STRING.sub('""', line).split("//")[0]
+        depth += code.count("}") - code.count("{")
+
+        if depth < 0:
+            hit = ANONYMOUS.search(code)
+            return hit.group(1).rsplit(".", 1)[-1] if hit else None
+
+    return None
+
+
 def overridden(adapter, where, number):
-    """エラーの位置(`@Override` の行)から下で、最初に宣言されているメソッドの名前。"""
+    """エラーの位置(`@Override` の行)から下で、最初に宣言されているメソッドの名前と、それを持つべき型。
+
+    型はエラーの出たファイルの型にする(生成器が継承をたどって上の型に足す)。`(supertype)` の abstract にすると、
+    同じ名前の宣言を木のすべての型に足してしまう(1.19.3 で inactiveTick が FireworkRocketEntity にまで入り、
+    規則のアンカーが増えた)。無名クラスの中なら、その親の型にする。外の型にすると、shim が外の型に足して
+    @Override が上書きにならないまま残り、止まった(1.14 の LecternBlockEntity.bookAccess の getContents。
+    親の Container に Paper が足したもの)
+    """
     try:
         with open(os.path.join(adapter, where), encoding="utf-8", errors="replace") as handle:
             source = handle.read().split("\n")
@@ -64,7 +94,8 @@ def overridden(adapter, where, number):
         hit = DECLARED.match(line)
 
         if hit:
-            return hit.group(1)
+            owner = enclosing_anonymous(source, number) or where.rsplit("/", 1)[-1][:-len(".java")]
+            return owner, hit.group(1)
 
     return None
 
@@ -87,13 +118,10 @@ def main():
             where = spot.group(1).replace("\\", "/")
 
             if adapter and NO_SUPER in line:
-                name = overridden(adapter, where, int(spot.group(2)))
+                found = overridden(adapter, where, int(spot.group(2)))
 
-                # 型はエラーの出たファイルの型にする(生成器が継承をたどって上の型に足す)。
-                # `(supertype)` の abstract にすると、同じ名前の宣言を木のすべての型に足してしまう
-                # (1.19.3 で inactiveTick が FireworkRocketEntity にまで入り、規則のアンカーが増えた)
-                if name:
-                    add(where.rsplit("/", 1)[-1][:-len(".java")], "method", name)
+                if found:
+                    add(found[0], "method", found[1])
 
         for name, owner in MEMBER.findall(line):
             add(owner, "method", name)

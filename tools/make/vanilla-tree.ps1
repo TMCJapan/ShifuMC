@@ -25,8 +25,9 @@ param(
     [string] $CodebookJava = "C:\Program Files\Java\jdk-22",
     [Parameter(Mandatory = $true)][string] $Tools,
     # codebook: 上に書いた作り方。vineflower: codebook を通さず、paperweight の copyResources.jar を戻す。
-    # codebook-without-org: codebook と同じだが、Vineflower に org/ の下のライブラリ(log4j、commons-lang3、joml、
-    # slf4j)を渡さない。1.19.4 の paper の作業場の木はこの形で、全部渡すと 3538 ファイル中 95 ファイルが違った
+    # codebook-joml: codebook と同じだが、Vineflower に org/ の下のライブラリは joml だけを渡す(log4j、commons-lang3、
+    # slf4j は渡さない)。1.19.4 の paper の作業場の木はこの形で、3538 ファイルがすべて一致した。
+    # 全部渡すと 95 ファイル、joml も渡さないと CrossbowItem の setAngleAxis の cast が落ちて 1 ファイルが違った
     [string] $Mode = "codebook"
 )
 $ErrorActionPreference = "Stop"
@@ -97,7 +98,7 @@ if ($Mode -eq "vineflower") {
 
     $vf = Join-Path $tools "vineflower-1.11.1.jar"
     $vlibs = Get-ChildItem (Join-Path $cache "jars\minecraft") -Recurse -Filter *.jar |
-        Where-Object { $Mode -ne "codebook-without-org" -or -not $_.FullName.Contains("\org\") } |
+        Where-Object { $Mode -ne "codebook-joml" -or -not $_.FullName.Contains("\org\") -or $_.FullName.Contains("\org\joml\") } |
         ForEach-Object { "-e=" + $_.FullName.Replace("\", "/") }
     if (Test-Path $dec) { Remove-Item -Recurse -Force $dec }
     New-Item -ItemType Directory -Force $dec | Out-Null

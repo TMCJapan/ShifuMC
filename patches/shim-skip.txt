@@ -265,3 +265,9 @@ net/minecraft/world/level/chunk/storage/RegionFileStorage.java RegionFileStorage
 # BlockEntity.persistentDataContainer は 1.14.2 の Paper では宣言で作る final の欄。Shifu は要るときに作る
 # (patches/hand の shifuPersistentData、patches/wire の load / save)ので、写さずに patches/hand で final でない欄を置く
 net/minecraft/world/level/block/entity/BlockEntity.java BlockEntity.persistentDataContainer @..1.14.2
+
+# Paper の Player は難読化名のまま残った LivingEntity.b(ItemStack, boolean) を呼ぶ。javac は場所を Player と出すので、
+# 生成器は Player の下の型の b も拾い、ServerPlayer.b(ServerLevel, TeleportCause)(Paper の changeDimension の別名)を足す。
+# 中身が vanilla の changeDimension と同じ行を持つので、events/player.rules のアンカーが 2 か所になって止まった。
+# 要るのは LivingEntity.b だけ
+net/minecraft/server/level/ServerPlayer.java ServerPlayer.b @1.16.2..1.16.4

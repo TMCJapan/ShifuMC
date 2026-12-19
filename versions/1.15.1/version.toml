@@ -5,9 +5,57 @@ branch = "ver/1.15.1"
 worktree = "D:/minecraft/Shifu-1.15.1"
 # Paper の作業場(読むだけ)。classic は patches/server があるもの(Paper-Server と vanilla-src)、mache はそれ以外
 paper = "D:/.pw1151"
+# tools/make/build.sh が作業場を作る Paper の commit(paper の作業場の HEAD を読んだもの)
+paper_commit = "d4ae43fc008221c475f9938ade5ded3ea0b2badc"
 layout = "classic"
 # paper からの相対。tree は vanilla のソースの木、sources は Paper が丸ごと足すファイルの置き場
 tree = "vanilla-src/minecraft/java"
 sources = "sources"
 # vanilla の基点 commit。tree の履歴を新しい方から見て、件名がこれで終わる最初の commit
 base_subject = "paper Imports"
+
+# tools/make/paperweight-spigot の Paper-API と Paper-Server の build.gradle.kts の dependencies の中身
+# (その版の Paper-API/pom.xml と Paper-Server/pom.xml に合わせたもの。tools/make/setup-spigot.sh が埋める)
+# bungeecord-chat は pom の 1.13-SNAPSHOT がどの repo にも無いので、Maven Central にある一番近い版(1.16.5 の Paper と同じ)にする
+spigot_api_dependencies = '''
+    api("commons-lang:commons-lang:2.6")
+    api("com.google.guava:guava:21.0")
+    api("com.google.code.gson:gson:2.8.0")
+    api("net.md-5:bungeecord-chat:1.16-R0.4")
+    api("org.yaml:snakeyaml:1.25")
+    api("com.googlecode.json-simple:json-simple:1.1.1") {
+        isTransitive = false
+    }
+    api("it.unimi.dsi:fastutil:8.2.2")
+    api("org.slf4j:slf4j-api:1.7.25")
+
+    implementation("org.ow2.asm:asm:7.1")
+    implementation("org.ow2.asm:asm-commons:7.1")
+
+    compileOnly("com.google.code.findbugs:jsr305:1.3.9")
+    compileOnly("org.jetbrains:annotations-java5:18.0.0")
+'''
+spigot_server_dependencies = '''
+    implementation(project(":Paper-API"))
+    implementation(project(":Paper-MojangAPI"))
+    implementation("net.minecrell:terminalconsoleappender:1.2.0")
+    runtimeOnly("org.jline:jline-terminal-jansi:3.12.1")
+    implementation("org.apache.logging.log4j:log4j-core:2.17.0")
+    annotationProcessor("org.apache.logging.log4j:log4j-core:2.17.0")
+    implementation("org.apache.logging.log4j:log4j-api:2.17.0")
+    implementation("org.apache.logging.log4j:log4j-iostreams:2.17.0")
+    runtimeOnly("org.apache.logging.log4j:log4j-slf4j-impl:2.17.0")
+    runtimeOnly("com.lmax:disruptor:3.4.2")
+    implementation("org.ow2.asm:asm:7.2")
+    implementation("org.ow2.asm:asm-commons:7.2")
+    implementation("org.ow2.asm:asm-tree:7.2")
+    implementation("org.ow2.asm:asm-analysis:7.2")
+    implementation("co.aikar:cleaner:1.0-SNAPSHOT")
+    implementation("io.netty:netty-all:4.1.50.Final")
+    implementation("com.googlecode.json-simple:json-simple:1.1.1") {
+        // This includes junit transitively for whatever reason
+        isTransitive = false
+    }
+    runtimeOnly("org.xerial:sqlite-jdbc:3.28.0")
+    runtimeOnly("mysql:mysql-connector-java:5.1.48")
+'''

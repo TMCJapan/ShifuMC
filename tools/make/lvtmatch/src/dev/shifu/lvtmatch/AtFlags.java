@@ -348,6 +348,10 @@ public final class AtFlags {
 
             if (unfinal) {
                 modifier = modifier.substring(0, modifier.length() - 2);
+            } else if (modifier.endsWith("+f")) {
+                // final を足す指定。1.15.2 の mergeAdditionalAts.at に 1 行だけある(BuildData の
+                // public+synchronized を paperweight 1.2.0 がこの形で写した)。ここは可視性を広げるだけなので final は足さない
+                modifier = modifier.substring(0, modifier.length() - 2);
             }
 
             final int visibility = switch (modifier) {

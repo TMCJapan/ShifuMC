@@ -147,3 +147,17 @@ tasks.register("printMinecraftVersion") {
         println(providers.gradleProperty("mcVersion").get().trim())
     }
 }
+
+// Shifu: 1.14.3 以前は Mojang がサーバーの対応表を配っておらず、版の manifest に downloads.server_mappings が無い。
+// tools/make/setup_spigot.py が 1.14.4 の対応表から作ったもの(tools/make/borrow_mappings.py)を置き、downloadMappings は落とさずにそれを写す
+providers.gradleProperty("shifuServerMappings").orNull?.let { local ->
+    tasks.withType<io.papermc.paperweight.tasks.DownloadTask>().matching { it.name == "downloadMappings" }.configureEach {
+        url.set(file(local).toURI().toString())
+        // url は変わらないので、中身を作り直したときに up-to-date で飛ばされないよう、ファイルも入力にする
+        inputs.file(local)
+        actions.clear()
+        doLast {
+            file(local).copyTo(outputFile.get().asFile, overwrite = true)
+        }
+    }
+}

@@ -139,3 +139,26 @@ with:
 
 # 1.21.1 の CraftBukkit の Main は PaperBootstrap.boot に渡す(Main.main(options) の行はコメント)。
 # String[] へ戻すのは io-papermc-paper-PaperBootstrap.rules。
+
+# 保存の途中で読み込まれるクラスの先読み(1.15.2 の規則と同じ)。1.16.1〜1.16.4 の Paper も spigot の名前を文字列で
+# 書いていて、起動で「was not found for preloading」が 3 行出ていた。1.16.5 の Paper と同じくクラスの literal から名前を取る
+versions: 1.16.1..1.16.4
+file: org/bukkit/craftbukkit/Main.java
+replace:
+    Main.tryPreloadClass("net.minecraft.server.LightEngineLayerEventListener$Void");
+    Main.tryPreloadClass("net.minecraft.server.LightEngineLayerEventListener");
+    Main.tryPreloadClass("net.minecraft.server.ExceptionSuppressor");
+with:
+    Main.tryPreloadClass(net.minecraft.world.level.lighting.LayerLightEventListener.DummyLightLayerEventListener.class.getName()); // Shifu
+    Main.tryPreloadClass(net.minecraft.world.level.lighting.LayerLightEventListener.class.getName()); // Shifu
+    Main.tryPreloadClass(net.minecraft.util.ExceptionCollector.class.getName()); // Shifu
+
+# 1.16.3 と 1.16.4 の Paper は AbstractChannelHandlerContext$13 を先読みするが、Paper が使う netty 4.1.50 には $12 までしか無く、
+# 起動で「was not found for preloading」が出ていた。1.16.5 の Paper はこの行を外している
+versions: 1.16.3..1.16.4
+file: org/bukkit/craftbukkit/Main.java
+replace:
+    Main.tryPreloadClass("io.netty.channel.AbstractChannelHandlerContext$12");
+    Main.tryPreloadClass("io.netty.channel.AbstractChannelHandlerContext$13");
+with:
+    Main.tryPreloadClass("io.netty.channel.AbstractChannelHandlerContext$12");

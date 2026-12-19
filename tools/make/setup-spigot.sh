@@ -5,9 +5,9 @@
 #
 # 各ブランチで手で順に回していた 3 つを続けて回す。できているところは飛ばす。
 #   1. Paper を clone して paper_commit と work/ の submodule を取る(env.sh の shifu_clone_paper)
-#   2. tools/make/setup-spigot.ps1: mojang の名前の Paper-API / Paper-Server。雛形は tools/make/paperweight-spigot に
-#      versions/<バージョン>/paperweight-spigot(Paper-API と Paper-Server の build.gradle.kts。依存がバージョンで違う)を
-#      重ねて build/<バージョン>/paperweight-spigot に置く
+#   2. tools/make/setup-spigot.ps1: mojang の名前の Paper-API / Paper-Server。雛形は tools/make/paperweight-spigot を
+#      build/<バージョン>/paperweight-spigot に写し、Paper-API と Paper-Server の build.gradle.kts の dependencies を
+#      versions/<バージョン>/version.toml の spigot_api_dependencies と spigot_server_dependencies で埋めたもの
 #   3. tools/make/vanilla-tree.ps1: vanilla の木(vanilla-src/minecraft/java、paper Imports)。道具の jar は
 #      build/<バージョン>/vanilla-tree に置く
 #   4. tools/make/make_classic_sources.py: Paper が丸ごと足すファイル(sources)
@@ -24,11 +24,15 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=fals
 shifu_clone_paper
 echo "Paper: $(git -C "$PW" log --oneline -1)"
 
-if [ ! -d "$PW/Paper-Server/.git" ]; then
+# setup-spigot.ps1 は最後まで通ると $PW/build/shifu-setup/done を書く。Paper-Server/.git は途中で落ちても残るので、
+# それを見て飛ばすと落ちた作業場を作り直せない
+SETUP_DONE=$PW/build/shifu-setup/done
+
+if [ ! -f "$SETUP_DONE" ]; then
     TEMPLATE=$BUILD/paperweight-spigot
     rm -rf "$TEMPLATE"
     cp -r "$SHIFU/tools/make/paperweight-spigot" "$TEMPLATE"
-    cp "$SHIFU/versions/$SHIFU_VERSION/paperweight-spigot/"* "$TEMPLATE/"
+    python "$SHIFU/tools/make/fill_spigot_template.py" "$SHIFU/versions/$SHIFU_VERSION/version.toml" "$TEMPLATE"
     # 雛形の gradle-wrapper.jar は git に入っていない(*.jar を無視している)。リポジトリの直下のものを使う。
     # 落とす gradle の版は雛形の gradle-wrapper.properties(7.3)で決まる
     cp "$SHIFU/gradle/wrapper/gradle-wrapper.jar" "$TEMPLATE/gradle/wrapper/"
@@ -37,7 +41,7 @@ if [ ! -d "$PW/Paper-Server/.git" ]; then
         -JavaHome "$(cygpath -w "$JAVA_HOME")" -Template "$(cygpath -w "$TEMPLATE")"
 fi
 
-if [ ! -d "$PW/Paper-Server/.git" ]; then
+if [ ! -f "$SETUP_DONE" ]; then
     echo "Paper-Server ができていない: $PW/build/shifu-setup のログを見る" >&2
     exit 1
 fi

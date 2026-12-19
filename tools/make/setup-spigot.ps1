@@ -2,7 +2,7 @@
 #
 #     powershell -File tools\make\setup-spigot.ps1 -Paper <Paper の作業場> -Jdk8 "<JDK 8 のフォルダ>" -Template <雛形>
 #
-# tools/make/setup-spigot.sh が呼ぶ。雛形は tools/make/paperweight-spigot に versions/<バージョン>/paperweight-spigot を重ねたもの。
+# tools/make/setup-spigot.sh が呼ぶ。雛形は tools/make/paperweight-spigot の dependencies を versions/<バージョン>/version.toml で埋めたもの。
 #
 # 前提: -Paper にその版の最後の Paper のクローンがあり、work/BuildData と work/Bukkit などの submodule が取れていること。
 #
@@ -41,13 +41,17 @@ function Gradle([string] $name, [string] $done, [string[]] $tasks) {
     # 作り直すときは前の回の出力が残っている。この段を始めたあとに書かれたものだけを、できた印にする
     # (1.15.2 の作り直しで applyServerPatches が「You must have git installed」で落ちたのに、前の回の
     # MinecraftServer.java を見て通ったことにし、古い対応表で写した Paper-Server のまま先へ進んだ)
+    # 印が新しくても、段の中の git で落ちると作業木が途中のまま残る(1.15 の applyServerPatches は最後の tag base で、
+    # 1.14.1 の applyApiPatches / applyServerPatches は checkoutRepoFromUpstream で落ちた)。ログに BUILD SUCCESSFUL が
+    # あるときだけ印を認める
     $start = Get-Date
     try {
         for ($i = 1; $i -le $Tries; $i++) {
             $log = Join-Path $logs "$name.$i.log"
             & .\gradlew.bat --no-daemon @tasks @skip -x initSubmodules "-Dorg.gradle.jvmargs=-Xmx6G" *> $log
             "${name}: try $i exit $LASTEXITCODE"
-            if ($LASTEXITCODE -eq 0 -or ((Test-Path $done) -and (Get-Item $done).LastWriteTime -gt $start)) { return }
+            if ($LASTEXITCODE -eq 0 -or ((Test-Path $done) -and (Get-Item $done).LastWriteTime -gt $start `
+                    -and (Select-String -Path $log -Pattern "BUILD SUCCESSFUL" -Quiet))) { return }
         }
         throw "$name が $Tries 回とも通らない。$logs を見る"
     } finally {
@@ -87,3 +91,5 @@ if ($LASTEXITCODE -ne 0) { throw "rename_remap_collisions.py exit $LASTEXITCODE"
 git -C $server add -- src/main/java
 git -C $server -c user.name=shifu -c user.email=shifu@local commit -q -m "Shifu: 写したあとに CraftBukkit の名前と vanilla の名前が重なったところを Paper 1.17 の名前にする"
 "Paper-Server のファイル: $((Get-ChildItem (Join-Path $server "src\main\java") -Recurse -File | Measure-Object).Count)"
+# 最後まで通った印。setup-spigot.sh はこれを見て飛ばす。Paper-Server\.git は途中で落ちても残るので印にならない
+Set-Content -Path (Join-Path $logs "done") -Value (Get-Date -Format o)

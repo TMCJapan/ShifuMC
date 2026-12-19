@@ -16,6 +16,9 @@ main\\java\\net\\minecraft\\world\\level\\levelgen\\structure\\placement\\Struct
 main\\java\\net\\minecraft\\world\\level\\levelgen\\FlatLevelSource.java:3: error: method does not override or implement a method from a supertype
     @Override
     ^
+main\\java\\net\\minecraft\\world\\level\\block\\entity\\LecternBlockEntity.java:8: error: method does not override or implement a method from a supertype
+    @Override
+    ^
 """
 
 FLAT = """\
@@ -23,6 +26,19 @@ package net.minecraft.world.level.levelgen;
 
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> lookup, RandomState state, long seed, org.spigotmc.SpigotWorldConfig conf) { // Spigot
+"""
+
+# 1.14 の bookAccess(patches/anon が無名クラスに Paper の Container の実装を足したもの)
+LECTERN = """\
+package net.minecraft.world.level.block.entity;
+
+public class LecternBlockEntity extends BlockEntity implements Clearable, MenuProvider {
+    public final Container bookAccess = new Container() {
+        public int getContainerSize() {
+            return "{".length();
+        }
+    @Override
+    public java.util.List<ItemStack> getContents() {
 """
 
 
@@ -44,6 +60,12 @@ class RequiredMembersTest(unittest.TestCase):
                           "w", encoding="utf-8") as handle:
                     handle.write(FLAT)
 
+                lectern = os.path.join(source, "net", "minecraft", "world", "level", "block", "entity")
+                os.makedirs(lectern)
+
+                with open(os.path.join(lectern, "LecternBlockEntity.java"), "w", encoding="utf-8") as handle:
+                    handle.write(LECTERN)
+
                 argv.append(source)
 
             return subprocess.run(argv, capture_output=True, text=True, check=True, encoding="utf-8",
@@ -57,6 +79,12 @@ class RequiredMembersTest(unittest.TestCase):
         self.assertIn("FlatLevelSource  (1)\n    method    createState\n", self.run_script(adapter=True))
         # ソースの置き場が無ければ名前が分からないので、何も足さない
         self.assertNotIn("createState", self.run_script(adapter=False))
+
+    def test_override_in_anonymous_class(self):
+        # 無名クラスの中の @Override は、外の型ではなく無名クラスの親の型に要る
+        out = self.run_script(adapter=True)
+        self.assertIn("Container  (1)\n    method    getContents\n", out)
+        self.assertNotIn("LecternBlockEntity", out)
 
 
 if __name__ == "__main__":
