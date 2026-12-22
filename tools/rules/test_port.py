@@ -1,4 +1,6 @@
+import difflib
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -261,6 +263,189 @@ insert:
         self.assertEqual(trace.hits["wire/x.rules#1"].at, [6])
         self.assertEqual(trace.hits["expr/x.rules#2"].at, [15])
         self.assertIsNone(trace.adds["hand/Foo.java.add#Foo.more"][1])
+
+
+FACTORY = """\
+package org.bukkit.craftbukkit.event;
+
+import org.bukkit.craftbukkit.Helper;
+
+public class CraftEventFactory {
+    public static HealEvent callHeal(Mob mob) {
+        return new HealEvent(mob);
+    }
+
+    public static void callDeep(Mob mob) {
+        Helper.fire(mob);
+    }
+}
+"""
+HELPER = """\
+package org.bukkit.craftbukkit;
+
+public class Helper {
+    static void fire(Mob mob) {
+        new DeepEvent(mob).callEvent();
+    }
+}
+"""
+LAYER = """\
+package dev.shifu.event;
+
+import org.bukkit.craftbukkit.event.CraftEventFactory;
+
+public final class MobEvents {
+    public static void heal(Mob mob) {
+        OtherEvents.pass(mob);
+    }
+
+    public static void cause(Mob mob) {
+        // new HealEvent(mob) は出さない
+        reason = HealEvent.Reason.CUSTOM;
+    }
+
+    public static void viaField(Mob mob) {
+        this.sender.pass(mob);
+    }
+}
+"""
+OTHER = """\
+package dev.shifu.event;
+
+import org.bukkit.craftbukkit.event.CraftEventFactory;
+
+final class OtherEvents {
+    static void pass(Mob mob) {
+        CraftEventFactory.callHeal(mob);
+    }
+
+    static void deep(Mob mob) {
+        CraftEventFactory.callDeep(mob);
+    }
+}
+"""
+HEAL = "CraftEventFactory.callHeal(this);"
+
+
+def mob(*methods):
+    """[(メソッドの名前, 中身の行の並び)] から Mob.java。"""
+    body = "\n".join("\n".join([f"    void {name}() {{", *(f"        {line}" for line in [*lines, f"{name}Done();"]), "    }\n"])
+                     for name, lines in methods)
+
+    return f"class Mob {{\n{body}}}\n"
+
+
+class NewEventsTest(unittest.TestCase):
+    """<旧> と <新> の vanilla と Paper の patch、Shifu の rule から、一覧に残る [(イベント, メソッド)]。"""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.root = folder.name
+
+        for target, name, value in ((port, "ROOT", self.root), (pretree, "ROOT", self.root),
+                                    (pretree, "workspace", lambda version: os.path.join(self.root, "pw", version))):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        for path, text in (("adapter/org/bukkit/craftbukkit/event/CraftEventFactory.java", FACTORY),
+                           ("adapter/org/bukkit/craftbukkit/Helper.java", HELPER),
+                           ("src/event/java/dev/shifu/event/MobEvents.java", LAYER),
+                           ("src/event/java/dev/shifu/event/OtherEvents.java", OTHER)):
+            self.write(path, text)
+
+    def write(self, path, text):
+        path = os.path.join(self.root, *path.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        port.write(path, text)
+
+    def fires(self, version, vanilla, paper):
+        self.write(f"versions/{version}/version.toml",
+                   'tree = "tree"\nsources = "patches/sources"\nbase_subject = "base"\n')
+        self.write(f"pw/{version}/tree/Mob.java", vanilla)
+        lines = difflib.unified_diff(vanilla.split("\n"), paper.split("\n"), "a/Mob.java", "b/Mob.java", lineterm="")
+        self.write(f"pw/{version}/patches/sources/Mob.java.patch", "\n".join(lines) + "\n")
+        git = ["git", "-C", os.path.join(self.root, "pw", version, "tree"), "-c", "user.name=t", "-c", "user.email=t@t",
+               "-c", "core.autocrlf=false"]
+
+        for args in (["init", "-q"], ["add", "."], ["commit", "-q", "--allow-empty", "-m", "base"]):
+            subprocess.run(git + args, check=True, capture_output=True)
+
+        return port.Fires(version, os.path.join(self.root, "adapter"))
+
+    def missing(self, old, new, rules=""):
+        """old と new は (vanilla のメソッド, Paper のメソッド)。"""
+        old = self.fires("26.3", mob(*old[0]), mob(*old[1]))
+        new_ = self.fires("26.4.1", mob(*new[0]), mob(*new[1]))
+        adapter = os.path.join(self.root, "adapter")
+        chosen_ = {"access": [], "narrow": [], "shim": [], "hand": [], "version": "26.4.1"}
+        selected = {stage: [] for stage, _ in anchors.STAGES}
+
+        if rules:
+            parsed = rulefile.parse("file: Mob.java\n" + rules, "events/x.rules")
+            selected["events"] = [rule.select("26.4.1") for rule in parsed]
+
+        trace = port.run(os.path.join(self.root, "pw", "26.4.1", "tree"), adapter, chosen_, selected, port.Trace())
+        self.assertEqual(trace.problems, [])
+        shifu = port.shifu_events("26.4.1", chosen_, selected, trace, adapter)
+        missing, _, self.covered = port.new_events(old, new_, shifu, adapter)
+
+        return [(event, method) for one in missing for event in one[1] for method in one[2]]
+
+    @staticmethod
+    def rule(method, call):
+        return f"anchor:\n    {method}Done();\ninsert:\n    {call}\n"
+
+    def test_fire_in_another_method_of_the_file(self):
+        old = [("heal", [])], [("heal", [HEAL])]
+        rule = self.rule("heal", "dev.shifu.event.MobEvents.heal(this);")
+
+        # 行が同じでも違っても
+        for line in (HEAL, "HealEvent event = new HealEvent(this);"):
+            new = [("heal", []), ("healNaturally", [])], [("heal", [HEAL]), ("healNaturally", [line])]
+            self.assertEqual(self.missing(old, new, rule), [("HealEvent", "healNaturally")])
+            self.assertEqual(self.missing(old, new, rule + self.rule("healNaturally", "new HealEvent(this);")), [])
+            self.assertEqual(self.covered, 1)
+
+    def test_second_fire_in_the_same_method(self):
+        old = [("heal", [])], [("heal", [HEAL])]
+        new = [("heal", ["middle();"])], [("heal", [HEAL, "middle();", HEAL])]
+        rule = self.rule("heal", "dev.shifu.event.MobEvents.heal(this);")
+        self.assertEqual(self.missing(old, new, rule), [("HealEvent", "heal")])
+
+    def test_renamed_or_moved(self):
+        old = [("heal", []), ("tick", [])], [("heal", [HEAL]), ("tick", [])]
+
+        # 名前が変わった、別のメソッドへ移った、同じメソッドの行が書き換わった
+        for new in (([("regen", []), ("tick", [])], [("regen", [HEAL]), ("tick", [])]),
+                    ([("heal", []), ("tick", [])], [("heal", []), ("tick", [HEAL])]),
+                    ([("heal", []), ("tick", [])], [("heal", ["new HealEvent(this, 1);"]), ("tick", [])])):
+            self.assertEqual(self.missing(old, new), [])
+            self.assertEqual(self.covered, 0)
+
+    def test_new_event_of_the_file(self):
+        old = [("heal", []), ("tick", [])], [("heal", []), ("tick", ["other();"])]
+        one = old[0], [("heal", [HEAL]), ("tick", [])]
+        two = old[0], [("heal", [HEAL]), ("tick", [HEAL])]
+        self.assertEqual(self.missing(old, one), [("HealEvent", "heal")])
+        # Shifu が別のメソッドで出すものは今までと同じく除く。Paper が 2 つのメソッドで出すなら、片方では足りない
+        self.assertEqual(self.missing(old, one, self.rule("tick", "new HealEvent(this);")), [])
+        self.assertEqual(self.missing(old, two, self.rule("tick", "new HealEvent(this);")), [("HealEvent", "heal")])
+
+    def test_calls(self):
+        old = [("heal", [])], [("heal", ["other();"])]
+        heal = old[0], [("heal", [HEAL])]
+        deep = old[0], [("heal", ["CraftEventFactory.callDeep(this);"])]
+
+        # 発火層のクラスをまたぎ、CraftEventFactory とその先のアダプタ層まで
+        self.assertEqual(self.missing(old, heal, self.rule("heal", "dev.shifu.event.MobEvents.heal(this);")), [])
+        self.assertEqual(self.missing(old, deep, self.rule("heal", "dev.shifu.event.OtherEvents.deep(this);")), [])
+
+        # 名前を出すだけのもの、変数を通した呼び出し、無いメソッドは、出していると見ない
+        for call in ("cause", "viaField", "nothing"):
+            self.assertEqual(self.missing(old, heal, self.rule("heal", f"dev.shifu.event.MobEvents.{call}(this);")),
+                             [("HealEvent", "heal")], call)
 
 
 class NewTest(unittest.TestCase):

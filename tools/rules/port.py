@@ -15,7 +15,9 @@ check は <新> に当たる rule を全段、止まらずに照合し、build/<
   - 当たらない rule と、<新> の木での候補。候補を見せるだけで、anchor は書き換えない(発火が別の場所に
     付いても気づけなくなる)
   - 当たるが、囲むメソッドの中身が <旧> と違う rule
-  - Paper の patch に増えた発火のうち、Shifu の rule が同じファイルで出していないもの
+  - Paper の patch に増えた発火のうち、Shifu の rule が出していないもの。発火はファイルとメソッドで <旧> と比べ、
+    同じファイルの中で移っただけのものは増えたと見ない。rule が出しているかは、発火層とアダプタ層のメソッドの
+    呼び出しをたどって、作っているイベントで見る。たどれないものは一覧に残る
 行番号は build/<新>/port/vanilla(書式 A の前の段まで当てた木)のもの。patches/adapter は build/<新>/port/adapter。
 
 split は rule の variant のうち <新> を含むものを <新> の直前のバージョンで閉じ、同じ中身の `@<新>..` を後ろに足す。
@@ -821,37 +823,143 @@ def diff(one, other):
 
 # Paper のイベント -----------------------------------------------------------------------------
 
-EVENT = re.compile(r"\b([A-Z]\w*Event)\b")
 NEW_EVENT = re.compile(r"\bnew\s+(?:[\w.]*\.)?([A-Z]\w*Event)\s*\(")
-FACTORY = re.compile(r"\bCraftEventFactory\.(\w+)\s*\(")
-SHIFU_CALL = re.compile(r"\bdev\.shifu\.event\.(\w+)\.(\w+)\s*\(")
+FACTORY = "org.bukkit.craftbukkit.event.CraftEventFactory"
+FACTORY_CALL = re.compile(r"\bCraftEventFactory\.(\w+)\s*\(")
+# (パッケージか変数, 型, 名前)
+CALL = re.compile(r"(?<![\w.])((?:[a-z]\w*\.)*)((?:[A-Z]\w*\.)*)(\w+)\s*\(")
+IMPORT = re.compile(r"^import (?:static )?([\w.]+?)\.([A-Z]\w*)\b", re.M)
+HUNK = re.compile(r"@@ -(\d+)")
 
 
-def events_by_method(text, pattern):
-    """ソース 1 つの、メソッドの名前 -> 作るか名前を出すイベント。同じクラスの別のメソッドを呼ぶ分もたどる。"""
-    names = collections.defaultdict(set)
-    calls = collections.defaultdict(set)
-    lines = text.split("\n")
+def simple(name):
+    return name.rsplit(".", 1)[-1]
 
-    for one in members(lines):
-        name = one.name.rsplit(".", 1)[-1]
-        body = "\n".join(srctree.scan(lines[one.start:one.end]))
-        names[name].update(pattern.findall(body))
-        calls[name].update(re.findall(r"(?<![\w.])(?:\w+Events\.|CraftEventFactory\.)?(\w+)\s*\(", body))
 
-    again = True
+class Calls:
+    """発火層(src/event)とアダプタ層のメソッドが、呼び出しの先まで含めて作るイベント。
 
-    while again:
-        again = False
+    たどるのは同じクラスのメソッドと `型.メソッド(` の呼び出し。変数を通した呼び出しはたどらない。同じ名前の
+    メソッドは引数が違っても 1 つに数える。
+    """
 
-        for name in list(calls):
-            more = set().union(*(names[one] for one in calls[name] if one in calls)) - names[name]
+    def __init__(self, sources, adapter):
+        # {クラスの完全な名前: 中身}。無ければ adapter の木のファイルを読む
+        self.sources = sources
+        self.adapter = adapter
+        self.known = {}
 
-            if more:
-                names[name] |= more
-                again = True
+    def methods(self, owner):
+        """{メソッドの名前: (作るイベント, 呼ぶ (クラス, メソッド))}。ソースが無ければ空。"""
+        if owner not in self.known:
+            path = os.path.join(self.adapter, *owner.split(".")) + ".java"
+            text = self.sources.get(owner) or (read(path) if os.path.isfile(path) else "")
+            imports = {name: f"{package}.{name}" for package, name in IMPORT.findall(text)}
+            table = self.known[owner] = collections.defaultdict(lambda: (set(), set()))
+            lines = text.split("\n")
 
-    return names
+            for one in members(lines):
+                body = "\n".join(srctree.scan(lines[one.start:one.end]))
+                made, calls = table[simple(one.name)]
+                made.update(NEW_EVENT.findall(body))
+                calls.update(self.calls(body, owner, imports))
+
+        return self.known[owner]
+
+    @staticmethod
+    def calls(text, owner=None, imports=None):
+        """text が呼ぶ (クラスの完全な名前, メソッド)。owner は text のあるクラスで、rule の行なら None。"""
+        for package, types, method in CALL.findall(text):
+            name = types.split(".")[0]
+
+            if name and package:
+                yield package + name, method
+            elif name and owner is None:
+                yield FACTORY if name == simple(FACTORY) else f"dev.shifu.event.{name}", method
+            elif name and name != simple(owner):
+                yield imports.get(name, f"{owner.rpartition('.')[0]}.{name}"), method
+            elif owner and (name or package in ("", "this.")):
+                yield owner, method
+
+    def events(self, text):
+        """rule の行か patch の行が作るイベント。CraftEventFactory は、通ったメソッドも `CraftEventFactory.名前` で入れる。"""
+        out = set(NEW_EVENT.findall(text))
+        todo = list(self.calls(text))
+        seen = set()
+
+        while todo:
+            one = todo.pop()
+
+            if one in seen:
+                continue
+
+            seen.add(one)
+            owner, method = one
+
+            if owner == FACTORY:
+                out.add(f"CraftEventFactory.{method}")
+
+            if method in self.methods(owner):
+                made, calls = self.methods(owner)[method]
+                out |= made
+                todo.extend(calls)
+
+        return out
+
+
+def patch_sections(text):
+    """patch 1 つの [(対象, @@ からの行)]。"""
+    out = []
+
+    for line in text.split("\n"):
+        if line.startswith("+++ "):
+            out.append((line[4:].removeprefix("b/").strip(), []))
+        elif line.startswith("diff --git "):
+            out.append((None, []))
+        elif out:
+            out[-1][1].append(line)
+
+    return [(target, lines) for target, lines in out if target]
+
+
+def apply_section(lines, section):
+    """(当てた中身, {section での + の行: 当てた中身での行})。前後の行が合わなければ ValueError。"""
+    out = []
+    marks = {}
+    at = 0
+
+    for number, line in enumerate(section):
+        hunk = HUNK.match(line)
+
+        if hunk:
+            start = max(int(hunk[1]) - 1, 0)
+            out += lines[at:start]
+            at = start
+        elif line.startswith("+"):
+            marks[number] = len(out)
+            out.append(line[1:])
+        elif line.startswith((" ", "-")):
+            if lines[at:at + 1] != [line[1:]]:
+                raise ValueError(f"合わない行: {line}")
+
+            out += lines[at:at + 1] if line[0] == " " else []
+            at += 1
+
+    return out + lines[at:], marks
+
+
+class Fire:
+    """Paper の patch の発火 1 行。"""
+
+    def __init__(self, target, line, run_, section, number):
+        self.target = target
+        # 後ろのコメントは見ない
+        self.line = line.split("//")[0].strip()
+        # 続けて足した行の並び
+        self.run = run_
+        # sections[target] の何番目の、何行目か
+        self.section = section
+        self.number = number
 
 
 class Fires:
@@ -860,10 +968,14 @@ class Fires:
     def __init__(self, version, adapter):
         root = pretree.workspace(version)
         sources = os.path.join(root, pretree.config(version)["sources"])
-        factory = os.path.join(adapter, "org", "bukkit", "craftbukkit", "event", "CraftEventFactory.java")
-        self.factory = events_by_method(read(factory), NEW_EVENT)
-        # (小文字にしたファイルの名前, イベント) -> [(対象, 足した行の並び)]。移動したファイルを同じものと見る
+        self.calls = Calls({}, adapter)
+        self.version = version
+        # 対象 -> patch の並び(当てる順)
+        self.sections = collections.defaultdict(list)
+        # (小文字にしたファイルの名前, イベント) -> [Fire]。移動したファイルを同じものと見る
         self.fired = collections.defaultdict(list)
+        self.known = {}
+        self.vanilla = None
 
         for folder in (sources, os.path.join(os.path.dirname(sources), "features")):
             for path, text in prestage.walk(folder, ".patch"):
@@ -876,101 +988,186 @@ class Fires:
     def events_in(self, line):
         names = set(NEW_EVENT.findall(line))
 
-        for method in FACTORY.findall(line):
-            names |= self.factory.get(method) or {f"CraftEventFactory.{method}"}
+        for method in FACTORY_CALL.findall(line):
+            made = self.calls.events(f"CraftEventFactory.{method}(")
+            names |= {one for one in made if "." not in one} or {f"CraftEventFactory.{method}"}
 
         return names
 
-    def fire_lines(self, lines):
-        """発火の行。後ろのコメントは見ない。"""
-        return [line.split("//")[0].strip() for line in lines if self.events_in(line)]
-
     def scan(self, text):
-        target = None
-        run_ = []
+        for target, section in patch_sections(text):
+            self.sections[target].append(section)
+            run_ = []
 
-        def close():
-            for name in set().union(*(self.events_in(line) for line in run_)) if run_ else ():
-                self.fired[(os.path.basename(target).lower(), name)].append((target, list(run_)))
+            for number, line in enumerate(section):
+                if line.startswith("+"):
+                    run_.append(line[1:])
 
-            run_.clear()
+                    for name in self.events_in(line[1:]):
+                        fire = Fire(target, line[1:], run_, len(self.sections[target]) - 1, number)
+                        self.fired[(os.path.basename(target).lower(), name)].append(fire)
+                elif not line.startswith("-"):
+                    run_ = []
 
-        for line in text.split("\n"):
-            if line.startswith("+++ "):
-                close()
-                target = line[4:].removeprefix("b/").strip()
-            elif line.startswith("+"):
-                run_.append(line[1:])
-            elif not line.startswith("-"):
-                close()
+    def load(self):
+        """発火のあるファイルの、vanilla の基点の中身。"""
+        tree, base = base_of(self.version)
+        targets = sorted({fire.target for fires in self.fired.values() for fire in fires})
+        out = subprocess.run(["git", "-C", tree, "cat-file", "--batch"], capture_output=True, check=True,
+                             input="".join(f"{base}:{target}\n" for target in targets).encode("utf-8")).stdout
+        self.vanilla = {}
+        at = 0
 
-        close()
+        for target in targets:
+            end = out.index(b"\n", at)
+            head = out[at:end].split()
+            at = end + 1
+
+            if head[-1] == b"missing":
+                self.vanilla[target] = []
+            else:
+                self.vanilla[target] = out[at:at + int(head[-1])].decode("utf-8").split("\n")
+                at += int(head[-1]) + 1
+
+    def method(self, fire):
+        """発火を囲むメソッドの名前。patch を当てた中身で見る。分からなければ None。"""
+        if self.vanilla is None:
+            self.load()
+
+        if fire.target not in self.known:
+            lines = self.vanilla[fire.target]
+            found = self.known[fire.target] = []
+
+            for section in self.sections[fire.target]:
+                try:
+                    lines, marks = apply_section(lines, section)
+                except ValueError:
+                    break
+
+                found.append((members(lines), marks))
+
+        found = self.known[fire.target]
+
+        if fire.section >= len(found):
+            return None
+
+        inside, marks = found[fire.section]
+        at = marks[fire.number]
+
+        return next((simple(one.name) for one in inside if one.start <= at < one.end), None)
 
 
-def shifu_events(version, chosen, selected, factory):
-    """Shifu の rule が出すイベント。{ファイルの名前: イベントの集まり}。"""
-    table = {}
+def shifu_events(version, chosen, selected, trace, adapter):
+    """当たった Shifu の rule と、shim と hand の塊が出すイベント。{(小文字にしたファイルの名前, イベント):
+    {メソッドの名前: 数}}。Shifu が入れた行に当たる rule は、囲むメソッドが分からないので None に数える。"""
+    sources = {}
 
     for path, source in srctree.load_sources(ROOT).items():
         if path.startswith("src/event/") and srctree.is_java(path):
             text = srctree.render(source, version, version)
 
             if text is not None:
-                table[os.path.basename(path)[:-len(".java")]] = events_by_method(text, EVENT)
+                sources[path[len("src/event/java/"):-len(".java")].replace("/", ".")] = text
 
-    # 発火層から CraftEventFactory を呼ぶ分と、発火層のクラスをまたいで呼ぶ分
-    def events_in(text):
-        names = set(EVENT.findall(text))
+    calls = Calls(sources, adapter)
+    out = collections.defaultdict(collections.Counter)
 
-        for method in FACTORY.findall(text):
-            names |= factory.get(method) or {f"CraftEventFactory.{method}"}
-
-        for owner, method in SHIFU_CALL.findall(text):
-            names |= table.get(owner, {}).get(method, set())
-
-        return names
-
-    out = collections.defaultdict(set)
+    def add(target, lines, methods):
+        for event in calls.events("\n".join(srctree.scan(lines))):
+            out[(os.path.basename(target).lower(), event)].update(methods)
 
     for stage, rules in selected.items():
         for rule in rules:
-            out[os.path.basename(rule.target).lower()] |= events_in("\n".join(rule.before + rule.after))
+            if rule.id in trace.hits:
+                inside = [at is not None and trace.file(stage, rule.target).member(at)
+                          for at in trace.hits[rule.id].at]
+                add(rule.target, rule.before + rule.after, [simple(one.name) if one else None for one in inside])
 
     for stage in prestage.ADDS:
         for block in chosen[stage]:
-            out[os.path.basename(block.target).lower()] |= events_in("\n".join(block.lines))
+            add(block.target, block.lines, [block.name])
 
     return out
 
 
+def added_fires(old, new, key):
+    """new.fired[key] のうち、<旧> の同じファイルの発火と組にならないもの。
+
+    同じ行(メソッドの名前が変わったか、別のメソッドへ移ったもの)と、同じメソッドの発火(行が書き換わったもの)を
+    1 つずつ組にする。
+    """
+    left, was = list(new.fired[key]), list(old.fired.get(key, ()))
+    lines = collections.Counter(fire.line for fire in left)
+
+    # メソッドを調べるには patch を当てる。行だけで全部が組になるなら調べない
+    if not was or not lines - collections.Counter(fire.line for fire in was):
+        return [] if was else left
+
+    for same in (lambda one, other: one.line == other.line and new.method(one) == old.method(other),
+                 lambda one, other: one.line == other.line,
+                 lambda one, other: new.method(one) and new.method(one) == old.method(other)):
+        for fire in list(left):
+            pair = next((other for other in was if same(fire, other)), None)
+
+            if pair:
+                left.remove(fire)
+                was.remove(pair)
+
+    return left
+
+
+def uncovered(old, new, key, fires, shifu):
+    """fires(added_fires の並び)のうち、Shifu が出していないもの。
+
+    Shifu が同じメソッドで出していれば除く。<旧> にも発火のあったメソッドなら、Shifu の rule が Paper の発火の数だけ
+    要る。Shifu は呼ぶ側など別のメソッドで出すこともあるので、Paper の発火の無いメソッドの rule が、残った Paper の発火の
+    数だけあれば、それも除く。
+    """
+    paper = collections.Counter(new.method(fire) for fire in new.fired[key])
+    before = {old.method(fire) for fire in old.fired.get(key, ())}
+    bare = {method for method, count in paper.items()
+            if method is None or shifu[method] < (count if method in before else 1)}
+
+    spare = sum(count for method, count in shifu.items() if method and method not in paper)
+
+    if sum(paper[method] for method in bare) <= spare:
+        return []
+
+    return [fire for fire in fires if new.method(fire) in bare]
+
+
 def new_events(old, new, shifu, adapter):
-    """(増えた発火で Shifu が出していないもの [(対象, [イベント], API に増えたイベント, 旧で同じ行があった対象, 足した行)],
-    API に増えたのに patch に発火が無いもの [(イベント, API のパス, アダプタ層で作る場所)], 出しているものの数)。"""
+    """(増えた発火で Shifu が出していないもの [(対象, [イベント], [メソッド], API に増えたイベント, 旧で同じ行があった
+    対象, 足した行)], API に増えたのに patch に発火が無いもの [(イベント, API のパス, アダプタ層で作る場所)],
+    出しているものの数)。"""
     missing = {}
     covered = 0
     # 発火の行 -> 旧の対象。ファイルをまたいで移っただけのものに印を付ける
-    was = {line: target for places in old.fired.values() for target, lines in places
-           for line in old.fire_lines(lines)}
+    was = {fire.line: fire.target for fires in old.fired.values() for fire in fires}
     added = set(new.api) - set(old.api)
 
-    for (name, event), places in sorted(new.fired.items()):
-        if (name, event) in old.fired:
-            continue
+    for key in sorted(new.fired):
+        fires = added_fires(old, new, key)
+        left = uncovered(old, new, key, fires, shifu.get(key, collections.Counter())) if fires else []
+        covered += bool(fires) and not left
+        event = key[1]
 
-        if event in shifu.get(name, ()):
-            covered += 1
-            continue
+        for fire in left:
+            one = (fire.target, tuple(fire.run))
 
-        for target, lines in places:
-            key = (target, tuple(lines))
+            if one not in missing:
+                from_ = {was.get(line.split("//")[0].strip()) for line in fire.run if new.events_in(line)}
+                missing[one] = (fire.target, [], [], [], None if None in from_ else sorted(from_)[0], fire.run)
 
-            if key not in missing:
-                from_ = {was.get(line) for line in new.fire_lines(lines)}
-                missing[key] = (target, [], [], None if None in from_ else sorted(from_)[0], lines)
+            _, events, methods, fresh, _, _ = missing[one]
+            method = new.method(fire)
 
-            if event not in missing[key][1]:
-                missing[key][1].append(event)
-                missing[key][2].extend([event] if event in added else [])
+            if event not in events:
+                events.append(event)
+                fresh.extend([event] if event in added else [])
+
+            if method and method not in methods:
+                methods.append(method)
 
     fired = {event for _, event in new.fired}
     rest = sorted(added - fired)
@@ -1062,10 +1259,10 @@ def report(version, old_version, required, old, new, missed, changed, adds, case
 
     missing, silent, covered = events
     out += [f"## Paper が足した発火で、Shifu が出していないもの({len(missing)} か所)", "",
-            f"同じファイルの rule が出しているもの {covered} 件は除いた。", ""]
+            f"Shifu の rule が出しているもの {covered} 件は除いた。", ""]
 
-    for target, names, fresh, from_, lines in missing:
-        out += [f"### {'、'.join(names)} {target}", ""]
+    for target, names, methods, fresh, from_, lines in missing:
+        out += [f"### {'、'.join(names)} {target} {'、'.join(methods)}".rstrip(), ""]
         out += [f"API に増えたイベント: {'、'.join(fresh)}", ""] if fresh else []
         out += [f"{old_version} の patch では {from_} に同じ行がある。", ""] if from_ else []
         out += fence(lines, "java")
@@ -1109,7 +1306,7 @@ def check(version, old, trees):
              if id_ not in was.adds and skip in ("no-file", "no-body")]
     cases = renamed(now)
     fires = Fires(version, adapter)
-    events = new_events(Fires(old, trees[1]), fires, shifu_events(version, chosen, selected, fires.factory), adapter)
+    events = new_events(Fires(old, trees[1]), fires, shifu_events(version, chosen, selected, now, adapter), adapter)
     out = os.path.join(work, "port.md")
     write(out, report(version, old, os.path.relpath(required, ROOT).replace(os.sep, "/"), was, now, missed, changed,
                       adds, cases, events))
