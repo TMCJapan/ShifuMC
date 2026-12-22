@@ -292,7 +292,7 @@ with:
 
         self.assertIn("        level.setBlock(pos, other, 1);\n", self.read("a/A.java"))
 
-    def test_output_like_patch_adapter(self):
+    def test_output_indent(self):
         rules, entries = self.lock(decompile="""\
 file: a/A.java
 replace:
@@ -313,12 +313,12 @@ with:
 """)
         anchors.apply(self.tree, rules, entries, "26.2")
 
-        # 空行のある with は字下げを落とさない(patch_adapter.py と同じ)
+        # with の共通の字下げは落とし、空行は字下げを数えるときに見ない
         self.assertEqual(self.read("a/A.java"), JAVA.replace(
             "        level.setBlock(blockPos, blockState, 3);\n",
             "        if (x) {\n            level.setBlock(blockPos, blockState, 3);\n        }\n").replace(
             "    void b() {\n        BlockState other = level.getBlockState(pos);\n",
-            "        void b() {\n            BlockState other = level.getBlockState(pos);\n\n            foo();\n"))
+            "    void b() {\n        BlockState other = level.getBlockState(pos);\n\n        foo();\n"))
 
     def test_adapter_tree(self):
         adapter = os.path.join(self.root, "adapter")

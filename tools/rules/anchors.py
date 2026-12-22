@@ -10,8 +10,9 @@ count 個(既定 1)に定まらなければ止める。差し込みの字下げ�
 
 書式 B(adapter、decompile、expr)の照合と書き換えは tools/patch_adapter.py と同じ。replace が 1 行なら
 行の一部として照合し(当たった行の数を count と比べる)、with も 1 行以下なら行の中の文字を置き換える。
-それ以外は行の並びで照合し、行ごと差し替える。同じファイルの規則は並び順に 1 つずつ当てるので、
-後の規則は前の規則を当てた後の中身で照合する。
+それ以外は行の並びで照合し、行ごと差し替える。差し替える行は、with の共通の字下げを落として、照合した先頭の行の
+字下げを足す(patch_adapter.py は with に空行があると共通の字下げを落とさなかった)。同じファイルの規則は並び順に
+1 つずつ当てるので、後の規則は前の規則を当てた後の中身で照合する。
 """
 
 import hashlib
@@ -238,7 +239,7 @@ def find_replace(lines, old):
 
 
 def replace_at(lines, old, new, hits):
-    """patch_adapter.apply の書き換えと同じ。新しい行の並びを返す。"""
+    """hits の行を new に書き換えた、新しい行の並びを返す。"""
     lines = list(lines)
 
     if len(old) == 1 and len(new) <= 1:
@@ -250,12 +251,11 @@ def replace_at(lines, old, new, hits):
 
         return lines
 
-    # 空行があると base は 0 になる(patch_adapter.py と同じ)
-    base = min(len(text) - len(text.lstrip()) for text in new) if new else 0
+    new = rulefile.dedent(new)
 
     for number in sorted(hits, reverse=True):
         pad = pad_of(lines[number])
-        lines[number:number + len(old)] = [pad + text[base:] if text.strip() else "" for text in new]
+        lines[number:number + len(old)] = [pad + text if text else "" for text in new]
 
     return lines
 

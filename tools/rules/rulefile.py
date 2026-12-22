@@ -422,6 +422,13 @@ def trim(lines):
     return lines
 
 
+def dedent(lines):
+    """共通の字下げを落とす。空行は数えない。"""
+    base = min((len(line) - len(line.lstrip()) for line in lines if line.strip()), default=0)
+
+    return [line[base:] if line.strip() else "" for line in lines]
+
+
 def placeholder(name):
     """本体の中の $name。前後が識別子の文字なら別の識別子の一部。"""
     return re.compile(r"(?<![\w$])\$" + re.escape(name) + r"(?![\w$])")
