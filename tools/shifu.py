@@ -10,6 +10,9 @@
         --work <作業場所> [--locked]
     python tools/shifu.py env <バージョン>
     python tools/shifu.py methods <バージョン> <出力>
+    python tools/shifu.py port new <新> --from <旧> [--commit <sha>]
+    python tools/shifu.py port check <新> --from <旧>
+    python tools/shifu.py port split <rule の id> <新> [<欄> ...]
 
 resolve は <木> で anchor を照合して versions/<バージョン>/anchors.lock を書き、--base-tree の木で前の段
 (patches/access、narrow、shim、hand)を照合して versions/<バージョン>/pretree.lock を書く。--check は書かずに
@@ -38,6 +41,8 @@ required-members.txt。--locked が無ければ lock と照合せずに照合し
 env は versions/<バージョン>/version.toml の値を sh の代入の形で書く(tools/make/env.sh が読む)。
 methods は patches/decompile/exprs.rules のうちそのバージョンに当たる規則の method: を <出力> に書く
 (tools/make/postcompile.sh の SemDiff に渡す)。
+port は新しい Minecraft のバージョンへ rule を移すときに使う(tools/rules/port.py)。new は versions/<新> を作り、
+check は当たらない rule などの一覧を build/<新>/port/port.md に書き、split は rule の variant を <新> で分ける。
 lint は patches の規則の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
 戻せるかを見る。
 """
@@ -52,6 +57,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "rules"))
 
 import anchors  # noqa: E402
 import javacheck  # noqa: E402
+import port  # noqa: E402
 import prestage  # noqa: E402
 import pretree  # noqa: E402
 import rulefile  # noqa: E402
@@ -373,9 +379,39 @@ def cmd_methods(args):
     return 0
 
 
+def cmd_port(args):
+    old = take(args, "--from")
+    commit = take(args, "--commit")
+    command, *rest = args
+
+    if command == "split":
+        return port.split(rest[0], rest[1], rest[2:])
+
+    (version,) = rest
+
+    if old is None:
+        raise SystemExit("--from <旧> が要る")
+
+    version_dir(old)
+
+    if command == "new":
+        return port.new(version, old, commit)
+
+    if command != "check":
+        raise SystemExit(f"知らない port の命令: {command}")
+
+    version_dir(version)
+    load()
+    port.check(version, old, (input_tree(old, None, "base_tree", "--base-tree"),
+                              input_tree(old, None, "adapter_tree", "--adapter-tree")))
+
+    return 0
+
+
 def main():
     commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "pretree": pretree.main,
-                "src": cmd_src, "javac": cmd_javac, "tree": cmd_tree, "env": cmd_env, "methods": cmd_methods}
+                "src": cmd_src, "javac": cmd_javac, "tree": cmd_tree, "env": cmd_env, "methods": cmd_methods,
+                "port": cmd_port}
 
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         print(__doc__, file=sys.stderr)

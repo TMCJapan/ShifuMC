@@ -70,6 +70,11 @@ def scan(lines):
     text = False
 
     for line in lines:
+        # コメントも文字列も無い行はそのまま
+        if not block and not text and not any(char in line for char in "\"'/"):
+            out.append(line)
+            continue
+
         code = []
         i = 0
 

@@ -4,9 +4,9 @@
         [--required <required-members.txt>]
 
 手順は各ブランチの tools/closure.sh の 1 周目の前半と同じ。使うのは unify の tools と patches と
-versions/<バージョン>/ だけで、Paper の作業場(--paper、省くと version.toml の paper)は読むだけ。
-required-members.txt は --required で渡す。省くと version.toml の worktree(git 管理外の
-docs/backlog/required-members.txt)から読む。tools/make/closure.sh は build/<バージョン>/required-members.txt を渡す。
+versions/<バージョン>/ だけで、Paper の作業場(--paper、省くとリポジトリの親の shifu-pw/<バージョン>)は
+読むだけ。required-members.txt は --required で渡す。省くと build/<バージョン>/required-members.txt
+(tools/make/closure.sh が作る)を読む。
 
   1. vanilla の基点 commit(tree の履歴で件名が base_subject で終わる最初の commit)を取り出す
   2. tools/shim/add_new_files.py で、Paper が丸ごと足すファイルを置く
@@ -59,6 +59,15 @@ def version_dir(version):
 def config(version):
     with open(os.path.join(version_dir(version), "version.toml"), "rb") as handle:
         return tomllib.load(handle)
+
+
+def workspace(version):
+    """Paper の作業場。tools/make/env.sh の既定と同じ場所。"""
+    return os.path.join(os.path.dirname(ROOT), "shifu-pw", version)
+
+
+def required_path(version):
+    return os.path.join(ROOT, "build", version, "required-members.txt")
 
 
 def extract(repo, ref, dest, *paths):
@@ -136,10 +145,10 @@ def lock_path(version):
 def build_base(version, out, chosen, work, paper=None, required=None):
     """手順 1〜3。"""
     conf = config(version)
-    paper = paper or conf["paper"]
+    paper = paper or workspace(version)
     tree = os.path.join(paper, conf["tree"])
     sources = os.path.join(paper, conf["sources"])
-    required = required or os.path.join(conf["worktree"], "docs", "backlog", "required-members.txt")
+    required = required or required_path(version)
     yields = prestage.yields_for(chosen)
 
     extract(tree, base_commit(tree, conf["base_subject"]), out)

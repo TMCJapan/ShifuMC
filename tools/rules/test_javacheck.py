@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import javacheck
 
@@ -40,41 +41,41 @@ class JdkTest(unittest.TestCase):
 
 class ClasspathTest(unittest.TestCase):
     def make(self, root, mc):
-        paper = os.path.join(root, "paper")
-        touch(os.path.join(paper, "run-dist-check", "versions", mc, f"paper-{mc}.jar"))
-        touch(os.path.join(paper, "run-dist-check", "libraries", "b", "lib-b.jar"))
-        touch(os.path.join(paper, "run-dist-check", "libraries", "a", "lib-a.jar"))
+        run = os.path.join(root, "build", mc, "run")
+        touch(os.path.join(run, "versions", mc, f"paper-{mc}.jar"))
+        touch(os.path.join(run, "libraries", "b", "lib-b.jar"))
+        touch(os.path.join(run, "libraries", "a", "lib-a.jar"))
         gradle = os.path.join(root, "gradle")
         base = os.path.join(gradle, "caches", "modules-2", "files-2.1")
         touch(os.path.join(base, "org.jetbrains", "annotations", "26.0.2", "x", "annotations-26.0.2.jar"))
         touch(os.path.join(base, "org.checkerframework", "checker-qual", "3.49.2", "y", "checker-qual-3.49.2.jar"))
 
-        return {"paper": paper, "mc": mc}, gradle
+        return {"mc": mc}, gradle
 
     def test_new(self):
-        with tempfile.TemporaryDirectory() as root:
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(javacheck, "ROOT", root):
             conf, gradle = self.make(root, "1.21.4")
             jars = [os.path.relpath(one, root).replace(os.sep, "/") for one in
                     javacheck.classpath("1.21.4", conf, gradle)]
             self.assertEqual(jars, [
-                "paper/run-dist-check/versions/1.21.4/paper-1.21.4.jar",
-                "paper/run-dist-check/libraries/a/lib-a.jar",
-                "paper/run-dist-check/libraries/b/lib-b.jar",
+                "build/1.21.4/run/versions/1.21.4/paper-1.21.4.jar",
+                "build/1.21.4/run/libraries/a/lib-a.jar",
+                "build/1.21.4/run/libraries/b/lib-b.jar",
                 "gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/26.0.2/x/annotations-26.0.2.jar",
                 "gradle/caches/modules-2/files-2.1/org.checkerframework/checker-qual/3.49.2/y/checker-qual-3.49.2.jar",
             ])
 
     def test_old_puts_classes_first(self):
-        with tempfile.TemporaryDirectory() as root:
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(javacheck, "ROOT", root):
             conf, gradle = self.make(root, "1.20.4")
             jars = javacheck.classpath("1.20.4", conf, gradle)
             self.assertTrue(jars[0].endswith("Paper-Server/build/classes/java/main"))
             self.assertTrue(jars[1].endswith("paper-1.20.4.jar"))
 
     def test_no_jar(self):
-        with tempfile.TemporaryDirectory() as root:
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(javacheck, "ROOT", root):
             with self.assertRaises(SystemExit):
-                javacheck.classpath("1.21.4", {"paper": root, "mc": "1.21.4"}, root)
+                javacheck.classpath("1.21.4", {"mc": "1.21.4"}, root)
 
 
 class ErrorsTest(unittest.TestCase):

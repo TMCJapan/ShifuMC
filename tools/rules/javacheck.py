@@ -13,10 +13,12 @@
 
 木は書き換えない。書き換えた中身を <出力> の vanilla、adapter、src に書き、javac の出力は <出力>/classes に書く。
 
-classpath は Paper の作業場(version.toml の paper)の run-dist-check/versions/<mc>/paper-<mc>.jar と、同じ場所の
+classpath は tools/make/dist.sh が起動して確かめた build/<バージョン>/run の versions/<mc>/paper-<mc>.jar と、同じ場所の
 libraries の jar と、Gradle のキャッシュ(GRADLE_USER_HOME、無ければ ~/.gradle)の注釈の jar(ANNOTATIONS)。
 1.20.5 より前の paper-<mc>.jar は CraftBukkit が org.bukkit.craftbukkit.v1_19_R3 などへ移してあるので、移す前の
-クラス(Paper-Server/build/classes/java/main)を前に置く。
+クラス(Paper の作業場の Paper-Server/build/classes/java/main)を前に置く。
+1.19.4 以前のこのクラスは、tools/make/postcompile.sh が触っていないものを公式のバイトコードに戻した後なので、Paper が
+可視性を広げた型などが見えず、組めるソースでもエラーが出る(1.19.4 で 1 件、1.16.5 で 4 件)。
 
 JDK は 1.14〜1.20.4 が 17、1.20.5〜1.21.11 が 21、26.x が 25 以上(各ブランチの tools/env.sh と同じ)。置き場は
 local.toml の jdk、環境変数 SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25、JAVA_HOME の順に探し、release ファイルの
@@ -91,9 +93,8 @@ def find_jdk(version, local, environ):
 
 
 def classpath(version, conf, gradle_home):
-    paper = conf["paper"]
     mc = conf["mc"]
-    run = os.path.join(paper, "run-dist-check")
+    run = os.path.join(ROOT, "build", version, "run")
     jar = os.path.join(run, "versions", mc, f"paper-{mc}.jar")
 
     if not os.path.isfile(jar):
@@ -105,7 +106,7 @@ def classpath(version, conf, gradle_home):
         jars += sorted(glob.glob(os.path.join(gradle_home, "caches", "modules-2", "files-2.1", one)))[:1]
 
     if rulefile.version_key(version) < (1, 20, 5):
-        jars.insert(0, os.path.join(paper, "Paper-Server", "build", "classes", "java", "main"))
+        jars.insert(0, os.path.join(pretree.workspace(version), "Paper-Server", "build", "classes", "java", "main"))
 
     return [one.replace("\\", "/") for one in jars]
 
