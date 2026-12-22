@@ -109,8 +109,12 @@ insert @1.21.4..1.21.11:
     if (!dev.shifu.event.ShifuEvents.playerMove(this, x, y, z, $targetX, $targetY, $targetZ, $targetYRot, $targetXRot)) {
         return;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.ShifuEvents.playerMove(this, startX, startY, startZ, $targetX, $targetY, $targetZ, $targetYRot, $targetXRot)) {
+        return;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.ShifuEvents.playerMove(this, start.x, start.y, start.z, $targetX, $targetY, $targetZ, $targetYRot, $targetXRot)) {
         return;
     }
 
@@ -254,8 +258,10 @@ insert:
 # (SPIGOT-1807)。vanilla の行はそのままにして、発火しない印だけ先に付ける。
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: startX startY startZ targetYRot targetXRot
-anchor:
+anchor @..26.3:
     this.teleport($startX, $startY, $startZ, $targetYRot, $targetXRot);
+anchor @26.4.1..:
+    this.teleport(start.x, start.y, start.z, $targetYRot, $targetXRot);
 insert:
     dev.shifu.event.ShifuEvents.silentTeleport(this);
 
@@ -1029,8 +1035,10 @@ insert-after @..1.14.3:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:134,207
 versions: 1.21.3..
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor:
+anchor @1.21.3..26.3:
     this.startClientVerification(UUIDUtil.createOfflineProfile(this.requestedUsername));
+anchor @26.4.1..:
+    this.startOfflineClientVerification(UUIDUtil.createOfflineProfile(this.requestedUsername));
 insert:
     if (dev.shifu.event.ShifuEvents.preLogin(this, UUIDUtil.createOfflineProfile(this.requestedUsername))) {
 insert-after:
@@ -1039,9 +1047,14 @@ insert-after:
 versions: 1.21.3..
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 vars: profile
-anchor:
+anchor @1.21.3..26.3:
     ServerLoginPacketListenerImpl.this.startClientVerification($profile);
-insert:
+anchor @26.4.1..:
+    ServerLoginPacketListenerImpl.this.applyConnectionEncryption($profile, sessionKeys);
+insert @1.21.3..26.3:
+    if (dev.shifu.event.ShifuEvents.preLogin(ServerLoginPacketListenerImpl.this, $profile)) {
+insert @26.4.1..:
+    ServerLoginPacketListenerImpl.this.shifuSessionKeys = sessionKeys;
     if (dev.shifu.event.ShifuEvents.preLogin(ServerLoginPacketListenerImpl.this, $profile)) {
 insert-after:
     }

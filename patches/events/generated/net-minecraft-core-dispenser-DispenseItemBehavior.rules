@@ -103,10 +103,13 @@ insert @1.21.9..1.21.11:
 
 # BlockDispenseEvent
 versions: 1.21.3..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/EmptyBucketDispenseBehavior.java
 vars: bucket target
-anchor:
+anchor @1.21.3..26.3:
     if ($bucket.emptyContents(null, level, $target, null)) {
+anchor @26.4.1..:
+    if (bucket.emptyContents(null, level, var6, null)) {
 insert @1.21.3..1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
@@ -224,7 +227,7 @@ insert @26.1.1..26.2:
         }
         // CraftBukkit end
     }
-insert @26.3..:
+insert @26.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         BlockState state = level.getBlockState($target);
@@ -263,13 +266,51 @@ insert @26.3..:
         }
         // CraftBukkit end
     }
+insert @26.4.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(var6);
+        // Paper start - correctly check if the bucket place will succeed
+        /* Taken from SolidBucketItem#emptyContents */
+        boolean willEmptyContentsSolidBucketItem = bucket instanceof net.minecraft.world.item.SolidBucketItem && level.isInWorldBounds(var6) && state.isAir();
+        /* Taken from BucketItem#emptyContents */
+        boolean willEmptyBucketItem = bucket instanceof final net.minecraft.world.item.BucketItem bucketItem && bucketItem.getContent() instanceof net.minecraft.world.level.material.FlowingFluid && (state.isAir() || state.canBeReplaced(bucketItem.getContent()) || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(null, level, var6, state, bucketItem.getContent().defaultFluidState())));
+        if (willEmptyContentsSolidBucketItem || willEmptyBucketItem) {
+        // Paper end - correctly check if the bucket place will succeed
+            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
+            org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed.copyWithCount(1)); // Paper - single item in event
+
+            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(var6));
+            level.getCraftServer().getPluginManager().callEvent(event);
+
+            if (event.isCancelled()) {
+                return DispenseBehavior.DispenseResult.stoppingFailure();
+            }
+
+            // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+            if (!(event.getItem().equals(craftItem)
+                    || !source.behaviourLookup().changedDispenseBehaviour(dispensed, org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem())))
+                    || !(org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem() instanceof DispensibleContainerItem)) {
+                return DispenseBehavior.DispenseResult.redispense(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
+            }
+
+            // Paper start - track changed item from dispense event
+            // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
+            bucket = (DispensibleContainerItem) org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()).getItem(); // unwrap is safe here as the stack isn't mutated
+            // Paper end - track changed item from dispense event
+        }
+        // CraftBukkit end
+    }
 
 # handleBlockDispenseEvent
 versions: 1.21.3..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/FillBucketDispenseBehavior.java
 vars: source dispensed targetType
-anchor:
+anchor @1.21.3..26.3:
     return this.consumeWithRemainder($source, $dispensed, new ItemStack($targetType));
+anchor @26.4.1..:
+    ItemStack pickup = pickupSource.pickupBlock(null, level, target, blockState);
 insert @1.21.3..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
@@ -281,7 +322,7 @@ insert @1.21.3..1.21.11:
         // Paper end - Call BlockDispenseEvent
         itemStack = bucketPickup.pickupBlock(null, levelAccessor, blockPos, blockState); // CraftBukkit - from above
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - Call BlockDispenseEvent
         // Shifu - 局所変数にしない。公式にも ItemStack があると @Local ItemStack の候補が増えて mixin が当たらない
@@ -291,6 +332,13 @@ insert @26.1.1..:
         }
         // Paper end - Call BlockDispenseEvent
         pickup = bucket.pickupBlock(null, level, target, blockState); // CraftBukkit - from above
+    }
+insert @26.4.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockDispenseEvent.class) // Shifu - 登録が無ければ組み立てない
+            // 汲めるかを先に調べる。DummyLevelAccessor はブロックを変えない(CraftBukkit)
+            && !pickupSource.pickupBlock(null, org.bukkit.craftbukkit.util.DummyLevelAccessor.INSTANCE, target, blockState).isEmpty()
+            && dev.shifu.event.BlockEvents.dispenseResult(source, target, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
     }
 
 # handleBlockDispenseEvent
@@ -398,7 +446,7 @@ insert @1.21.4..1.21.11:
     }
 
 # handleBlockDispenseEvent
-versions: 26.1.1..
+versions: 26.1.1..26.3
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor:
     if (!level.isClientSide()) {

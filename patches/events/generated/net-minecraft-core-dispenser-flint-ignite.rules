@@ -1,6 +1,7 @@
 # BlockIgniteEvent。火打ち石のディスペンサーが火を置く直前(Paper 26.3)。
 file @..26.1.2: net/minecraft/core/dispenser/DispenseItemBehavior.java
-file @26.2..: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
+file @26.2..26.3: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/IgniteDispenseBehavior.java
 vars: level targetPos
 anchor @..1.15.2:
     level.setBlockAndUpdate(blockPos, Blocks.FIRE.defaultBlockState());
@@ -21,8 +22,13 @@ insert @1.20.2..1.21.3:
 insert @1.21.4..1.21.11:
     // CraftBukkit start - Ignition by dispensing flint and steel
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class) || (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, $targetPos, blockSource.pos()).isCancelled())) { // Shifu - 登録が無ければ組み立てない
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockIgniteEvent.class)
             || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent($level, $targetPos, source.pos()).isCancelled()) {
+insert @26.4.1..:
+    if (dev.shifu.event.BlockEvents.igniteStopped($targetPos)) {
+        return false;
+    }
+    if (dev.shifu.event.BlockEvents.igniteFire($level, $targetPos)) {
 insert-after:
     }

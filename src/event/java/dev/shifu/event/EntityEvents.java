@@ -207,7 +207,7 @@ public final class EntityEvents {
         }
     }
 
-// EntityEvents.naturallySpawnCreatures @1.21.4..
+// EntityEvents.naturallySpawnCreatures @1.21.4..26.3
     /**
      * PlayerNaturallySpawnCreaturesEvent。1 tick に 1 度、湧きを始める前に
      * プレイヤーごとに出す。イベントは各 ServerPlayer に控えて、chunk を選ぶときに読む。
@@ -224,6 +224,31 @@ public final class EntityEvents {
 
         for (final ServerPlayer player : level.players()) {
             int chunkRange = Math.min(level.spigotConfig.mobSpawnRange, player.getBukkitEntity().getViewDistance());
+            chunkRange = Math.min(chunkRange, 8);
+            player.shifuNaturallySpawnedEvent =
+                    new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(
+                            player.getBukkitEntity(), (byte) chunkRange);
+            player.shifuNaturallySpawnedEvent.callEvent();
+        }
+    }
+
+// EntityEvents.naturallySpawnCreatures @26.4.1..
+    /**
+     * PlayerNaturallySpawnCreaturesEvent。1 tick に 1 度、湧きを始める前に
+     * プレイヤーごとに出す。イベントは各 ServerPlayer に控えて、chunk を選ぶときに読む。
+     *
+     * <p>半径の既定は Paper と同じ min(paper の mob-spawn-range, 視距離, 8) チャンク。
+     * 8 チャンクは vanilla の判定(16384 = 128 の 2 乗)と同じなので、
+     * プラグインが縮めない限り vanilla と同じ範囲になる。
+     *
+     */
+    public static void naturallySpawnCreatures(final ServerLevel level) {
+        if (!listening(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent.getHandlerList())) {
+            return;
+        }
+
+        for (final ServerPlayer player : level.players()) {
+            int chunkRange = Math.min(level.paperConfig().entities.spawning.mobSpawnRange, player.getBukkitEntity().getViewDistance());
             chunkRange = Math.min(chunkRange, 8);
             player.shifuNaturallySpawnedEvent =
                     new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(
@@ -4682,7 +4707,7 @@ public final class EntityEvents {
         return CraftEventFactory.callEntityIgniteEvent(entity, fuseTime);
     }
 
-// EntityEvents.areaEffectCloudApply @26.3..
+// EntityEvents.areaEffectCloudApply @26.3
     /**
      * AreaEffectCloudApplyEvent。雲が効果をかける相手を決める直前({@code AreaEffectCloud.tick})。
      *
@@ -6664,6 +6689,83 @@ public final class EntityEvents {
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callAreaEffectCloudApplyEvent(cloud, bukkit)
                 .isCancelled();
+    }
+
+// EntityEvents.areaEffectCloudApply @26.4.1..
+    /**
+     * AreaEffectCloudApplyEvent。雲が効果をかける相手を決める直前({@code AreaEffectCloud.tick})。
+     *
+     * <p>vanilla と同じ判定(まだかけていない・効く・半径の内)で相手を集めて発火し、プラグインが
+     * 外した相手(取り消しなら全部)を vanilla の並びから抜く。相手が 0 でも出す(Paper と同じ)。
+     * プラグインが足した相手にはかけない。
+     *
+     */
+    public static void areaEffectCloudApply(final net.minecraft.world.entity.AreaEffectCloud cloud,
+                                            final List<LivingEntity> entities, final List<MobEffectInstance> effects,
+                                            final float radius, final Map<Entity, Integer> victims) {
+        if (entities.isEmpty() || !listening(org.bukkit.event.entity.AreaEffectCloudApplyEvent.getHandlerList())) {
+            return;
+        }
+
+        final List<LivingEntity> affected = new ArrayList<>();
+        final List<org.bukkit.entity.LivingEntity> bukkit = new ArrayList<>();
+
+        // 使うたびに縮む分を引き、尽きたところで打ち切る(vanilla と Paper と同じ)
+        float walkRadius = radius;
+        int walkDuration = cloud.getDuration();
+
+        for (final LivingEntity entity : entities) {
+            if (victims.containsKey(entity) || !entity.isAffectedByPotions()
+                    || effects.stream().noneMatch(entity::canBeAffected)) {
+                continue;
+            }
+
+            final double xd = entity.getX() - cloud.getX();
+            final double zd = entity.getZ() - cloud.getZ();
+
+            if (xd * xd + zd * zd <= walkRadius * walkRadius) {
+                affected.add(entity);
+                bukkit.add(entity.getBukkitEntity());
+
+                if (cloud.getRadiusOnUse() != 0.0F) {
+                    walkRadius += cloud.getRadiusOnUse();
+
+                    if (walkRadius < 0.5F) {
+                        break;
+                    }
+                }
+
+                if (cloud.getDurationOnUse() != 0 && walkDuration != net.minecraft.world.entity.AreaEffectCloud.INFINITE_DURATION) {
+                    walkDuration += cloud.getDurationOnUse();
+
+                    if (walkDuration <= 0) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        final org.bukkit.event.entity.AreaEffectCloudApplyEvent event =
+                CraftEventFactory.callAreaEffectCloudApplyEvent(cloud, bukkit);
+
+        if (event.isCancelled()) {
+            entities.removeAll(affected);
+            return;
+        }
+
+        final Set<Entity> kept = new HashSet<>();
+
+        for (final org.bukkit.entity.LivingEntity one : event.getAffectedEntities()) {
+            if (one instanceof CraftLivingEntity craft) {
+                kept.add(craft.getHandle());
+            }
+        }
+
+        for (final LivingEntity one : affected) {
+            if (!kept.contains(one)) {
+                entities.remove(one);
+            }
+        }
     }
 
 
@@ -14550,7 +14652,7 @@ public final class EntityEvents {
         return dragonHit;
     }
 
-// EntityEvents.dragonExplodeBlock @26.1.1..
+// EntityEvents.dragonExplodeBlock @26.1.1..26.3
     /**
      * 収率が 0 でないときの 1 ブロックの壊し方。Paper の checkWalls の、removeBlock の前までを写したもの。空気なら壊さない。
      * 爆発で落ちるブロックならルートテーブルを収率で引いて落とす。TNTPrimeEvent が取り消されたら壊さない。そのあと wasExploded。
@@ -14972,6 +15074,46 @@ public final class EntityEvents {
             return false;
         }
         nmsBlock.wasExploded(level, blockposition, explosion);
+
+        return true;
+    }
+
+// EntityEvents.dragonExplodeBlock @26.4.1..
+    /**
+     * 収率が 0 でないときの 1 ブロックの壊し方。Paper の checkWalls の、removeBlock の前までを写したもの。空気なら壊さない。
+     * 爆発で落ちるブロックならルートテーブルを収率で引いて落とす。TNTPrimeEvent が取り消されたら壊さない。そのあと wasExploded。
+     *
+     *
+     * @return 壊してよいか
+     */
+    private static boolean dragonExplodeBlock(final Entity dragon, final org.bukkit.event.entity.EntityExplodeEvent event,
+                                              final net.minecraft.world.level.ServerExplosion explosion, final org.bukkit.block.Block b) {
+        final net.minecraft.world.level.Level level = dragon.level();
+        org.bukkit.Material blockType = b.getType();
+        if (blockType.isAir()) {
+            return false;
+        }
+        org.bukkit.craftbukkit.block.CraftBlock craftBlock = ((org.bukkit.craftbukkit.block.CraftBlock) b);
+        net.minecraft.core.BlockPos pos = craftBlock.getPosition();
+        net.minecraft.world.level.block.state.BlockState state = craftBlock.getBlockState();
+        net.minecraft.world.level.block.Block block = state.getBlock();
+        if (block.dropFromExplosion(explosion)) {
+            net.minecraft.world.level.block.entity.BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
+            net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder((net.minecraft.server.level.ServerLevel) level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(pos))
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, 1.0F / event.getYield())
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, blockEntity);
+            state.getDrops(builder).forEach((item) -> {
+                net.minecraft.world.level.block.Block.popResource(level, pos, item);
+            });
+            state.spawnAfterBreak((net.minecraft.server.level.ServerLevel) level, pos, net.minecraft.world.item.ItemStack.EMPTY, false, null);
+        }
+        org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+        if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION, explosion.getIndirectSourceEntity().getBukkitEntity()).callEvent()) {
+            return false;
+        }
+        block.wasExploded((net.minecraft.server.level.ServerLevel) level, pos, explosion);
 
         return true;
     }

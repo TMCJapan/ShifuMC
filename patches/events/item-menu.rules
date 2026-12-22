@@ -915,14 +915,17 @@ insert @1.21.5..:
 #
 # 色を書き込む前。差し替えは vanilla の局所変数に代入する。
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/item/DyeItem.java.patch
-file: net/minecraft/world/item/DyeItem.java
+file @..26.3: net/minecraft/world/item/DyeItem.java
+file @26.4.1..: net/minecraft/world/entity/animal/sheep/Sheep.java
 anchor @..1.21.1:
                 sheep.setColor(this.dyeColor);
                 stack.shrink(1);
 anchor @1.21.3..1.21.11:
     sheep.setColor(this.dyeColor);
-anchor @26.1.1..:
+anchor @26.1.1..26.3:
     sheep.setColor(dyeColor);
+anchor @26.4.1..:
+    this.setColor(dyeColor);
 insert @..1.15.2:
     final net.minecraft.world.item.DyeColor shifuDye = dev.shifu.event.ItemEvents.dyeWool(sheep, user, this.dyeColor);
     if (shifuDye == null) {
@@ -969,8 +972,13 @@ insert @1.21.4..1.21.11:
     if (shifuDye != this.dyeColor) {
         sheep.setColor(shifuDye);
     } else {
-insert @26.1.1..:
+insert @26.1.1..26.3:
     dyeColor = dev.shifu.event.ItemEvents.dyeWool(sheep, player, dyeColor);
+    if (dyeColor == null) {
+        return InteractionResult.PASS;
+    }
+insert @26.4.1..:
+    dyeColor = dev.shifu.event.ItemEvents.dyeWool(this, player, dyeColor);
     if (dyeColor == null) {
         return InteractionResult.PASS;
     }
@@ -1617,9 +1625,17 @@ anchor @1.21.3..1.21.5:
     Projectile.spawnProjectile(new FireworkRocketEntity($level, $itemInHand, $player), serverLevel, $itemInHand);
     $itemInHand.consume(1, $player);
     $player.awardStat(Stats.ITEM_USED.get(this));
-anchor @1.21.6..:
+anchor @1.21.6..26.3:
     if (player.dropAllLeashConnections(null)) {
         level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
+    }
+
+    Projectile.spawnProjectile(new FireworkRocketEntity(level, $itemStack, player), serverLevel, $itemStack);
+    $itemStack.consume(1, player);
+    player.awardStat(Stats.ITEM_USED.get(this));
+anchor @26.4.1..:
+    if (player.dropAllLeashConnections(null)) {
+        level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL);
     }
 
     Projectile.spawnProjectile(new FireworkRocketEntity(level, $itemStack, player), serverLevel, $itemStack);

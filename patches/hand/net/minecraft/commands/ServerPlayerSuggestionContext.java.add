@@ -1,0 +1,20 @@
+// 自前で書いた追加。
+
+// ServerPlayerSuggestionContext.shifuLegacySource @26.4.1..
+    // Paper が足した 2 引数の構築子と、API の述語と補完に渡す送り手。渡されなければ、聞かれたときに作る。
+    private CommandSourceStack shifuLegacySource;
+
+    public ServerPlayerSuggestionContext(final ServerPlayer serverPlayer, final CommandSourceStack legacyCommandSourceStack) {
+        this(serverPlayer);
+        this.shifuLegacySource = legacyCommandSourceStack;
+    }
+
+// ServerPlayerSuggestionContext.legacyCommandSourceStack @26.4.1..
+    @Override
+    public CommandSourceStack legacyCommandSourceStack() {
+        if (this.shifuLegacySource == null) {
+            this.shifuLegacySource = this.serverPlayer.createCommandSourceStack();
+        }
+
+        return this.shifuLegacySource;
+    }

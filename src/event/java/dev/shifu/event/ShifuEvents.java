@@ -3989,7 +3989,7 @@ public final class ShifuEvents {
         return true;
     }
 
-// ShifuEvents.blockedDamage @26.1.1..
+// ShifuEvents.blockedDamage @26.1.1..26.3
     /**
      * {@code applyItemBlocking} のうち、防いだ量を求める部分だけ。盾の耐久と攻撃者への反動
      * ({@code hurtBlockingItem}、{@code blockUsingItem})は通さない。Paper の dryRun と同じ。
@@ -4145,6 +4145,65 @@ public final class ShifuEvents {
     private static float blockedDamage(final LivingEntity entity, final net.minecraft.world.damagesource.DamageSource source,
                                        final float damage) {
         return damage > 0.0F && entity.isDamageSourceBlocked(source) ? damage : 0.0F;
+    }
+
+// ShifuEvents.blockedDamage @26.4.1..
+    /**
+     * {@code applyItemBlocking} のうち、防いだ量を求める部分だけ。盾の耐久と攻撃者への反動
+     * ({@code hurtBlockingItem}、{@code blockUsingItem})は通さない。Paper の dryRun と同じ。
+     *
+     */
+    private static float blockedDamage(final LivingEntity entity, final net.minecraft.world.damagesource.DamageSource source,
+                                       final float damage) {
+        if (damage <= 0.0F) {
+            return 0.0F;
+        }
+
+        final net.minecraft.world.item.ItemStack blockingWith = entity.getItemBlockingWith();
+
+        if (blockingWith == null) {
+            return 0.0F;
+        }
+
+        final net.minecraft.world.item.component.BlocksAttacks blocksAttacks =
+                blockingWith.get(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS);
+
+        if (blocksAttacks == null || blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false)) {
+            return 0.0F;
+        }
+
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow
+                && arrow.getPierceLevel() > 0) {
+            return 0.0F;
+        }
+
+        final net.minecraft.world.phys.Vec3 sourcePosition = source.getSourcePosition();
+        final double angle;
+
+        if (sourcePosition != null) {
+            final net.minecraft.world.phys.Vec3 viewVector = entity.calculateViewVector(0.0F, entity.getYHeadRot());
+            net.minecraft.world.phys.Vec3 vectorTo = sourcePosition.subtract(entity.position());
+            vectorTo = new net.minecraft.world.phys.Vec3(vectorTo.x, 0.0, vectorTo.z).normalize();
+            angle = Math.acos(vectorTo.dot(viewVector));
+        } else {
+            angle = (float) Math.PI;
+        }
+
+        return blocksAttacks.resolveBlockedDamage(source, damage, angle).orElse(0.0F);
+    }
+
+// ShifuEvents.entityLand @26.4.1..
+    /** EntityLandEvent。@return 着地の処理をしてよいか(Paper と同じく、距離が 0 以下に差し替えられたときもしない) */
+    public static boolean entityLand(final Entity entity, final BlockPos pos) {
+        final double distance = CraftEventFactory.callEntityLandEvent(entity.level(), pos, entity, entity.fallDistance);
+
+        if (distance <= 0) {
+            return false;
+        }
+
+        entity.fallDistance = distance;
+
+        return true;
     }
 
     /**
@@ -14245,7 +14304,7 @@ public final class ShifuEvents {
 
     // ------------------------------------------------------------ コンソール
 
-// ShifuEvents.serverCommand @1.21.3..
+// ShifuEvents.serverCommand @1.21.3..26.3
     /**
      * ServerCommandEvent。コンソールの入力を実行する直前。
      *
@@ -14272,6 +14331,37 @@ public final class ShifuEvents {
         }
 
         server.getCommands().performPrefixedCommand(input.source, event.getCommand());
+
+        return false;
+    }
+
+// ShifuEvents.serverCommand @26.4.1..
+    /**
+     * ServerCommandEvent。コンソールの入力を実行する直前。
+     *
+     * <p>文が差し替えられたら、差し替えた文をここで実行して false を返す。
+     * 差し替えた入力を呼ぶ側の局所変数に入れると、公式に無い局所変数
+     * (MixinExtras の {@code @Local} の候補が増える)か代入が増える。
+     *
+     * @return vanilla の行で実行するか。取り消されたとき、差し替えた文をここで実行したときは false
+     */
+    public static boolean serverCommand(final net.minecraft.server.MinecraftServer server,
+                                        final String input) {
+        if (!listening(org.bukkit.event.server.ServerCommandEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(server.console, input);
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (event.getCommand().equals(input)) {
+            return true;
+        }
+
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), event.getCommand());
 
         return false;
     }

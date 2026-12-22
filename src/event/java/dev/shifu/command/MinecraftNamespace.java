@@ -30,8 +30,15 @@ import net.minecraft.commands.CommandSourceStack;
  * から引く。差し込む位置は {@code patches/adapter/minecraft-namespace.rules}。
  */
 public final class MinecraftNamespace {
+// MinecraftNamespace.Made @..26.3
     /** 別名を作ったときの vanilla の dispatcher と、別名だけを根に持つ dispatcher。 */
     private record Made(CommandDispatcher<CommandSourceStack> vanilla, CommandDispatcher<CommandSourceStack> aliases) {
+    }
+
+// MinecraftNamespace.Made @26.4.1..
+    /** 別名を作ったときの vanilla の dispatcher、別名だけを根に持つ dispatcher、別名の解析用と補完用の木。 */
+    private record Made(CommandDispatcher<CommandSourceStack> vanilla, CommandDispatcher<CommandSourceStack> aliases,
+                        net.minecraft.commands.ParseBox parse, net.minecraft.commands.SuggestionBox suggest) {
     }
 
     /**
@@ -44,7 +51,7 @@ public final class MinecraftNamespace {
     private MinecraftNamespace() {
     }
 
-// MinecraftNamespace.build @1.21.4..
+// MinecraftNamespace.build @1.21.4..26.3
     /**
      * {@code PaperCommands.setDispatcher} から。{@code Commands} を作った直後で、プラグインのコマンドはまだ無い。
      * 根の子のうち vanilla のコマンドに、1.21.4 からの Paper と同じ形の別名を作る。
@@ -95,6 +102,34 @@ public final class MinecraftNamespace {
 
         previous = made;
         made = new Made(dispatcher, aliases);
+    }
+
+// MinecraftNamespace.build @26.4.1..
+    /**
+     * {@code ReloadableServerResources} の構築子から。{@code Commands} を作った直後で、プラグインのコマンドはまだ無い。
+     * 根の子のうち vanilla のコマンドに、Paper と同じくノードを丸ごと写した別名({@code PaperBrigadier.copyLiteral})を作る。
+     * 別名は {@code Commands} の変換器で解析用と補完用の木にも変換する。プラグインが別名へ redirect したときに、
+     * 変換器が行き先を引ける。
+     */
+    public static void build(final net.minecraft.commands.Commands commands) {
+        final RootCommandNode<net.minecraft.commands.ParseContext> parse = new RootCommandNode<>();
+        final RootCommandNode<net.minecraft.commands.suggestions.SuggestionContext> suggest = new RootCommandNode<>();
+        final CommandDispatcher<CommandSourceStack> aliases = new CommandDispatcher<>(
+                new io.papermc.paper.command.brigadier.UpstreamRootNode(new RootCommandNode<>(), List.of(
+                        new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(parse, commands.parseBox().nodeConverter),
+                        new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(suggest, commands.suggestionBox().nodeConverter))));
+
+        for (final CommandNode<CommandSourceStack> node : commands.upstreamDispatcher.getRoot().getChildren()) {
+            if (node instanceof LiteralCommandNode<CommandSourceStack> literal && vanilla(node)) {
+                aliases.getRoot().addChild(io.papermc.paper.command.brigadier.PaperBrigadier.copyLiteral(
+                        "minecraft:" + node.getName(), literal));
+            }
+        }
+
+        previous = made;
+        made = new Made(commands.upstreamDispatcher, aliases,
+                net.minecraft.commands.ParseBox.shifuOf(new CommandDispatcher<>(parse)),
+                net.minecraft.commands.SuggestionBox.shifuOf(new CommandDispatcher<>(suggest)));
     }
 
     /** その dispatcher に作った別名の dispatcher。作っていなければ null。 */
@@ -154,6 +189,7 @@ public final class MinecraftNamespace {
         }
     }
 
+// MinecraftNamespace.clear @..26.3
     /** {@code ApiMirrorRootNode.clearAll} から。 */
     public static void clear(final CommandDispatcher<CommandSourceStack> dispatcher) {
         final CommandDispatcher<CommandSourceStack> aliases = aliasesOf(dispatcher);
@@ -163,6 +199,22 @@ public final class MinecraftNamespace {
         }
     }
 
+// MinecraftNamespace.clear @26.4.1..
+    /**
+     * {@code ApiMirrorRootNode.clearAll} から。別名の根の {@code clearAll} は {@code Commands} の変換器の控えまで
+     * 空にするので、1 つずつ外す。
+     */
+    public static void clear(final CommandDispatcher<CommandSourceStack> dispatcher) {
+        final CommandDispatcher<CommandSourceStack> aliases = aliasesOf(dispatcher);
+
+        if (aliases != null) {
+            for (final CommandNode<CommandSourceStack> alias : new ArrayList<>(aliases.getRoot().getChildren())) {
+                aliases.getRoot().removeCommand(alias.getName());
+            }
+        }
+    }
+
+// MinecraftNamespace.parse @..26.3
     /**
      * {@code CraftServer.dispatchCommand}(1.21.6 から)と {@code VanillaCommandWrapper.tabComplete} から。
      * 根で何も引けず、別名で引けるなら、別名で読み直した結果。
@@ -181,6 +233,53 @@ public final class MinecraftNamespace {
         return again.getContext().getNodes().isEmpty() ? results : again;
     }
 
+// MinecraftNamespace.madeOf @26.4.1..
+    /** その Commands に作った別名。作っていなければ null。 */
+    private static Made madeOf(final net.minecraft.commands.Commands commands) {
+        for (final Made one : new Made[] {made, previous}) {
+            if (one != null && one.vanilla() == commands.upstreamDispatcher) {
+                return one;
+            }
+        }
+
+        return null;
+    }
+
+// MinecraftNamespace.parse @26.4.1..
+    /**
+     * {@code CraftServer.dispatchCommand} から。根で何も引けず、別名で引けるなら、別名で読み直した結果。
+     * それ以外は渡された結果をそのまま返す。
+     */
+    public static net.minecraft.commands.ParseBox.Result parse(final net.minecraft.commands.Commands commands,
+                                                               final net.minecraft.commands.ParseBox.Result result,
+                                                               final String command, final CommandSourceStack source) {
+        final Made one = madeOf(commands);
+
+        if (one == null || !result.isEmpty()) {
+            return result;
+        }
+
+        final net.minecraft.commands.ParseBox.Result again = one.parse().parse(command, net.minecraft.commands.ParseContext.of(source));
+        return again.isEmpty() ? result : again;
+    }
+
+// MinecraftNamespace.suggest @26.4.1..
+    /** {@code VanillaCommandWrapper.tabComplete} から。{@link #parse} と同じことを補完用の木でする。 */
+    public static net.minecraft.commands.SuggestionBox.Result suggest(final net.minecraft.commands.Commands commands,
+                                                                      final net.minecraft.commands.SuggestionBox.Result result,
+                                                                      final String command,
+                                                                      final net.minecraft.commands.suggestions.SuggestionContext context) {
+        final Made one = madeOf(commands);
+
+        if (one == null || !result.parseResults().getContext().getNodes().isEmpty()) {
+            return result;
+        }
+
+        final net.minecraft.commands.SuggestionBox.Result again = one.suggest().parse(command, context);
+        return again.parseResults().getContext().getNodes().isEmpty() ? result : again;
+    }
+
+// MinecraftNamespace.perform @..26.3
     /**
      * {@code VanillaCommandWrapper.execute} から。最初の語が根に無く別名にあれば、別名で読んで実行して true。
      * それ以外は false で、元の {@code performPrefixedCommand} に任せる。
@@ -195,6 +294,25 @@ public final class MinecraftNamespace {
         }
 
         commands.performCommand(aliasesOf(dispatcher).parse(command, source), command);
+        return true;
+    }
+
+// MinecraftNamespace.perform @26.4.1..
+    /**
+     * {@code VanillaCommandWrapper.execute} から。最初の語が根に無く別名にあれば、別名で読んで実行して true。
+     * それ以外は false で、元の {@code performPrefixedCommand} に任せる。
+     */
+    public static boolean perform(final net.minecraft.commands.Commands commands, final CommandSourceStack source,
+                                  final String command) {
+        final CommandDispatcher<CommandSourceStack> dispatcher = commands.upstreamDispatcher;
+        final int space = command.indexOf(' ');
+
+        if (alias(dispatcher, space < 0 ? command : command.substring(0, space)) == null) {
+            return false;
+        }
+
+        net.minecraft.commands.Commands.performCommand(source,
+                madeOf(commands).parse().parse(command, net.minecraft.commands.ParseContext.of(source)), command);
         return true;
     }
 

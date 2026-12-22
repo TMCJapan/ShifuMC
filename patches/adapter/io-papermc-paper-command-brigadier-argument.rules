@@ -19,3 +19,20 @@ replace:
     final API result = this.pureArgumentType.parse(reader, contextBuilder.getSource()); // Use the api argument parser
 with:
     final API result = this.pureArgumentType.parse(reader, dev.shifu.command.ApiSource.wrap(dev.shifu.command.ApiSource.unwrap(contextBuilder.getSource()))); // Shifu - API の引数の型には包んだ source を渡す
+
+# vanilla の引数の型は、解析では ParseContext、補完では SuggestionContext でない source を例外にする
+# (vanilla 26.4.1 net/minecraft/commands/arguments/SerializableArgument.java の ContextfulBrigadierWrapper.parse と
+# BrigadierWrapper.listSuggestions)。プラグインの型を通ってくる source は包んだものなので、vanilla の文脈に直す。
+versions: 26.4.1..
+file: io/papermc/paper/command/brigadier/argument/VanillaArgumentProviderImpl.java
+replace:
+    return this.converter.convert(this.nmsBase.parse(reader, source));
+with:
+    return this.converter.convert(this.nmsBase.parse(reader, dev.shifu.command.CommandBoxes.parseSource(source))); // Shifu - 包んだ source を vanilla の文脈に直す
+
+versions: 26.4.1..
+file: io/papermc/paper/command/brigadier/argument/VanillaArgumentProviderImpl.java
+replace:
+    return this.nmsBase.listSuggestions(context, builder);
+with:
+    return this.nmsBase.listSuggestions(dev.shifu.command.CommandBoxes.suggestContext(context), builder); // Shifu - 包んだ source を vanilla の文脈に直す

@@ -216,7 +216,7 @@ with @1.21.11..26.2:
         }
     }
     return true;
-with @26.3..:
+with @26.3:
     net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
     // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
     // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
@@ -247,6 +247,41 @@ with @26.3..:
     for (net.minecraft.server.level.ServerPlayer player : this.world.players()) {
         if (player.distanceToSqr(center) < 4096.0) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, power, blockCount, java.util.Optional.ofNullable(explosion.getHitPlayers().get(player)), particle, SoundEvents.GENERIC_EXPLODE, Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES, entity == null || !entity.isSilent()));
+        }
+    }
+    return true;
+with @26.4.1..:
+    net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
+    // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
+    // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
+    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
+    // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
+    // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
+    // ほかの場合は vanilla の switch と getDestroyType と同じ。
+    // configurator が書き換える excludeSourceFromDamage は Paper の追加で、vanilla は常に発生源を除く。
+    // 読んだ位置: <PW>/paper-server/src/minecraft/java の Mache コミットの net/minecraft/server/level/ServerLevel.java の explode と getDestroyType
+    final Explosion.BlockInteraction blockInteraction = switch (explosionType) {
+        case NONE -> Explosion.BlockInteraction.KEEP;
+        case BLOCK -> Explosion.BlockInteraction.DESTROY;
+        case MOB -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)
+            ? (this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY)
+            : Explosion.BlockInteraction.KEEP;
+        case TNT -> this.world.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.TNT_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
+        case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+    };
+    final Vec3 center = new Vec3(x, y, z);
+    final net.minecraft.world.level.ServerExplosion explosion = new net.minecraft.world.level.ServerExplosion(this.world, entity, Explosion.getDefaultDamageSource(this.world, entity), null, center, power, setFire, blockInteraction);
+    final int blockCount = explosion.explode();
+    if (dev.shifu.event.ShifuEvents.explosionCancelled(explosion)) {
+        return false;
+    }
+    // 26.4.1 の packet は押し返しを持たない(ServerExplosion が ClientboundAddEntityMotionPacket で送る)。
+    // 音は、発生源が静かなら空にする。どちらも vanilla の explode と同じ
+    final net.minecraft.core.particles.ParticleOptions particle = explosion.isSmall() ? ParticleTypes.EXPLOSION : ParticleTypes.EXPLOSION_EMITTER;
+    for (net.minecraft.server.level.ServerPlayer player : this.world.players()) {
+        if (player.distanceToSqr(center) < 4096.0) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(center, power, blockCount, java.util.Optional.of(particle), entity != null && entity.isSilent() ? java.util.Optional.empty() : java.util.Optional.of(SoundEvents.GENERIC_EXPLODE), Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES));
         }
     }
     return true;
@@ -418,7 +453,7 @@ with:
 # CraftWorld の構築子が this.world.paperConfig() を 4 回読む
 versions: 1.21.3..
 file: org/bukkit/craftbukkit/CraftWorld.java
-replace:
+replace @1.21.3..26.3:
     // Paper start - per world spawn limits
     for (SpawnCategory spawnCategory : SpawnCategory.values()) {
         if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
@@ -432,6 +467,16 @@ replace:
     this.voidDamageMinBuildHeightOffset = this.world.paperConfig().environment.voidDamageMinBuildHeightOffset;
     this.voidDamageAmount = (float) this.world.paperConfig().environment.voidDamageAmount.or(0);
     // Paper end - per world void damage height
+replace @26.4.1..:
+    for (SpawnCategory spawnCategory : SpawnCategory.values()) {
+        if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
+            setSpawnLimit(spawnCategory, this.world.paperConfig().entities.spawning.spawnLimits.getInt(CraftSpawnCategory.toNMS(spawnCategory)));
+        }
+    }
+
+    this.voidDamageEnabled = this.world.paperConfig().environment.voidDamageAmount.enabled();
+    this.voidDamageMinBuildHeightOffset = this.world.paperConfig().environment.voidDamageMinBuildHeightOffset;
+    this.voidDamageAmount = (float) this.world.paperConfig().environment.voidDamageAmount.or(0);
 with:
     // Shifu - paperConfig() を読む 2 ブロックを落とした。Level.paperConfig は Shifu では null。
     // 湧き上限は spawnCategoryLimit を空のままにすると getSpawnLimitUnsafe が server 側の値へ落ちる。

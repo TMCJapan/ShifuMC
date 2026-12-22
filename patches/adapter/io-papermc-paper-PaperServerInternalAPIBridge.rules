@@ -1,0 +1,10 @@
+# Commands の hasPermission が返す述語。Paper は CommandSourceStack が API の interface を実装しているので
+# PermissionSetSupplier を受ける述語を渡すが、Shifu は API の述語に包んだ source(ApiSource)を渡す。
+#
+# 読んだ位置(Paper 26.4.1): paper-server src/main/java/io/papermc/paper/PaperServerInternalAPIBridge.java(hasPermission)
+versions: 26.4.1..
+file: io/papermc/paper/PaperServerInternalAPIBridge.java
+replace:
+    return new BukkitPermissionPredicate(permission);
+with:
+    return source -> source.getSender().hasPermission(permission); // Shifu - 包んだ source から送り手を見る

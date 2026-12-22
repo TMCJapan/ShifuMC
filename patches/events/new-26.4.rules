@@ -1,0 +1,101 @@
+# 26.4.1 の Paper で増えた発火。
+#
+# 読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/ の world/entity/Entity.java.patch、
+#   world/inventory/MerchantContainer.java.patch、server/PlayerAdvancements.java.patch、
+#   world/level/block/BrittleIceBlock.java.patch、world/level/block/PathBlock.java.patch
+
+# EntityLandEvent。着地して落下のダメージを決める直前。Paper は落ちた距離を fallOn の引数で差し替えるが、
+# vanilla の行は欄(fallDistance)を渡すので、欄を差し替える(この後で resetFallDistance が 0 に戻す)
+versions: 26.4.1..
+file: net/minecraft/world/entity/Entity.java
+anchor:
+    onState.getBlock().fallOn(this.level(), onState, pos, this, this.fallDistance);
+    this.level()
+        .gameEvent(
+            GameEvent.HIT_GROUND,
+            this.position,
+            GameEvent.Context.of(
+                this, this.mainSupportingBlockPos.<BlockState>map(blockPos -> this.level().getBlockState(blockPos)).orElse(onState)
+            )
+        );
+insert:
+    if (dev.shifu.event.ShifuEvents.entityLand(this, pos)) {
+insert-after:
+    }
+
+# TradeResultUpdateEvent。取引の結果の欄を決め直した後
+versions: 26.4.1..
+file: net/minecraft/world/inventory/MerchantMenu.java
+anchor:
+    this.tradeContainer = new MerchantContainer(merchant);
+insert-after:
+    this.tradeContainer.menu = this;
+
+versions: 26.4.1..
+file: net/minecraft/world/inventory/MerchantContainer.java
+anchor:
+    if (buyA.isEmpty()) {
+        this.setItem(2, ItemStack.EMPTY);
+        this.futureXp = 0;
+insert-after:
+    if (this.menu != null) {
+        org.bukkit.craftbukkit.event.CraftEventFactory.callTradeResultUpdateEvent(this.menu, this);
+    }
+
+versions: 26.4.1..
+file: net/minecraft/world/inventory/MerchantContainer.java
+anchor:
+    this.merchant.notifyTradeUpdated(this.getItem(2));
+insert:
+    if (this.menu != null) {
+        org.bukkit.craftbukkit.event.CraftEventFactory.callTradeResultUpdateEvent(this.menu, this);
+    }
+
+# PlayerAdvancementCriterionRevokeEvent。条件を 1 つ取り消した直後
+versions: 26.4.1..
+file: net/minecraft/server/PlayerAdvancements.java
+anchor:
+    if (progress.revokeProgress(criterion)) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerAdvancementCriterionRevokeEvent.class) // Shifu - 登録が無ければ組み立てない
+            && !new io.papermc.paper.event.player.PlayerAdvancementCriterionRevokeEvent(this.player.getBukkitEntity(), advancement.toBukkit(), criterion).callEvent()) {
+        progress.grantProgress(criterion);
+        return false;
+    }
+
+# PlayerAdvancementRevokeEvent。取り消しで進捗が未達成に戻ったとき
+versions: 26.4.1..
+file: net/minecraft/server/PlayerAdvancements.java
+anchor:
+    if (wasDone && !progress.isDone()) {
+insert-after:
+    if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.player.PlayerAdvancementRevokeEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        new io.papermc.paper.event.player.PlayerAdvancementRevokeEvent(this.player.getBukkitEntity(), advancement.toBukkit()).callEvent();
+    }
+
+# もろい氷。踏んでひびが進むとき(発火は CrackingIceBlock の slightlyMelt、net-minecraft-world-level-block-FrostedIceBlock.rules)と、溶けて消えるとき
+versions: 26.4.1..
+file: net/minecraft/world/level/block/BrittleIceBlock.java
+anchor:
+    if (this.slightlyMelt(onState, serverLevel, pos)) {
+insert:
+    dev.shifu.event.BlockEvents.iceMelter(entity);
+
+versions: 26.4.1..
+file: net/minecraft/world/level/block/BrittleIceBlock.java
+anchor:
+    level.destroyBlock(pos, false);
+insert:
+    if (!dev.shifu.event.BlockEvents.fade(level, pos, this.meltsInto())) {
+        return;
+    }
+
+# 道が土に戻るとき。プレイヤーが戻す場合は出さない
+versions: 26.4.1..
+file: net/minecraft/world/level/block/PathBlock.java
+anchor:
+    public void turnToBaseBlock(final @Nullable Entity sourceEntity, final BlockState state, final Level level, final BlockPos pos) {
+insert-after:
+    if (sourceEntity == null && !dev.shifu.event.BlockEvents.fade(level, pos, this.baseBlock.defaultBlockState())) {
+        return;
+    }

@@ -2,14 +2,24 @@
 
 # callBlockFadeEvent
 versions: 26.1.1..
-file: net/minecraft/world/level/block/FrostedIceBlock.java
-anchor:
+file @..26.3: net/minecraft/world/level/block/FrostedIceBlock.java
+file @26.4.1..: net/minecraft/world/level/block/CrackingIceBlock.java
+anchor @26.1.1..26.3:
     level.setBlock(pos, state.setValue(AGE, age + 1), Block.UPDATE_CLIENTS);
-insert:
+anchor @26.4.1..:
+    int age = state.getValue(AGE);
+    if (age < 3) {
+insert @26.1.1..26.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.block.BlockFadeEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - FrostedIce BlockFadeEvent
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, state.setValue(AGE, age + 1)).isCancelled()) {
             return false;
         }
         // Paper end - FrostedIce BlockFadeEvent
+    }
+insert @26.4.1..:
+    final net.minecraft.world.entity.Entity shifuMelter = dev.shifu.event.BlockEvents.takeIceMelter();
+insert-after @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.crackIce(level, pos, state.setValue(AGE, age + 1), shifuMelter)) {
+        return false;
     }

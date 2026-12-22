@@ -14,6 +14,9 @@ anchor @1.18.2..1.19.2:
             this.setPlayerList(new DedicatedPlayerList(this, this.registryAccess(), this.playerDataStorage));
 anchor @1.19.3..:
     this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
+insert @26.4.1..:
+    // CraftServer の構築子が GlobalConfiguration.get() を読むので、作る前に読む(spigot.yml は 26.4.1 の Paper で無くなった)
+    dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
 insert-after @..1.18.2:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
@@ -34,10 +37,14 @@ insert-after @1.20.6..1.21.1:
     this.server.loadPlugins();
     dev.shifu.event.ShifuBootstrap.startWatchdog(this.server);
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
-insert-after @1.21.3..:
+insert-after @1.21.3..26.3:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
     dev.shifu.command.PaperOwnCommands.beforePlugins(this, this.getCommands().getDispatcher());
+    this.server.loadPlugins();
+    this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
+insert-after @26.4.1..:
+    dev.shifu.command.PaperOwnCommands.beforePlugins(this, this.getCommands().upstreamDispatcher);
     this.server.loadPlugins();
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
 
@@ -57,9 +64,17 @@ insert @..1.20.5:
     this.server.getCommandMap().registerServerAliases();
     ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
     this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
-insert @1.20.6..:
+insert @1.20.6..26.3:
     this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
     dev.shifu.command.PaperOwnCommands.afterPlugins(this.getCommands().getDispatcher());
+    io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid();
+    io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
+    this.server.getCommandMap().registerServerAliases();
+    ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
+    this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
+insert @26.4.1..:
+    this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
+    dev.shifu.command.PaperOwnCommands.afterPlugins(this.getCommands().upstreamDispatcher);
     io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid();
     io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
     this.server.getCommandMap().registerServerAliases();

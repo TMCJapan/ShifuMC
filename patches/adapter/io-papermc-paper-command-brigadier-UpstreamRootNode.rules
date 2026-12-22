@@ -1,0 +1,13 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# 実行者を渡す getRelevantNodes は、Paper が brigadier に足したもの(関数で minecraft: のコマンドを先に引く)。
+# Shifu の brigadier は公式のまま
+versions: 26.4.1..
+file: io/papermc/paper/command/brigadier/UpstreamRootNode.java
+replace:
+    @Override
+    public Collection<? extends CommandNode<CommandSourceStack>> getRelevantNodes(final StringReader input, final Object source) {
+        return this.sourceOfTruth.getRelevantNodes(input, source);
+    }
+with:
+    // Shifu - 実行者を渡す getRelevantNodes は公式の brigadier に無い

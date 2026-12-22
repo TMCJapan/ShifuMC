@@ -182,7 +182,7 @@ with:
 # |座標| が 256 を超えると 1.0E-5F が丸めで消え、clamp の下限がブロックの端そのものになる。
 # forEachBlockIntersectedBetween を通る Entity.checkInsideBlocks(移動で通ったブロックの効果)と
 # Ghast の移動先の判定で、拾うブロックが vanilla と変わる
-versions: 1.21.4..
+versions: 1.21.4..26.3
 file: net/minecraft/world/level/BlockGetter.java
 vars: cornerHitX hitPoint cornerVisitedBlockX cornerHitY cornerVisitedBlockY cornerHitZ cornerVisitedBlockZ
 method @1.21.4..1.21.4: net/minecraft/world/level/BlockGetter addCollisionsAlongTravel(Ljava/util/Set;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;)V
@@ -399,3 +399,23 @@ replace:
     level.findBlocksIn(minPos, maxPos).filterState(nearbyState -> nearbyState == state).forEach((nearbyPos, var5x) -> {
 with:
     level.findBlocksIn(minPos, maxPos).filterState(nearbyState -> nearbyState == state).forEach((nearbyPos, _) -> {
+
+versions: 26.4.1..
+file: net/minecraft/commands/ParseBox.java
+method: net/minecraft/commands/ParseBox lambda$findAmbiguities$0()V
+replace:
+    (var1, child, sibling, ambiguities) -> LOGGER.warn(
+with:
+    (_, child, sibling, ambiguities) -> LOGGER.warn(
+
+versions: 26.4.1..
+file: net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java
+method: net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers onReachedTarget(Lnet/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers$TransportItemTarget;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/PathfinderMob;)V
+replace:
+    (var2, var3) -> this.stopTargetingCurrentTarget(body),
+    this::putDownItem,
+    (var2, var3) -> this.stopTargetingCurrentTarget(body)
+with:
+    (_, _) -> this.stopTargetingCurrentTarget(body),
+    this::putDownItem,
+    (_, _) -> this.stopTargetingCurrentTarget(body)

@@ -90,8 +90,11 @@ anchor @..1.21.9:
 anchor @1.21.10..26.2:
     this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
     this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
-anchor @26.3..:
+anchor @26.3:
     this.level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+anchor @26.4.1..:
+    LevelEvent.playParticlesAndSoundDestroyBlock(this.mob, this.level, $below, Blocks.GRASS_BLOCK.defaultBlockState());
     this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
 insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(this.mob, $below, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState())) {
@@ -268,9 +271,14 @@ anchor @1.21.11..26.2:
     this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
     this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
-anchor @26.3..:
+anchor @26.3:
     if (getServerLevel(this.level).getGameRules().get(GameRules.MOB_GRIEFING)) {
     this.level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, $below, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+    this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+anchor @26.4.1..:
+    if (getServerLevel(this.level).getGameRules().get(GameRules.MOB_GRIEFING)) {
+    LevelEvent.playParticlesAndSoundDestroyBlock(this.mob, this.level, $below, Blocks.GRASS_BLOCK.defaultBlockState());
     this.level.setBlock($below, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
 insert-after:

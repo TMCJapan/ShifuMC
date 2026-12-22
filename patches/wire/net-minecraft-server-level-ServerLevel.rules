@@ -21,10 +21,16 @@ anchor @1.21.3..1.21.10:
 anchor @1.21.11..26.2:
             this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
             this.updateSkyBrightness();
-anchor @26.3..:
+anchor @26.3:
             this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
             this.uncachedBiomeResolver = this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState());
             this.updateSkyBrightness();
+anchor @26.4.1..:
+    this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
+    this.uncachedBiomeResolver = new BiomeManager(
+        this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState()), BiomeManager.obfuscateSeed(seed)
+    );
+    this.updateSkyBrightness();
 insert-after @..1.15.2:
     this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(levelStorage, dimensionType);
     dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, levelStorage);

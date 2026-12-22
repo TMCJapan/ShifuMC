@@ -76,6 +76,15 @@ final class VanillaParity {
 	private static final Map<String, String> PAPER_YML_VALUES = Map.of(
 			"world-settings.default.per-player-mob-spawns", "false");
 
+// VanillaParity.MERGED_WORLD_VALUES @26.4.1..
+	/**
+	 * 26.4 の Paper は spigot.yml を config/ へ取り込み、以後は読まない。
+	 * {@link #SPIGOT_VALUES} と同じ設定を {@code paper-world-defaults.yml} の鍵で書く。
+	 * (読んだ位置: paper-server 26.4.1 の
+	 * io/papermc/paper/configuration/transformation/world/LegacySpigotWorldConfig.java:120 と :135)
+	 */
+	private static final Map<String, String> MERGED_WORLD_VALUES = mergedWorldValues();
+
 	private static final Map<String, String> MANAGED_VALUES = managedValues();
 
 	private static final String SPIGOT_YML = """
@@ -111,6 +120,29 @@ final class VanillaParity {
 			    per-player-mob-spawns: false
 			""";
 
+// VanillaParity.MERGED_WORLD_DEFAULTS_YML @26.4.1..
+	private static final String MERGED_WORLD_DEFAULTS_YML = """
+			# Shifu が vanilla 挙動に合わせるために書いた paper-world-defaults.yml(26.4 以降)。
+			# 書かなかった項目は Paper が既定値で埋める。詳細は docs/VANILLA-PARITY.md。
+			entities:
+			  # 0 で活性化範囲の判定そのものが外れ、vanilla と同じく
+			  # シミュレーション距離内のエンティティを全て tick する。
+			  activation-range:
+			    animals: 0
+			    monsters: 0
+			    raiders: 0
+			    misc: 0
+			    water: 0
+			    villagers: 0
+			    flying-monsters: 0
+			  spawning:
+			    # vanilla の湧き上限はワールド単位。Paper の既定はプレイヤーごと。
+			    per-player-mob-spawns: false
+			fixes:
+			  # vanilla には 1 tick あたりの TNT 数の上限が無い。0 で制限が外れる。
+			  max-tnt-per-tick: 0
+			""";
+
 	private static final String PAPER_YML_LEGACY = """
 			# Shifu が vanilla 挙動に合わせるために書いた paper.yml(1.19 より前)。
 			# 書かなかった項目は Paper が既定値で埋める。詳細は docs/VANILLA-PARITY.md。
@@ -123,6 +155,7 @@ final class VanillaParity {
 	private VanillaParity() {
 	}
 
+// VanillaParity.apply @..26.3
 	static void apply(Path serverDir, String minecraftVersion) throws IOException {
 		Properties ownership = loadOwnership(serverDir);
 		apply(serverDir, spigotYml(serverDir), SPIGOT_YML, SPIGOT_VALUES, ownership);
@@ -137,6 +170,15 @@ final class VanillaParity {
 		saveOwnership(serverDir, ownership);
 	}
 
+// VanillaParity.apply @26.4.1..
+	static void apply(Path serverDir, String minecraftVersion) throws IOException {
+		Properties ownership = loadOwnership(serverDir);
+		carryOwnership(serverDir, ownership);
+		apply(serverDir, paperWorldDefaultsYml(serverDir), MERGED_WORLD_DEFAULTS_YML, MERGED_WORLD_VALUES, ownership);
+		saveOwnership(serverDir, ownership);
+	}
+
+// VanillaParity.disable @..26.3
 	/** Shifu が書き換えた値だけを元へ戻す。 */
 	static void disable(Path serverDir, String minecraftVersion) throws IOException {
 		Map<String, Map<String, String>> records = records(loadOwnership(serverDir));
@@ -145,6 +187,19 @@ final class VanillaParity {
 		// 版を切り替えたディレクトリには両方が残っているので、版に関係なく 2 つとも見る。
 		restore(serverDir, paperYml(serverDir), PAPER_YML_VALUES, records);
 		restore(serverDir, paperWorldDefaultsYml(serverDir), PAPER_WORLD_VALUES, records);
+
+		saveOwnership(serverDir, new Properties());
+	}
+
+// VanillaParity.disable @26.4.1..
+	/** Shifu が書き換えた値だけを元へ戻す。 */
+	static void disable(Path serverDir, String minecraftVersion) throws IOException {
+		Map<String, Map<String, String>> records = records(loadOwnership(serverDir));
+
+		restore(serverDir, spigotYml(serverDir), SPIGOT_VALUES, records);
+		// 版を切り替えたディレクトリには両方が残っているので、版に関係なく 2 つとも見る。
+		restore(serverDir, paperYml(serverDir), PAPER_YML_VALUES, records);
+		restore(serverDir, paperWorldDefaultsYml(serverDir), MERGED_WORLD_VALUES, records);
 
 		saveOwnership(serverDir, new Properties());
 	}
@@ -161,6 +216,35 @@ final class VanillaParity {
 		} catch (NumberFormatException e) {
 			return false;
 		}
+	}
+
+// VanillaParity.carryOwnership @26.4.1..
+	/**
+	 * 26.3 以前から上げたサーバーで、spigot.yml に書いた記録を移し先の鍵へ写す。
+	 * 値は Paper が取り込む。先に config/ へ書くとそちらが残り、利用者が spigot.yml で直した値が消える。
+	 */
+	private static void carryOwnership(Path serverDir, Properties ownership) {
+		if (!Files.isRegularFile(spigotYml(serverDir))) {
+			return;
+		}
+
+		String from = relative(serverDir, spigotYml(serverDir));
+		String to = relative(serverDir, paperWorldDefaultsYml(serverDir));
+
+		for (String path : SPIGOT_VALUES.keySet()) {
+			String original = ownership.getProperty(record(from, path));
+
+			if (original != null) {
+				ownership.putIfAbsent(record(to, mergedPath(path)), original);
+			}
+		}
+	}
+
+// VanillaParity.mergedPath @26.4.1..
+	private static String mergedPath(String spigotPath) {
+		return spigotPath
+				.replace("world-settings.default.entity-activation-range.", "entities.activation-range.")
+				.replace("world-settings.default.max-tnt-per-tick", "fixes.max-tnt-per-tick");
 	}
 
 	/**
@@ -281,6 +365,14 @@ final class VanillaParity {
 		return serverDir.resolve("config").resolve("paper-world-defaults.yml");
 	}
 
+// VanillaParity.mergedWorldValues @26.4.1..
+	private static Map<String, String> mergedWorldValues() {
+		Map<String, String> all = new LinkedHashMap<>(PAPER_WORLD_VALUES);
+		SPIGOT_VALUES.forEach((path, value) -> all.put(mergedPath(path), value));
+		return Map.copyOf(all);
+	}
+
+// VanillaParity.managedValues @..26.3
 	private static Map<String, String> managedValues() {
 		Map<String, String> all = new LinkedHashMap<>(SPIGOT_VALUES);
 		all.putAll(PAPER_WORLD_VALUES);
@@ -288,6 +380,15 @@ final class VanillaParity {
 		return Map.copyOf(all);
 	}
 
+// VanillaParity.managedValues @26.4.1..
+	private static Map<String, String> managedValues() {
+		Map<String, String> all = new LinkedHashMap<>(SPIGOT_VALUES);
+		all.putAll(MERGED_WORLD_VALUES);
+		all.putAll(PAPER_YML_VALUES);
+		return Map.copyOf(all);
+	}
+
+// VanillaParity.isKnownGeneratedContent @..26.3
 	private static boolean isKnownGeneratedContent(String content, Path file) {
 		String expected = switch (file.getFileName().toString()) {
 			case "spigot.yml" -> SPIGOT_YML;
@@ -297,6 +398,18 @@ final class VanillaParity {
 		};
 
 		return expected != null && content.equals(expected);
+	}
+
+// VanillaParity.isKnownGeneratedContent @26.4.1..
+	private static boolean isKnownGeneratedContent(String content, Path file) {
+		String expected = switch (file.getFileName().toString()) {
+			case "spigot.yml" -> SPIGOT_YML;
+			case "paper.yml" -> PAPER_YML_LEGACY;
+			case "paper-world-defaults.yml" -> PAPER_WORLD_DEFAULTS_YML;
+			default -> null;
+		};
+
+		return expected != null && content.equals(expected) || content.equals(MERGED_WORLD_DEFAULTS_YML);
 	}
 
 	private static void writeLines(Path file, String original, List<String> lines) throws IOException {

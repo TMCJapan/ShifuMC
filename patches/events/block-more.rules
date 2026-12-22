@@ -37,14 +37,20 @@ insert-after:
 versions: 1.16.5..
 file: net/minecraft/world/level/block/DispenserBlock.java
 vars: blockEntity slot behavior source itemStack
-anchor:
+anchor @1.16.5..26.3:
     $blockEntity.setItem($slot, $behavior.dispense($source, $itemStack));
+anchor @26.4.1..:
+    blockEntity.setItem(slot, DispenseBehavior.dispense(behaviors, source, itemStack));
 insert @1.16.5..1.21.3:
     if (!dev.shifu.event.BlockEvents.preDispense(world, pos, $itemStack, $slot)) {
         return;
     }
-insert @1.21.4..:
+insert @1.21.4..26.3:
     if (!dev.shifu.event.BlockEvents.preDispense(level, pos, $itemStack, $slot)) {
+        return;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.preDispense(level, pos, itemStack, slot)) {
         return;
     }
 
@@ -52,20 +58,26 @@ insert @1.21.4..:
 # spawnItem の中で ItemEntity を作ったあとに発火する。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java.patch
-file: net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/DropItemDispenseBehavior.java
 vars: source position position2
 anchor @..1.20.1:
     spawnItem($source.getLevel(), itemStack, 6, direction, $position2);
-anchor @1.20.2..:
+anchor @1.20.2..26.3:
     spawnItem($source.level(), itemStack, 6, direction, $position);
+anchor @26.4.1..:
+    spawnItem(source, itemStack);
 insert @..1.21.3:
     dev.shifu.event.BlockEvents.dispensing($source, stack);
 insert @1.21.4..1.21.11:
     dev.shifu.event.BlockEvents.dispensing($source, item);
-insert @26.1.1..:
+insert @26.1.1..26.3:
     dev.shifu.event.BlockEvents.dispensing($source, dispensed);
+insert @26.4.1..:
+    dev.shifu.event.BlockEvents.dispensing(source, dispensed);
 
-file: net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DefaultDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/DropItemDispenseBehavior.java
 vars: level
 anchor:
     $level.addFreshEntity(itemEntity);
@@ -75,14 +87,17 @@ insert-after:
     }
 
 # BlockDispenseEvent(ボート)
-file: net/minecraft/core/dispenser/BoatDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/BoatDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/PlaceBoatDispenseBehavior.java
 vars: e f h g serverLevel boat level
 anchor @..1.18.2:
     Boat boat = new Boat(level, $e, $f + $h, $g);
 anchor @1.19..1.21.1:
     Boat boat = (Boat)(this.isChestBoat ? new ChestBoat($serverLevel, $e, $f + $h, $g) : new Boat($serverLevel, $e, $f + $h, $g));
-anchor @1.21.3..:
+anchor @1.21.3..26.3:
     AbstractBoat $boat = this.type.create($level, EntitySpawnReason.DISPENSER);
+anchor @26.4.1..:
+    if (type.create(level, EntitySpawnReason.DISPENSER) instanceof AbstractBoat boat) {
 insert @..1.21.1:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, new net.minecraft.world.phys.Vec3($e, $f + $h, $g))) {
         return stack;
@@ -95,9 +110,13 @@ insert @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.dispense(blockSource, item, new net.minecraft.world.phys.Vec3(d1, d2 + d4, d3))) {
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, new net.minecraft.world.phys.Vec3(spawnX, spawnY + yOffset, spawnZ))) {
         return dispensed;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, new net.minecraft.world.phys.Vec3(spawnX, spawnY + yOffset, spawnZ))) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
     }
 
 # BlockDispenseEvent(トロッコ)。1.20.6 は MinecartItem の中の無名クラスが出す
@@ -127,10 +146,13 @@ insert:
 
 # BlockDispenseEvent(トロッコ)
 versions: 1.21.3..
-file: net/minecraft/core/dispenser/MinecartDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/MinecartDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/PlaceMinecartDispenseBehavior.java
 vars: minecart
-anchor:
+anchor @1.21.3..26.3:
     AbstractMinecart $minecart = AbstractMinecart.createMinecart(
+anchor @26.4.1..:
+    AbstractMinecart minecart = AbstractMinecart.createMinecart(level, spawnPos.x, spawnPos.y, spawnPos.z, EntitySpawnReason.DISPENSER, dispensed, null);
 insert @1.21.3..1.21.3:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, vec32)) {
         return stack;
@@ -139,14 +161,19 @@ insert @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.dispense(blockSource, item, vec31)) {
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, spawnPos)) {
         return dispensed;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, spawnPos)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
     }
 
 # BlockDispenseEvent(投射物)
 versions: 1.20.5..
-file: net/minecraft/core/dispenser/ProjectileDispenseBehavior.java
+file @..26.3: net/minecraft/core/dispenser/ProjectileDispenseBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/ShootProjectileDispenseBehavior.java
 anchor @1.20.5..1.21.1:
     Projectile projectile = this.projectileItem.asProjectile(level, position, stack, direction);
 anchor @1.21.3..:
@@ -161,14 +188,20 @@ insert @1.21.4..1.21.11:
             new net.minecraft.world.phys.Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ()))) {
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed,
             new net.minecraft.world.phys.Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ()))) {
         return dispensed;
     }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed,
+            new net.minecraft.world.phys.Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ()))) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
+    }
 
 # BlockDispenseEvent(シュルカーボックス)
-file: net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
+file @..26.3: net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/PlaceBlockDispenseBehavior.java
 vars: direction2 source relativePos clickedFace facing
 anchor @..1.20.1:
     Direction $direction2 = $source.getLevel().isEmptyBlock($relativePos.below()) ? direction : Direction.UP;
@@ -182,34 +215,52 @@ insert-after @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.dispense($source, item, $relativePos)) {
         return item;
     }
-insert-after @26.1.1..:
+insert-after @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense($source, dispensed, $relativePos)) {
         return dispensed;
+    }
+insert-after @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense($source, dispensed, $relativePos)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
     }
 
 # BlockDispenseEvent(スポーンエッグ)
 versions: 26.1.1..
-file: net/minecraft/core/dispenser/SpawnEggItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/SpawnEggItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/SpawnMobDispenseBehavior.java
 anchor:
     try {
-insert:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
         return dispensed;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
     }
 
 # BlockDispenseEvent(硫黄の塊にかぶせる)
 versions: 26.2..
-file: net/minecraft/core/dispenser/SulfurCubeBlockDispenseItemBehavior.java
-anchor:
+file @..26.3: net/minecraft/core/dispenser/SulfurCubeBlockDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/EquipSulfurCubeDispenseBehavior.java
+anchor @26.2..26.3:
     return dispenseBlock(source.level(), source.pos().relative(source.state().getValue(DispenserBlock.FACING)), dispensed)
-insert:
+anchor @26.4.1..:
+    if (entity.equipItem(dispensed)) {
+insert @26.2..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
         return dispensed;
+    }
+insert @26.4.1..:
+    if (entity.canEquipItem(dispensed)
+            && dev.shifu.event.BlockEvents.dispenseResult(source, pos, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
     }
 
 # BlockDispenseArmorEvent(装備を着せる)
 versions: 1.21.3..
-file: net/minecraft/core/dispenser/EquipmentDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/EquipmentDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/EquipDispenseBehavior.java
 vars: equip dispensed
 anchor:
     ItemStack $equip = $dispensed.split(1);
@@ -221,17 +272,24 @@ insert @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.dispenseArmor(blockSource, $dispensed, livingEntity)) {
         return false;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispenseArmor(source, $dispensed, target)) {
         return false;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispenseArmor(source, $dispensed, target)) {
+        return DispenseBehavior.DispenseResult.failure();
     }
 
 # BlockDispenseEvent と BlockShearEntityEvent(ハサミ)
 versions: 1.16.1..
-file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/ShearDispenseBehavior.java
 vars: level
-anchor:
+anchor @1.16.1..26.3:
     if (!$level.isClientSide()) {
+anchor @26.4.1..:
+    if (!tryShearBeehive(level, dispensed, pos) && !tryShearEntity(level, pos, dispensed)) {
 insert @1.16.1..1.21.1:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack)) {
         this.setSuccess(false);
@@ -250,10 +308,15 @@ insert @1.21.4..1.21.11:
         return item;
     }
     dev.shifu.event.BlockEvents.shearing(blockSource);
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
         this.setSuccess(false);
         return dispensed;
+    }
+    dev.shifu.event.BlockEvents.shearing(source);
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
     }
     dev.shifu.event.BlockEvents.shearing(source);
 
@@ -267,7 +330,8 @@ insert:
     }
 
 versions: 1.21.3..
-file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/ShearDispenseBehavior.java
 vars: level tool
 anchor:
     shearable.shear($level, SoundSource.BLOCKS, $tool);
@@ -282,7 +346,8 @@ insert @1.21.6..:
 
 # BlockDispenseEvent(防具立て)
 versions: 1.15..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/PlaceArmorStandDispenseBehavior.java
 vars: postSpawnConfig
 anchor @1.15..1.19.3:
     ArmorStand armorStand = new ArmorStand(level, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5);
@@ -306,9 +371,13 @@ insert @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.dispense(blockSource, item)) {
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
         return dispensed;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
     }
 
 # BlockDispenseArmorEvent(荷馬にチェスト)。1.21.10 は手懐けているかとチェストを入れるのが 1 つの if
@@ -342,7 +411,8 @@ insert:
 
 # BlockDispenseArmorEvent(荷馬にチェスト)
 versions: 1.21.11..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/EquipChestBehavior.java
 vars: dispensed
 anchor:
     if (slot != null && slot.set($dispensed)) {
@@ -351,15 +421,20 @@ insert @1.21.11..1.21.11:
         this.setSuccess(false);
         return $dispensed;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (slot != null && !dev.shifu.event.BlockEvents.dispenseArmor(source, $dispensed, abstractChestedHorse)) {
         this.setSuccess(false);
         return $dispensed;
     }
+insert @26.4.1..:
+    if (slot != null && !dev.shifu.event.BlockEvents.dispenseArmor(source, $dispensed, abstractChestedHorse)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
+    }
 
 # BlockDispenseEvent(TNT)
 versions: 1.21.4..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/SpawnTNTDispenseBehavior.java
 vars: tnt level target
 anchor:
     PrimedTnt $tnt = new PrimedTnt($level, $target.getX() + 0.5, $target.getY(), $target.getZ() + 0.5, null);
@@ -367,13 +442,18 @@ insert @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.dispense(blockSource, item, $target)) {
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, $target)) {
         return dispensed;
     }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, new net.minecraft.world.phys.Vec3($target.getX() + 0.5, $target.getY(), $target.getZ() + 0.5))) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
+    }
 
 # BlockDispenseEvent(ウィザースケルトンの頭)
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java
 vars: target dispensed
 anchor:
     if (level.isEmptyBlock($target) && WitherSkullBlock.canSpawnMob(level, $target, $dispensed)) {
@@ -392,14 +472,19 @@ insert @1.21.4..1.21.11:
         this.setSuccess(false);
         return $dispensed;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, $dispensed, $target)) {
         this.setSuccess(false);
         return $dispensed;
     }
+insert-after @26.4.1..:
+    if (dev.shifu.event.BlockEvents.dispenseResult(source, $target, $dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
+    }
 
 # BlockDispenseEvent(くり抜かれたカボチャ)
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/SpawnGolemFromCarvedPumpkinDispenseBehavior.java
 vars: target pumpkinBlock
 anchor:
     if (level.isEmptyBlock($target) && $pumpkinBlock.canSpawnGolem(level, $target)) {
@@ -418,10 +503,14 @@ insert @1.21.4..1.21.11:
         this.setSuccess(false);
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, $target)) {
         this.setSuccess(false);
         return dispensed;
+    }
+insert-after @26.4.1..:
+    if (dev.shifu.event.BlockEvents.dispenseResult(source, $target, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
     }
 
 # BlockDispenseEvent(ガラス瓶で蜂の巣)。make_events.py が出す generated の同じ行の規則は置かない(置くと 2 回出る)。
@@ -471,23 +560,31 @@ insert:
 
 # BlockDispenseEvent(ガラス瓶で蜂の巣)
 versions: 1.21.4..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/FillBottleDispenseBehavior.java
 anchor @1.21.4..1.21.11:
     if (blockState.is(
     BlockTags.BEEHIVES,
-anchor @26.1.1..:
+anchor @26.1.1..26.3:
     if (state.is(BlockTags.BEEHIVES, s -> s.hasProperty(BeehiveBlock.HONEY_LEVEL) && s.getBlock() instanceof BeehiveBlock)
+anchor @26.4.1..:
+    ((BeehiveBlock)state.getBlock()).releaseBeesAndResetHoneyLevel(level, state, target, null, BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED);
 insert @1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.dispense(blockSource, item, blockPos)) {
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, target)) {
         return dispensed;
     }
+insert @26.4.1..:
+    if (dev.shifu.event.BlockEvents.dispenseResult(source, target, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
+    }
 
 # BlockDispenseEvent(グロウストーンでリスポーンアンカー)
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/ChargeRespawnAnchorDispenseBehavior.java
 vars: pos
 anchor @..1.15.2:
     Level level = pointer.getLevel();
@@ -512,10 +609,14 @@ insert @1.21.4..1.21.11:
         this.setSuccess(false);
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, $pos)) {
         this.setSuccess(false);
         return dispensed;
+    }
+insert @26.4.1..:
+    if (dev.shifu.event.BlockEvents.dispenseResult(source, $pos, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
     }
 
 versions: ..1.15.2
@@ -529,10 +630,13 @@ insert:
 
 # BlockDispenseArmorEvent(ブラシでアルマジロ)
 versions: 1.21.3..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/BrushArmadilloDispenseBehavior.java
 vars: armadillos
-anchor:
+anchor @1.21.3..26.3:
     for (Armadillo armadillo : $armadillos) {
+anchor @26.4.1..:
+    if (armadillo.brushOffScute(null, dispensed)) {
 insert @1.21.3..1.21.3:
     if (!dev.shifu.event.BlockEvents.dispenseArmor(pointer, stack, $armadillos.get(0))) {
         this.setSuccess(false);
@@ -543,18 +647,25 @@ insert @1.21.4..1.21.11:
         this.setSuccess(false);
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispenseArmor(source, dispensed, $armadillos.get(0))) {
         this.setSuccess(false);
         return dispensed;
     }
+insert @26.4.1..:
+    if (!armadillo.isBaby() && !dev.shifu.event.BlockEvents.dispenseArmor(source, dispensed, armadillo)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
+    }
 
 # BlockDispenseEvent(ハニカムで蝋がけ)
 versions: 1.17..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/TransformBlockDispenseBehavior.java
 vars: pos maybeWaxed
-anchor:
+anchor @1.17..26.3:
     level.setBlockAndUpdate($pos, $maybeWaxed.get());
+anchor @26.4.1..:
+    return this.transformer.value().transformBlock(context) instanceof InteractionResult.Success success
 insert @1.17..1.21.3:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, $pos)) {
         this.setSuccess(false);
@@ -565,15 +676,20 @@ insert @1.21.4..1.21.11:
         this.setSuccess(false);
         return item;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.BlockEvents.dispense(source, dispensed, $pos)) {
         this.setSuccess(false);
         return dispensed;
     }
+insert @26.4.1..:
+    if (dev.shifu.event.BlockEvents.transformByDispenser(source, pos, dispensed, this.transformer.value(), this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
+    }
 
 # BlockDispenseEvent(水入り瓶で泥)
 versions: 1.19..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/ConvertToMudDispenseBehavior.java
 vars: level target source dispensed
 anchor @1.19..26.1.1:
     if (!$level.getBlockState($target).is(BlockTags.CONVERTABLE_TO_MUD)) {
@@ -583,19 +699,27 @@ anchor @26.1.2..26.2:
     if (!level.getBlockState($target).is(BlockTags.CONVERTABLE_TO_MUD)) {
         return this.defaultDispenseItemBehavior.dispense($source, $dispensed);
     }
-anchor @26.3..:
+anchor @26.3:
     if (!level.getBlockState($target).is(BlockTags.CONVERTIBLE_TO_MUD)) {
         return this.defaultDispenseItemBehavior.dispense($source, $dispensed);
     }
-insert-after:
+anchor @26.4.1..:
+    if (!level.getBlockState($target).is(BlockTags.CONVERTIBLE_TO_MUD)) {
+        return DispenseBehavior.DispenseResult.failure();
+    }
+insert-after @1.19..26.3:
     if (!dev.shifu.event.BlockEvents.dispense($source, $dispensed, $target)) {
         return $dispensed;
+    }
+insert-after @26.4.1..:
+    if (dev.shifu.event.BlockEvents.dispenseResult(source, $target, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
     }
 
 # ------------------------------------------------------------ ドロッパー・ホッパー
 
 # BlockFailedDispenseEvent / BlockPreDispenseEvent / InventoryMoveItemEvent(ドロッパー)
-versions: 1.16.4..
+versions: 1.16.4..26.3
 file: net/minecraft/world/level/block/DropperBlock.java
 vars: level
 anchor @1.16.4..1.21.9:
@@ -607,7 +731,7 @@ insert:
 insert-after:
     }
 
-versions: 1.16.5..
+versions: 1.16.5..26.3
 file: net/minecraft/world/level/block/DropperBlock.java
 vars: remaining source itemStack
 anchor:
@@ -675,19 +799,26 @@ insert:
                 org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType.SOURCE);
     }
 
-file: net/minecraft/world/level/block/DropperBlock.java
+file @..26.3: net/minecraft/world/level/block/DropperBlock.java
+file @26.4.1..: net/minecraft/core/dispenser/InsertIntoContainerDispenseBehavior.java
 vars: itemStack2 itemStack blockEntity into remaining
 anchor @..1.20.6:
     $itemStack2 = HopperBlockEntity.addItem($blockEntity, $into, $itemStack.copy().split(1), direction.getOpposite());
-anchor @1.21..:
+anchor @1.21..26.3:
     $remaining = HopperBlockEntity.addItem($blockEntity, $into, $itemStack.copyWithCount(1), direction.getOpposite());
+anchor @26.4.1..:
+    ItemStack remaining = HopperBlockEntity.addItem(source.blockEntity(), into, dispensed.copyWithCount(1), direction.getOpposite());
 insert @..1.20.2:
     if (!dev.shifu.event.BlockEvents.moveItem($blockEntity, $into, $itemStack, true)) {
         return;
     }
-insert @1.20.4..:
+insert @1.20.4..26.3:
     if (!dev.shifu.event.BlockEvents.moveItem($blockEntity, $into, $itemStack, true, null)) {
         return;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.BlockEvents.moveItem(source.blockEntity(), into, dispensed, true, null)) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
     }
 
 # InventoryMoveItemEvent(ホッパーが出す)
@@ -2231,8 +2362,10 @@ anchor @1.20.2..1.21.1:
     createExperience(world, pos, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).getExperience());
 anchor @1.21.3..1.21.3:
     createExperience(world, $position, entry.getIntValue(), ((AbstractCookingRecipe)$recipe.value()).experience());
-anchor @1.21.4..:
+anchor @1.21.4..26.3:
     createExperience(level, $position, entry.getIntValue(), ((AbstractCookingRecipe)$recipe.value()).experience());
+anchor @26.4.1..:
+    createExperience(level, $position, entry.getIntValue(), $recipe.experience());
 insert:
     dev.shifu.event.BlockEvents.furnaceExpAt(this.worldPosition);
 

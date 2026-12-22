@@ -8,8 +8,10 @@ anchor @1.21.3..1.21.3:
     entity.setDeltaMovement(entity.getDeltaMovement().add(vec3));
 anchor @1.21.4..26.2:
     entity.push($knockback);
-anchor @26.3..:
+anchor @26.3:
     entity.pushFromExplosion(knockback);
+anchor @26.4.1..:
+    Vec3 $knockback = direction.scale(knockbackPower);
 insert @1.21.3..1.21.3:
     if ((dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call EntityKnockbackEvent
@@ -54,7 +56,18 @@ insert @26.1.1..26.2:
         }
         // CraftBukkit end
     }
-insert @26.3..:
+insert @26.3:
+    if ((dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackEvent.class))) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Call EntityKnockbackEvent
+        if (entity instanceof LivingEntity) {
+            // Paper start - knockback events
+            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent((org.bukkit.craftbukkit.entity.CraftLivingEntity) entity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, knockbackPower, knockback);
+            knockback = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getKnockback());
+            // Paper end - knockback events
+        }
+        // CraftBukkit end
+    }
+insert-after @26.4.1..:
     if ((dev.shifu.event.EventGuard.listening(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityKnockbackEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackByEntityEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityKnockbackEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Call EntityKnockbackEvent
         if (entity instanceof LivingEntity) {

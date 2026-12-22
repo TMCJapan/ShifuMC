@@ -45,10 +45,19 @@ insert @1.21.3..1.21.11:
         }
         // CraftBukkit end
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerTakeLecternBookEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Event for taking the book
         org.bukkit.event.player.PlayerTakeLecternBookEvent event = new org.bukkit.event.player.PlayerTakeLecternBookEvent(this.player, this.getBukkitView().getTopInventory().getHolder());
+        if (!event.callEvent()) {
+            return false;
+        }
+        // CraftBukkit end
+    }
+insert @26.4.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerTakeLecternBookEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start - Event for taking the book
+        org.bukkit.event.player.PlayerTakeLecternBookEvent event = new org.bukkit.event.player.PlayerTakeLecternBookEvent(this.player, this.getBukkitView().getTopInventory(), this.getBukkitView().getTopInventory().getHolder());
         if (!event.callEvent()) {
             return false;
         }

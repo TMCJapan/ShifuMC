@@ -1,6 +1,6 @@
 // 自前で書いた追加。vanilla の本体には触らない。
 
-// NoiseBasedChunkGenerator.buildTerrain @26.3..
+// NoiseBasedChunkGenerator.buildTerrain @26.3
     // Paper 26.3 は vanilla の buildTerrain を 8 引数の版へ回し、プラグインの ChunkGenerator の
     // 呼び出し(shouldGenerateNoise / Surface / Caves と generateNoise など)をその中に入れている。
     // Shifu は vanilla の 7 引数の版をそのまま残し、CustomChunkGenerator から呼ばれる 8 引数の版だけを足す。
@@ -65,4 +65,66 @@
                 return chunk;
             }
         }, Util.backgroundExecutor().forName("buildTerrain")) : CompletableFuture.completedFuture(chunk);
+    }
+
+// NoiseBasedChunkGenerator.buildTerrain @26.4.1..
+    // Paper 26.4.1 は vanilla の buildTerrain を 7 引数の版へ回し、プラグインの ChunkGenerator の
+    // 呼び出し(shouldGenerateNoise / Surface / Caves と generateNoise など)をその中に入れている。
+    // Shifu は vanilla の 6 引数の版をそのまま残し、CustomChunkGenerator から呼ばれる 7 引数の版だけを足す。
+    // 本体は vanilla の buildTerrain と同じ並びに、Paper の分岐を足したもの。
+    // Paper の「平らな岩盤」の設定(ChunkTerrainBuilder に ServerLevel を渡す)は取らない。
+    // 宣言の 1 行目を vanilla の版と同じ文字列にすると、apply_shim_adds が「既にある」と見なして足さない
+    public CompletableFuture<ChunkAccess> buildTerrain(final ChunkAccess chunk, final Blender blender, final RandomState randomState,
+        final StructureManager structureManager,
+        final @Nullable WorldGenRegion carverBiomeRegion,
+        final Set<Holder<Biome>> possibleBiomes,
+        final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator
+    ) {
+        if (customGenerator == null) {
+            return this.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes);
+        }
+
+        NoiseSettings noiseSettings = this.settings.value().noiseSettings().clampToHeightAccessor(chunk.getHeightAccessorForGeneration());
+        if (noiseSettings.height() <= 0 || SharedConstants.debugVoidTerrain(chunk.getPos())) {
+            return CompletableFuture.supplyAsync(() -> {
+                customGenerator.fillFromNoise(chunk);
+                customGenerator.buildSurface(chunk);
+                customGenerator.applyCarvers(chunk);
+                return chunk;
+            }, io.papermc.paper.FeatureHooks.getWorldgenExecutor());
+        }
+
+        return CompletableFuture.supplyAsync(() -> {
+            ProfilerFiller profiler = Profiler.get();
+            DensityVolume volume = chunkVolume(chunk, noiseSettings);
+            ContextMap chunkSamplerFields = chunkSamplerFields(chunk, blender, structureManager, volume);
+
+            try (NoiseChunk noiseChunk = this.createNoiseChunk(randomState, volume, chunkSamplerFields)) {
+                Climate.Sampler noiseClimateSampler = this.settings.value().noiseRouter().createClimateSampler(noiseChunk.cachingSamplers());
+                NoiseBiomeResolver noiseBiomeResolver = this.biomeSource.createResolver(noiseClimateSampler);
+
+                CarvingMask carvingMask;
+                try (Zone maskZone = profiler.zone("generateCarvingMask")) {
+                    carvingMask = !customGenerator.shouldGenerateCaves(chunk) ? null : this.generateCarvingMask(
+                        chunk, blender, randomState, carverBiomeRegion, noiseBiomeResolver, chunk.getHeightAccessorForGeneration(), randomState.verticalAnchors()
+                    );
+                }
+
+                // Paper は地表を作らないとき、地表の規則の代わりに getLegacyDefaultNoiseBlockState を置く。
+                // vanilla の fillColumn を変えずに同じにするため、いつもその状態を返す規則を渡す
+                boolean generateSurface = customGenerator.shouldGenerateSurface(chunk);
+                ChunkTerrainBuilder terrainBuilder = new ChunkTerrainBuilder(
+                    randomState, noiseChunk.cachingSamplers(), noiseChunk.volumeWithBlocks(),
+                    generateSurface ? this.settings.value().materialRule().value()
+                        : new net.minecraft.world.level.levelgen.material.rule.BlockRule(customGenerator.getLegacyDefaultNoiseBlockState()),
+                    chunk, possibleBiomes
+                );
+
+                try (Zone fillZone = profiler.zone("fillChunk")) {
+                    terrainBuilder.fillChunk(chunk, noiseChunk, carvingMask, structureManager.level.getMinecraftWorld(), customGenerator, generateSurface);
+                }
+
+                return chunk;
+            }
+        }, Util.backgroundExecutor().forName("buildTerrain"));
     }

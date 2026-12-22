@@ -8,14 +8,17 @@
 
 # 組み込みのレジストリ(patches/sources/.../BuiltInRegistries.java.patch @@ -392)
 versions: 1.20.6..
-file: net/minecraft/core/registries/BuiltInRegistries.java
+file @..26.3: net/minecraft/core/registries/BuiltInRegistries.java
+file @26.4.1..: net/minecraft/core/registries/BuiltinRegistryBuilder.java
 vars: registryKey bootstrap key name loader
 anchor @1.20.6..1.21.10:
     ResourceLocation resourceLocation = $registryKey.location();
     LOADERS.put(resourceLocation, () -> $bootstrap.run(registry));
-anchor @1.21.11..:
+anchor @1.21.11..26.3:
     Identifier $key = $name.identifier();
     LOADERS.put($key, () -> $loader.run(registry));
+anchor @26.4.1..:
+    this.loaders.add(() -> loader.run(registry));
 insert @1.20.6..1.21.5:
     io.papermc.paper.registry.PaperRegistryAccess.instance().registerRegistry(registry.key(), registry);
 insert @1.21.6..:
@@ -53,13 +56,18 @@ insert-after:
 # Paper は if の外、ラムダの末尾に置く。アンカーの終わりが if の閉じ括弧なので
 # その後ろに入れる。
 versions: 1.21.4..
-file: net/minecraft/core/registries/BuiltInRegistries.java
+file @..26.3: net/minecraft/core/registries/BuiltInRegistries.java
+file @26.4.1..: net/minecraft/core/registries/BuiltinRegistryBuilder.java
 vars: key
-anchor:
+anchor @1.21.4..26.3:
     LOGGER.error("Unable to bootstrap registry '{}'", $key);
     }
-insert-after:
+anchor @26.4.1..:
+    this.loaders.add(() -> loader.run(registry));
+insert-after @1.21.4..26.3:
     io.papermc.paper.registry.PaperRegistryAccess.instance().lockReferenceHolders(ResourceKey.createRegistryKey($key));
+insert-after @26.4.1..:
+    this.loaders.add(dev.shifu.event.ShifuBootstrap.lockReferenceHolders(name));
 
 # データパックから読むレジストリ(patches/sources/.../RegistryDataLoader.java.patch @@ -393, -316)
 versions: 1.20.6..1.21.11
@@ -114,8 +122,11 @@ insert @26.1.1..26.2:
 # (公式の val$result を @Shadow する MOD が合わなくなる)ので、ここで作って発火層に預け、無名クラスの欄が受け取る
 versions: 26.3..
 file: net/minecraft/resources/RegistryDataLoader.java
-anchor:
+anchor @26.3:
     newRegistriesAndLoaders.forEach(e -> result.put(e.registryKey(), e.concurrentRegistrationGetter));
     return new RegistryOps.RegistryInfoLookup() {
+anchor @26.4.1..:
+    newRegistriesAndLoaders.forEach(e -> result.put(e.registryKey(), e.concurrentRegistrationGetter));
+    return new HolderGetter.Provider() {
 insert:
     dev.shifu.event.ShifuEvents.registryProviderForBuilders(contextRegistries, newRegistriesAndLoaders);

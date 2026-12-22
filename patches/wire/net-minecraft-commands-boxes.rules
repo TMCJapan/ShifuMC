@@ -1,0 +1,82 @@
+# 26.4.1 の vanilla は、登録に使った dispatcher を捨てて、解析用(ParseBox)と補完用(SuggestionBox)の 2 つの木に変換する。
+# プラグインのコマンドを後から足せるように、Paper と同じく登録用の dispatcher(upstreamDispatcher)を残し、
+# 足したノードを 2 つの木にも変換して入れる(Paper の UpstreamRootNode)。変換器は dev.shifu.command.CommandBoxes が受け渡す。
+#
+# 読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/commands/Commands.java.patch、CommandBox.java.patch、
+#   ParseContext.java.patch、suggestions/CustomSuggestion.java.patch
+versions: 26.4.1..
+file: net/minecraft/commands/Commands.java
+anchor:
+    this.parseBox = ParseBox.fromFullTree(dispatcher);
+insert-after:
+    this.upstreamDispatcher = new CommandDispatcher<>(new io.papermc.paper.command.brigadier.UpstreamRootNode(dispatcher.getRoot(), java.util.List.of(
+            new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(this.parseBox.dispatcher.getRoot(), this.parseBox.nodeConverter),
+            new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(this.suggestionBox.dispatcher.getRoot(), this.suggestionBox.nodeConverter))));
+
+versions: 26.4.1..
+file: net/minecraft/commands/CommandBox.java
+anchor:
+    this.dispatcher = dispatcher;
+insert-after:
+    this.nodeConverter = dev.shifu.command.CommandBoxes.converterOf(dispatcher.getRoot());
+
+versions: 26.4.1..
+file: net/minecraft/commands/CommandBox.java
+anchor:
+    this.clonedNodes.forEach(this::linkNodes);
+insert-after:
+    dev.shifu.command.CommandBoxes.converted(output, this);
+
+# プラグインの述語。vanilla は知らない述語を例外にする
+versions: 26.4.1..
+file: net/minecraft/commands/CommandBox.java
+anchor:
+    if (node instanceof RootCommandNode) {
+insert:
+    if (node.getRequirement() instanceof dev.shifu.command.CommandBoxes.Requirement<?> shifuRequirement) {
+        return shifuRequirement.original().test(dev.shifu.command.CommandBoxes.stackOf(context));
+    }
+
+versions: 26.4.1..
+file: net/minecraft/commands/CommandBox.java
+anchor:
+    if (original instanceof PermissionProviderCheck<?> check) {
+insert:
+    if (!(original instanceof PermissionProviderCheck<?>) && original != DEFAULT_ARGUMENT_PREDICATE) {
+        return dev.shifu.command.CommandBoxes.requirement(original);
+    }
+
+# プラグインの引数の型を包んだノード
+versions: 26.4.1..
+file: net/minecraft/commands/CommandBox.java
+anchor:
+    return switch (input) {
+insert:
+    if (input instanceof io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode<?, ?, ?>) {
+        return this.shifuConvertWrapped(input);
+    }
+
+# プラグインの補完
+versions: 26.4.1..
+file: net/minecraft/commands/suggestions/CustomSuggestion.java
+anchor:
+    if (original instanceof CustomSuggestion.BrigadierWrapper<T> wrapper) {
+insert:
+    if (!(original instanceof CustomSuggestion.BrigadierWrapper<?>)) {
+        return dev.shifu.command.CommandBoxes.suggestion(original);
+    }
+
+# 解析の文脈の送り手。CommandBoxes が文脈ごとに持ち、プラグインの述語へ渡す
+versions: 26.4.1..
+file: net/minecraft/commands/ParseContext.java
+anchor:
+    FeatureFlagSet enabledFeatures = sender.enabledFeatures();
+insert-after:
+    dev.shifu.command.CommandBoxes.sender(sender);
+
+versions: 26.4.1..
+file: net/minecraft/commands/ParseContext.java
+anchor:
+    FeatureFlagSet enabledFeatures = sender.level().enabledFeatures();
+insert-after:
+    dev.shifu.command.CommandBoxes.sender(sender);

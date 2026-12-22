@@ -586,16 +586,22 @@ insert-after @26.1.1..:
 versions: 1.19..
 file: net/minecraft/world/level/block/PointedDripstoneBlock.java
 vars: level fluidInfo newState
-anchor:
+anchor @1.19..26.3:
     $level.setBlockAndUpdate($fluidInfo.get().pos, $newState);
+anchor @26.4.1..:
+    level.setBlockAndUpdate(fluidInfo.pos, newState);
 insert @1.19..1.21.11:
     final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock22 = dev.shifu.event.ShifuEvents.blockChangeBefore($level, $fluidInfo.get().pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
-insert @26.1.1..:
+insert @26.1.1..26.3:
     final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock28 = dev.shifu.event.ShifuEvents.blockChangeBefore($level, $fluidInfo.get().pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
+insert @26.4.1..:
+    final org.bukkit.craftbukkit.block.CraftBlockState shifuBlock28 = dev.shifu.event.ShifuEvents.blockChangeBefore(level, fluidInfo.pos, org.bukkit.event.block.BlockFormEvent.getHandlerList());
 insert-after @1.19..1.21.11:
     dev.shifu.event.ShifuEvents.blockForm($level, $fluidInfo.get().pos, shifuBlock22, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
-insert-after @26.1.1..:
+insert-after @26.1.1..26.3:
     dev.shifu.event.ShifuEvents.blockForm($level, $fluidInfo.get().pos, shifuBlock28, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
+insert-after @26.4.1..:
+    dev.shifu.event.ShifuEvents.blockForm(level, fluidInfo.pos, shifuBlock28, net.minecraft.world.level.block.Block.UPDATE_ALL, null);
 
 # handleBlockSpreadEvent
 versions: 1.17..

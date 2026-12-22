@@ -218,3 +218,20 @@ insert-after:
     if (dev.shifu.event.ShifuEvents.explosionCancelled($explosion)) {
         return;
     }
+
+# EntityRegainHealthEvent(自然回復)。26.4.1 の vanilla は満腹の回復、ウィザー、馬、飼い慣らした生き物などを heal ではなく
+# healNaturally に通し、ここは heal を呼ばずに直に setHealth する。Paper は理由を引数で渡すが、Shifu は heal の規則と同じく CUSTOM 固定。
+#
+# 読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(healNaturally)
+versions: 26.4.1..
+file: net/minecraft/world/entity/LivingEntity.java
+anchor:
+    this.setHealth(Math.min(this.getHealth() + heal, this.getMaxHealth()));
+insert:
+    final org.bukkit.event.entity.EntityRegainHealthEvent shifuRegain =
+            dev.shifu.event.ShifuEvents.entityRegainHealth(this, heal);
+    if (shifuRegain == null) {
+insert-after:
+    } else if (!shifuRegain.isCancelled()) {
+        this.setHealth(Math.min(this.getHealth() + (float) shifuRegain.getAmount(), this.getMaxHealth()));
+    }

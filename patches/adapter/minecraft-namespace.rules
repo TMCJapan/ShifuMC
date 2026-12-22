@@ -23,7 +23,7 @@
 
 # Commands を作った直後(patches/wire/net-minecraft-server-ReloadableServerResources.rules が呼ぶ)。
 # プラグインのコマンドはまだ入っていない。データパックを読み直すと Commands と一緒に作り直す
-versions: 1.20.6..
+versions: 1.20.6..26.3
 file: io/papermc/paper/command/brigadier/PaperCommands.java
 replace:
     this.buildContext = commandBuildContext;
@@ -95,18 +95,27 @@ with @1.21.6..:
 versions: 1.20.6..
 file: org/bukkit/craftbukkit/command/VanillaCommandWrapper.java
 vars: source
-replace:
+replace @1.20.6..26.3:
     ParseResults<CommandSourceStack> parsed = this.commands().getDispatcher().parse(this.toDispatcher(args, this.getName()), $source); // Paper
-with:
+replace @26.4.1..:
+    SuggestionBox.Result parsed = this.commands().suggestionBox().parse(this.toDispatcher(args, this.getName()), CommandSourceStackSuggestionContext.from(sender, source)); // Paper
+with @1.20.6..26.3:
     ParseResults<CommandSourceStack> parsed = this.commands().getDispatcher().parse(this.toDispatcher(args, this.getName()), $source); // Paper
     parsed = dev.shifu.command.MinecraftNamespace.parse(this.commands().getDispatcher(), parsed, this.toDispatcher(args, this.getName()), $source); // Shifu - minecraft: の別名
+with @26.4.1..:
+    SuggestionBox.Result parsed = this.commands().suggestionBox().parse(this.toDispatcher(args, this.getName()), CommandSourceStackSuggestionContext.from(sender, source)); // Paper
+    parsed = dev.shifu.command.MinecraftNamespace.suggest(this.commands(), parsed, this.toDispatcher(args, this.getName()), CommandSourceStackSuggestionContext.from(sender, source)); // Shifu - minecraft: の別名
 
 # 根で何も引けず、別名で引けるなら、別名で読み直す
 versions: 1.21.6..
 file: org/bukkit/craftbukkit/CraftServer.java
 vars: command
-replace:
+replace @1.21.6..26.3:
     com.mojang.brigadier.ParseResults<CommandSourceStack> results = dispatcher.parse($command, sourceStack);
-with:
+replace @26.4.1..:
+    final ParseBox.Result result = dispatcher.parse(command, ParseContext.of(sourceStack));
+with @1.21.6..26.3:
     com.mojang.brigadier.ParseResults<CommandSourceStack> results = dispatcher.parse($command, sourceStack);
     results = dev.shifu.command.MinecraftNamespace.parse(dispatcher, results, $command, sourceStack); // Shifu - minecraft: の別名
+with @26.4.1..:
+    final ParseBox.Result result = dev.shifu.command.MinecraftNamespace.parse(commands, dispatcher.parse(command, ParseContext.of(sourceStack)), command, sourceStack); // Shifu - minecraft: の別名

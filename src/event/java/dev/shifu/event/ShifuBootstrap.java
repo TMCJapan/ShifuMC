@@ -1454,7 +1454,7 @@ public final class ShifuBootstrap {
         }
     }
 
-// ShifuBootstrap.paperConfigurations @1.21.3..
+// ShifuBootstrap.paperConfigurations @1.21.3..26.3
     /** {@code paper.yml} / {@code config/} / {@code spigot.yml} の場所は Bukkit の Main が解析した引数から取る。 */
     public static PaperConfigurations paperConfigurations(final OptionSet options) {
         try {
@@ -1468,7 +1468,17 @@ public final class ShifuBootstrap {
         }
     }
 
-// ShifuBootstrap.initializeConfigurations @1.21.3..
+// ShifuBootstrap.paperConfigurations @26.4.1..
+    /** {@code paper.yml} / {@code spigot.yml} / {@code bukkit.yml} が残っていれば {@code config/} へ移してから読む。Paper の Services.create と同じ。 */
+    public static PaperConfigurations paperConfigurations(final OptionSet options) {
+        try {
+            return io.papermc.paper.configuration.PaperConfigurationsInitializer.create(options);
+        } catch (final Exception e) {
+            throw new IllegalStateException("Paper の設定を用意できない", e);
+        }
+    }
+
+// ShifuBootstrap.initializeConfigurations @1.21.3..26.3
     /**
      * 全体の設定とワールドの既定を読む。{@code GlobalConfiguration.get()} がここで入る。
      * ワールドごとの設定は {@code ServerLevel} が自分で作る({@code shifuCreateConfigs})。
@@ -1776,6 +1786,30 @@ public final class ShifuBootstrap {
         com.destroystokyo.paper.PaperConfig.registerCommands();
     }
 
+// ShifuBootstrap.initializeConfigurations @26.4.1..
+    /**
+     * 全体の設定とワールドの既定を読む。{@code GlobalConfiguration.get()} がここで入る。
+     * ワールドごとの設定は {@code ServerLevel} が自分で作る({@code shifuCreateConfigs})。
+     * 読んだあと、PROXY protocol を使う設定なら Paper と同じ警告を出す({@link ProxyProtocol#warnIfEnabled})。
+     */
+    public static void initializeConfigurations(final MinecraftServer server) {
+        try {
+            server.paperConfigurations.initializeGlobalConfiguration((net.minecraft.server.dedicated.DedicatedServer) server);
+            server.paperConfigurations.initializeWorldDefaultsConfiguration(server.registryAccess());
+        } catch (final org.spongepowered.configurate.ConfigurateException e) {
+            throw new IllegalStateException("Paper の設定を読めない", e);
+        }
+
+        ProxyProtocol.warnIfEnabled();
+    }
+
+// ShifuBootstrap.lockReferenceHolders @26.4.1..
+    /** {@code BuiltinRegistryBuilder} が登録表の中身を作ったあとに続ける処理。Bukkit の登録表に、中身が揃ったことを伝える。 */
+    public static Runnable lockReferenceHolders(final net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<?>> name) {
+        return () -> io.papermc.paper.registry.PaperRegistryAccess.instance()
+                .lockReferenceHolders(net.minecraft.resources.ResourceKey.createRegistryKey(name.identifier()));
+    }
+
 // ShifuBootstrap.registerBukkitEnchantmentsAndEffects @1.19.3..1.19.4
     /**
      * Bukkit の {@code Enchantment} と {@code PotionEffectType} の表を埋める。{@code Bootstrap.bootStrap()} の直後に呼ぶ。
@@ -2019,6 +2053,7 @@ public final class ShifuBootstrap {
      */
     public static boolean watchdog;
 
+// ShifuBootstrap.startWatchdog @..26.3
     /**
      * プラグインがあれば Paper の watchdog を起動する。プラグインを読んだあと、STARTUP の enable の前に呼ぶ。
      *
@@ -2039,6 +2074,31 @@ public final class ShifuBootstrap {
         }
 
         org.spigotmc.WatchdogThread.doStart(org.spigotmc.SpigotConfig.timeoutTime, org.spigotmc.SpigotConfig.restartOnCrash);
+        watchdog = true;
+    }
+
+// ShifuBootstrap.startWatchdog @26.4.1..
+    /**
+     * プラグインがあれば Paper の watchdog を起動する。プラグインを読んだあと、STARTUP の enable の前に呼ぶ。
+     *
+     * <p>プラグインが無ければ起動しない。vanilla の {@code ServerWatchdog}(max-tick-time)は Shifu では
+     * 止めていない(Paper は {@code if (false && ...)} で止めて WatchdogThread に置き換える)ので、
+     * vanilla と同じ watchdog が動いている。WatchdogThread も起動すると、10 秒止まった tick で
+     * vanilla には無いスレッドの dump が 5 秒ごとにログに出る。起動するのは WorldEdit のように
+     * {@code WatchdogThread.tick()} を呼ぶプラグインのため(instance が null だと //set が止まる)。
+     *
+     * <p>読んだ位置: paper-server patches/sources/net/minecraft/server/dedicated/DedicatedServer.java.patch
+     * ({@code if (false && this.getMaxTickLength() > 0L) { // Spigot - disable})、
+     * paper-server src/main/java/org/spigotmc/WatchdogThread.java(run)、
+     * paper-server src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:155-156(5000 / 10000 ms)
+     */
+    public static void startWatchdog(final org.bukkit.Server server) {
+        if (server.getPluginManager().getPlugins().length == 0) {
+            return;
+        }
+
+        final io.papermc.paper.configuration.GlobalConfiguration.Watchdog config = io.papermc.paper.configuration.GlobalConfiguration.get().watchdog;
+        org.spigotmc.WatchdogThread.doStart(config.timeoutSeconds, config.restartOnCrash);
         watchdog = true;
     }
 

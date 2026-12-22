@@ -62,12 +62,26 @@ public record ApiSource(net.minecraft.commands.CommandSourceStack handle) implem
         return (CommandSourceStack) source.shifuApiSource;
     }
 
+// ApiSource.unwrap @..26.3
     /** API の source(包んだもの)から NMS を取り出す。NMS がそのまま来ても通す。 */
     public static net.minecraft.commands.CommandSourceStack unwrap(final Object source) {
         return switch (source) {
             case null -> null;
             case net.minecraft.commands.CommandSourceStack nms -> nms;
             case PaperCommandSourceStack api -> api.getHandle();
+            default -> throw new IllegalArgumentException("知らない source: " + source.getClass());
+        };
+    }
+
+// ApiSource.unwrap @26.4.1..
+    /** API の source(包んだもの)から NMS を取り出す。NMS がそのまま来ても通す。 */
+    public static net.minecraft.commands.CommandSourceStack unwrap(final Object source) {
+        return switch (source) {
+            case null -> null;
+            case net.minecraft.commands.CommandSourceStack nms -> nms;
+            case PaperCommandSourceStack api -> api.getHandle();
+            // 解析と補完の文脈({@link CommandBoxes})。プラグインの引数の型の parse が受け取る
+            case net.minecraft.server.permissions.PermissionSetSupplier context -> CommandBoxes.stackOf(context);
             default -> throw new IllegalArgumentException("知らない source: " + source.getClass());
         };
     }

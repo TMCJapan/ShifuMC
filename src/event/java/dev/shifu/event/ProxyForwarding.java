@@ -76,7 +76,9 @@ import org.apache.logging.log4j.Logger;
 // @1.16.2..1.19.2
 import org.bukkit.craftbukkit.util.CraftChatMessage;
 // @end
+// @..26.3
 import org.spigotmc.SpigotConfig;
+// @end
 
 // dev.shifu.event.ProxyForwarding @..1.16.4
 /**
@@ -698,7 +700,7 @@ public final class ProxyForwarding {
         return PaperConfig.velocitySupport;
     }
 
-// ProxyForwarding.proxyOnline @1.19..
+// ProxyForwarding.proxyOnline @1.19..26.3
     /**
      * Paper の {@code isProxyOnlineMode()} のうちプロキシの項(BungeeCord か Velocity を使い、その online-mode が true)。
      * server.properties の online-mode の項は、呼ぶ側の vanilla の式が見る。既定の設定では false。
@@ -726,6 +728,18 @@ public final class ProxyForwarding {
      */
     public static boolean proxyOnline() {
         return SpigotConfig.bungee && PaperConfig.bungeeOnlineMode || PaperConfig.velocitySupport && PaperConfig.velocityOnlineMode;
+    }
+
+// ProxyForwarding.proxyOnline @26.4.1..
+    /**
+     * Paper の {@code isProxyOnlineMode()} のうちプロキシの項(BungeeCord か Velocity を使い、その online-mode が true)。
+     * server.properties の online-mode の項は、呼ぶ側の vanilla の式が見る。既定の設定では false。
+     */
+    public static boolean proxyOnline() {
+        final GlobalConfiguration config = GlobalConfiguration.get();
+
+        return config != null && (config.proxies.bungeeCord.enabled && config.proxies.bungeeCord.onlineMode
+                || config.proxies.velocity.enabled && config.proxies.velocity.onlineMode);
     }
 
 // ProxyForwarding.paperOnline @1.16.5..
@@ -1032,7 +1046,7 @@ public final class ProxyForwarding {
 
     // ------------------------------------------------------------ handshake
 
-// ProxyForwarding.handshake @1.21.10..
+// ProxyForwarding.handshake @1.21.10..26.3
     /**
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後
      * ({@code beginLogin} の末尾。LOGIN と TRANSFER の両方)。
@@ -1983,6 +1997,82 @@ public final class ProxyForwarding {
         return true;
     }
 
+// ProxyForwarding.handshake @26.4.1..
+    /**
+     * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後
+     * ({@code beginLogin} の末尾。LOGIN と TRANSFER の両方)。
+     *
+     * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
+     * 外したら、ホスト名・住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 形が違えば Paper と同じ文で切る。
+     * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
+     * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
+     * ときと登録が無いときは、proxy-login = paper のときだけ切る。
+     */
+    public static void handshake(final Connection connection, final String hostName) {
+        final GlobalConfiguration config = GlobalConfiguration.get();
+        final boolean bungee = config != null && config.proxies.bungeeCord.enabled;
+
+        if (EventGuard.listening(PlayerHandshakeEvent.class)) {
+            final SocketAddress socket = connection.getRemoteAddress();
+            final String remote = socket instanceof InetSocketAddress inet
+                    ? inet.getHostString() : InetAddress.getLoopbackAddress().getHostAddress();
+            final PlayerHandshakeEvent event = new PlayerHandshakeEvent(hostName, remote, !bungee);
+
+            if (event.callEvent()) {
+                if (event.isFailed()) {
+                    disconnect(connection, PaperAdventure.asVanilla(event.failMessage()));
+
+                    return;
+                }
+
+                if (event.getServerHostname() != null) {
+                    connection.hostname = event.getServerHostname();
+                }
+
+                if (event.getSocketAddressHostname() != null) {
+                    connection.address = new InetSocketAddress(event.getSocketAddressHostname(), port(socket));
+                }
+
+                connection.spoofedUUID = event.getUniqueId();
+                connection.spoofedProfile = GSON.fromJson(event.getPropertiesJson(), Property[].class);
+                unknownData(connection, event.getServerHostname() != null ? event.getServerHostname() : hostName);
+
+                return;
+            }
+
+            // イベントが受けなかった(取り消したまま)ときは、登録が無いときと同じく下へ進む。転送の形のホスト名を
+            // 切るのは proxy-login = paper のときだけ(何もしないプラグインが入っただけで vanilla の通すものを切らない)
+        }
+
+        if (!bungee) {
+            // proxy-login = paper では Paper と同じく、登録が無くても転送の形のホスト名を切る
+            if (ShifuBootstrap.paperProxyLogin) {
+                unknownData(connection, hostName);
+            }
+
+            return;
+        }
+
+        final String[] split = hostName.split("\00");
+
+        if ((split.length == 3 || split.length == 4) && (BYPASS_HOSTCHECK || HOST_PATTERN.matcher(split[1]).matches())) {
+            final SocketAddress socket = connection.getRemoteAddress();
+            connection.hostname = split[0];
+            connection.address = new InetSocketAddress(split[1], port(socket));
+            connection.spoofedUUID = UndashedUuid.fromStringLenient(split[2]);
+        } else {
+            disconnect(connection, Component.literal("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!"));
+
+            return;
+        }
+
+        if (split.length == 4) {
+            connection.spoofedProfile = GSON.fromJson(split[3], Property[].class);
+        }
+    }
+
 // ProxyForwarding.unknownData @1.21.3..
     /**
      * Paper の "Unknown data in login hostname"。ホスト名を {@code \0} で分けた 3 つか 4 つで、2 つ目が HOST_PATTERN に合えば切る。
@@ -2443,7 +2533,7 @@ public final class ProxyForwarding {
         DECODED.set(new QueryAnswer(transactionId, data));
     }
 
-// ProxyForwarding.queryAnswer @1.21.3..
+// ProxyForwarding.queryAnswer @1.21.3..26.3
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
@@ -2848,6 +2938,56 @@ public final class ProxyForwarding {
         final GameProfile profile = VelocityProxy.createProfile(buf);
 
         verified(listener, profile);
+
+        return false;
+    }
+
+// ProxyForwarding.queryAnswer @26.4.1..
+    /**
+     * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
+     * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
+     * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
+     * 版が新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     *
+     * @return vanilla の行(想定外の返事として切る)へ進んでよいか
+     */
+    public static boolean queryAnswer(final ServerLoginPacketListenerImpl listener, final ServerboundCustomQueryAnswerPacket packet) {
+        if (!velocity()) {
+            return true;
+        }
+
+        final QueryAnswer answer = DECODED.get();
+        DECODED.remove();
+
+        if (packet.transactionId() != listener.shifuVelocityLoginMessageId) {
+            return true;
+        }
+
+        // 先頭の 1 バイトは本文の有無(FriendlyByteBuf.readNullable と同じ読み方)
+        if (answer == null || answer.transactionId() != packet.transactionId() || answer.data().length == 0 || answer.data()[0] == 0) {
+            listener.disconnect(Component.literal(NEEDS_VELOCITY));
+
+            return false;
+        }
+
+        final FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(answer.data(), 1, answer.data().length - 1));
+
+        if (!VelocityProxy.checkIntegrity(buf)) {
+            listener.disconnect(Component.literal("Unable to verify player details"));
+
+            return false;
+        }
+
+        final int version = buf.readVarInt();
+
+        if (version > VelocityProxy.MAX_SUPPORTED_FORWARDING_VERSION) {
+            throw new IllegalStateException("Unsupported forwarding version " + version + ", wanted upto " + VelocityProxy.MAX_SUPPORTED_FORWARDING_VERSION);
+        }
+
+        final Connection connection = listener.shifuConnection();
+        connection.address = new InetSocketAddress(VelocityProxy.readAddress(buf), port(connection.getRemoteAddress()));
+        listener.resolvedUserProfile = VelocityProxy.createProfile(buf);
+        verified(listener, listener.resolvedUserProfile);
 
         return false;
     }

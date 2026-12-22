@@ -176,7 +176,8 @@ insert-after @1.21.3..:
     }
 
 # 骨粉。ディスペンサーが撒いたとき
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/GrowPlantDispenseBehavior.java
 vars: item dispensed target
 anchor @..1.15.2:
     if (!BoneMealItem.growCrop(stack, level, blockPos) && !BoneMealItem.growWaterPlant(stack, level, blockPos, null)) {
@@ -208,19 +209,25 @@ anchor @1.21.9..1.21.9:
     } else if (!level.isClientSide()) {
     level.levelEvent(1505, blockPos, 15);
     }
-anchor @1.21.10..:
+anchor @1.21.10..26.3:
     if (!BoneMealItem.growCrop($dispensed, level, $target) && !BoneMealItem.growWaterPlant($dispensed, level, $target, null)) {
         this.setSuccess(false);
     } else if (!level.isClientSide()) {
         level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, $target, 15);
     }
+anchor @26.4.1..:
+    if (!BoneMealItem.growCrop($dispensed, level, $target) && !BoneMealItem.growWaterPlant($dispensed, level, $target, null)) {
 insert:
     final boolean shifuFertilize = dev.shifu.event.BlockEvents.armTreeGrow(level, true);
 insert-after @..1.21.9:
     if (shifuFertilize) {
         dev.shifu.event.BlockEvents.fertilize(level, blockPos, null);
     }
-insert-after @1.21.10..:
+insert-after @1.21.10..26.3:
+    if (shifuFertilize) {
+        dev.shifu.event.BlockEvents.fertilize(level, $target, null);
+    }
+insert-after @26.4.1..:
     if (shifuFertilize) {
         dev.shifu.event.BlockEvents.fertilize(level, $target, null);
     }

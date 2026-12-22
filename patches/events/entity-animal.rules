@@ -1653,15 +1653,21 @@ insert:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/cubemob/SulfurCube.java.patch(knockback events)
 versions: 26.2..
 file: net/minecraft/world/entity/monster/cubemob/SulfurCube.java
-anchor:
+anchor @26.2..26.3:
     this.setDeltaMovement(deltaMovement.x - horizontalKnockback.x, deltaMovement.y + verticalPower * 1.2, deltaMovement.z - horizontalKnockback.z);
+anchor @26.4.1..:
+    this.addDeltaMovement(-horizontalKnockback.x, verticalPower * 1.2, -horizontalKnockback.z);
 insert:
     final int shifuKnockback = dev.shifu.event.AnimalEvents.sulfurKnockback(
             this, source, power, -horizontalKnockback.x, verticalPower * 1.2, -horizontalKnockback.z);
     if (shifuKnockback == dev.shifu.event.AnimalEvents.KEEP) {
-insert-after:
+insert-after @26.2..26.3:
     } else if (shifuKnockback == dev.shifu.event.AnimalEvents.REPLACE) {
         this.setDeltaMovement(deltaMovement.add(dev.shifu.event.AnimalEvents.knockbackReplacement()));
+    }
+insert-after @26.4.1..:
+    } else if (shifuKnockback == dev.shifu.event.AnimalEvents.REPLACE) {
+        this.addDeltaMovement(dev.shifu.event.AnimalEvents.knockbackReplacement());
     }
 
 # ============================================================ 変身の理由(EntityTransformEvent)

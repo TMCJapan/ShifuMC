@@ -1,0 +1,18 @@
+// 自前で書いた追加。
+
+// PermissionSetSupplier.hasPermission @26.4.1..
+    // Paper の宣言と同じ。legacyCommandSourceStack は Paper では抽象メソッド。Shifu は vanilla のラムダを
+    // 残すので null を返す default にし、null のときは dev.shifu.command.CommandBoxes.stackOf が補う。
+    default boolean hasPermission(final @org.jspecify.annotations.Nullable Permission permission, final String bukkitPermission) {
+        return permission == null || this.permissions().hasPermission(permission);
+    }
+
+// PermissionSetSupplier.hasBukkitPermission @26.4.1..
+    default boolean hasBukkitPermission(final String bukkitPermission) {
+        return true;
+    }
+
+// PermissionSetSupplier.legacyCommandSourceStack @26.4.1..
+    default net.minecraft.commands.CommandSourceStack legacyCommandSourceStack() {
+        return null;
+    }

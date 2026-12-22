@@ -1,0 +1,71 @@
+// 自前で書いた追加。
+
+// CommandBox.nodeConverter @26.4.1..
+    // この木を作った変換器。packet から作った木では null。構築子で入れる(patches/wire/net-minecraft-commands-boxes.rules)。
+    public CommandBox.@Nullable NodeConverter<CommandSourceStack, C> nodeConverter;
+
+// NodeConverter.convertSubtree @26.4.1..
+        // 以下 4 つは Paper の「incremental node conversion」と同じ。
+        // 読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/commands/CommandBox.java.patch:71-110
+        public CommandNode<O> convertSubtree(final CommandNode<I> input) {
+            this.postponedNodes.clear();
+            this.discoverNodes(input);
+
+            for (final CommandNode<I> postponedNode : this.postponedNodes) {
+                this.resolvePostponedNodes(postponedNode);
+            }
+
+            this.postponedNodes.clear();
+            this.linkSubtree(input);
+
+            return this.clonedNodes.get(input);
+        }
+
+        private void linkSubtree(final CommandNode<I> input) {
+            this.linkNodes(input, this.clonedNodes.get(input));
+
+            for (final CommandNode<I> child : input.getChildren()) {
+                this.linkSubtree(child);
+            }
+        }
+
+// NodeConverter.removeNodeMapping @26.4.1..
+        public void removeNodeMapping(final CommandNode<I> input) {
+            this.clonedNodes.remove(input);
+        }
+
+// NodeConverter.removeSubtreeMapping @26.4.1..
+        public void removeSubtreeMapping(final CommandNode<I> input) {
+            if (this.clonedNodes.remove(input) == null) {
+                return;
+            }
+
+            for (final CommandNode<I> child : input.getChildren()) {
+                this.removeSubtreeMapping(child);
+            }
+        }
+
+// NodeConverter.clearAndReset @26.4.1..
+        public void clearAndReset(final RootCommandNode<I> inputRoot, final RootCommandNode<O> outputRoot) {
+            this.clonedNodes.clear();
+            this.postponedNodes.clear();
+            this.clonedNodes.put(inputRoot, outputRoot);
+        }
+
+// NodeConverter.shifuConvertWrapped @26.4.1..
+        // プラグインの引数の型を包んだノード。Paper は convertTypeSpecific の switch に足している。
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        private ArgumentBuilder<O, ?> shifuConvertWrapped(final CommandNode<I> input) {
+            final io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode argument =
+                    (io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode) input;
+            final io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode.WrappedArgumentCommandNodeBuilder result =
+                    new io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode.WrappedArgumentCommandNodeBuilder(
+                            argument.getName(), this.convert(argument.getType()), argument.getPureArgumentType());
+            final SuggestionProvider<I> suggestions = argument.getCustomSuggestions();
+
+            if (suggestions != null) {
+                result.suggests(this.convert(suggestions));
+            }
+
+            return result;
+        }

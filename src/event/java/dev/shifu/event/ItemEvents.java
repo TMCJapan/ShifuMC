@@ -1370,7 +1370,7 @@ public final class ItemEvents {
 
     // ------------------------------------------------------------ 書見台
 
-// ItemEvents.lecternPage @1.21.3..
+// ItemEvents.lecternPage @1.21.3..26.3
     /**
      * PlayerLecternPageChangeEvent。ページを書き込む前。
      *
@@ -4620,6 +4620,29 @@ public final class ItemEvents {
 
         return new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(serverPlayer.getBukkitEntity(),
                 holder, holder.getInventory().getItem(0), direction, from, to).callEvent();
+    }
+
+// ItemEvents.lecternPage @26.4.1..
+    /**
+     * PlayerLecternPageChangeEvent。ページを書き込む前。
+     *
+     * @return vanilla の書き込みへ進んでよいか(登録が無い、またはページが変わっていない)。false のときは
+     *         {@link #menuChoice} が新しいページ、取り消されたら {@link #CANCELLED}
+     */
+    public static boolean lecternPage(final AbstractContainerMenu menu, final Player player,
+                                  final io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection direction,
+                                  final int current, final int next) {
+        if (!ShifuEvents.listening(io.papermc.paper.event.player.PlayerLecternPageChangeEvent.getHandlerList())) {
+            return true;
+        }
+
+        final CraftInventoryLectern inventory = (CraftInventoryLectern) menu.getBukkitView().getTopInventory();
+        final io.papermc.paper.event.player.PlayerLecternPageChangeEvent event = new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(
+                (org.bukkit.entity.Player) player.getBukkitEntity(), inventory, inventory.getHolder(), inventory.getBook(), direction, current, next);
+
+        menuChoice = event.callEvent() ? event.getNewPage() : CANCELLED;
+
+        return menuChoice == next;
     }
 
 // ItemEvents.lecternTake @1.14.1..1.21.1

@@ -314,14 +314,19 @@ insert:
 # ディスペンサーの火打ち石
 versions: 1.21.5..
 file @1.21.5..26.1.2: net/minecraft/core/dispenser/DispenseItemBehavior.java
-file @26.2..: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
+file @26.2..26.3: net/minecraft/core/dispenser/FlintAndSteelDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/IgniteDispenseBehavior.java
 vars: level targetPos
 anchor @1.21.5..26.2:
     if (TntBlock.prime($level, $targetPos)) {
-anchor @26.3..:
+anchor @26.3:
     if (TntBlock.prime(level, targetPos, null, dispensed)) {
-insert:
+anchor @26.4.1..:
+    if (tryIgnite(dispensed, level, targetPos, facing, target)) {
+insert @1.21.5..26.3:
     dev.shifu.event.ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, null);
+insert @26.4.1..:
+    dev.shifu.event.BlockEvents.igniting(source, dispensed, this);
 
 # 火が燃え移った
 versions: 1.21.5..

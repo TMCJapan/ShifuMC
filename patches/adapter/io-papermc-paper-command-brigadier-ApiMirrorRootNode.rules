@@ -31,7 +31,21 @@ with:
 # 包んだ引数のノード
 versions: 1.20.6..
 file: io/papermc/paper/command/brigadier/ApiMirrorRootNode.java
-replace:
+replace @1.20.6..26.3:
     return new WrappedArgumentCommandNode<>(pureNode.getName(), pureArgumentType, nativeArgumentType, pureNode.getCommand(), pureNode.getRequirement(), redirectNode, pureNode.getRedirectModifier(), pureNode.isFork(), suggestionProvider);
-with:
+replace @26.4.1..:
+    pureNode.getCommand(),
+    pureNode.getRequirement(),
+    redirectNode,
+    pureNode.getRedirectModifier(),
+    pureNode.isFork(),
+    suggestionProvider
+with @1.20.6..26.3:
     return new WrappedArgumentCommandNode<>(pureNode.getName(), pureArgumentType, nativeArgumentType, dev.shifu.command.ApiSource.toNms(pureNode.getCommand()), dev.shifu.command.ApiSource.toNms(pureNode.getRequirement()), redirectNode, dev.shifu.command.ApiSource.toNms(pureNode.getRedirectModifier()), pureNode.isFork(), dev.shifu.command.ApiSource.toNms(suggestionProvider)); // Shifu - source を包み直す
+with @26.4.1..:
+    dev.shifu.command.ApiSource.toNms(pureNode.getCommand()), // Shifu - source を包み直す
+    dev.shifu.command.ApiSource.toNms(pureNode.getRequirement()),
+    redirectNode,
+    dev.shifu.command.ApiSource.toNms(pureNode.getRedirectModifier()),
+    pureNode.isFork(),
+    dev.shifu.command.ApiSource.toNms(suggestionProvider)

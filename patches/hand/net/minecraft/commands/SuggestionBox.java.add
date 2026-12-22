@@ -1,0 +1,18 @@
+// 自前で書いた追加。
+
+// SuggestionBox.shifuOf @26.4.1..
+    // 変換済みの木から作る。minecraft: の別名(dev.shifu.command.MinecraftNamespace)が使う。
+    public static SuggestionBox shifuOf(final CommandDispatcher<SuggestionContext> dispatcher) {
+        return new SuggestionBox(dispatcher);
+    }
+
+// SuggestionBox.buildUsableCommandRoot @26.4.1..
+    // Paper の ConsoleCommandView が呼ぶ。toPacket の前半と同じ。名前空間つきの名前はいつも残す。
+    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final SuggestionContext commandFilter, final boolean includeNamespaced) {
+        final Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> converted = new HashMap<>();
+        final RootCommandNode<SuggestionContext> root = new RootCommandNode<>();
+        converted.put(this.dispatcher.getRoot(), root);
+        fillUsableCommands(this.dispatcher.getRoot(), root, commandFilter, converted);
+
+        return root;
+    }

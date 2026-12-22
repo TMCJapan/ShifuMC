@@ -1,0 +1,110 @@
+# 26.4.1 の vanilla は、ディスペンサーの挙動をアイテムの部品(DISPENSE_BEHAVIOR)に移し、挙動 1 つを 1 クラスに分けた。
+# 挙動は成功、失敗(次の挙動へ)、止める失敗のどれかを返す。取り消しは Paper と同じく「止める失敗」。
+# 26.3 までの挙動にあった発火は、元の規則を移した(block-more.rules、block.rules、generated の net-minecraft-core-dispenser-*)。
+# ここには 26.4.1 で要るようになったものを置く。
+#
+# 読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/core/dispenser/*.java.patch
+
+# イベントで種類の違うアイテムに差し替えられたときの結果
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/DispenseBehavior.java
+anchor:
+    permits DispenseBehavior.DispenseResult.Success,
+insert-after:
+    DispenseBehavior.DispenseResult.Redispense,
+
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/DispenseBehavior.java
+anchor:
+    DispenseBehavior.DispenseResult result = behavior.execute(source, dispensed);
+insert-after:
+    if (result instanceof DispenseBehavior.DispenseResult.Redispense shifuRedispense) {
+        dispense(source.behaviourLookup().lookup(shifuRedispense.newStack()), source, shifuRedispense.newStack());
+        return dispensed;
+    }
+
+# 既定の挙動。発火は spawnItem の中(block-more.rules の BlockEvents.dispenseItem)。取り消されたら止める
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/DropItemDispenseBehavior.java
+anchor:
+    spawnItem(source, itemStack);
+insert-after:
+    if (dev.shifu.event.BlockEvents.takeDispenseDenied()) {
+        return DispenseBehavior.DispenseResult.stoppingFailure();
+    }
+
+# 水を瓶に汲む(蜂の巣から汲むほうは block-more.rules)
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/FillBottleDispenseBehavior.java
+anchor:
+    return level.getFluidState(target).is(FluidTags.WATER)
+insert:
+    if (level.getFluidState(target).is(FluidTags.WATER)
+            && dev.shifu.event.BlockEvents.dispenseResult(source, target, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
+    }
+
+# 火打石。TNT、硫黄のキューブ、火を置く、灯すもの。tryIgnite は static なので、ディスペンサーと結果は発火層で受け渡す
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/IgniteDispenseBehavior.java
+anchor:
+    if (tryIgniteExplosiveEntities(level, targetPos)) {
+insert:
+    if (dev.shifu.event.BlockEvents.igniteTntStopped(level, targetPos, target)) {
+        return false;
+    }
+
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/IgniteDispenseBehavior.java
+anchor:
+    return !entities.isEmpty() && entities.getFirst().primeTime(false);
+insert:
+    if (!entities.isEmpty() && dev.shifu.event.BlockEvents.igniteStopped(pos)) {
+        return true;
+    }
+
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/IgniteDispenseBehavior.java
+anchor:
+    level.setBlockAndUpdate(targetPos, target.setValue(BlockStateProperties.LIT, true));
+insert:
+    if (dev.shifu.event.BlockEvents.igniteStopped(targetPos)) {
+        return false;
+    }
+
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/IgniteDispenseBehavior.java
+anchor:
+    dispensed.hurtAndBreak(1, level, null, var0 -> {});
+insert:
+    if (dev.shifu.event.BlockEvents.takeIgniteResult() instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
+    }
+
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/IgniteDispenseBehavior.java
+anchor:
+    return DispenseBehavior.DispenseResult.failure();
+insert:
+    if (dev.shifu.event.BlockEvents.takeIgniteResult() instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
+    }
+
+# 骨粉。Paper は育つかどうかを見る前に出す
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/GrowPlantDispenseBehavior.java
+anchor:
+    BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+insert-after:
+    if (dev.shifu.event.BlockEvents.dispenseResult(source, target, dispensed, this) instanceof DispenseBehavior.DispenseResult shifuResult) {
+        return shifuResult;
+    }
+
+versions: 26.4.1..
+file: net/minecraft/core/dispenser/GrowPlantDispenseBehavior.java
+anchor:
+    level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, target, 15);
+insert:
+    if (shifuFertilize) {
+        dev.shifu.event.BlockEvents.fertilize(level, target, null);
+    }

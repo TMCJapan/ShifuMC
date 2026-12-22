@@ -535,7 +535,7 @@
         return com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack, T>argument(node.getName(), node.getType());
     }
 
-// Commands.performCommand @1.19.1..1.21.1,1.21.6..
+// Commands.performCommand @1.19.1..1.21.1,1.21.6..26.3
     // throwCommandError は失敗を例外で返すための旗。vanilla の版は返さないので渡さない。
     public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
                                final boolean throwCommandError) {
@@ -601,3 +601,14 @@
     public int a(final CommandSourceStack source, final String command, final String label, final boolean stripSlash) {
         return this.performCommand(source, command, label, stripSlash);
     }
+
+// Commands.performCommand @26.4.1..
+    // throwCommandError は失敗を例外で返すための旗。vanilla の版は返さないので渡さない。
+    public static void performCommand(final CommandSourceStack executionContext, final ParseBox.Result command, final String commandString,
+                                      final boolean throwCommandError) {
+        performCommand(executionContext, command, commandString);
+    }
+
+// Commands.upstreamDispatcher @26.4.1..
+    // 登録用の dispatcher。足したノードは解析用と補完用の木にも入る。構築子で作る(patches/wire/net-minecraft-commands-boxes.rules)。
+    public CommandDispatcher<CommandSourceStack> upstreamDispatcher;

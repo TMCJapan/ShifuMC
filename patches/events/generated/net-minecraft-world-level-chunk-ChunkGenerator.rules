@@ -153,8 +153,10 @@ file: net/minecraft/world/level/chunk/ChunkGenerator.java
 vars: structureManager start centerChunk
 anchor @1.19.4..26.2:
     $structureManager.setStartForStructure(sectionPos, structure, $start, $centerChunk);
-anchor @26.3..:
+anchor @26.3:
     structureManager.setStartForStructure(structure, start, centerChunk);
+anchor @26.4.1..:
+    int references = fetchReferences($structureManager, $centerChunk, $start.getStructure());
 insert @1.19.4..1.21.1:
     if (!dev.shifu.event.BlockEvents.structureSpawn($structureManager, structure, $start, pos)) {
         return true;
@@ -192,7 +194,7 @@ insert @26.1.1..26.2:
         }
         // CraftBukkit end
     }
-insert @26.3..:
+insert @26.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         BoundingBox box = start.getBoundingBox();
@@ -200,6 +202,17 @@ insert @26.3..:
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             return true;
+        }
+        // CraftBukkit end
+    }
+insert @26.4.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
+        // CraftBukkit start
+        BoundingBox box = start.getBoundingBox();
+        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(start.getStructure()), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), centerChunk.getPos().x(), centerChunk.getPos().z());
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
         }
         // CraftBukkit end
     }

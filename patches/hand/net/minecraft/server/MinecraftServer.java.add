@@ -677,7 +677,7 @@
         }
     }
 
-// MinecraftServer.shifuCreateOwnDataLevel @26.1.1..
+// MinecraftServer.shifuCreateOwnDataLevel @26.1.1..26.3
     // world-data = per-world のとき、地獄と果てを Paper と同じく自分の世界データで作る。呼ぶ所は
     // patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules(vanilla の createLevels の new ServerLevel を else の側に置く)。
     // 世界データは Paper の PaperWorldLoader.loadWorldData で読む。次元のフォルダの data/paper にある level_overrides.dat
@@ -2323,5 +2323,36 @@
 
         if (data.getCustomBossEvents() != null) {
             this.getCustomBossEvents().load(data.getCustomBossEvents());
+        }
+    }
+
+// MinecraftServer.shifuCreateOwnDataLevel @26.4.1..
+    // world-data = per-world のとき、地獄と果てを Paper と同じく自分の世界データで作る。呼ぶ所は
+    // patches/wire/net-minecraft-server-MinecraftServer-perworld-startup.rules(vanilla の createLevels の new ServerLevel を else の側に置く)。
+    // 世界データは Paper の PaperWorldLoader.loadWorldData で読む。次元のフォルダの data/paper にある level_overrides.dat
+    // (スポーン、ゲーム時間、initialized、ゲームモード、難易度)、metadata.dat(UUID)、persistent_data_container.dat を読み、
+    // level_overrides.dat が無ければ level.dat の値から作る(initialized は false で、shifuInitOwnDataLevel がスポーンを決める)。
+    // Bukkit の名前は Paper と同じく <level-name>_nether / <level-name>_the_end。
+    // 生成の設定は、次元のフォルダに world_gen_settings.dat があればそれ(Paper と同じ)、無ければサーバーのもの。
+    // 構築子は createWorld と同じ 14 引数の版(自分のゲームルール、天気、予約、時計を持ち、Bukkit の世界として登録する)で、
+    // tickTime は Paper と同じく true。生成器(bukkit.yml の generator)は起動時の世界では今の Shifu と同じく読まない。
+    public ServerLevel shifuCreateOwnDataLevel(final ResourceKey<LevelStem> stem, final ResourceKey<Level> dimension, final LevelStem levelStem) {
+        final io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loaded = io.papermc.paper.world.PaperWorldLoader.loadWorldData(
+                this, dimension, this.storageSource.getLevelId() + (stem == LevelStem.NETHER ? "_nether" : "_the_end"));
+        final WorldGenSettings own = LevelStorageSource.readExistingSavedData(this.storageSource, dimension, this.registryAccess(), WorldGenSettings.TYPE)
+                .result().orElse(this.worldGenSettings);
+        final org.bukkit.World.Environment environment = stem == LevelStem.NETHER ? org.bukkit.World.Environment.NETHER : org.bukkit.World.Environment.THE_END;
+        return new ServerLevel(this, this.executor, this.storageSource, own, dimension, levelStem,
+                ImmutableList.of(), true, stem, environment, null, null, this.savedDataStorage, loaded);
+    }
+
+// MinecraftServer.consoleCommandView @26.4.1..
+    // Paper の端末(PaperConsole)が使うコンソール用のコマンドの木。Shifu は PaperConsole を使わないので null のまま。
+    public io.papermc.paper.console.ConsoleCommandView consoleCommandView;
+
+// MinecraftServer.invalidateConsoleCommandTree @26.4.1..
+    public void invalidateConsoleCommandTree() {
+        if (this.consoleCommandView != null) {
+            this.consoleCommandView.invalidateTree();
         }
     }

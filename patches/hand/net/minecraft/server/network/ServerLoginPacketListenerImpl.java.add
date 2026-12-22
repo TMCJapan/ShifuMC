@@ -5,7 +5,7 @@
     // 構築子で作る(patches/wire)。
     public io.papermc.paper.connection.PaperPlayerLoginConnection paperLoginConnection;
 
-// ServerLoginPacketListenerImpl.shifuStartClientVerification @1.20.2..
+// ServerLoginPacketListenerImpl.shifuStartClientVerification @1.20.2..26.3
     // AsyncPlayerPreLoginEvent のあと、発火層が vanilla の続き(startClientVerification は private)へ
     // 進めるための口。
     public void shifuStartClientVerification(final GameProfile profile) {
@@ -77,4 +77,18 @@
             }
         }
         return true;
+    }
+
+// ServerLoginPacketListenerImpl.shifuStartClientVerification @26.4.1..
+    // オンライン認証の道で決まった暗号化の鍵。発火層が別スレッドで続きへ進めるときに使う。オフラインなら null。
+    public @Nullable SessionKeys shifuSessionKeys;
+
+    // AsyncPlayerPreLoginEvent のあと、発火層が vanilla の続き(applyConnectionEncryption と
+    // startOfflineClientVerification は private)へ進めるための口。
+    public void shifuStartClientVerification(final GameProfile profile) {
+        if (this.shifuSessionKeys != null) {
+            this.applyConnectionEncryption(profile, this.shifuSessionKeys);
+        } else {
+            this.startOfflineClientVerification(profile);
+        }
     }

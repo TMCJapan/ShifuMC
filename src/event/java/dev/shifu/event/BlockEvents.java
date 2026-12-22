@@ -239,7 +239,7 @@ public final class BlockEvents {
         dispenseRemaining = dispensed;
     }
 
-// BlockEvents.dispenseItem @26.3..
+// BlockEvents.dispenseItem @26.3
     /**
      * BlockDispenseEvent(既定の挙動)。{@code spawnItem} で ItemEntity を作って速度を決めたあと、
      * 世界に足す直前。Paper と同じ位置で、取り消し・アイテムの差し替え・速度の差し替えが効く。
@@ -8249,7 +8249,7 @@ public final class BlockEvents {
         return before;
     }
 
-// BlockEvents.portalForcerCapture @1.21.3..
+// BlockEvents.portalForcerCapture @1.21.3..26.3
     /**
      * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
      * (見つからなかったときは origin から作り直す。作り直す高さが取れないときは vanilla も何も置かない)。
@@ -8563,7 +8563,52 @@ public final class BlockEvents {
         breakBlockSource = source;
     }
 
-// BlockEvents.breakBlock @1.21.3..
+// BlockEvents.takeBreakBlockSource @26.4.1..
+    /** 置いてある流れてきた元を取り出して空にする。{@code Level.destroyBlock} が落とし物を出す直前。 */
+    public static BlockPos takeBreakBlockSource() {
+        final BlockPos source = breakBlockSource;
+        breakBlockSource = null;
+
+        return source;
+    }
+
+// BlockEvents.iceMelter @26.4.1..
+    /** 割れやすい氷を踏んだエンティティ。vanilla の {@code CrackingIceBlock.slightlyMelt} の引数には無い。 */
+    private static Entity iceMelter;
+
+// BlockEvents.iceMelter @26.4.1..
+    /** 踏んだエンティティを置く({@code BrittleIceBlock.stepOn})。 */
+    public static void iceMelter(final Entity entity) {
+        iceMelter = entity;
+    }
+
+// BlockEvents.takeIceMelter @26.4.1..
+    /** 踏んだエンティティを取り出して空にする。踏んだのでなければ null。 */
+    public static Entity takeIceMelter() {
+        final Entity entity = iceMelter;
+        iceMelter = null;
+
+        return entity;
+    }
+
+// BlockEvents.crackIce @26.4.1..
+    /**
+     * EntityChangeBlockEvent(踏んだエンティティがあるとき)と BlockFadeEvent。氷のひびを進める直前。
+     *
+     * <p>読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/world/level/block/CrackingIceBlock.java.patch(slightlyMelt)
+     *
+     * @return ひびを進めてよいか
+     */
+    public static boolean crackIce(final Level level, final BlockPos pos, final BlockState newState, final Entity entity) {
+        if (entity != null && listening(org.bukkit.event.entity.EntityChangeBlockEvent.getHandlerList())
+                && !CraftEventFactory.callEntityChangeBlockEvent(entity, pos, newState)) {
+            return false;
+        }
+
+        return fade(level, pos, newState);
+    }
+
+// BlockEvents.breakBlock @1.21.3..26.3
     /**
      * BlockBreakBlockEvent。ピストンや流体がブロックを壊して落とす直前。登録があれば、vanilla と同じ落とし物で発火し、
      * プラグインが変えた物を落として、経験値は vanilla と同じく spawnAfterBreak に任せる(Paper の setExpToDrop は効かない)。
@@ -8595,6 +8640,42 @@ public final class BlockEvents {
         }
 
         state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, true);
+
+        return false;
+    }
+
+// BlockEvents.breakBlock @26.4.1..
+    /**
+     * BlockBreakBlockEvent。ピストンや流体がブロックを壊して落とす直前。登録があれば、vanilla と同じ落とし物で発火し、
+     * プラグインが変えた物を落として、経験値は vanilla と同じく spawnAfterBreak に任せる(Paper の setExpToDrop は効かない)。
+     *
+     *
+     * @return vanilla の dropResources を回してよいか(発火したら false。落とすのは済ませてある)
+     */
+    public static boolean breakBlock(final BlockState state, final LevelAccessor level, final BlockPos pos,
+                                     final BlockEntity blockEntity, final BlockPos source) {
+        final BlockPos from = source != null ? source : breakBlockSource;
+
+        if (from == null || !(level instanceof ServerLevel serverLevel)
+                || !listening(io.papermc.paper.event.block.BlockBreakBlockEvent.getHandlerList())) {
+            return true;
+        }
+
+        final List<org.bukkit.inventory.ItemStack> items = new ArrayList<>();
+
+        for (final ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity, null, ItemStack.EMPTY)) {
+            items.add(CraftItemStack.asBukkitCopy(drop));
+        }
+
+        final io.papermc.paper.event.block.BlockBreakBlockEvent event = new io.papermc.paper.event.block.BlockBreakBlockEvent(
+                CraftBlock.at(level, pos), CraftBlock.at(level, from), items);
+        event.callEvent();
+
+        for (final org.bukkit.inventory.ItemStack drop : event.getDrops()) {
+            Block.popResource(serverLevel, pos, CraftItemStack.asNMSCopy(drop));
+        }
+
+        state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, true, null);
 
         return false;
     }
@@ -11694,6 +11775,44 @@ public final class BlockEvents {
                 base.relative(direction, 2).relative(clockWise, 1).above(3));
     }
 
+// BlockEvents.portalForcerCapture @26.4.1..
+    /**
+     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
+     * (見つからなかったときは origin から作り直す。作り直す高さが取れないときは vanilla も何も置かない)。
+     *
+     */
+    public static java.util.Map<BlockPos, BlockState> portalForcerCapture(final ServerLevel level, final BlockPos closest,
+                                                                         final double closestDistance, final BlockPos origin,
+                                                                         final Direction direction, final int maxPlaceableY) {
+        if (!listening(org.bukkit.event.world.PortalCreateEvent.getHandlerList())) {
+            return null;
+        }
+
+        BlockPos base = closest;
+
+        if (closestDistance == -1.0) {
+            final int minStartY = Math.max(level.getMinY() - -1, 70);
+            final int maxStartY = maxPlaceableY - 9;
+
+            if (maxStartY < minStartY) {
+                return null;
+            }
+
+            base = level.getWorldBorder().clampToBounds(new BlockPos(origin.getX() - direction.getStepX(),
+                    Math.clamp(origin.getY(), minStartY, maxStartY), origin.getZ() - direction.getStepZ()));
+        }
+
+        if (base == null) {
+            return null;
+        }
+
+        final Direction clockWise = direction.getClockWise();
+
+        return portalCapture(level,
+                base.relative(direction, -1).relative(clockWise, -1).below(),
+                base.relative(direction, 2).relative(clockWise, 1).above(3));
+    }
+
 // BlockEvents.portalEntityCapture @1.16.2..1.20.6
     /** 範囲の前の状態を控える。門を通った個体があるときだけ(エンドの足場。Paper は個体を載せて出す)。 */
     public static java.util.Map<BlockPos, BlockState> portalEntityCapture(final LevelAccessor level, final BlockPos from, final BlockPos to) {
@@ -13137,6 +13256,181 @@ public final class BlockEvents {
         itemEntity.setDeltaMovement(new net.minecraft.world.phys.Vec3(velocity.getX(), velocity.getY(), velocity.getZ()));
 
         return true;
+    }
+
+// BlockEvents.dispenseItem @26.4.1..
+    /**
+     * BlockDispenseEvent(既定の挙動)。{@code spawnItem} で ItemEntity を作って速度を決めたあと、
+     * 世界に足す直前。Paper と同じ位置で、取り消し・アイテムの差し替え・速度の差し替えが効く。
+     *
+     * <p>効かないもの: 種類の違うアイテムに差し替えたときに、その種類の挙動へ渡し直すこと
+     * (Paper の chain)。差し替えたアイテムをそのまま落とす。
+     *
+     * @return 世界に足してよいか
+     */
+    public static boolean dispenseItem(final Level level, final ItemEntity itemEntity) {
+        final BlockSource source = dispenseSource;
+        final ItemStack remaining = dispenseRemaining;
+        dispenseSource = null;
+        dispenseRemaining = null;
+
+        if (source == null || !listening(org.bukkit.event.block.BlockDispenseEvent.getHandlerList())) {
+            return true;
+        }
+
+        final CraftItemStack craftItem = (org.bukkit.craftbukkit.inventory.CraftItemStack) CraftItemStack.asBukkitMirror(itemEntity.getItem());
+        final org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(
+                bukkit(level, source.pos()), craftItem.clone(), CraftVector.toBukkit(itemEntity.getDeltaMovement()));
+
+        if (!event.callEvent()) {
+            // Paper と同じく、取り出した 1 個を戻す
+            remaining.grow(1);
+            dispenseDenied = true;
+
+            return false;
+        }
+
+        itemEntity.setItem(CraftItemStack.asNMSCopy(event.getItem()));
+        itemEntity.setDeltaMovement(CraftVector.toVec3(event.getVelocity()));
+
+        return true;
+    }
+
+// BlockEvents.takeDispenseDenied @26.4.1..
+    /** {@link #dispenseItem} が取り消されていたか。{@code DropItemDispenseBehavior} が失敗を返すために見る。 */
+    public static boolean takeDispenseDenied() {
+        final boolean denied = dispenseDenied;
+        dispenseDenied = false;
+
+        return denied;
+    }
+
+// BlockEvents.dispenseDenied @26.4.1..
+    private static boolean dispenseDenied;
+
+// BlockEvents.behaviourLookup @26.4.1..
+    /** そのディスペンサー(ドロッパー)でアイテムごとの挙動を引く。 */
+    public static net.minecraft.core.dispenser.DispenseBehavior.DispenseBehaviourLookup behaviourLookup(final BlockSource source) {
+        return stack -> ((net.minecraft.world.level.block.DispenserBlock) source.state().getBlock()).shifuDispenseMethods(source.level(), stack);
+    }
+
+// BlockEvents.dispenseResult @26.4.1..
+    /**
+     * BlockDispenseEvent。Paper が {@code CraftEventFactory.handleBlockDispenseEvent} で出す所。
+     *
+     * @return 取り消しか、種類の違うアイテムに差し替えられたときの結果。続けてよければ null
+     */
+    public static net.minecraft.core.dispenser.DispenseBehavior.DispenseResult dispenseResult(
+            final BlockSource source, final BlockPos to, final ItemStack dispensed, final net.minecraft.core.dispenser.DispenseBehavior behavior) {
+        if (!listening(org.bukkit.event.block.BlockDispenseEvent.getHandlerList())) {
+            return null;
+        }
+
+        return CraftEventFactory.handleBlockDispenseEvent(source, to, dispensed, behavior);
+    }
+
+// BlockEvents.igniteSource @26.4.1..
+    private static BlockSource igniteSource;
+
+// BlockEvents.igniteItem @26.4.1..
+    private static ItemStack igniteItem;
+
+// BlockEvents.igniteBehavior @26.4.1..
+    private static net.minecraft.core.dispenser.DispenseBehavior igniteBehavior;
+
+// BlockEvents.igniteResult @26.4.1..
+    private static net.minecraft.core.dispenser.DispenseBehavior.DispenseResult igniteResult;
+
+// BlockEvents.igniting @26.4.1..
+    /**
+     * {@code IgniteDispenseBehavior.execute} が {@code tryIgnite} を呼ぶ直前。static な {@code tryIgnite} には
+     * ディスペンサーが渡らないので、ここで置く。
+     */
+    public static void igniting(final BlockSource source, final ItemStack dispensed, final net.minecraft.core.dispenser.DispenseBehavior behavior) {
+        igniteSource = source;
+        igniteItem = dispensed;
+        igniteBehavior = behavior;
+        igniteResult = null;
+    }
+
+// BlockEvents.igniteStopped @26.4.1..
+    /** 火を付ける相手が決まったところ。BlockDispenseEvent を 1 度だけ出す。@return 止めるか */
+    public static boolean igniteStopped(final BlockPos to) {
+        if (igniteItem != null) {
+            igniteResult = dispenseResult(igniteSource, to, igniteItem, igniteBehavior);
+            igniteItem = null;
+        }
+
+        return igniteResult != null;
+    }
+
+// BlockEvents.igniteFire @26.4.1..
+    /** BlockIgniteEvent。ディスペンサーが火を置く直前。@return 置いてよいか */
+    public static boolean igniteFire(final Level level, final BlockPos pos) {
+        return !listening(org.bukkit.event.block.BlockIgniteEvent.getHandlerList())
+                || !CraftEventFactory.callBlockIgniteEvent(level, pos, igniteSource.pos()).isCancelled();
+    }
+
+// BlockEvents.igniteTntStopped @26.4.1..
+    /**
+     * {@code tryIgnite} の先頭。TNT に火を付けるなら BlockDispenseEvent を出し、続く TNTPrimeEvent の理由を置く。
+     * vanilla の行は {@code else if} の条件の中で {@code TntBlock.prime} を呼ぶので、その前で済ませる。
+     *
+     * @return 止めるか
+     */
+    public static boolean igniteTntStopped(final ServerLevel level, final BlockPos pos, final BlockState target) {
+        if (!(target.getBlock() instanceof net.minecraft.world.level.block.TntBlock)
+                || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.TNT_EXPLODES)) {
+            return false;
+        }
+
+        if (igniteStopped(pos)) {
+            return true;
+        }
+
+        ShifuEvents.tntPrimeCause(org.bukkit.event.block.TNTPrimeEvent.PrimeCause.DISPENSER, null, null);
+
+        return false;
+    }
+
+// BlockEvents.takeIgniteResult @26.4.1..
+    /** {@link #igniteStopped} が止めたときの結果を取り出す。止めていなければ null。 */
+    public static net.minecraft.core.dispenser.DispenseBehavior.DispenseResult takeIgniteResult() {
+        final net.minecraft.core.dispenser.DispenseBehavior.DispenseResult result = igniteResult;
+        igniteSource = null;
+        igniteItem = null;
+        igniteBehavior = null;
+        igniteResult = null;
+
+        return result;
+    }
+
+// BlockEvents.transformByDispenser @26.4.1..
+    /**
+     * ディスペンサーがアイテムの部品 BlockTransformer でブロックを変える直前(ハニカムで蝋を塗る、斧で皮を剥ぐなど)。
+     * 変えるものが無ければ出さない。Paper は {@code transformBlock} に発火を渡して中で出すが、vanilla の行は
+     * {@code return} の式で呼ぶので、変えるかどうかを先に調べる。
+     *
+     * @return {@link #dispenseResult} と同じ
+     */
+    public static net.minecraft.core.dispenser.DispenseBehavior.DispenseResult transformByDispenser(
+            final BlockSource source, final BlockPos pos, final ItemStack dispensed,
+            final net.minecraft.core.component.BlockTransformer transformer, final net.minecraft.core.dispenser.DispenseBehavior behavior) {
+        if (!listening(org.bukkit.event.block.BlockDispenseEvent.getHandlerList())) {
+            return null;
+        }
+
+        final net.minecraft.core.Direction face = source.state().getValue(net.minecraft.world.level.block.DispenserBlock.FACING).getOpposite();
+        final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create();
+
+        for (final net.minecraft.core.component.BlockTransformer.BlockTransformData data : transformer.transforms()) {
+            if (!data.disallowedFaces().contains(face)
+                    && data.blockStateProvider().value().getOptionalState(source.level(), random, pos) != null) {
+                return dispenseResult(source, pos, dispensed, behavior);
+            }
+        }
+
+        return null;
     }
 
     /**

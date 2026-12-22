@@ -139,10 +139,18 @@ insert:
 # 移す直前に出す(開き)
 versions: 26.3..
 file: net/minecraft/world/entity/LivingEntity.java
-anchor:
+anchor @26.3:
     if (this.canRandomlyTeleportTo(xx, y, zz)) {
-insert-after:
+anchor @26.4.1..:
+    if (this.canRandomlyTeleportTo(x, y, z)) {
+insert-after @26.3:
     final int shifuTeleport = dev.shifu.event.EntityEvents.randomTeleport(this, xx, y, zz);
+    if (shifuTeleport == 1) {
+        return false;
+    }
+    if (shifuTeleport == 0) {
+insert-after @26.4.1..:
+    final int shifuTeleport = dev.shifu.event.EntityEvents.randomTeleport(this, x, y, z);
     if (shifuTeleport == 1) {
         return false;
     }
@@ -151,8 +159,10 @@ insert-after:
 # (閉じ)
 versions: 26.1.1..
 file: net/minecraft/world/entity/LivingEntity.java
-anchor:
+anchor @26.1.1..26.3:
     this.teleportTo(xx, y, zz);
+anchor @26.4.1..:
+    this.teleportTo(x, y, z);
 insert @26.1.1..26.2:
     dev.shifu.event.ShifuEvents.randomTeleportSilent(this);
 insert-after @26.3..:

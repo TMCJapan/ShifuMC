@@ -23,9 +23,13 @@ replace @1.21.5..1.21.8:
     this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3(location), Vec3.ZERO, location.getPitch(), location.getYaw(), Set.of(), TeleportTransition.DO_NOTHING, TeleportCause.PLUGIN));
 replace @1.21.9..1.21.9:
     this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3(location), Vec3.ZERO, location.getYaw(), location.getPitch(), Set.of(), TeleportTransition.DO_NOTHING, TeleportCause.PLUGIN));
-replace @1.21.10..:
+replace @1.21.10..26.3:
     return this.entity.teleport(new TeleportTransition(
         ((CraftWorld) location.getWorld()).getHandle(),
+replace @26.4.1..:
+    return entity.teleport(new TeleportTransition(
+        level,
+        position,
 with @1.21..1.21.1:
     dev.shifu.event.ShifuEvents.teleportCause(this.entity, TeleportCause.PLUGIN); // Shifu - vanilla の DimensionTransition は理由を運べない
     this.entity.changeDimension(new DimensionTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3D(location), Vec3.ZERO, location.getPitch(), location.getYaw(), DimensionTransition.DO_NOTHING));
@@ -38,10 +42,15 @@ with @1.21.5..1.21.8:
 with @1.21.9..1.21.9:
     dev.shifu.event.ShifuEvents.teleportCause(this.entity, TeleportCause.PLUGIN); // Shifu - vanilla の TeleportTransition は理由を運べない
     this.entity.teleport(new TeleportTransition(((CraftWorld) location.getWorld()).getHandle(), CraftLocation.toVec3(location), Vec3.ZERO, location.getYaw(), location.getPitch(), Set.of(), TeleportTransition.DO_NOTHING));
-with @1.21.10..:
+with @1.21.10..26.3:
     dev.shifu.event.ShifuEvents.teleportCause(this.entity, cause); // Shifu - vanilla の TeleportTransition は理由を運べない
     return this.entity.teleport(new TeleportTransition(
         ((CraftWorld) location.getWorld()).getHandle(),
+with @26.4.1..:
+    dev.shifu.event.ShifuEvents.teleportCause(entity, cause); // Shifu - vanilla の TeleportTransition は理由を運べない
+    return entity.teleport(new TeleportTransition(
+        level,
+        position,
 
 # 表示の既定を見えないにした実体は、invertedVisibilityEntities に無くても canSee が false になる。
 # 同じく PlayerList.shifuVisibilityChanged を立てる(CraftPlayer.rules の同じ旗の説明を参照)。

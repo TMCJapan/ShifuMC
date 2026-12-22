@@ -147,7 +147,7 @@ public final class PlayerEvents {
         return dispatcher.getRoot().getChild(label.toLowerCase(java.util.Locale.ENGLISH)) != null;
     }
 
-// PlayerEvents.unknownCommand @1.21.9..
+// PlayerEvents.unknownCommand @1.21.9..26.3
     /**
      * UnknownCommandEvent。構文の失敗を送る代わりに発火し、イベントの文を送る。
      * Paper は生の失敗文と位置の文を 1 つにまとめて渡すので同じにする。
@@ -223,7 +223,7 @@ public final class PlayerEvents {
         }
     }
 
-// PlayerEvents.commandSend @1.21.6..
+// PlayerEvents.commandSend @1.21.6..26.3
     /**
      * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。木を組み終えて packet を送る直前。
      * Paper は別スレッドで組んで 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
@@ -1123,7 +1123,7 @@ public final class PlayerEvents {
         return listening(TimeSkipEvent.getHandlerList());
     }
 
-// PlayerEvents.timeSkip @26.1.2..
+// PlayerEvents.timeSkip @26.1.2..26.3
     /** TimeSkipEvent を作って発火する。vanilla の時間はサーバー全体だが、Paper の既定と同じく世界付きで出す。 */
     private static TimeSkipEvent timeSkip(final org.bukkit.World world, final ClockTimeSkipEvent.SkipReason reason, final long amount) {
         final TimeSkipEvent event = new TimeSkipEvent(world, reason, amount);
@@ -1150,7 +1150,17 @@ public final class PlayerEvents {
         return event;
     }
 
-// PlayerEvents.timeSet @26.3..
+// PlayerEvents.timeSkip @26.4.1..
+    /** TimeSkipEvent を作って発火する。vanilla の時間はサーバー全体だが、Paper の既定と同じく世界付きで出す。 */
+    private static TimeSkipEvent timeSkip(final org.bukkit.World world, final Holder<WorldClock> clock,
+                                          final ClockTimeSkipEvent.SkipReason reason, final long amount) {
+        final TimeSkipEvent event = new TimeSkipEvent(world, io.papermc.paper.world.PaperWorldClock.minecraftHolderToBukkit(clock), reason, amount);
+        event.callEvent();
+
+        return event;
+    }
+
+// PlayerEvents.timeSet @26.3
     /**
      * TimeSkipEvent(/time set)。書く直前。量が差し替えられていたらここで書いて false。
      *
@@ -1284,7 +1294,7 @@ public final class PlayerEvents {
         return false;
     }
 
-// PlayerEvents.timeAdd @26.3..
+// PlayerEvents.timeAdd @26.3
     /** TimeSkipEvent(/time add)。 */
     public static boolean timeAdd(final CommandSourceStack source, final ServerClockManager clockManager,
                                   final Holder<WorldClock> clock, final int time) {
@@ -1395,7 +1405,7 @@ public final class PlayerEvents {
         return clockManager.getTotalTicks(clock);
     }
 
-// PlayerEvents.timeMarkerSkipped @26.3..
+// PlayerEvents.timeMarkerSkipped @26.3
     /**
      * TimeSkipEvent(/time set の時刻マーカー)。vanilla が動かしたあとに発火し、
      * 取り消されたら戻す。量が差し替えられていたら置き直す。マーカーの先を vanilla から
@@ -1475,6 +1485,42 @@ public final class PlayerEvents {
         }
     }
 
+// PlayerEvents.timeMarkerSkipped @26.4.1..
+    /**
+     * TimeSkipEvent(/time set の時刻マーカー)。vanilla が動かしたあとに発火し、
+     * 取り消されたら戻す。量が差し替えられていたら置き直す。マーカーの先を vanilla から
+     * 先に読む手が無いので、この形。
+     *
+     * <p>Paper は取り消しと量 0 のときに NOT_MOVED を返し、マーカーが無いときは発火しない。
+     *
+     * @return コマンドに返す結果(登録が無ければ vanilla の結果のまま)
+     */
+    public static ServerClockManager.MoveResult timeMarkerSkipped(final CommandSourceStack source,
+                                                                 final ServerClockManager clockManager,
+                                                                 final Holder<WorldClock> clock, final long before,
+                                                                 final ServerClockManager.MoveResult result) {
+        if (!timeListening() || result == ServerClockManager.MoveResult.NO_TIME_MARKER_FOUND) {
+            return result;
+        }
+
+        final long after = clockManager.getInstance(clock).totalTicks();
+        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), clock, ClockTimeSkipEvent.SkipReason.COMMAND, after - before);
+
+        if (event.isCancelled() || event.getSkipAmount() == 0) {
+            if (after != before) {
+                clockManager.setTotalTicks(clock, before);
+            }
+
+            return ServerClockManager.MoveResult.NOT_MOVED;
+        }
+
+        if (before + event.getSkipAmount() != after) {
+            clockManager.setTotalTicks(clock, before + event.getSkipAmount());
+        }
+
+        return ServerClockManager.MoveResult.MOVED;
+    }
+
 // PlayerEvents.nightBefore @26.3..
     /**
      * 夜を飛ばす前の時刻。登録が無ければ読まずに 0。時計はその世界のもの({@code ServerLevel.clockManager()})。
@@ -1511,7 +1557,7 @@ public final class PlayerEvents {
         return level.getServer().clockManager().getTotalTicks(clock.get());
     }
 
-// PlayerEvents.nightSkipped @26.3..
+// PlayerEvents.nightSkipped @26.3
     /**
      * TimeSkipEvent(NIGHT_SKIP)。vanilla が朝へ動かしたあと。取り消されたら戻して、起こさない。
      * 時計は {@link #nightBefore} と同じくその世界のもの。
@@ -1693,6 +1739,36 @@ public final class PlayerEvents {
         }
     }
 
+// PlayerEvents.nightSkipped @26.4.1..
+    /**
+     * TimeSkipEvent(NIGHT_SKIP)。vanilla が朝へ動かしたあと。取り消されたら戻して、起こさない。
+     * 時計は {@link #nightBefore} と同じくその世界のもの。
+     *
+     *
+     * @return 起こしてよいか
+     */
+    public static boolean nightSkipped(final ServerLevel level, final Holder<WorldClock> clock, final long before) {
+        if (!timeListening()) {
+            return true;
+        }
+
+        final ServerClockManager clockManager = level.clockManager();
+        final long after = clockManager.getInstance(clock).totalTicks();
+        final TimeSkipEvent event = timeSkip(level.getWorld(), clock, ClockTimeSkipEvent.SkipReason.NIGHT_SKIP, after - before);
+
+        if (event.isCancelled()) {
+            clockManager.setTotalTicks(clock, before);
+
+            return false;
+        }
+
+        if (before + event.getSkipAmount() != after) {
+            clockManager.setTotalTicks(clock, before + event.getSkipAmount());
+        }
+
+        return true;
+    }
+
 // PlayerEvents.shouldWake @1.15.1..1.21.1
     /** 起こしてよいか。1 度読んだら true に戻る。 */
     public static boolean shouldWake() {
@@ -1719,7 +1795,7 @@ public final class PlayerEvents {
         new org.bukkit.event.world.WorldSaveEvent(level.getWorld()).callEvent();
     }
 
-// PlayerEvents.worldSaveAuto @1.21.9..
+// PlayerEvents.worldSaveAuto @1.21.9..26.3
     /**
      * WorldSaveEvent。vanilla の自動保存が世界を保存する前に、保存を止めている世界(save-off)に出す。
      * Paper の自動保存に合わせる。世界ごとの auto-save-interval が 0 以下の世界と、bukkit.yml の autosave が
@@ -2836,7 +2912,7 @@ public final class PlayerEvents {
         return !listening(com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent.getHandlerList());
     }
 
-// PlayerEvents.whitelistVerify @1.21.9..
+// PlayerEvents.whitelistVerify @1.21.9..26.3
     /**
      * ProfileWhitelistVerifyEvent。{@code isWhiteListed} の判定の代わり。弾く文の差し替えは
      * 効かない(vanilla の文を使う)。{@code isWhiteListed} を呼ぶ経路すべてで発火する
@@ -4350,6 +4426,25 @@ public final class PlayerEvents {
 
         for (final ServerLevel level : server.getAllLevels()) {
             if (level.paperConfig.autoSavePeriod > 0 && !level.noSave) {
+                new org.bukkit.event.world.WorldSaveEvent(level.getWorld()).callEvent();
+            }
+        }
+    }
+
+// PlayerEvents.worldSaveAuto @26.4.1..
+    /**
+     * WorldSaveEvent。vanilla の自動保存が世界を保存する前に、保存を止めている世界(save-off)に出す。
+     * Paper の自動保存に合わせる。世界ごとの auto-save-interval が 0 以下の世界と、bukkit.yml の autosave が
+     * 0 以下のときは、Paper も出さないので出さない。
+     * 呼ぶ所と読んだ位置は patches/events/generated/net-minecraft-server-MinecraftServer-worldsave.rules。
+     */
+    public static void worldSaveAuto(final MinecraftServer server) {
+        if (!listening(org.bukkit.event.world.WorldSaveEvent.getHandlerList()) || server.autosavePeriod <= 0) {
+            return;
+        }
+
+        for (final ServerLevel level : server.getAllLevels()) {
+            if (level.paperConfig().chunks.autoSaveInterval > 0 && (net.minecraft.SharedConstants.DEBUG_DONT_SAVE_WORLD || level.noSave)) {
                 new org.bukkit.event.world.WorldSaveEvent(level.getWorld()).callEvent();
             }
         }
@@ -5967,6 +6062,37 @@ public final class PlayerEvents {
         new org.bukkit.event.player.PlayerCommandSendEvent(player.getBukkitEntity(), names).callEvent();
     }
 
+// PlayerEvents.commandSend @26.4.1..
+    /**
+     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。木を組み終えて packet を送る直前。
+     * Paper は別スレッドで組んで 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
+     * 外された名前は木から消す。
+     *
+     */
+    public static void commandSend(final ServerPlayer player, final RootCommandNode<net.minecraft.commands.suggestions.SuggestionContext> root) {
+        if (!listening(org.bukkit.event.player.PlayerCommandSendEvent.getHandlerList())
+                && !listening(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.getHandlerList())) {
+            return;
+        }
+
+        final Collection<String> names = new LinkedHashSet<>();
+
+        for (final CommandNode<net.minecraft.commands.suggestions.SuggestionContext> node : root.getChildren()) {
+            names.add(node.getName());
+        }
+
+        new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<io.papermc.paper.command.brigadier.CommandSourceStack>(player.getBukkitEntity(), (com.mojang.brigadier.tree.RootCommandNode) (Object) root, false).callEvent();
+        final org.bukkit.event.player.PlayerCommandSendEvent event = new org.bukkit.event.player.PlayerCommandSendEvent(
+                player.getBukkitEntity(), new LinkedHashSet<>(names));
+        event.callEvent();
+
+        for (final String name : names) {
+            if (!event.getCommands().contains(name)) {
+                root.removeCommand(name);
+            }
+        }
+    }
+
 // PlayerEvents.whitelistVerifyListening @..1.21.1
     /** ProfileWhitelistVerifyEvent に登録があるか。 */
     public static boolean whitelistVerifyListening() {
@@ -6024,6 +6150,27 @@ public final class PlayerEvents {
                         net.minecraft.server.MCUtil.toBukkit(profile), enforcing, whitelisted, op,
                         org.spigotmc.SpigotConfig.whitelistMessage);
         event.callEvent();
+
+        return event.isWhitelisted();
+    }
+
+// PlayerEvents.whitelistVerify @26.4.1..
+    /**
+     * ProfileWhitelistVerifyEvent。{@code isWhiteListed} の判定の代わり。弾く文の差し替えは
+     * 効かない(vanilla の文を使う)。{@code isWhiteListed} を呼ぶ経路すべてで発火する
+     * (ログインのほか、ホワイトリストの読み直しで追い出すときも)。
+     */
+    public static boolean whitelistVerify(final PlayerList list, final NameAndId nameAndId,
+                                          final boolean whitelisted, final boolean isOp) {
+        final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event = new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(
+                new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), list.isUsingWhitelist(), whitelisted, isOp,
+                io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.whitelist);
+        whitelistKick = null;
+        event.callEvent();
+
+        if (!event.isWhitelisted() && event.kickMessage() != null) {
+            whitelistKick = PaperAdventure.asVanilla(event.kickMessage());
+        }
 
         return event.isWhitelisted();
     }
@@ -17386,7 +17533,7 @@ public final class PlayerEvents {
                 player.getBukkitEntity().getWorld().getChunkAt(pos.x, pos.z), player.getBukkitEntity()).callEvent();
     }
 
-// PlayerEvents.connectionClose @26.3..
+// PlayerEvents.connectionClose @26.3
     /**
      * PlayerConnectionCloseEvent。繋がりが切れた直後。ログイン済み(ゲームか設定の段)か、ログインの途中で
      * 名前が決まっていた(VERIFYING 以降の)接続だけ。
@@ -17483,6 +17630,39 @@ public final class PlayerEvents {
 
         new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.getId(), profile.getName(),
                 ((java.net.InetSocketAddress) connection.getRemoteAddress()).getAddress(), false).callEvent();
+    }
+
+// PlayerEvents.connectionClose @26.4.1..
+    /**
+     * PlayerConnectionCloseEvent。繋がりが切れた直後。ログイン済み(ゲームか設定の段)か、ログインの途中で
+     * 名前が決まっていた(VERIFYING 以降の)接続だけ。
+     *
+     */
+    public static void connectionClose(final net.minecraft.network.Connection connection,
+                                       final net.minecraft.network.PacketListener listener) {
+        if (!listening(com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent.getHandlerList())) {
+            return;
+        }
+
+        final com.mojang.authlib.GameProfile profile;
+
+        if (listener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl common) {
+            profile = common.getOwner();
+        } else if (listener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login) {
+            switch (login.state) {
+                case VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED -> profile = login.resolvedUserProfile;
+                default -> profile = null;
+            }
+        } else {
+            profile = null;
+        }
+
+        if (profile == null) {
+            return;
+        }
+
+        new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(), profile.name(),
+                connection.getRemoteAddress(), false).callEvent();
     }
 
 // PlayerEvents.slotChangedFrom @1.21.3..
@@ -18769,6 +18949,31 @@ public final class PlayerEvents {
         }
     }
 
+// PlayerEvents.unknownCommand @26.4.1..
+    /**
+     * UnknownCommandEvent。構文の失敗を送る代わりに発火し、イベントの文を送る。
+     * Paper は生の失敗文と位置の文を 1 つにまとめて渡すので同じにする。
+     * 位置の文(context)は vanilla が組み立てたものを受け取り、無い経路では null。
+     *
+     */
+    public static void unknownCommand(final CommandSourceStack sender, final String commandString,
+                                      final CommandSyntaxException e, final MutableComponent context) {
+        net.kyori.adventure.text.Component message = PaperAdventure.asAdventure(ComponentUtils.fromMessage(e.getRawMessage()));
+
+        if (context != null) {
+            message = message.append(net.kyori.adventure.text.Component.newline()).append(PaperAdventure.asAdventure(context));
+        }
+
+        final org.bukkit.event.command.UnknownCommandEvent event = new org.bukkit.event.command.UnknownCommandEvent(
+                dev.shifu.command.ApiSource.wrap(sender), commandString,
+                io.papermc.paper.configuration.GlobalConfiguration.get().messages.sendCommandParseFailureMessage ? message : null);
+        org.bukkit.Bukkit.getServer().getPluginManager().callEvent(event);
+
+        if (event.message() != null) {
+            sender.sendFailure(PaperAdventure.asVanilla(event.message()));
+        }
+    }
+
 // PlayerEvents.jump @1.21..1.21.1
     /**
      * PlayerJumpEvent。跳ぶ直前。取り消されたら跳ぶ前の位置へ戻して、移動の処理を抜ける。
@@ -19730,6 +19935,33 @@ public final class PlayerEvents {
         return false;
     }
 
+// PlayerEvents.timeSet @26.4.1..
+    /**
+     * TimeSkipEvent(/time set)。書く直前。量が差し替えられていたらここで書いて false。
+     *
+     */
+    public static boolean timeSet(final CommandSourceStack source, final ServerClockManager clockManager,
+                                  final Holder<WorldClock> clock, final int totalTicks) {
+        if (!timeListening()) {
+            return true;
+        }
+
+        final long current = clockManager.getInstance(clock).totalTicks();
+        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), clock, ClockTimeSkipEvent.SkipReason.COMMAND, totalTicks - current);
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
+        if (current + event.getSkipAmount() == totalTicks) {
+            return true;
+        }
+
+        clockManager.setTotalTicks(clock, current + event.getSkipAmount());
+
+        return false;
+    }
+
 // PlayerEvents.timeAdd @1.15.1..1.21.1
     /** TimeSkipEvent(/time add)。 */
     public static boolean timeAdd(final net.minecraft.server.level.ServerLevel level, final int amount) {
@@ -19748,6 +19980,29 @@ public final class PlayerEvents {
         }
 
         level.setDayTime(level.getDayTime() + event.getSkipAmount());
+
+        return false;
+    }
+
+// PlayerEvents.timeAdd @26.4.1..
+    /** TimeSkipEvent(/time add)。 */
+    public static boolean timeAdd(final CommandSourceStack source, final ServerClockManager clockManager,
+                                  final Holder<WorldClock> clock, final int time) {
+        if (!timeListening()) {
+            return true;
+        }
+
+        final TimeSkipEvent event = timeSkip(source.getLevel().getWorld(), clock, ClockTimeSkipEvent.SkipReason.COMMAND, time);
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
+        if (event.getSkipAmount() == time) {
+            return true;
+        }
+
+        clockManager.setTotalTicks(clock, Math.max(clockManager.getInstance(clock).totalTicks() + event.getSkipAmount(), 0L));
 
         return false;
     }
@@ -20140,6 +20395,7 @@ public final class PlayerEvents {
         return true;
     }
 
+// PlayerEvents.attackVelocity @..26.3
     /**
      * PlayerVelocityEvent。攻撃で飛ばされたプレイヤーへ速度を送る直前(Paper の {@code Player.attack})。
      * 取り消されたら送らない。速度が変えられていたら {@code setVelocity} で入れ直す。
@@ -20148,6 +20404,34 @@ public final class PlayerEvents {
      */
     public static boolean attackVelocity(final net.minecraft.world.entity.Entity target, final net.minecraft.world.phys.Vec3 velocity) {
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerVelocityEvent.getHandlerList())) {
+            return true;
+        }
+
+        final org.bukkit.entity.Player player = (org.bukkit.entity.Player) target.getBukkitEntity();
+        final org.bukkit.util.Vector before = new org.bukkit.util.Vector(velocity.x, velocity.y, velocity.z);
+        final org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, before.clone());
+
+        if (!event.callEvent()) {
+            return false;
+        }
+
+        if (!before.equals(event.getVelocity())) {
+            player.setVelocity(event.getVelocity());
+        }
+
+        return true;
+    }
+
+// PlayerEvents.attackVelocity @26.4.1..
+    /**
+     * PlayerVelocityEvent。攻撃で飛ばされたプレイヤーへ速度を送る直前(Paper の {@code Player.attack})。
+     * 取り消されたら送らない。速度が変えられていたら {@code setVelocity} で入れ直す。
+     *
+     * @return 送ってよいか
+     */
+    public static boolean attackVelocity(final net.minecraft.world.entity.Entity target, final net.minecraft.world.phys.Vec3 velocity) {
+        // 26.4.1 の vanilla は、プレイヤーが操る馬や船を殴ったときも操るプレイヤーへ速度を送る。Paper はそのときは出さない
+        if (!(target instanceof ServerPlayer) || !ShifuEvents.listening(org.bukkit.event.player.PlayerVelocityEvent.getHandlerList())) {
             return true;
         }
 

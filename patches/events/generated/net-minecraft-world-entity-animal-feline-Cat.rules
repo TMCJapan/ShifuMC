@@ -5,8 +5,12 @@ versions: 1.21.3..
 file @1.21.3..1.21.10: net/minecraft/world/entity/animal/Cat.java
 file @1.21.11..: net/minecraft/world/entity/animal/feline/Cat.java
 vars: color
-anchor:
+anchor @1.21.3..26.3:
     if (!this.level().isClientSide()) {
+        this.setCollarColor($color);
+anchor @26.4.1..:
+    if (!this.level().isClientSide()) {
+        this.level().playSound(null, this, SoundEvents.DYE_USE, SoundSource.PLAYERS);
         this.setCollarColor($color);
 insert:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.entity.EntityDyeEvent.class)) { // Shifu - 登録が無ければ組み立てない

@@ -1,0 +1,30 @@
+// 自前で書いた追加。
+
+// DispenseBehavior.DispenseBehaviourLookup @26.4.1..
+    // Paper の宣言と同じ(paper-server patches/sources/net/minecraft/core/dispenser/DispenseBehavior.java.patch)。
+    interface DispenseBehaviourLookup {
+        Iterable<DispenseBehavior> lookup(final ItemStack stack);
+
+        default @org.jspecify.annotations.Nullable DispenseBehavior peek(final ItemStack stack) {
+            final java.util.Iterator<DispenseBehavior> iterator = this.lookup(stack).iterator();
+            return iterator.hasNext() ? iterator.next() : null;
+        }
+
+        default boolean changedDispenseBehaviour(final ItemStack current, final ItemStack newStack) {
+            return !java.util.Objects.equals(this.lookup(current), this.lookup(newStack));
+        }
+    }
+
+// DispenseResult.redispense @26.4.1..
+        // イベントで種類の違うアイテムに差し替えられたので、そのアイテムの挙動へ渡し直す。Paper の宣言と同じ。
+        static DispenseBehavior.DispenseResult.Redispense redispense(final ItemStack itemStack) {
+            return new DispenseBehavior.DispenseResult.Redispense(itemStack);
+        }
+
+// DispenseResult.Redispense @26.4.1..
+        record Redispense(ItemStack newStack) implements DispenseBehavior.DispenseResult {
+            @Override
+            public boolean shouldStop() {
+                return true;
+            }
+        }

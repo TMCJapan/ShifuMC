@@ -30,13 +30,19 @@ insert-after:
 #   paper-server/src/main/java/io/papermc/paper/world/PaperWorldLoader.java:97-120,141-169,184-202
 versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
-anchor:
+anchor @26.1.1..26.3:
     level = new ServerLevel(
         this, this.executor, this.storageSource, derivedLevelData, dimension, entry.getValue(), isDebug, biomeZoomSeed, ImmutableList.of(), false
     );
-insert:
+anchor @26.4.1..:
+    level = new ServerLevel(this, this.executor, this.storageSource, derivedLevelData, dimension, entry.getValue(), ImmutableList.of(), false);
+insert @26.1.1..26.3:
     if (dev.shifu.event.ShifuBootstrap.ownWorldData(dimension)) {
         level = this.shifuCreateOwnDataLevel(name, dimension, entry.getValue(), isDebug, biomeZoomSeed);
+    } else
+insert @26.4.1..:
+    if (dev.shifu.event.ShifuBootstrap.ownWorldData(dimension)) {
+        level = this.shifuCreateOwnDataLevel(name, dimension, entry.getValue());
     } else
 
 # 初めて開いた per-world の地獄と果てのスポーン決め(hand の MinecraftServer.shifuInitOwnDataLevel)は、WorldInitEvent を

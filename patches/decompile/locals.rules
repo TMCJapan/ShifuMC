@@ -34,7 +34,8 @@ with @1.21.4..1.21.5:
 # 逆コンパイラが 1 行にまとめると変数が消え、@Local で捕まえる MOD が当たらない。
 # 式は同じ回数だけ、同じ順で評価されるので、挙動は変わらない。
 versions: 26.2..
-file: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/DispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java
 replace:
     if (level.getBlockEntity(target) instanceof SkullBlockEntity skullBlockEntity) {
 with:
@@ -42,7 +43,8 @@ with:
     if (skull instanceof SkullBlockEntity skullBlockEntity) {
 
 versions: 1.21.6..
-file: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file @..26.3: net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/ShearDispenseBehavior.java
 replace:
     for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
 with @1.21.6..1.21.11:
@@ -53,7 +55,8 @@ with @26.1.1..:
     for (Entity entity : entities) {
 
 versions: 26.2..
-file: net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
+file @..26.3: net/minecraft/core/dispenser/ShulkerBoxDispenseBehavior.java
+file @26.4.1..: net/minecraft/core/dispenser/PlaceBlockDispenseBehavior.java
 replace:
     if (dispensed.getItem() instanceof BlockItem blockItem) {
 with:
@@ -62,13 +65,18 @@ with:
 
 file: net/minecraft/server/MinecraftServer.java
 vars: player
-replace:
+replace @..26.3:
     for (ServerPlayer $player : Lists.newArrayList(playerList.getPlayers())) {
+replace @26.4.1..:
+    for (ServerPlayer $player : List.copyOf(playerList.getPlayers())) {
 with @..1.21.11:
     java.util.List<? extends ServerPlayer> list = Lists.newArrayList(playerList.getPlayers());
     for (ServerPlayer $player : list) {
-with @26.1.1..:
+with @26.1.1..26.3:
     java.util.List<? extends ServerPlayer> players = Lists.newArrayList(playerList.getPlayers());
+    for (ServerPlayer $player : players) {
+with @26.4.1..:
+    java.util.List<ServerPlayer> players = List.copyOf(playerList.getPlayers());
     for (ServerPlayer $player : players) {
 
 versions: ..1.14.3

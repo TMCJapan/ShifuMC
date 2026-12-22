@@ -28,8 +28,11 @@ vars: xa ya za
 anchor @1.19.3..1.21.10:
     this.setDeltaMovement(this.getDeltaMovement().add($xa, $ya, $za));
     this.hasImpulse = true;
-anchor @1.21.11..:
+anchor @1.21.11..26.3:
     this.setDeltaMovement(this.getDeltaMovement().add($xa, $ya, $za));
+    this.needsSync = true;
+anchor @26.4.1..:
+    this.addDeltaMovement($xa, $ya, $za);
     this.needsSync = true;
 insert:
     if (dev.shifu.event.EntityEvents.pushed(this, $xa, $ya, $za)) {
@@ -277,8 +280,13 @@ anchor @1.17..1.21.1:
 anchor @1.21.3..1.21.4:
     if (this.tickCount % 20 == 1) {
     this.scanForEntities();
-anchor @1.21.5..:
+anchor @1.21.5..26.3:
     if (this.followingPlayer == null || this.followingPlayer.isSpectator() || this.followingPlayer.distanceToSqr(this) > 64.0) {
+anchor @26.4.1..:
+    if (this.followingPlayer == null
+        || this.followingPlayer.isRemoved()
+        || this.followingPlayer.isSpectator()
+        || this.followingPlayer.distanceToSqr(this) > 64.0) {
 insert:
     dev.shifu.event.EntityEvents.orbTargetBefore(this.followingPlayer);
 
@@ -334,7 +342,7 @@ anchor @1.21.4..1.21.4:
     this.setDeltaMovement(this.getDeltaMovement().add(vec3.normalize().scale(d1 * d1 * 0.1)));
     }
     }
-anchor @1.21.5..:
+anchor @1.21.5..26.3:
     if (this.followingPlayer != null) {
         Vec3 $delta = new Vec3(
             this.followingPlayer.getX() - this.getX(),
@@ -344,6 +352,17 @@ anchor @1.21.5..:
         double $length = $delta.lengthSqr();
         double $power = 1.0 - Math.sqrt($length) / 8.0;
         this.setDeltaMovement(this.getDeltaMovement().add($delta.normalize().scale($power * $power * 0.1)));
+    }
+anchor @26.4.1..:
+    if (this.followingPlayer != null) {
+        Vec3 $delta = new Vec3(
+            this.followingPlayer.getX() - this.getX(),
+            this.followingPlayer.getY() + this.followingPlayer.getEyeHeight() / 2.0 - this.getY(),
+            this.followingPlayer.getZ() - this.getZ()
+        );
+        double $length = $delta.lengthSqr();
+        double $power = 1.0 - Math.sqrt($length) / 8.0;
+        this.addDeltaMovement($delta.normalize().scale($power * $power * 0.1));
     }
 insert:
     if (dev.shifu.event.EntityEvents.orbTargetChanged(this.followingPlayer)) {
@@ -449,8 +468,10 @@ file: net/minecraft/world/entity/LivingEntity.java
 vars: copy
 anchor @..1.21.1:
     Iterator<MobEffectInstance> iterator = this.activeEffects.values().iterator();
-anchor @1.21.3..:
+anchor @1.21.3..26.3:
     Map<Holder<MobEffect>, MobEffectInstance> $copy = Maps.newHashMap(this.activeEffects);
+anchor @26.4.1..:
+    Map<Holder<MobEffect>, MobEffectInstance> $copy = new HashMap<>(this.activeEffects);
 insert @..1.21.1:
     final java.util.List<MobEffectInstance> shifuKept = dev.shifu.event.EntityEvents.clearEffects(this, this.activeEffects.values());
     if (shifuKept != null) {
@@ -479,8 +500,11 @@ insert-after:
 versions: 1.21.3..
 file: net/minecraft/world/entity/LivingEntity.java
 vars: copy
-anchor:
+anchor @1.21.3..26.3:
     Map<Holder<MobEffect>, MobEffectInstance> $copy = Maps.newHashMap(this.activeEffects);
+    this.activeEffects.clear();
+anchor @26.4.1..:
+    Map<Holder<MobEffect>, MobEffectInstance> $copy = new HashMap<>(this.activeEffects);
     this.activeEffects.clear();
 insert-after:
     // ラムダを使うと LivingEntity の合成メソッドの番号がずれて、
@@ -962,8 +986,14 @@ anchor @26.1.2..26.2:
     }
 
     if (this.isInvulnerableTo(level, $source) || this.invisible || this.isMarker()) {
-anchor @26.3..:
+anchor @26.3:
     this.kill(level, $source.getEntity());
+    return false;
+    }
+
+    if (this.isInvulnerableTo(level, $source) || this.invisible || this.isMarker()) {
+anchor @26.4.1..:
+    this.kill(level, $source);
     return false;
     }
 
@@ -987,8 +1017,13 @@ vars: level source
 anchor @1.21.3..26.2:
     this.kill($level);
     return true;
-anchor @26.3..:
+anchor @26.3:
     this.kill(level, $source.getEntity());
+    return true;
+anchor @26.4.1..:
+    this.playBrokenSound();
+    this.showBreakingParticles();
+    this.kill(level, $source);
     return true;
 insert @1.21.4..1.21.11:
     dev.shifu.event.EntityEvents.armorStandDeathSource(damageSource);
@@ -1079,9 +1114,12 @@ anchor @..1.21.1:
 anchor @1.21.3..26.2:
     this.remove(Entity.RemovalReason.KILLED);
     this.gameEvent(GameEvent.ENTITY_DIE);
-anchor @26.3..:
+anchor @26.3:
     this.remove(Entity.RemovalReason.KILLED);
     this.gameEvent(GameEvent.ENTITY_DIE, attributedTo != null ? attributedTo : this);
+anchor @26.4.1..:
+    this.remove(Entity.RemovalReason.KILLED);
+    this.gameEvent(GameEvent.ENTITY_DIE);
 insert @1.21.3..1.21.3:
     if (!dev.shifu.event.EntityEvents.armorStandKill(world, this)) {
         return;

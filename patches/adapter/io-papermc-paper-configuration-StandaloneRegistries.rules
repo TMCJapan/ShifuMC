@@ -1,0 +1,23 @@
+# アダプタ層の書き換え。vanilla の行ではない。
+
+# RegistryDataLoader.load と ReloadableServerResources.loadResources に、読み込みの理由を渡す引数は無い
+versions: 26.4.1..
+file: io/papermc/paper/configuration/StandaloneRegistries.java
+replace:
+    RegistryDataLoader.WORLD_REGISTRIES, Util.backgroundExecutor(), ReloadableRegistrarEvent.Cause.INITIAL)
+with:
+    RegistryDataLoader.WORLD_REGISTRIES, Util.backgroundExecutor())
+
+versions: 26.4.1..
+file: io/papermc/paper/configuration/StandaloneRegistries.java
+replace:
+    RegistryDataLoader.DIMENSION_REGISTRIES, Util.backgroundExecutor(), ReloadableRegistrarEvent.Cause.INITIAL)
+with:
+    RegistryDataLoader.DIMENSION_REGISTRIES, Util.backgroundExecutor())
+
+versions: 26.4.1..
+file: io/papermc/paper/configuration/StandaloneRegistries.java
+replace:
+    LevelBasedPermissionSet.ALL_PERMISSIONS, Util.backgroundExecutor(), Runnable::run, ReloadableRegistrarEvent.Cause.INITIAL
+with:
+    LevelBasedPermissionSet.ALL_PERMISSIONS, Util.backgroundExecutor(), Runnable::run

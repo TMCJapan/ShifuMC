@@ -49,9 +49,13 @@ insert @1.20.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !($e.getInput() != null && $e.getCursor() >= 0)) {
         dev.shifu.event.PlayerEvents.unknownCommand(source, command, $e, null);
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !($e.getInput() != null && $e.getCursor() >= 0)) {
         dev.shifu.event.PlayerEvents.unknownCommand(sender, commandString, $e, null);
+    }
+insert @26.4.1..:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.command.UnknownCommandEvent.class) && !($e.getInput() != null && $e.getCursor() >= 0)) {
+        dev.shifu.event.PlayerEvents.unknownCommand(sender, command.commandString(), $e, null);
     }
 
 file: net/minecraft/commands/Commands.java
@@ -86,20 +90,27 @@ insert-after @26.1.1..26.1.1:
     } else {
         dev.shifu.event.PlayerEvents.unknownCommand($sender, commandString, var7, $context);
     }
-insert-after @26.1.2..:
+insert-after @26.1.2..26.3:
     } else {
         dev.shifu.event.PlayerEvents.unknownCommand($sender, commandString, e, $context);
+    }
+insert-after @26.4.1..:
+    } else {
+        dev.shifu.event.PlayerEvents.unknownCommand($sender, command.commandString(), e, $context);
     }
 
 # AsyncPlayerSendCommandsEvent / PlayerCommandSendEvent。木を送る直前(同期)
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(PlayerCommandSendEvent)
-file: net/minecraft/commands/Commands.java
+file @..26.3: net/minecraft/commands/Commands.java
+file @26.4.1..: net/minecraft/commands/SuggestionBox.java
 vars: root
 anchor @..1.21.5:
     player.connection.send(new ClientboundCommandsPacket($root));
-anchor @1.21.6..:
+anchor @1.21.6..26.3:
     player.connection.send(new ClientboundCommandsPacket($root, COMMAND_NODE_INSPECTOR));
+anchor @26.4.1..:
+    return new ClientboundCommandsPacket($root, COMMAND_NODE_INSPECTOR);
 insert:
     dev.shifu.event.PlayerEvents.commandSend(player, $root);
 
@@ -513,8 +524,11 @@ anchor @1.17..:
     BlockEntity blockEntity = blockState.hasBlockEntity() ? this.getBlockEntity(pos) : null;
     Block.dropResources(blockState, this, pos, blockEntity, $breaker, ItemStack.EMPTY);
     }
-insert:
+insert @1.15..26.3:
     if (shifuDestroy == null || shifuDestroy.willDrop()) {
+insert @26.4.1..:
+    if ((shifuDestroy == null || shifuDestroy.willDrop()) && (!$dropResources || dev.shifu.event.BlockEvents.breakBlock(
+            blockState, this, pos, blockState.hasBlockEntity() ? this.getBlockEntity(pos) : null, dev.shifu.event.BlockEvents.takeBreakBlockSource()))) {
 insert-after:
     }
 
@@ -1090,8 +1104,12 @@ insert @1.17..1.19.4,1.21.4..1.21.11:
     if (!dev.shifu.event.PlayerEvents.jump(this, x, y, z, d, d1, d2, f, f1)) {
         return;
     }
-insert @26.1.1..:
+insert @26.1.1..26.3:
     if (!dev.shifu.event.PlayerEvents.jump(this, startX, startY, startZ, targetX, targetY, targetZ, targetYRot, targetXRot)) {
+        return;
+    }
+insert @26.4.1..:
+    if (!dev.shifu.event.PlayerEvents.jump(this, start.x, start.y, start.z, targetX, targetY, targetZ, targetYRot, targetXRot)) {
         return;
     }
 
