@@ -209,9 +209,9 @@ def inserted(block):
     return [line for text in lines for line in ms.unfinal([text])]
 
 
-# 26.1.1 から後のブランチの apply_shim_adds.py は古い形のまま。所有クラスの本体を名前で探さず、
+# 26.1.1 から 26.3 のブランチの apply_shim_adds.py は古い形のまま。所有クラスの本体を名前で探さず、
 # 既にあるかを、塊の宣言の行(初期化子の無い final を外した形も)がファイルのどこかにあるかで見る
-OLD_ADDS = rulefile.Range.parse("26.1.1..")
+OLD_ADDS = rulefile.Range.parse("26.1.1..26.3")
 
 
 def place_adds(lines, blocks, yields, old=False):

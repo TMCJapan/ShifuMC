@@ -209,12 +209,14 @@ with:
             prestage.run(self.tree, self.chosen("1.20.6"))
 
     def test_old_adds_look_at_whole_file(self):
-        # 26.1.1 から後は、塊の宣言の行がファイルのどこか(入れ子の型の中でも)にあれば足さない
+        # 26.1.1 から 26.3 は、塊の宣言の行がファイルのどこか(入れ子の型の中でも)にあれば足さない
         lines = FOO.replace("    static class Inner {\n", "    static class Inner {\n        public void paperThing() {\n").split("\n")
         block = rulefile.parse_add("// Foo.paperThing\n    public void paperThing() {\n    }\n", "shim/a/Foo.java.add")
 
         self.assertEqual(prestage.place_adds(lines, block, set(), old=True)[0], [(None, "exists")])
         self.assertIsNotNone(prestage.place_adds(lines, block, set())[0][0][0])
+        self.assertIn("26.3", prestage.OLD_ADDS)
+        self.assertNotIn("26.4.1", prestage.OLD_ADDS)
 
 
 class SourcesTest(Workspace):
