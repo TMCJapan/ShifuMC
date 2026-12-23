@@ -1,7 +1,7 @@
 # Paper が書き換えているが、Shifu では vanilla のまま使うファイル。
 #
-# 規則が触らないファイルは Paper の版がそのまま compile に載る(-TouchedOnly)。
-# ここに書いたものは、触っていなくても vanilla の木から写す(tools/closure.ps1)。
+# rule が触らないファイルは Paper のファイルがそのまま compile に載る(tools/shifu.py env の TOUCHED_ONLY)。
+# ここに書いたものは、触っていなくても vanilla の木から写す(tools/make/env.sh の shifu_stage_tree)。
 # Paper の書き換えが vanilla の宣言の型や返り値を替えていて、そのままでは Shifu の
 # vanilla のクラスと噛み合わないもの。tick の経路(湧き・AI・レッドストーン)は
 # 挙動の一致のためにも vanilla のまま。
@@ -22,19 +22,19 @@ net/minecraft/server/dedicated/DedicatedServerSettings.java
 # CraftBukkit は WorldUpgrader に次元の型の鍵を渡す形に替えている。vanilla の Main.forceUpgrade は Level の鍵を渡す
 net/minecraft/util/worldupdate/WorldUpgrader.java
 net/minecraft/world/entity/Marker.java
-# 1.17.1 は規則が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のまま組む
+# 1.17.1 は rule が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のまま組む
 # WrappedGoal(EnumSet を返す上書き)と噛み合わない
 net/minecraft/world/entity/ai/goal/Goal.java
 net/minecraft/world/entity/ai/goal/GoalSelector.java
 net/minecraft/world/entity/ai/goal/TemptGoal.java
 net/minecraft/world/entity/ai/goal/WrappedGoal.java
 net/minecraft/world/entity/ai/sensing/PlayerSensor.java
-# Paper の版は ComposterBlock の名前の付いていないメソッド(CraftBukkit の a / d)を呼ぶ。村人の行動なので vanilla のまま
+# Paper のファイルは ComposterBlock の名前の付いていないメソッド(CraftBukkit の a / d)を呼ぶ。村人の行動なので vanilla のまま
 net/minecraft/world/entity/ai/behavior/WorkAtComposter.java
 net/minecraft/world/entity/animal/Fox.java
 net/minecraft/world/level/NaturalSpawner.java
-# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数の版が無い)。vanilla のまま組む
-# Fox / CaveVinesBlock / CaveVinesPlantBlock は vanilla の 3 引数の版を呼ぶ
+# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数のメソッドが無い)。vanilla のまま組む
+# Fox / CaveVinesBlock / CaveVinesPlantBlock は vanilla の 3 引数のメソッドを呼ぶ
 net/minecraft/world/level/block/CaveVines.java
 net/minecraft/world/level/block/OreBlock.java
 net/minecraft/world/level/block/RedStoneOreBlock.java
@@ -45,15 +45,15 @@ net/minecraft/world/level/levelgen/structure/LegacyStructureDataHandler.java
 net/minecraft/world/level/levelgen/structure/StructureCheck.java
 net/minecraft/world/level/material/WaterFluid.java
 # Paper は PathNavigation の createPath に「狙う実体」を通す多重定義を足し、子はそれを super で呼ぶ。
-# vanilla の PathNavigation(発火規則で触る)にその版は無いので、子も vanilla のまま使う
+# vanilla の PathNavigation(発火の rule で触る)にそのメソッドは無いので、子も vanilla のまま使う
 net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
 net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
 net/minecraft/world/entity/ai/navigation/WallClimberNavigation.java
 
 # Paper 1.17 の CraftBukkit は createPortalInfo と createPortalBlocks の引数を替えている。vanilla の木から組む
-# Entity と BaseFireBlock が vanilla の版を呼ぶ
+# Entity と BaseFireBlock が vanilla のメソッドを呼ぶ
 net/minecraft/world/level/portal/PortalShape.java
 
-# CraftServer.createMap(Bukkit.createMap)が createNewSavedData を呼ぶ。-TouchedOnly では MapItem は Paper の版で組まれて
+# CraftServer.createMap(Bukkit.createMap)が createNewSavedData を呼ぶ。rule が触らないと MapItem は Paper のファイルで組まれて
 # 後処理で公式のバイトコード(private のまま)に戻り、LinkCheck が欠けとして出した。vanilla の木から組んで可視性を広げる
 net/minecraft/world/item/MapItem.java

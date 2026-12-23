@@ -1,7 +1,7 @@
 # Paper が書き換えているが、Shifu では vanilla のまま使うファイル。
 #
-# 規則が触らないファイルは Paper の版がそのまま compile に載る(-TouchedOnly)。
-# ここに書いたものは、触っていなくても vanilla の木から写す(tools/closure.ps1)。
+# rule が触らないファイルは Paper のファイルがそのまま compile に載る(tools/shifu.py env の TOUCHED_ONLY)。
+# ここに書いたものは、触っていなくても vanilla の木から写す(tools/make/env.sh の shifu_stage_tree)。
 # Paper の書き換えが vanilla の宣言の型や返り値を替えていて、そのままでは Shifu の
 # vanilla のクラスと噛み合わないもの。tick の経路(湧き・AI・レッドストーン)は
 # 挙動の一致のためにも vanilla のまま。
@@ -35,13 +35,12 @@ net/minecraft/world/level/levelgen/structure/LegacyStructureDataHandler.java
 net/minecraft/world/level/levelgen/structure/StructureCheck.java
 net/minecraft/world/level/material/WaterFluid.java
 # Paper は PathNavigation の createPath に「狙う実体」を通す多重定義を足し、子はそれを super で呼ぶ。
-# vanilla の PathNavigation(発火規則で触る)にその版は無いので、子も vanilla のまま使う
+# vanilla の PathNavigation(発火の rule で触る)にそのメソッドは無いので、子も vanilla のまま使う
 net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
 net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
 net/minecraft/world/entity/ai/navigation/WallClimberNavigation.java
 # Paper の ChunkGenerator と ChunkGeneratorStructureState は、Paper が足した 4 引数の StructurePlacement.isStructureChunk を呼ぶ。
-# どちらも最後は shim で触って vanilla の版になるが、触る前の周に Paper の版が組まれると 4 引数の版が要求に上がる。
+# どちらも最後は shim で触って vanilla のファイルになるが、触る前の周に Paper のファイルが組まれると 4 引数のメソッドが要求に上がる。
 # その shim が FrequencyReducer に 6 引数の shouldGenerate を足し、FrequencyReducer が関数型でなくなって止まった。
-# ブランチは前の回の shim(tools/build/classic-shim)を持ったまま組むので、1 周目から vanilla の版だった
 net/minecraft/world/level/chunk/ChunkGenerator.java
 net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java

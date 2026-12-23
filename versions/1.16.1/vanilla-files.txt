@@ -1,6 +1,6 @@
 # Paper が書き換えているが、Shifu では vanilla のまま使うファイル。
 #
-# 規則が触らないファイルは Paper の版がそのまま compile に載る(tools/shifu.py env の TOUCHED_ONLY)。
+# rule が触らないファイルは Paper のファイルがそのまま compile に載る(tools/shifu.py env の TOUCHED_ONLY)。
 # ここに書いたものは、触っていなくても vanilla の木から写す(tools/make/env.sh の shifu_stage_tree)。
 # Paper の書き換えが vanilla の宣言の型や返り値を替えていて、そのままでは Shifu の
 # vanilla のクラスと噛み合わないもの。tick の経路(湧き・AI・レッドストーン)は
@@ -22,19 +22,19 @@ net/minecraft/server/dedicated/DedicatedServerSettings.java
 # CraftBukkit は WorldUpgrader に次元の型の鍵を渡す形に替えている。vanilla の Main.forceUpgrade は Level の鍵を渡す
 net/minecraft/util/worldupdate/WorldUpgrader.java
 net/minecraft/world/entity/Marker.java
-# 1.17.1 は規則が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のまま組む
+# 1.17.1 は rule が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のまま組む
 # WrappedGoal(EnumSet を返す上書き)と噛み合わない
 net/minecraft/world/entity/ai/goal/Goal.java
 net/minecraft/world/entity/ai/goal/GoalSelector.java
 net/minecraft/world/entity/ai/goal/TemptGoal.java
 net/minecraft/world/entity/ai/goal/WrappedGoal.java
 net/minecraft/world/entity/ai/sensing/PlayerSensor.java
-# Paper の版は ComposterBlock の名前の付いていないメソッド(CraftBukkit の a / d)を呼ぶ。村人の行動なので vanilla のまま
+# Paper のファイルは ComposterBlock の名前の付いていないメソッド(CraftBukkit の a / d)を呼ぶ。村人の行動なので vanilla のまま
 net/minecraft/world/entity/ai/behavior/WorkAtComposter.java
 net/minecraft/world/entity/animal/Fox.java
 net/minecraft/world/level/NaturalSpawner.java
-# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数の版が無い)。vanilla のまま組む
-# Fox / CaveVinesBlock / CaveVinesPlantBlock は vanilla の 3 引数の版を呼ぶ
+# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数のメソッドが無い)。vanilla のまま組む
+# Fox / CaveVinesBlock / CaveVinesPlantBlock は vanilla の 3 引数のメソッドを呼ぶ
 net/minecraft/world/level/block/CaveVines.java
 net/minecraft/world/level/block/OreBlock.java
 net/minecraft/world/level/block/RedStoneOreBlock.java
@@ -45,40 +45,40 @@ net/minecraft/world/level/levelgen/structure/LegacyStructureDataHandler.java
 net/minecraft/world/level/levelgen/structure/StructureCheck.java
 net/minecraft/world/level/material/WaterFluid.java
 # Paper は PathNavigation の createPath に「狙う実体」を通す多重定義を足し、子はそれを super で呼ぶ。
-# vanilla の PathNavigation(発火規則で触る)にその版は無いので、子も vanilla のまま使う
+# vanilla の PathNavigation(発火の rule で触る)にそのメソッドは無いので、子も vanilla のまま使う
 net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
 net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
 net/minecraft/world/entity/ai/navigation/WallClimberNavigation.java
-# 1.16.5: Paper の版は、mojang の名前に写したときの重なり(局所変数とラムダの引数が同じ名前になる SummonCommand)や、
+# 1.16.5: Paper のファイルは、mojang の名前に写したときの重なり(局所変数とラムダの引数が同じ名前になる SummonCommand)や、
 # Paper が足した別名の上書き(EndPodiumFeature / SpikeFeature の place、LootPoolEntryContainer)で組めない。触らないので vanilla のまま組む
 net/minecraft/server/commands/SummonCommand.java
 net/minecraft/world/level/levelgen/feature/EndPodiumFeature.java
 net/minecraft/world/level/levelgen/feature/SpikeFeature.java
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
 # 1.16.5: CraftBukkit は PortalShape の createPortalInfo に引数を足し、createPortalBlocks を createPortal(UseOnContext) に替えている。
-# vanilla の Entity と BaseFireBlock は vanilla の版を呼ぶので、vanilla のまま組む
+# vanilla の Entity と BaseFireBlock は vanilla のメソッドを呼ぶので、vanilla のまま組む
 net/minecraft/world/level/portal/PortalShape.java
-# 1.16.4: Paper の版は spigot の名前のまま残った ServerPlayer.b(ServerLevel, TeleportCause) を呼ぶ(生成器は 1 文字の名前を写さない)。
+# 1.16.4: Paper のファイルは spigot の名前のまま残った ServerPlayer.b(ServerLevel, TeleportCause) を呼ぶ(生成器は 1 文字の名前を写さない)。
 # 触らないので vanilla のまま組む
 net/minecraft/world/level/block/EndPortalBlock.java
-# 1.16.4: Paper の版の PortalForcer は findPortal(BlockPos, int) を足し、findPortalAround を Paper の設定の半径で探す形に替えている。
-# -TouchedOnly では Paper の版で組まれて公式のバイトコードに戻るので、閉包が写した Entity.a(Paper の findOrCreatePortal)が呼ぶ
+# 1.16.4: Paper のファイルの PortalForcer は findPortal(BlockPos, int) を足し、findPortalAround を Paper の設定の半径で探す形に替えている。
+# rule が触らないと Paper のファイルで組まれて公式のバイトコードに戻るので、閉包が写した Entity.a(Paper の findOrCreatePortal)が呼ぶ
 # findPortal(BlockPos, int) が無いと LinkCheck が出した。vanilla のまま組み、足りない宣言は閉包に足させる
 net/minecraft/world/level/PortalForcer.java
-# 1.16.3: MinecartFurnace も Paper の版が公式のバイトコードに戻ると fuel が private のままになる(CraftMinecartFurnace が読む)。
+# 1.16.3: MinecartFurnace も Paper のファイルが公式のバイトコードに戻ると fuel が private のままになる(CraftMinecartFurnace が読む)。
 # vanilla のまま組み、members.rules で広げる
 net/minecraft/world/entity/vehicle/MinecartFurnace.java
-# 1.16.1: Paper の版の WorkAtPoi は useWorkstation が doWork という名前で残っていて、vanilla の WorkAtComposter の上書きが当たらない。
+# 1.16.1: Paper のファイルの WorkAtPoi は useWorkstation が doWork という名前で残っていて、vanilla の WorkAtComposter の上書きが当たらない。
 # 村人の行動なので vanilla のまま組む
 net/minecraft/world/entity/ai/behavior/WorkAtPoi.java
-# 1.16.1: Paper の版の Block は popExperience を dropExperience(..., ServerPlayer) に替えている。hand の Block.java.add が空になり
-# Block が触らないファイルになると Paper の版で組まれ、vanilla の OreBlock / RedStoneOreBlock / SpawnerBlock が popExperience を引けない
+# 1.16.1: Paper のファイルの Block は popExperience を dropExperience(..., ServerPlayer) に替えている。hand の Block.java.add が空になり
+# Block が触らないファイルになると Paper のファイルで組まれ、vanilla の OreBlock / RedStoneOreBlock / SpawnerBlock が popExperience を引けない
 net/minecraft/world/level/block/Block.java
-# 1.16.1: RecipeBook と SynchronizableTagCollection も Paper の版が公式のバイトコードに戻ると、CraftPlayer.getDiscoveredRecipes が読む
+# 1.16.1: RecipeBook と SynchronizableTagCollection も Paper のファイルが公式のバイトコードに戻ると、CraftPlayer.getDiscoveredRecipes が読む
 # known(protected のまま)と、CraftTag.getHandle が読む version(CraftBukkit が足した欄)が無いと LinkCheck が出した。
 # vanilla のまま組み、known は members.rules で広げ、version は閉包に足させる
 net/minecraft/stats/RecipeBook.java
 net/minecraft/tags/SynchronizableTagCollection.java
 # Paper の RegionFile は mojang の名前に写すと Spigot の欄 file(File)と vanilla の欄 file(FileChannel)が重なり、
-# Paper の版のままでは組めない。ブランチは前の回の shim を持ったまま組むので、1 周目から vanilla の版だった
+# Paper のファイルのままでは組めない。
 net/minecraft/world/level/chunk/storage/RegionFile.java
