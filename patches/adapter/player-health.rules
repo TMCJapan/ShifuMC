@@ -1,0 +1,69 @@
+# Player.getHealth() が vanilla の体力を読むようにする。
+#
+# Paper の CraftPlayer は体力を自分の欄(初期値 20)に持ち、vanilla の側(LivingEntity.setHealth)から setRealHealth で
+# 書き込む。entityData には拡大表示(setHealthScale)の値を入れ、LivingEntity.getHealth も CraftPlayer の欄を返す。
+# Shifu の LivingEntity は vanilla のままで、書き込む側が無い。API が vanilla の値を読むようにして、欄は消す。
+# MOD が entityData を直に書いても、LivingEntity.getHealth を差し替えても、API の値はずれない。
+# 拡大した値をクライアントへ送るのは patches/wire/player-health.rules。
+#
+# 読んだ位置(45 バージョンで同じ。範囲を分けたところは書き方だけが違う):
+#   org/bukkit/craftbukkit/entity/CraftPlayer.java の health、getHealth、setRealHealth、updateScaledHealth、setMaxHealth
+#   (1.14 は 133、1709-1737、1648、26.4.1 は 247、2580-2603、2514)
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+    private double health = 20;
+with:
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+    return this.health;
+with:
+    return this.getHandle().getHealth();
+
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace:
+    this.health = health;
+with:
+    this.getHandle().getEntityData().set(net.minecraft.world.entity.LivingEntity.DATA_HEALTH_ID, (float) health);
+
+# 最大体力より多い分は super.setMaxHealth が vanilla の setHealth で減らしている。
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace @..1.19.4:
+    this.health = Math.min(this.health, health);
+replace @1.20..:
+    this.health = Math.min(this.health, amount);
+with:
+
+# entityData に拡大した値を入れると、vanilla の体力そのものが変わる。
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace @..1.17.1:
+    this.getHandle().getEntityData().set(LivingEntity.DATA_HEALTH_ID, (float) this.getScaledHealth());
+replace @1.18..:
+    this.getHandle().getEntityData().set(net.minecraft.world.entity.LivingEntity.DATA_HEALTH_ID, (float) this.getScaledHealth());
+with:
+
+# Player.spigot().respawn()。getHealth() が 0 を返すようになって、リスポーンまで進む。
+# Paper の respawn は同じ ServerPlayer を使い回すので、呼ぶだけで足りる。vanilla の respawn は新しい ServerPlayer を返し、
+# 呼んだ側の ServerGamePacketListenerImpl.handleClientCommand が接続の player を入れ替え、位置と読み込み待ちも直す。
+# ここで respawn だけを呼ぶと接続が死んだ ServerPlayer を持ったまま残るので、クライアントが「復活」を押したときと同じ道を通す。
+# PlayerRespawnEvent の理由は PLUGIN ではなく DEATH になる。
+#
+# 読んだ位置(vanilla): net/minecraft/server/network/ServerGamePacketListenerImpl.java の handleClientCommand の PERFORM_RESPAWN
+#   (1.14、1.16.1、1.20、1.21、1.21.3、1.21.6、1.21.11、26.1.1、26.2 で中身が変わる)
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+replace @..1.15.2:
+    server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), net.minecraft.world.level.dimension.DimensionType.OVERWORLD, false );
+replace @1.16.1..1.19.3:
+    server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), false );
+replace @1.19.4:
+    server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), false, RespawnReason.PLUGIN );
+replace @1.20..1.20.1:
+    server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), false, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN );
+replace @1.20.2..1.20.6:
+    CraftPlayer.this.server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), false, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN );
+replace @1.21..1.21.4:
+    CraftPlayer.this.server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), false, Entity.RemovalReason.KILLED, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN );
+replace @1.21.5..:
+    CraftPlayer.this.server.getServer().getPlayerList().respawn(CraftPlayer.this.getHandle(), false, Entity.RemovalReason.KILLED, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN);
+with:
+    CraftPlayer.this.getHandle().connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
