@@ -1,4 +1,4 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // Entity.discard @1.20.4..
     // Bukkit の削除理由を発火層に置いてから、vanilla の discard へ渡す。
@@ -26,7 +26,7 @@
 // Entity.getEncodeId @26.1.1..
     // Paper の Raw entity serialization API 用。includeNonSaveable=true のとき
     // canSerialize() の検査を飛ばす。vanilla の getEncodeId は状態を変えないので、
-    // 検査を飛ばした側だけ同じ式を書き直す。vanilla の版は触らない。
+    // 検査を飛ばした側だけ同じ式を書き直す。vanilla のメソッドは触らない。
     // 委譲だけにすると canSerialize() が false の型で null が返り、
     // CraftEntity.save() の putString(TAG_ID, ...) に null が渡る。
     public final @Nullable String getEncodeId(final boolean includeNonSaveable) {
@@ -78,7 +78,7 @@
     // Paper 1.18.1 は Entity に io.papermc.paper.util.KeyedObject を実装させて、この上書きと鍵の控えの欄
     // (entityKey / entityKeyString)を足している。Shifu は vanilla の implements を変えないので @Override を外し、
     // 控えずに毎回引く。呼ぶのは WatchdogThread のログと /paper entity list。
-    // Paper 1.17.1 の Entity は KeyedObject を実装していて、この版は @Override 付き。
+    // Paper 1.17.1 の Entity は KeyedObject を実装していて、このメソッドは @Override 付き。
     public ResourceLocation getMinecraftKey() {
         if (entityKey == null) {
             this.entityKey = EntityType.getKey(this.getType());

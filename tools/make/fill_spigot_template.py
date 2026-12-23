@@ -1,8 +1,8 @@
-"""雛形(tools/make/paperweight-spigot を写したもの)の build.gradle.kts の dependencies を、その版の値で埋める。
+"""雛形(tools/make/paperweight-spigot を写したもの)の build.gradle.kts の dependencies を、そのバージョンの値で埋める。
 
-    python tools/make/fill_spigot_template.py <versions/<版>/version.toml> <雛形のフォルダ>
+    python tools/make/fill_spigot_template.py <versions/<バージョン>/version.toml> <雛形のフォルダ>
 
-依存は版ごとに違う(その版の Paper-API/pom.xml と Paper-Server/pom.xml に合わせたもの)。
+依存はバージョンごとに違う(そのバージョンの Paper-API/pom.xml と Paper-Server/pom.xml に合わせたもの)。
 値は version.toml の spigot_api_dependencies と spigot_server_dependencies。tools/make/setup-spigot.sh が呼ぶ。
 """
 

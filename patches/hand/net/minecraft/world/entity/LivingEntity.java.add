@@ -1,4 +1,4 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // LivingEntity.heal
     // Paper のパッチは EntityRegainHealthEvent を略名で書いていて、その import は
@@ -129,7 +129,7 @@
             entity = this.createItemStackToDrop(itemStack, true, thrownFromHand);
             if (entity != null) {
                 // vanilla の drop の PlayerDropItemEvent(patches/events/player.rules)と同じ発火。
-                // その規則のアンカーと同じ行にしないため、世界は局所変数で受ける
+                // その rule のアンカーと同じ行にしないため、世界は局所変数で受ける
                 if (callEvent && !dev.shifu.event.ShifuEvents.playerDropItem(this, entity, thrownFromHand)) {
                     return null;
                 }
@@ -188,9 +188,9 @@
     }
 
 // LivingEntity.startUsingItem @1.19..1.19.4
-    // FancyNpcs の版一致アダプタが呼ぶ。forceUpdate が偽なら vanilla の版と同じなので渡す。
+    // FancyNpcs のバージョン一致アダプタが呼ぶ。forceUpdate が偽なら vanilla のメソッドと同じなので渡す。
     // 真のときは、手の品が空でも使用中でも使い始める(Paper の条件は `!empty && !using || forceUpdate`)。
-    // その本体は vanilla の版の中身と同じ。Paper が足した食事の時間の補正(totalEatTimeTicks /
+    // その本体は vanilla のメソッドの中身と同じ。Paper が足した食事の時間の補正(totalEatTimeTicks /
     // eatStartTime)は vanilla の tick が読まないので入れない。
     // 引数の数が違うので、vanilla の呼び出しがこちらへ来ることは無い。
     public void startUsingItem(InteractionHand hand, boolean forceUpdate) {

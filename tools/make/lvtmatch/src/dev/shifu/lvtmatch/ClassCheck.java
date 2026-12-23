@@ -20,7 +20,7 @@ import org.objectweb.asm.tree.analysis.BasicValue;
  * クラスファイルが JVM に読めるかを確かめる。
  *
  * <pre>
- * java -cp tools/build/lvtmatch;&lt;asm.cp&gt; dev.shifu.lvtmatch.ClassCheck <クラスの置き場> <相対パスの一覧>
+ * java -cp build/&lt;バージョン&gt;/lvtmatch;&lt;asm.cp&gt; dev.shifu.lvtmatch.ClassCheck <クラスの置き場> <相対パスの一覧>
  * </pre>
  *
  * <p>paperweight が codebook で名前を戻した公式 jar には、{@code javap} では正常に見えるのに

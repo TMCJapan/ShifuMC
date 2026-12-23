@@ -1,8 +1,7 @@
 # 逆コンパイラが式の意味を変えたところを、公式と同じ命令列に戻す。
-# ソースの形だけでは「挙動を変えていない」と言えないので、規則ごとに method: で直すメソッドを名指しする。
-# tools/postcompile.sh の SemDiff が、そのメソッド(中で作る無名クラスと lambda を含む)が公式の命令列と
-# 一致することを確かめ、違えば組むのを止める。verify_additive.py は書き換えがそのメソッドの中に
-# 収まっていることを見る。公式の形は、後処理が比べる公式の jar を javap -c で読んだ。
+# ソースの形だけでは「挙動を変えていない」と言えないので、rule ごとに method: で直すメソッドを名指しする。
+# tools/make/postcompile.sh の SemDiff が、そのメソッド(中で作る無名クラスと lambda を含む)が公式の命令列と
+# 一致することを確かめ、違えば組むのを止める。公式の形は、後処理が比べる公式の jar を javap -c で読んだ。
 # 見つけ方は 2026-09-23 の調べ(素の逆コンパイルに patches/decompile だけを当ててコンパイルし、
 # 公式と命令列・局所変数の出どころを比べた)。
 
@@ -53,9 +52,9 @@ with:
 
 # runUpdate の 2 つ目の for。公式は 1 つ目の for の数え(int)を 0 に戻して使い回す(公式の局所変数の
 # 表の int は i と j の 2 つ)。逆コンパイラが var5 という新しい変数にしたので、組み直すと int が公式より
-# 1 つ増える(tools/check_extra_locals.py が止めた。1.18.1 は relight の宣言を patches/hand に置いたので
+# 1 つ増える(tools/make/check_extra_locals.py が止めた。1.18.1 は relight の宣言を patches/hand に置いたので
 # このファイルを木から組む。1.18.2 も unify の組み立てでは木から組んで同じところで止まった)。
-# 1 つ目の for の i を使い回す形に戻す(1.19.3 の枝と同じ直し)
+# 1 つ目の for の i を使い回す形に戻す(1.19.3 と同じ直し)
 versions: ..1.18.2
 file: net/minecraft/server/level/ThreadedLevelLightEngine.java
 method: net/minecraft/server/level/ThreadedLevelLightEngine runUpdate()V
@@ -64,11 +63,11 @@ replace:
 with:
     for (i = 0; objectListIterator.hasNext() && i < min; i++) {
 
-# 1.17.1 の NoiseBasedChunkGenerator.fillFromNoise の 3 件(try の外の var16)は外した。1.16.5 の fillFromNoise は try を持たない
+# 1.16.5 の NoiseBasedChunkGenerator.fillFromNoise は try を持たないので、1.17.1 の 3 件(try の外の var16)は要らない
 
 # 1.16.5 の discoverAvailable。公式のラムダは式の本体(map.put の値を checkcast して pop)。逆コンパイラが
 # 本体をブロックにして Pack の局所変数(var10000)に受けたので、Pack の局所変数が 1 つ増える。
-# method: はラムダを書いている外のメソッド(verify_additive はソースの位置で見る)。ラムダの命令列は CodeDiff が公式と比べる
+# method: はラムダを書いている外のメソッド。ラムダの命令列は CodeDiff が公式と比べる
 versions: 1.16.1
 file: net/minecraft/server/packs/repository/PackRepository.java
 method: net/minecraft/server/packs/repository/PackRepository discoverAvailable()Ljava/util/Map;
@@ -79,11 +78,11 @@ replace:
 with:
     repositorySource.loadPacks(pack -> map.put(pack.getId(), (T)pack), this.constructor);
 
-# 1.17.1 の NoiseBasedChunkGenerator.fillFromNoise の 3 件(try の外の var16)は外した。1.16.5 の fillFromNoise は try を持たない
+# 1.16.5 の NoiseBasedChunkGenerator.fillFromNoise は try を持たないので、1.17.1 の 3 件(try の外の var16)は要らない
 
 # 1.16.5 の discoverAvailable。公式のラムダは式の本体(map.put の値を checkcast して pop)。逆コンパイラが
 # 本体をブロックにして Pack の局所変数(var10000)に受けたので、Pack の局所変数が 1 つ増える。
-# method: はラムダを書いている外のメソッド(verify_additive はソースの位置で見る)。ラムダの命令列は CodeDiff が公式と比べる
+# method: はラムダを書いている外のメソッド。ラムダの命令列は CodeDiff が公式と比べる
 versions: 1.16.2..1.16.5
 file: net/minecraft/server/packs/repository/PackRepository.java
 method: net/minecraft/server/packs/repository/PackRepository discoverAvailable()Ljava/util/Map;
@@ -124,7 +123,7 @@ with:
 
 # runUpdate の 2 つ目の for。公式は 1 つ目の for の数え(int)を 0 に戻して使い回す(公式の局所変数の
 # 表の int は i と j の 2 つ)。逆コンパイラが var5 という新しい変数にしたので、組み直すと int が公式より
-# 1 つ増える(tools/check_extra_locals.py が止めた。1.19.3 は Paper がこのファイルを持っていて写す側に入る。
+# 1 つ増える(tools/make/check_extra_locals.py が止めた。1.19.3 は Paper がこのファイルを持っていて写す側に入る。
 # 1.19.4 も unify の組み立てでは木から組んで同じところで止まった)。
 # 1 つ目の for の i を使い回す形に戻す
 versions: 1.19..1.19.4
@@ -136,10 +135,9 @@ with:
     for (i = 0; objectListIterator.hasNext() && i < min; i++) {
 
 # 逆コンパイラが式の意味を変えたところを、公式と同じ命令列に戻す。
-# ソースの形だけでは「挙動を変えていない」と言えないので、規則ごとに method: で直すメソッドを名指しする。
-# tools/postcompile.sh の SemDiff が、そのメソッド(中で作る無名クラスと lambda を含む)が公式の命令列と
-# 一致することを確かめ、違えば組むのを止める。verify_additive.py は書き換えがそのメソッドの中に
-# 収まっていることを見る。公式の形は、後処理が比べる公式の jar を javap -c で読んだ。
+# ソースの形だけでは「挙動を変えていない」と言えないので、rule ごとに method: で直すメソッドを名指しする。
+# tools/make/postcompile.sh の SemDiff が、そのメソッド(中で作る無名クラスと lambda を含む)が公式の命令列と
+# 一致することを確かめ、違えば組むのを止める。公式の形は、後処理が比べる公式の jar を javap -c で読んだ。
 # 見つけ方は 2026-09-23 の調べ(素の逆コンパイルに patches/decompile だけを当ててコンパイルし、
 # 公式と命令列・局所変数の出どころを比べた)。
 
@@ -170,10 +168,9 @@ with:
     case CREATE_NEW -> tagCreatingWrapper;
 
 # 逆コンパイラが式の意味を変えたところを、公式と同じ命令列に戻す。
-# ソースの形だけでは「挙動を変えていない」と言えないので、規則ごとに method: で直すメソッドを名指しする。
-# tools/postcompile.sh の SemDiff が、そのメソッド(中で作る無名クラスと lambda を含む)が公式の命令列と
-# 一致することを確かめ、違えば組むのを止める。verify_additive.py は書き換えがそのメソッドの中に
-# 収まっていることを見る。公式の形は、後処理が比べる公式の jar を javap -c で読んだ。
+# ソースの形だけでは「挙動を変えていない」と言えないので、rule ごとに method: で直すメソッドを名指しする。
+# tools/make/postcompile.sh の SemDiff が、そのメソッド(中で作る無名クラスと lambda を含む)が公式の命令列と
+# 一致することを確かめ、違えば組むのを止める。公式の形は、後処理が比べる公式の jar を javap -c で読んだ。
 # 見つけ方は 2026-09-23 の調べ(素の逆コンパイルに patches/decompile だけを当ててコンパイルし、
 # 公式と命令列・局所変数の出どころを比べた)。
 
@@ -240,7 +237,7 @@ with:
 # Paper 26.1.2 と同じく局所変数の名前だけを変える(ItemCombinerMenu.java.patch の「fix conflicting variable name」)。
 # 命令列は変わらない。LVT と無名クラスの val$ の名前は後処理(LvtMatch / SyntheticMatch)が公式に合わせる。
 # 26.1.1 の逆コンパイルは無名クラスの頭に外側の参照を確かめる初期化子の塊を置く。javac は同じ確かめを構築子に
-# 自分で入れる(公式の ItemCombinerMenu$2.<init> の 4 番目の命令が dup)ので、塊も外し、2 つの規則に分けた
+# 自分で入れる(公式の ItemCombinerMenu$2.<init> の 4 番目の命令が dup)ので、塊も外し、2 つの rule に分けた
 versions: 26.1.1
 file: net/minecraft/world/inventory/ItemCombinerMenu.java
 method: net/minecraft/world/inventory/ItemCombinerMenu createInputSlots(Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition;)V
@@ -264,10 +261,10 @@ with:
 
 # 26.1.1 の Paper の逆コンパイル(古い Vineflower)は、try-with-resources の中の return を外の局所変数(var7 / var20)に受けて
 # 外で返す形、instanceof の型の確かめを局所変数 2 つに割った形を出す。どちらも公式の局所変数の表に無い名前付きの局所変数になり、
-# 組み直すと同じ型の局所変数が公式より 1 つ増える(tools/check_extra_locals.py が止めた 4 か所)。26.1.2 の逆コンパイルと同じ
+# 組み直すと同じ型の局所変数が公式より 1 つ増える(tools/make/check_extra_locals.py が止めた 4 か所)。26.1.2 の逆コンパイルと同じ
 # 形(try の中で return、instanceof の型の確かめ)に戻す。命令列が公式と同じになることは SemDiff が確かめる。
 # 4 か所のうち AdventureModePredicate.areSameBlocks と NoiseBasedChunkGenerator.fillFromNoise は、この形でも
-# 命令列が公式と合わなかったので、規則にせず tools/extra-locals-allowed.txt に入れた
+# 命令列が公式と合わなかったので、rule にせず versions/26.1.1/extra-locals-allowed.txt に入れた
 versions: 26.1.1
 file: net/minecraft/server/level/ServerPlayer.java
 method: net/minecraft/server/level/ServerPlayer respawnEntityOnShoulder(Lnet/minecraft/nbt/CompoundTag;)V
@@ -348,7 +345,7 @@ with:
 # 26.3 の公式は使わない lambda の引数を名前の無い引数(_)で書いていて、局所変数の表に載らない
 # (javap -l で見た TeleportCommand.lambda$static$1 の表は elementCount と destination だけ)。
 # 逆コンパイラはそこに var1 / var5x と名前を付けるので、組み直すと同じ型の局所変数が公式より 1 つ増え、
-# 型で当てる @Local(MixinExtras)が「ちょうど 1 つ」でなくなる(tools/check_extra_locals.py が止める)。
+# 型で当てる @Local(MixinExtras)が「ちょうど 1 つ」でなくなる(tools/make/check_extra_locals.py が止める)。
 # _ に戻す。命令列は変わらない(引数の数と順は同じ)
 versions: 26.3..
 file: net/minecraft/server/commands/SetSpawnCommand.java

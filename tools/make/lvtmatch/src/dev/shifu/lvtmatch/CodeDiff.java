@@ -41,7 +41,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  *
  * <p>Shifu の最重要条件は「vanilla と処理順まで一致すること」。
  * 発火の差し込みは意図して命令を足すが、それ以外で命令列が動いていないことは
- * 機械で言えないと保てない。{@code verify_additive.py} はソースの行を見るので、
+ * 機械で言えないと保てない。ソースの行を見るだけでは、
  * ビルドの後段(paperweight の {@code fixJarForReobf} など)で入る書き換えを見つけられない。
  *
  * <h2>比べ方</h2>

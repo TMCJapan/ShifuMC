@@ -962,7 +962,7 @@ public final class EntityEvents {
 // @..1.21.1
 
 // @..1.19.2
-    // EntityPushedByEntityAttackEvent は Paper API に無い(規則も外した)
+    // EntityPushedByEntityAttackEvent は Paper API に無い
 // @..1.18.2
 
 // @end
@@ -1513,7 +1513,7 @@ public final class EntityEvents {
      *
      * <p>効かないもの: Paper の {@code pluginRemoved}(プラグインが持ち主を消したときはリードを落とさない)。
      *
-     * <p>読んだ位置: Paper-Server/src/main/java/net/minecraft/world/entity/Leashable.java(1.21.3、tickLeash)
+     * <p>読んだ位置(Paper 1.21.3): Paper-Server/src/main/java/net/minecraft/world/entity/Leashable.java(tickLeash)
      */
     public static boolean unleashGone(final ServerLevel level, final Entity entity, final Leashable leashable) {
         if (!listening(EntityUnleashEvent.getHandlerList())) {
@@ -1977,7 +1977,7 @@ public final class EntityEvents {
         return ramChanged;
     }
 // @1.20..1.20.2
-    // EntityRemoveEvent は 1.20.2 の Bukkit API に無い(規則と hand の discard(cause) も外した)
+    // EntityRemoveEvent は 1.20.2 の Bukkit API に無い(rule と hand の discard(cause) も外した)
 // @..1.19.4
     // EntityRemoveEvent は Paper API に無い(呼ぶ所は無かった)
 // @..1.20.2
@@ -2171,7 +2171,7 @@ public final class EntityEvents {
 // @1.19..1.19.3
 
 
-    // PlayerExpCooldownChangeEvent は Paper-API に無い(規則も外した)
+    // PlayerExpCooldownChangeEvent は Paper-API に無い
 // @..1.21.1
 
 // @end
@@ -2195,7 +2195,7 @@ public final class EntityEvents {
      * 理由を置いて null を返す。アダプタ層の {@code CraftLivingEntity.addPotionEffect} が
      * {@code addEffect(effect, EntityEvents.causedBy(Cause.PLUGIN))} の形で、vanilla の
      * {@code addEffect(effect, source)} の source に渡す。Paper の {@code addEffect(effect, Cause.PLUGIN)} は
-     * vanilla に無いので、アダプタ層は source を null にした vanilla の版を呼んでいて、理由が UNKNOWN になっていた。
+     * vanilla に無いので、アダプタ層は source を null にした vanilla のメソッドを呼んでいて、理由が UNKNOWN になっていた。
      */
     public static Entity causedBy(final EntityPotionEffectEvent.Cause cause) {
         effectCause(cause);
@@ -3039,7 +3039,7 @@ public final class EntityEvents {
 // EntityEvents.transform @..1.15.2
     /**
      * EntityTransformEvent。新しい実体を世界に入れる前。1.15.2 には {@code Mob.convertTo} が無いので、
-     * 変身させる各所(溺死ゾンビ・感染・治療・雷のウィッチ・キノコ牛の毛刈り)の規則が理由を付けて呼ぶ。
+     * 変身させる各所(溺死ゾンビ・感染・治療・雷のウィッチ・キノコ牛の毛刈り)の rule が理由を付けて呼ぶ。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Mob.java.patch(convertTo)
      */
@@ -3055,7 +3055,7 @@ public final class EntityEvents {
 // EntityEvents.transform @1.16.1
     /**
      * EntityTransformEvent。convertTo を通らない変身(感染・治療・雷・キノコの牛)で、世界に入れる前。
-     * 1.16.1 の vanilla はこの 4 つを EntityType.create で作る(ver/1.15.2 と同じ形)。
+     * 1.16.1 の vanilla はこの 4 つを EntityType.create で作る(1.15.2 と同じ形)。
      */
     public static boolean transform(final Mob original, final Mob converted,
                                     final EntityTransformEvent.TransformReason reason) {
@@ -3890,7 +3890,7 @@ public final class EntityEvents {
     }
 // @..1.19.4
 
-    // PlayerFishEvent.State.LURED は Paper API に無い(規則も外した)
+    // PlayerFishEvent.State.LURED は Paper API に無い
 // @end
 
 // EntityEvents.fishCaught @..1.21.1
@@ -5739,7 +5739,7 @@ public final class EntityEvents {
             return false;
         }
 
-        // 1.19.4 の EntityMountEvent は org.spigotmc.event.entity(org.bukkit.event.entity は後の版)
+        // 1.19.4 の EntityMountEvent は org.spigotmc.event.entity(org.bukkit.event.entity は後のバージョン)
         if (!listening(org.spigotmc.event.entity.EntityMountEvent.getHandlerList())) {
             return true;
         }
@@ -5766,7 +5766,7 @@ public final class EntityEvents {
             return false;
         }
 
-        // 1.20.2 の EntityMountEvent は org.spigotmc.event.entity(org.bukkit.event.entity は後の版。1.19.4 と同じ)
+        // 1.20.2 の EntityMountEvent は org.spigotmc.event.entity(org.bukkit.event.entity は後のバージョン。1.19.4 と同じ)
         if (!listening(org.spigotmc.event.entity.EntityMountEvent.getHandlerList())) {
             return true;
         }
@@ -6105,7 +6105,7 @@ public final class EntityEvents {
 // @..1.14.3
 
 
-    // RaidFinishEvent と RaidSpawnWaveEvent の発火は外した。Paper-API に無い
+    // RaidFinishEvent と RaidSpawnWaveEvent は、このバージョンの Paper-API に無い
 // @end
 
 // EntityEvents.entityTeleportCommand @..1.21.1
@@ -6207,7 +6207,7 @@ public final class EntityEvents {
 
 
 // @1.16.1..1.18.2
-    // EntityPortalReadyEvent は Paper API に無い(規則も外した)
+    // EntityPortalReadyEvent は Paper API に無い
 // @..1.15.2
     // EntityPortalReadyEvent は Paper API に無い(呼ぶ所は無かった)
 // @end
@@ -10324,7 +10324,7 @@ public final class EntityEvents {
 // EntityEvents.projectileHit @..1.15.2
     /**
      * ProjectileHitEvent。投射物が何かに当たったとき。1.15.2 の Paper と同じく取り消せない。
-     * 1.15.2 の Projectile は interface なので、投射物の種類ごとの規則から呼ぶ。
+     * 1.15.2 の Projectile は interface なので、投射物の種類ごとの rule から呼ぶ。
      *
      */
     public static void projectileHit(final net.minecraft.world.entity.Entity projectile,
@@ -11326,7 +11326,7 @@ public final class EntityEvents {
 
     /**
      * {@link #explosionPrime} の結果から、vanilla の爆発をそのまま呼ぶか(登録が無くイベントを出さなかったか)。
-     * 規則の条件を発火の呼び出しだけで組むためのもの。
+     * rule の条件を発火の呼び出しだけで組むためのもの。
      */
     public static boolean primeVanilla(final ExplosionPrimeEvent event) {
         return event == null;
@@ -12193,7 +12193,7 @@ public final class EntityEvents {
      * EntityTeleportEvent(randomTeleport。エンダーマン・コーラスフルーツを食べた生き物など)。vanilla が行き先へ移す直前で、
      * 元の位置にいる。Paper と同じくプレイヤーにも出す。プレイヤーを移すときの PlayerTeleportEvent(UNKNOWN)は、
      * このあと vanilla の teleportTo から出る。
-     * Paper はこの版では行き先を確かめる前に出し、通ればイベントの行き先へ移してから確かめる。
+     * Paper はこのバージョンでは行き先を確かめる前に出し、通ればイベントの行き先へ移してから確かめる。
      * 続きは {@link #randomTeleportVanilla} と {@link #randomTeleportElsewhere} がこのイベントを見て決める。
      *
      *
@@ -12950,7 +12950,7 @@ public final class EntityEvents {
 // EntityEvents.playerLeash @1.19.2..1.20.5
     /**
      * PlayerLeashEntityEvent(柵の結び目からリードを繋ぎ直す)。{@code LeashFenceKnotEntity.interact} の
-     * {@code setLeashedTo} を囲む(1.20.6 以降の枝と同じ)。
+     * {@code setLeashedTo} を囲む(1.20.6 以降と同じ)。
      *
      * @return 繋いでよいか
      */
@@ -12967,7 +12967,7 @@ public final class EntityEvents {
 // EntityEvents.playerLeash @..1.19.1
     /**
      * PlayerLeashEntityEvent(柵の結び目からリードを繋ぎ直す)。{@code LeashFenceKnotEntity.interact} の
-     * {@code setLeashedTo} を囲む(1.20.6 以降の枝と同じ)。
+     * {@code setLeashedTo} を囲む(1.20.6 以降と同じ)。
      *
      * @return 繋いでよいか
      */
@@ -13505,7 +13505,7 @@ public final class EntityEvents {
      * EntityTransformEvent(SHEARED)。vanilla は牛の位置を決める前に元の個体を消すので、消す前に出す。
      * Paper は位置・体力・向き・名前・persistence・無敵を入れた牛を渡すので、vanilla がこのあと入れるのと同じ値を
      * 先に入れてから出す(vanilla があとで同じ値を入れ直すので結果は変わらない)。
-     * {@code cow} が null の版は牛が消したあとで作られるので、見せるための牛を別に作る(プラグインが変えた分は残らない)。
+     * {@code cow} が null のイベントは牛が消したあとで作られるので、見せるための牛を別に作る(プラグインが変えた分は残らない)。
      *
      *
      * @return 変身してよいか
@@ -13550,7 +13550,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @26.1.1..
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -13627,7 +13627,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.21.11
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -13706,7 +13706,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.21.10
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -13785,7 +13785,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.21.4..1.21.9
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -13864,7 +13864,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.21.3
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -13939,7 +13939,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.21..1.21.1
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14014,7 +14014,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.20.4..1.20.6
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14090,7 +14090,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.20..1.20.2
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14166,7 +14166,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.19.4
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14246,7 +14246,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.19..1.19.3
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14326,7 +14326,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.17..1.18.2
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14406,7 +14406,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.16.1..1.16.5
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14487,7 +14487,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @1.14.3..1.15.2
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -14568,7 +14568,7 @@ public final class EntityEvents {
 
 // EntityEvents.dragonWallsPaper @..1.14.2
     /**
-     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のその版の checkWalls と同じく、
+     * EntityExplodeEvent。{@code EnderDragon.checkWalls} の vanilla のループの前。登録があれば、Paper のそのバージョンの checkWalls と同じく、
      * vanilla と同じ範囲と条件で壊す場所を集めてイベントを出し、blockList の順で壊し、粒子を出す。範囲・条件・粒子の行は
      * vanilla の checkWalls を写したもの。登録が無ければ何もしない。
      *
@@ -15437,7 +15437,7 @@ public final class EntityEvents {
     }
 
 // EntityEvents.doorOpener @..1.14.3
-    /** 扉を開ける村人。この版の vanilla は扉を開けるメソッドに村人を渡さない(Paper は署名に足して渡す)。 */
+    /** 扉を開ける村人。このバージョンの vanilla は扉を開けるメソッドに村人を渡さない(Paper は署名に足して渡す)。 */
     private static Entity doorOpener;
 
 // EntityEvents.doorOpenerBegin @..1.14.3

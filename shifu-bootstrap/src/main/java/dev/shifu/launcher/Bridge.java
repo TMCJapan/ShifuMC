@@ -187,7 +187,7 @@ public final class Bridge {
 	private static final String LOADER_IMPL = "net/fabricmc/loader/impl/FabricLoaderImpl";
 
 	/**
-	 * {@code isDevelopmentEnvironment()} を呼んでよい場所。ここに無い呼び出しがある版では書き換えない。
+	 * {@code isDevelopmentEnvironment()} を呼んでよい場所。ここに無い呼び出しがあるバージョンでは書き換えない。
 	 *
 	 * <p>{@code FabricLoaderImpl} の中は {@code setup()} だけ({@code remapRegularMods} と MOD 順のシャッフル)。
 	 * {@code setup()} は {@code load()} からしか呼ばれず、{@code load()} は凍結後だと例外にするので、

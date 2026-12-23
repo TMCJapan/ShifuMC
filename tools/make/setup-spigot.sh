@@ -3,7 +3,7 @@
 #
 #     SHIFU_VERSION=<バージョン> sh tools/make/setup-spigot.sh
 #
-# 各ブランチで手で順に回していた 3 つを続けて回す。できているところは飛ばす。
+# 次の 3 つを続けて回す。できているところは飛ばす。
 #   1. Paper を clone して paper_commit と work/ の submodule を取る(env.sh の shifu_clone_paper)
 #   2. tools/make/setup-spigot.ps1: mojang の名前の Paper-API / Paper-Server。雛形は tools/make/paperweight-spigot を
 #      build/<バージョン>/paperweight-spigot に写し、Paper-API と Paper-Server の build.gradle.kts の dependencies を
@@ -34,7 +34,7 @@ if [ ! -f "$SETUP_DONE" ]; then
     cp -r "$SHIFU/tools/make/paperweight-spigot" "$TEMPLATE"
     python "$SHIFU/tools/make/fill_spigot_template.py" "$SHIFU/versions/$SHIFU_VERSION/version.toml" "$TEMPLATE"
     # 雛形の gradle-wrapper.jar は git に入っていない(*.jar を無視している)。リポジトリの直下のものを使う。
-    # 落とす gradle の版は雛形の gradle-wrapper.properties(7.3)で決まる
+    # 落とす gradle のバージョンは雛形の gradle-wrapper.properties(7.3)で決まる
     cp "$SHIFU/gradle/wrapper/gradle-wrapper.jar" "$TEMPLATE/gradle/wrapper/"
     powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$SHIFU/tools/make/setup-spigot.ps1")" \
         -Paper "$(cygpath -w "$PW")" -Jdk8 "$(cygpath -w "${SHIFU_JDK8:?JDK 8 を SHIFU_JDK8 で渡す}")" \

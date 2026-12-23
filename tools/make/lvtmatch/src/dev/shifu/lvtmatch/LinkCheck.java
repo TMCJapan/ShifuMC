@@ -31,10 +31,10 @@ import org.objectweb.asm.tree.MethodNode;
  * 公式のバイトコードに戻したクラスに、残りのクラスが参照している欄やメソッドがあるかを確かめる。
  *
  * <pre>
- * java -cp tools/build/lvtmatch dev.shifu.lvtmatch.LinkCheck &lt;クラスの置き場&gt; &lt;戻したクラスの一覧&gt; &lt;出力先&gt; [公式の jar] [ライブラリ]...
+ * java -cp build/&lt;バージョン&gt;/lvtmatch dev.shifu.lvtmatch.LinkCheck &lt;クラスの置き場&gt; &lt;戻したクラスの一覧&gt; &lt;出力先&gt; [公式の jar] [ライブラリ]...
  * </pre>
  *
- * <p>{@code -TouchedOnly} で組むと、Shifu が触っていない vanilla のクラスは Paper の版で compile され、
+ * <p>Shifu が触ったファイルだけを組むバージョンでは、Shifu が触っていない vanilla のクラスは Paper のソースで compile され、
  * postcompile で公式のバイトコードに戻る({@code keep_vanilla_classes.py})。Paper がそのクラスに足した
  * 欄やメソッド(1.19.4 の {@code TicketType.PLUGIN})を別のクラスが参照していると、compile は通るのに
  * 起動時に {@code NoSuchFieldError} / {@code NoSuchMethodError} になる。ここで、戻したクラスを
@@ -51,7 +51,7 @@ import org.objectweb.asm.tree.MethodNode;
  * 出力先と同じディレクトリの {@code link-unknown.txt} に書く。
  *
  * <p>出力は 1 行 1 件: {@code <持ち主> <名前> <記述子> <参照元> <missing|access>}。
- * {@code tools/link_to_required.py} がこれを required-members.txt の形に直す。
+ * {@code tools/make/link_to_required.py} がこれを required-members.txt の形に直す。
  */
 public final class LinkCheck {
     /** 親を辿る途中で読めない型に当たった。ある・無いのどちらとも言えない。 */
@@ -236,7 +236,7 @@ public final class LinkCheck {
 
     /**
      * 参照先が無い、または参照元から見えない(private・パッケージ内・別パッケージからの protected)ものを記録する。
-     * 見えないものは、Paper が可視性を広げた宣言を Paper の版で compile したあと公式に戻ったときに
+     * 見えないものは、Paper が可視性を広げた宣言を Paper のソースで compile したあと公式に戻ったときに
      * {@code IllegalAccessError} になる(1.19.4 の {@code CompoundTag.tags} を CraftItemStack が読む)。
      * 出力の 5 つめは {@code missing} か {@code access}。
      */

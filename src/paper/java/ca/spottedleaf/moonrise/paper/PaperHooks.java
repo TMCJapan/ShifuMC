@@ -110,7 +110,7 @@ public final class PaperHooks extends BaseChunkSystemHooks implements PlatformHo
     @Override
     public void addToGetEntities(final Level world, final Entity entity, final AABB boundingBox, final Predicate<? super Entity> predicate, final List<Entity> into) {
         // Shifu - 1.21.3 の Level は dragonParts() を持たず、getEntities の中で竜の部位を足す。
-        // 呼び手は moonrise の書き直しの中(この枝では外している)だけなので、何もしない
+        // 呼び手は moonrise の書き直しの中(Shifu では外している)だけなので、何もしない
         if (true) {
             return;
         }

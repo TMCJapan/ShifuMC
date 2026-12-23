@@ -7,7 +7,7 @@
 # ここに書いたものだけが例外で、それ以外は patches/hand の追加で閉じる。
 #
 # アンカーは vanilla のソースそのまま。Minecraft が更新されて宣言が変わったら
-# widen_access.py が失敗するので、黙って通ることはない。
+# anchor の照合(tools/rules/prestage.py)が失敗するので、黙って通ることはない。
 
 # CraftPlayer と Paper の接続ラッパーが接続に直に触る
 versions: 1.20.2..
@@ -326,7 +326,7 @@ file: net/minecraft/server/level/ServerPlayer.java
 line:
         private int lastSentFood = -99999999;
 
-# moonrise の PaperHooks(1.21.4 の機能パッチ前の版、src/paper/java)がチャンクの実体を読み込む
+# moonrise の PaperHooks(1.21.4 の機能パッチ前のもの、src/paper/java)がチャンクの実体を読み込む
 versions: 1.21..1.21.3
 file: net/minecraft/world/level/chunk/status/ChunkStatusTasks.java
 line:
@@ -624,8 +624,6 @@ versions: ..1.19.4
 file: net/minecraft/server/level/ChunkMap.java
 line:
         class TrackedEntity {
-
-# ---- 163 件の残り(make_access_rules が 1 つに定められなかったもの)
 
 # CraftInventory が instanceof で見る
 versions: ..1.19.4
@@ -1061,7 +1059,7 @@ line:
 
 # GossipContainer.EntityGossips(CraftVillager が評判を読む)は generated.rules で広げてある
 
-# ---- unfinal(generated.rules は作り直しで消えるのでここに置く)
+# ---- unfinal
 
 # Paper が代入し直す欄
 versions: ..1.19.4
@@ -1159,7 +1157,7 @@ file: net/minecraft/server/level/TicketType.java
 unfinal:
         private final long timeout;
 
-# Paper が代入し直す欄(1.19.4 の枝と同じ)
+# Paper が代入し直す欄(1.19.4 と同じ)
 versions: ..1.20.4
 file: net/minecraft/server/level/progress/LoggerChunkProgressListener.java
 unfinal:
@@ -1205,8 +1203,7 @@ file: net/minecraft/world/level/pathfinder/Path.java
 line:
         private final List<Node> nodes;
 
-# CraftItemStack が読む(Paper は public)。1.19.4 の枝と同じ。make_access_rules.py は
-# 同じ名前の欄が内部にもあって決められないので手で書いた
+# CraftItemStack が読む(Paper は public)。1.19.4 と同じ
 versions: ..1.20.4
 file: net/minecraft/nbt/CompoundTag.java
 line @..1.14.4:
@@ -1222,7 +1219,7 @@ file: net/minecraft/nbt/ListTag.java
 line:
         ListTag(List<Tag> list, byte type) {
 
-# ---- 1.19.4 の枝から写した規則(1.20.2 の Paper は AT で広げ、1.20.1 の Paper は CraftBukkit のパッチの中で広げる)
+# ---- 1.20.2 の Paper は AT で広げ、1.20.1 の Paper は CraftBukkit のパッチの中で広げるもの
 
 # mainThreadExecutor
 versions: 1.20..1.20.1
@@ -1335,7 +1332,7 @@ file: net/minecraft/world/entity/npc/WanderingTrader.java
 line:
         protected SoundEvent getDeathSound() {
 
-# ---- make_access_rules が定めきれなかったもの(同名が別クラスにもある)。1.19.4 の木の行
+# ---- 同名の宣言が別クラスにもあるもの
 
 # Guardian.GuardianAttackGoal: CraftBukkit の MobGoalHelper が使う
 versions: ..1.19.4
@@ -1422,7 +1419,7 @@ file: net/minecraft/world/entity/monster/warden/Warden.java
 line:
         protected SoundEvent getDeathSound() {
 
-# make_access_rules が定めきれなかったもの(1.19.4 の発火規則から)
+# 1.19.4 の発火の rule が使う
 versions: ..1.19.4
 file: net/minecraft/world/entity/animal/Animal.java
 line:
@@ -1465,13 +1462,13 @@ file: net/minecraft/world/entity/animal/horse/AbstractHorse.java
 line:
         protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている(出し所の規則で触るようになった)
+# getDeathSound(): Paper が親を public にしている(出し所の rule が触る)
 versions: ..1.19.4
 file: net/minecraft/world/entity/monster/ElderGuardian.java
 line:
         protected SoundEvent getDeathSound() {
 
-# PoiManager の手書き(read / write)が IOWorker を読む。1.18.2 の枝と同じ
+# PoiManager の手書き(read / write)が IOWorker を読む。1.18.2 と同じ
 versions: 1.15..1.19.2
 file: net/minecraft/world/level/chunk/storage/SectionStorage.java
 line:
@@ -1542,7 +1539,7 @@ line @1.17..:
         boolean isJohnny;
 
 # 上の 2 つで vanilla の木から写すようになった。同じファイルの中で Paper が AT で広げている
-# 宣言も広げないと、親(Paper の版)の public を狭めたことになる
+# 宣言も広げないと、親(Paper のクラス)の public を狭めたことになる
 versions: ..1.18.2
 file: net/minecraft/world/entity/animal/horse/SkeletonHorse.java
 line:
@@ -1573,7 +1570,7 @@ line:
         protected void setId(String serverId) {
 
 # InternalChunkGenerator.applyBiomeDecoration を要求したので ChunkGenerator が
-# vanilla の木の版で組まれる。Paper が public にしている 3 つも広げないと、
+# vanilla の木のソースで組まれる。Paper が public にしている 3 つも広げないと、
 # CraftServer と CustomChunkGenerator が NoiseBasedChunkGenerator を作り直せない
 versions: 1.18.2
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
@@ -1609,9 +1606,9 @@ file: net/minecraft/server/level/ServerPlayer.java
 line:
         private int lastSentFood = -99999999;
 
-# ---- patches/hand が触ったので公式の版ではなく vanilla の木から組まれるクラス。Paper の AT と同じだけ広げる
+# ---- patches/hand が触ったので公式のクラスではなく vanilla の木から組まれるクラス。Paper の AT と同じだけ広げる
 
-# ChatFormatting を触ると公式(Paper の AT 済み)の版ではなく vanilla の木から組まれる。
+# ChatFormatting を触ると公式のクラス(Paper の AT 済み)ではなく vanilla の木から組まれる。
 # CraftChatMessage.getColor が code を読む
 versions: ..1.19.4
 file: net/minecraft/ChatFormatting.java
@@ -1641,7 +1638,7 @@ file: net/minecraft/world/item/crafting/Ingredient.java
 line:
             ItemValue(ItemStack stack) {
 
-# FancyNpcs の版一致アダプタが getActionType() の値を ActionType の定数と比べる
+# FancyNpcs のバージョン一致アダプタが getActionType() の値を ActionType の定数と比べる
 versions: 1.19..1.19.4,1.20.1
 file: net/minecraft/network/protocol/game/ServerboundInteractPacket.java
 line:
@@ -1691,7 +1688,7 @@ line:
         protected SoundEvent getDeathSound() {
 
 # CraftEvoker が羊の的を読み書きし、Monster.getDeathSound は Paper の AT で public になっている。触ったファイルだけ
-# 作り直す組み方(-TouchedOnly)では、湧きの理由の規則で Evoker を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる
+# 作り直す組み方では、湧きの理由の rule で Evoker を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる
 versions: ..1.16.5,1.18.2..1.19.4
 file: net/minecraft/world/entity/monster/Evoker.java
 line:
@@ -1699,27 +1696,27 @@ line:
 
 # CraftLectern / CraftTileInventoryConverter が書見台の中身(匿名の Container)を読む。
 # 1.17.1 の vanilla は private。1.18.2 では generated.rules で広げていた。
-# patches/anon の LecternBlockEntity の規則は広げたあとの行をアンカーにしている。
+# patches/anon の LecternBlockEntity の rule は広げたあとの行をアンカーにしている。
 versions: ..1.17.1
 file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
 line:
         private final Container bookAccess = new Container() {
 
 # Mob.getDefaultLootTable を public にする(generated.rules、CraftMob が呼ぶ)と、vanilla のまま組む
-# Slime の上書き(protected)が狭めになって通らない。Paper の版の子は Paper が public にしてある
+# Slime の上書き(protected)が狭めになって通らない。Paper の子のクラスは Paper が public にしてある
 versions: ..1.17.1
 file: net/minecraft/world/entity/monster/Slime.java
 line:
         protected ResourceLocation getDefaultLootTable() {
 
 # PaperTickList(Paper の tick の表)が保存に呼ぶ。Paper は public にしている。
-# make_access_rules.py は同名の宣言が ChunkTickList にもあるので書かなかった
+# 同名の宣言が ChunkTickList にもある
 versions: 1.16.1..1.17.1
 file: net/minecraft/world/level/ServerTickList.java
 line:
         private static <T> ListTag saveTickList(Function<T, ResourceLocation> identifierProvider, Iterable<TickNextTickData<T>> scheduledTicks, long time) {
 
-# CraftWorld.setGameRule が呼ぶ。Paper は onChanged(ServerLevel) も足していて、MinecraftServer の版は protected のまま
+# CraftWorld.setGameRule が呼ぶ。Paper は onChanged(ServerLevel) も足していて、MinecraftServer のものは protected のまま
 # だと選べない
 versions: 1.14.3..1.18.1
 file: net/minecraft/world/level/GameRules.java
@@ -1728,7 +1725,7 @@ line @..1.17.1:
 line @1.18..:
         protected void onChanged(@Nullable MinecraftServer server) {
 
-# CraftWorld と CraftChunk が読む。ProtoChunk にも同じ行があるので make_access_rules.py は書かなかった
+# CraftWorld と CraftChunk が読む。ProtoChunk にも同じ行がある
 versions: ..1.17.1
 file: net/minecraft/world/level/chunk/LevelChunk.java
 line:
@@ -1739,7 +1736,7 @@ file: net/minecraft/world/level/chunk/LevelChunk.java
 line:
         private final Map<Heightmap.Types, Heightmap> heightmaps = Maps.newEnumMap(Heightmap.Types.class);
 
-# CraftRecipe が Ingredient の材料を作る。入れ子のクラスの構築子は make_access_rules.py が見つけない
+# CraftRecipe が Ingredient の材料を作る
 versions: ..1.17.1
 file: net/minecraft/world/item/crafting/Ingredient.java
 line @..1.15.2:
@@ -1755,8 +1752,7 @@ file: net/minecraft/util/worldupdate/WorldUpgrader.java
 line:
         private static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
 
-# CraftStructureManager(Paper の StructureManager API)が読み書きする。make_access_rules.py は
-# 同じ名前の行(呼び出しと多重定義)があるので書かなかった
+# CraftStructureManager(Paper の StructureManager API)が読み書きする
 versions: ..1.17.1
 file: net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager.java
 line @..1.16.5:
@@ -1780,73 +1776,73 @@ file: net/minecraft/world/entity/monster/Drowned.java
 line:
         protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて -TouchedOnly で Paper の版が組まれる)
+# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて Paper のファイルが組まれる)
 versions: ..1.17
 file: net/minecraft/world/entity/monster/Pillager.java
 line:
         protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている(出し所の規則で触るようになった)
+# getDeathSound(): Paper が親を public にしている(出し所の rule が触る)
 versions: ..1.19.4
 file: net/minecraft/world/entity/monster/Silverfish.java
 line:
         protected SoundEvent getDeathSound() {
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private Interaction.PlayerAction attack;
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private Interaction.PlayerAction interaction;
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private void setWidth(float width) {
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private float getWidth() {
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private void setHeight(float height) {
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private float getHeight() {
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private void setResponse(boolean response) {
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         private boolean getResponse() {
 
-# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の規則で触るようになった)
+# CraftInteraction が大きさ・応答・最後の操作を読み書きする(出し所の rule が触る)
 versions: 1.19.4
 file: net/minecraft/world/entity/Interaction.java
 line:
         record PlayerAction(UUID player, long timestamp) {
 
-# CraftMinecartTNT が導火線を読み書きし、爆発させる。触ったファイルだけ作り直す組み方(-TouchedOnly)では、
+# CraftMinecartTNT が導火線を読み書きし、爆発させる。触ったファイルだけ作り直す組み方では、
 # MinecartTNT を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる(1.19.3 の generated.rules と同じ行)
 versions: 1.19.4
 file: net/minecraft/world/entity/vehicle/MinecartTNT.java
@@ -1897,8 +1893,7 @@ file: net/minecraft/world/entity/monster/Vindicator.java
 line:
         protected SoundEvent getDeathSound() {
 
-# PaperSchoolableFish が群れの先頭を読む。make_access_rules.py は SchoolSpawnGroupData の
-# 同じ名前の欄と区別できないので手で書いた
+# PaperSchoolableFish が群れの先頭を読む。SchoolSpawnGroupData にも同じ名前の欄がある
 versions: 1.19..1.19.3
 file: net/minecraft/world/entity/animal/AbstractSchoolingFish.java
 line:
@@ -1948,26 +1943,26 @@ file: net/minecraft/world/entity/monster/Slime.java
 line:
         protected ResourceLocation getDefaultLootTable() {
 
-# CraftServer.createMap が呼ぶ(MapItem は patches/vanilla-files.txt で vanilla の木から組む)
+# CraftServer.createMap が呼ぶ(MapItem は versions/<バージョン>/vanilla-files.txt で vanilla の木から組む)
 versions: 1.17
 file: net/minecraft/world/item/MapItem.java
 line:
         private static int createNewSavedData(Level world, int x, int z, int scale, boolean showIcons, boolean unlimitedTracking, ResourceKey<Level> dimension) {
 
-# forceUpgrade(...): CraftServer.createWorld(--forceUpgrade)が呼ぶ。宣言が複数行なので make_access_rules.py が書かない(1.16.4)
+# forceUpgrade(...): CraftServer.createWorld(--forceUpgrade)が呼ぶ
 versions: 1.16.1..1.16.4
 file: net/minecraft/server/Main.java
 line:
         private static void forceUpgrade(
 
-# fuel: CraftMinecartFurnace.getFuel / setFuel が読み書きする。1.16.3 は Paper の版が公式のバイトコード(private のまま)に戻り、
+# fuel: CraftMinecartFurnace.getFuel / setFuel が読み書きする。1.16.3 は Paper のファイルが公式のバイトコード(private のまま)に戻り、
 # LinkCheck が出した(1.16.3)
 versions: 1.16.1..1.16.3
 file: net/minecraft/world/entity/vehicle/MinecartFurnace.java
 line:
         private int fuel;
 
-# known: CraftPlayer.getDiscoveredRecipes が読む。1.16.1 は Paper の版が公式のバイトコード(protected のまま)に戻り、
+# known: CraftPlayer.getDiscoveredRecipes が読む。1.16.1 は Paper のファイルが公式のバイトコード(protected のまま)に戻り、
 # LinkCheck が出した(1.16.1)
 versions: 1.16.1
 file: net/minecraft/stats/RecipeBook.java

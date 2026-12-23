@@ -1,10 +1,10 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // Player.startSleepInBed @26.3..
     // force は Bukkit の Player#sleep(location, force) 用。vanilla に対応する経路が無いので
     // 渡さない。force=true でも vanilla と同じ判定を通る。
     // 26.3 はベッドのブロックと状態と BedRule も取る(Paper 26.3 も同じ形で force を足す)。
-    // 宣言の 1 行目を vanilla の版と同じ文字列にすると、apply_shim_adds が「既にある」と見なして足さない
+    // 宣言の 1 行目を vanilla のメソッドと同じ文字列にすると、apply_shim_adds が「既にある」と見なして足さない
     public Either<Player.BedSleepingProblem, Unit> startSleepInBed(final AbstractBedBlock bedBlock, final BlockState bedBlockState,
                                                                    final BedRule rule, final BlockPos pos, final boolean force) {
         return this.startSleepInBed(bedBlock, bedBlockState, rule, pos);
@@ -17,8 +17,8 @@
 
 // Player.releaseShoulderEntity @1.21.6..1.21.8
     // vanilla の respawnEntityOnShoulder(Player.java:1737)と同じ手順を 1 度だけ書いたもの。
-    // 湧かせた Entity を返す口が要るが、vanilla の版は private void で返り値が取れず、
-    // 呼んだうえで別に湧かせると二重に湧く。vanilla の版は呼ばない。
+    // 湧かせた Entity を返す口が要るが、vanilla のメソッドは private void で返り値が取れず、
+    // 呼んだうえで別に湧かせると二重に湧く。vanilla のメソッドは呼ばない。
     // 1.21.8 は肩の実体を Player が持つ(1.21.9 で ServerPlayer へ移った)。
     private @Nullable Entity releaseShoulderEntity(final CompoundTag tag) {
         if (this.level() instanceof ServerLevel serverLevel && !tag.isEmpty()) {
@@ -91,7 +91,7 @@
     }
 
 // Player.releaseRightShoulderEntity @1.21.3..1.21.8
-    // 右肩の版。
+    // 右肩のメソッド。
     public @Nullable Entity releaseRightShoulderEntity() {
         Entity entity = this.releaseShoulderEntity(this.getShoulderEntityRight());
         if (entity != null) {
@@ -124,7 +124,7 @@
     }
 
 // Player.closeContainer @1.17
-    // Paper 1.17 の理由付きの版(ServerPlayer が上書きし、CraftHumanEntity.closeInventory(Reason) が呼ぶ)。
+    // Paper 1.17 の理由付きのメソッド(ServerPlayer が上書きし、CraftHumanEntity.closeInventory(Reason) が呼ぶ)。
     // 生成器は ServerPlayer の上書きだけを写すので、親の宣言をここに置く。本体は Paper と同じ。
     public void closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
         this.closeContainer();

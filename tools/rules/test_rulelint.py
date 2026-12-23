@@ -45,7 +45,7 @@ class RulesTest(unittest.TestCase):
     def test_missing_with(self):
         head = "file: a/A.java\nreplace:\n    a\n"
         self.one(head + "with @..1.20.4:\n    b\n", "a.rules:2", "1.21")
-        # with を書かない規則と、空の with は削除
+        # with を書かない rule と、空の with は削除
         self.assertEqual(self.problems(head), [])
         self.assertEqual(self.problems(head + "with @..1.20.4:\n    b\nwith @1.21..:\n"), [])
 

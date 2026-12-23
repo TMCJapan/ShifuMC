@@ -46,7 +46,7 @@ import org.yaml.snakeyaml.Yaml;
  * ここではクラスを 1 つ定義する直前に写す(CraftMagicNumbers.processClass と、
  * 1.19.4 では PaperSimplePluginClassLoader.findClass)。
  *
- * <p>表は tools/make_plugin_mappings.py が組んで、jar の META-INF/mappings/shifu-plugin-remap.txt
+ * <p>表は tools/make/make_plugin_mappings.py が組んで、jar の META-INF/mappings/shifu-plugin-remap.txt
  * に入る。無いときは何も写さず、SEVERE を 1 行出す。
  *
  * <p>メソッド名は宣言したクラスで引く必要がある(EntityPlayer.fr() の fr は Player の宣言)。

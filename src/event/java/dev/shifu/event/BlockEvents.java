@@ -541,18 +541,18 @@ public final class BlockEvents {
     }
 
 // BlockEvents.dispense @1.16.1..
-    /** 位置を渡す版。 */
+    /** 位置を渡すメソッド。 */
     public static boolean dispense(final BlockSource source, final ItemStack dispensed, final BlockPos to) {
         return dispense(source, dispensed, Vec3.atLowerCornerOf(to));
     }
 
 // BlockEvents.dispense @..1.15.2
-    /** 位置を渡す版。 */
+    /** 位置を渡すメソッド。 */
     public static boolean dispense(final BlockSource source, final ItemStack dispensed, final BlockPos to) {
         return dispense(source, dispensed, new Vec3(to.getX(), to.getY(), to.getZ()));
     }
 
-    /** 速度も位置も無い版。 */
+    /** 速度も位置も取らないメソッド。 */
     public static boolean dispense(final BlockSource source, final ItemStack dispensed) {
         return dispense(source, dispensed, Vec3.ZERO);
     }
@@ -2331,7 +2331,7 @@ public final class BlockEvents {
 
 
 
-    // HopperInventorySearchEvent は Paper-API に無い(規則も外した)
+    // HopperInventorySearchEvent は Paper-API に無い
 // @end
 
     // ------------------------------------------------------------ レッドストーン
@@ -2423,7 +2423,7 @@ public final class BlockEvents {
 // BlockEvents.binaryRedstone @1.21.3..1.21.8
     /**
      * BlockRedstoneEvent(入り切り)。古い強さと新しい強さを 0 と 15 にして発火する。
-     * 1.21.8 の CraftEventFactory には 2 値の版が無いので、1.21.9 の callBinaryRedstoneChange と同じ形をここで組む。
+     * 1.21.8 の CraftEventFactory には 2 値を取るメソッドが無いので、1.21.9 の callBinaryRedstoneChange と同じ形をここで組む。
      *
      * @return 変えてよいか(プラグインが値を元に戻していないか)
      */
@@ -4492,7 +4492,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.furnaceSmelt @1.21.3..1.21.11
-    /** 位置を控えから取る版。 */
+    /** 位置を控えから取るメソッド。 */
     public static ItemStack furnaceSmelt(final net.minecraft.core.NonNullList<ItemStack> items, final ItemStack ingredient, final ItemStack result,
                                          final net.minecraft.world.item.crafting.RecipeHolder<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe> recipe) {
         final ServerLevel level = furnaceSmeltLevel;
@@ -6059,7 +6059,7 @@ public final class BlockEvents {
 // @..1.19.2
 
 // @1.19..1.19.2
-    // CompostItemEvent と EntityCompostItemEvent は Paper API に無い(規則も外した)
+    // CompostItemEvent と EntityCompostItemEvent は Paper API に無い
 // @1.16.2..1.18.2
     // CompostItemEvent と EntityCompostItemEvent は Paper API に無い(呼ぶ所は無かった)
 // @..1.16.1
@@ -6443,7 +6443,7 @@ public final class BlockEvents {
 // @..1.16.5,1.19..1.19.2
 
 // @1.19..1.19.2
-    // BrewingStartEvent と CampfireStartEvent は 1.19.1 の Bukkit API に無い(規則も外した)
+    // BrewingStartEvent と CampfireStartEvent は 1.19.1 の Bukkit API に無い
 // @end
 
 
@@ -6973,7 +6973,7 @@ public final class BlockEvents {
 
 
 // @1.20
-    // SculkBloomEvent は 1.20 の Bukkit API に無い(規則と SculkSpreader.level も外した)
+    // SculkBloomEvent は 1.20 の Bukkit API に無い
 // @end
 
 // BlockEvents.sculkSourceArm @1.20..1.21.1
@@ -7054,7 +7054,7 @@ public final class BlockEvents {
                 progress < 0 ? 0.0F : progress / 9.0F, breaker.getBukkitEntity()).callEvent();
     }
 // @..1.19.2
-    // BlockBreakProgressUpdateEvent は Paper API に無い(規則も外した)
+    // BlockBreakProgressUpdateEvent は Paper API に無い
 // @end
 
 // BlockEvents.StructureSearch @1.19..1.19.2
@@ -7237,7 +7237,7 @@ public final class BlockEvents {
 // @..1.15.2,1.16.5..1.20.2
 
 // @1.19.3..1.20.2
-    // BlockBreakProgressUpdateEvent は Paper API に無い(規則も外した)
+    // BlockBreakProgressUpdateEvent は Paper API に無い
 // @end
 
 // BlockEvents.StructureSearch @1.19.3..1.21.1
@@ -7583,7 +7583,7 @@ public final class BlockEvents {
 // @1.16.1..1.18.2,1.19.3
 
 // @1.19..1.19.3
-    // AsyncStructureSpawnEvent は Paper-API に無い(規則も外した)
+    // AsyncStructureSpawnEvent は Paper-API に無い
 // @end
 
 
@@ -7609,7 +7609,7 @@ public final class BlockEvents {
 // @1.19..1.20.1
 
 // @1.20..1.20.1
-    // AsyncStructureGenerateEvent は Paper API に無い(包みの規則と StructureStart.generationEventCause も外した)
+    // AsyncStructureGenerateEvent は Paper API に無い
 // @..1.21.1
 
 
@@ -9313,7 +9313,7 @@ public final class BlockEvents {
      * 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。
      *
      * <p>1.16.1 には Features の定数が無く、Paper は ConfiguredFeature の設定(config)が BiomeDefaultFeatures の
-     * 定数と同じものかで見分ける(ver/1.15.2 と同じ形)。
+     * 定数と同じものかで見分ける(1.15.2 と同じ形)。
      *
      */
     private static org.bukkit.TreeType treeTypeOf(
@@ -9627,7 +9627,7 @@ public final class BlockEvents {
         }
 
         for (final org.bukkit.block.BlockState one : blocks) {
-            one.update(true); // Paper 1.20.2 の SaplingBlock と同じ(CapturedBlockState.setBlockState は後の版)
+            one.update(true); // Paper 1.20.2 の SaplingBlock と同じ(CapturedBlockState.setBlockState は後のバージョン)
 
             if (one instanceof CraftBlockState craft) {
                 level.checkCapturedTreeStateForObserverNotify(pos, craft);
@@ -11117,7 +11117,7 @@ public final class BlockEvents {
 // BlockEvents.findPortal @1.19..1.20.6
     /**
      * vanilla の {@code PortalForcer.findPortalAround} と同じ探し方で、半径だけを変える
-     * (Paper はこの形の重ね定義を足している。1.20.6 の vanilla の版は半径を行き先で決める)。
+     * (Paper はこの形の重ね定義を足している。1.20.6 の vanilla のメソッドは半径を行き先で決める)。
      */
     private static java.util.Optional<net.minecraft.BlockUtil.FoundRectangle> findPortal(final ServerLevel level, final BlockPos pos,
                                                                                    final net.minecraft.world.level.border.WorldBorder border,
@@ -11147,7 +11147,7 @@ public final class BlockEvents {
 // BlockEvents.findPortal @1.18..1.18.2
     /**
      * vanilla の {@code PortalForcer.findPortalAround} と同じ探し方で、半径だけを変える
-     * (Paper はこの形の重ね定義を足している。1.20.6 の vanilla の版は半径を行き先で決める)。
+     * (Paper はこの形の重ね定義を足している。1.20.6 の vanilla のメソッドは半径を行き先で決める)。
      */
     private static java.util.Optional<net.minecraft.BlockUtil.FoundRectangle> findPortal(final ServerLevel level, final BlockPos pos,
                                                                                    final net.minecraft.world.level.border.WorldBorder border,
@@ -11331,7 +11331,7 @@ public final class BlockEvents {
 // BlockEvents.findPortal @1.16.2..1.17.1
     /**
      * vanilla の {@code PortalForcer.findPortalAround} と同じ探し方で、半径だけを変える
-     * (Paper はこの形の重ね定義を足している。1.20.6 の vanilla の版は半径を行き先で決める)。
+     * (Paper はこの形の重ね定義を足している。1.20.6 の vanilla のメソッドは半径を行き先で決める)。
      */
     private static java.util.Optional<net.minecraft.BlockUtil.FoundRectangle> findPortal(final ServerLevel level, final BlockPos pos,
                                                                                    final net.minecraft.world.level.border.WorldBorder border,
@@ -11970,7 +11970,7 @@ public final class BlockEvents {
      * <p>効かないもの: {@code setItem} での差し替え(vanilla の行が取り出して渡す)。
      * Spigot の hopperAmount(まとめて運ぶ数)は入れていない。
      *
-     * <p>この版の HopperBlockEntity.setCooldown は private で、呼ぶ規則はドロッパーだけなので、ホッパーの待ち時間は置かない。
+     * <p>このバージョンの HopperBlockEntity.setCooldown は private で、呼ぶ rule はドロッパーだけなので、ホッパーの待ち時間は置かない。
      *
      * @return 運んでよいか
      */
@@ -11993,7 +11993,7 @@ public final class BlockEvents {
      * <p>効かないもの: {@code setItem} での差し替え(vanilla の行が取り出して渡す)。
      * Spigot の hopperAmount(まとめて運ぶ数)は入れていない。
      *
-     * <p>この版の HopperBlockEntity.setCooldown は private で、呼ぶ規則はドロッパーだけなので、ホッパーの待ち時間は置かない。
+     * <p>このバージョンの HopperBlockEntity.setCooldown は private で、呼ぶ rule はドロッパーだけなので、ホッパーの待ち時間は置かない。
      *
      * @return 運んでよいか
      */
@@ -13485,7 +13485,7 @@ public final class BlockEvents {
 // BlockEvents.vibrationListen @1.17..1.18.2
     /**
      * BlockReceiveGameEvent。振動を受ける判定の直前。vanilla の判定を既定の取り消しとして渡す。
-     * vanilla の判定はこのあとにも残るので、取り消しを外しても受けない(1.20 以降の枝と同じ)。
+     * vanilla の判定はこのあとにも残るので、取り消しを外しても受けない(1.20 以降と同じ)。
      *
      * @return 受けてよいか
      */
@@ -13674,7 +13674,7 @@ public final class BlockEvents {
 // BlockEvents.vibrationListen @1.19.3..1.19.4
     /**
      * BlockReceiveGameEvent。振動を受ける判定の直前。vanilla の判定を既定の取り消しとして渡す。
-     * vanilla の判定はこのあとにも残るので、取り消しを外しても受けない(1.20 以降の枝と同じ)。
+     * vanilla の判定はこのあとにも残るので、取り消しを外しても受けない(1.20 以降と同じ)。
      *
      * @return 受けてよいか
      */
@@ -13691,7 +13691,7 @@ public final class BlockEvents {
 // BlockEvents.vibrationListen @1.19..1.19.2
     /**
      * BlockReceiveGameEvent。振動を受ける判定の直前。vanilla の判定を既定の取り消しとして渡す。
-     * vanilla の判定はこのあとにも残るので、取り消しを外しても受けない(1.20 以降の枝と同じ)。
+     * vanilla の判定はこのあとにも残るので、取り消しを外しても受けない(1.20 以降と同じ)。
      *
      * @return 受けてよいか
      */
@@ -13974,7 +13974,7 @@ public final class BlockEvents {
         final org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause = end
                 ? org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_PORTAL
                 : org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL;
-        // この版の Paper-API の PlayerPortalEvent には半径を受ける構築子が無い
+        // このバージョンの Paper-API の PlayerPortalEvent には半径を受ける構築子が無い
         final org.bukkit.event.player.PlayerPortalEvent event = new org.bukkit.event.player.PlayerPortalEvent(
                 player.getBukkitEntity(), enter, exit.clone(), cause);
         event.callEvent();
@@ -14177,7 +14177,7 @@ public final class BlockEvents {
 
         final org.bukkit.Location enter = entity.getBukkitEntity().getLocation();
         final org.bukkit.Location exit = new org.bukkit.Location(to.getWorld(), exitPos.getX(), exitPos.getY(), exitPos.getZ());
-        // この版の Paper-API の EntityPortalEvent には半径を受ける構築子が無い
+        // このバージョンの Paper-API の EntityPortalEvent には半径を受ける構築子が無い
         final org.bukkit.event.entity.EntityPortalEvent event = new org.bukkit.event.entity.EntityPortalEvent(
                 entity.getBukkitEntity(), enter, exit.clone());
         event.callEvent();
@@ -14228,7 +14228,7 @@ public final class BlockEvents {
 // BlockEvents.portalCreated @1.14.1..1.16.1
     /**
      * PortalCreateEvent。vanilla が門(かエンドの足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
-     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す(1.16.2 以上の枝と同じ)。
+     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す(1.16.2 以上と同じ)。
      * Paper は置く前に出し、取り消されたら置かない。
      *
      *
@@ -14275,7 +14275,7 @@ public final class BlockEvents {
 // BlockEvents.portalCreated @..1.14
     /**
      * PortalCreateEvent。vanilla が門(かエンドの足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
-     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す(1.16.2 以上の枝と同じ)。
+     * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す(1.16.2 以上と同じ)。
      * Paper は置く前に出し、取り消されたら置かない。
      *
      *
@@ -14299,7 +14299,7 @@ public final class BlockEvents {
             return true;
         }
 
-        // この版の Paper-API の PortalCreateEvent には個体を受ける構築子が無い
+        // このバージョンの Paper-API の PortalCreateEvent には個体を受ける構築子が無い
         final org.bukkit.event.world.PortalCreateEvent event = new org.bukkit.event.world.PortalCreateEvent(
                 changed, ((ServerLevel) level).getWorld(), reason);
         event.callEvent();

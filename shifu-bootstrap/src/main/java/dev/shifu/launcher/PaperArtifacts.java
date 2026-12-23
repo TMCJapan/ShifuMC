@@ -53,7 +53,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 			Path paperclip = localOrDownloaded(downloader, serverDir, ownPaperclip);
 			requireVersion(paperclip, minecraftVersion);
 			// 組み立て済みの jar が、いま指されている paperclip から出たものかを見る。
-			// ファイル名は版が変わっても同じなので、中身のハッシュで見分ける。
+			// ファイル名はバージョンが変わっても同じなので、中身のハッシュで見分ける。
 			String hash = Downloader.sha256(paperclip);
 
 			extractLibrariesList(paperclip, list);
@@ -128,7 +128,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 			Path paperclip = localOrDownloaded(downloader, serverDir, ownPaperclip);
 			requireVersion(paperclip, minecraftVersion);
 			// 組み立て済みの jar が、いま指されている paperclip から出たものかを見る。
-			// ファイル名は版が変わっても同じなので、中身のハッシュで見分ける。
+			// ファイル名はバージョンが変わっても同じなので、中身のハッシュで見分ける。
 			String hash = Downloader.sha256(paperclip);
 			extractLibrariesList(paperclip, list);
 
@@ -203,7 +203,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 			Path paperclip = localOrDownloaded(downloader, serverDir, ownPaperclip);
 			requireVersion(paperclip, minecraftVersion);
 			// 組み立て済みの jar が、いま指されている paperclip から出たものかを見る。
-			// ファイル名は版が変わっても同じなので、中身のハッシュで見分ける。
+			// ファイル名はバージョンが変わっても同じなので、中身のハッシュで見分ける。
 			String hash = Downloader.sha256(paperclip);
 
 			extractLibrariesList(paperclip, list);
@@ -281,7 +281,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 	}
 
 	/**
-	 * fill.papermc.io の応答を版と paper-build ごとに控える。
+	 * fill.papermc.io の応答をバージョンと paper-build ごとに控える。
 	 * 毎回問い合わせるようにした結果、配布元へ届かないだけで組み立て済みのサーバーが
 	 * 起動できなくなっていた。届かないときは前回の応答をそのまま使う
 	 * ({@code latest} なら前回 latest が指していたビルドになる)。
@@ -312,8 +312,8 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 	}
 
 	/**
-	 * paperclip が対象にしている版と {@code minecraft-version} を突き合わせる。
-	 * 版ごとのブランチが出る前のランチャが書いた shifu.properties は 26.2 のままなので、
+	 * paperclip が対象にしているバージョンと {@code minecraft-version} を突き合わせる。
+	 * ほかのバージョンに対応する前のランチャが書いた shifu.properties は 26.2 のままなので、
 	 * そのまま進むと 1.20.6 の paperclip を 26.2 として組み立てようとして、
 	 * 「paperclip did not produce a complete Paper cache」で落ちていた。
 	 */
@@ -329,9 +329,9 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 
 	/**
 	 * {@code server-paperclip} が空のとき、同じフォルダの {@code shifu-server*.jar} から
-	 * {@code minecraft-version} の版のものを探す。配布物は版ごとに {@code shifu-server-<版>.jar} なので、
-	 * 名前ではなく jar の中の {@code versions.list} で版を見る。
-	 * 見つからなければ空を返し、Paper 公式ビルドを組み立てる。同じ版が 2 つ以上あれば、どれを使うか決めずに止める。
+	 * {@code minecraft-version} のバージョンのものを探す。配布物はバージョンごとに {@code shifu-server-<バージョン>.jar} なので、
+	 * 名前ではなく jar の中の {@code versions.list} でバージョンを見る。
+	 * 見つからなければ空を返し、Paper 公式ビルドを組み立てる。同じバージョンが 2 つ以上あれば、どれを使うか決めずに止める。
 	 */
 	private static String findLocalPaperclip(Path serverDir, String minecraftVersion) throws IOException {
 		List<Path> matching = new java.util.ArrayList<>();
@@ -372,7 +372,7 @@ record PaperArtifacts(Path serverJar, Path librariesDir, Path vanillaJar, Path l
 		return matching.get(0).toString();
 	}
 
-	/** {@code META-INF/versions.list} の 1 行目、2 列目が paperclip の対象の版。 */
+	/** {@code META-INF/versions.list} の 1 行目、2 列目が paperclip の対象のバージョン。 */
 	private static String bundledVersion(Path paperclip) throws IOException {
 		try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(paperclip.toFile())) {
 			java.util.zip.ZipEntry entry = zip.getEntry("META-INF/versions.list");

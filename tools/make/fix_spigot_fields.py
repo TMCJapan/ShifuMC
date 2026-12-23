@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """paperweight 1.2.0 が作った spigot → mojang の対応表に、1.16.5 以前の spigot の欄の名前を入れる。
 
-    python tools/fix_spigot_fields.py <Paper のクローン>
+    python tools/make/fix_spigot_fields.py <Paper のクローン>
 
 paperweight 1.2.0 の generateSpigotMappings は、欄の spigot の名前に mojang の名前を入れる
 (1.17 の Spigot は欄に mojang の名前を使う)。1.16.5 以前の Spigot の jar の欄は、

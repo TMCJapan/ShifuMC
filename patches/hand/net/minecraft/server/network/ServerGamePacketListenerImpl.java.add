@@ -1,4 +1,4 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // ServerGamePacketListenerImpl.handleContainerClose
     public void handleContainerClose(final ServerboundContainerClosePacket packet,
@@ -10,7 +10,7 @@
     // Paper は vanilla の teleport(PositionMoveRotation, Set<Relative>) を
     // internalTeleport に改名して、teleport の側に PlayerTeleportEvent を入れている。
     // Shifu は vanilla の teleport をそのまま残し、その中に発火を差し込んでいるので、
-    // 発火しない印を付けてから vanilla の版へ渡す。
+    // 発火しない印を付けてから vanilla のメソッドへ渡す。
     // justTeleported は Paper の internalTeleport が立てる旗で、PlayerMoveEvent の中で
     // プラグインがテレポートさせたかの判定に使う(Paper と同じ)。
     public void internalTeleport(final PositionMoveRotation destination, final Set<Relative> relatives) {
@@ -41,7 +41,7 @@
 
 // ServerGamePacketListenerImpl.hasMoved
     // Paper が PlayerMoveEvent のために持つ欄。直前に発火した to を控え、次の from にする。
-    // 生成した規則(PlayerJumpEvent)もここを読む。
+    // 生成した rule(PlayerJumpEvent)もここを読む。
     private boolean hasMoved = false;
 
 // ServerGamePacketListenerImpl.lastPosX
@@ -135,7 +135,7 @@
 
 // ServerGamePacketListenerImpl.removePlayerFromWorld @1.19.3..1.21.3
     // Paper は文言が無いときだけ remove(ServerPlayer) を呼んで戻り値を使う。
-    // vanilla のその版は void なので、いつも 2 引数の版へ渡す(中で null を見ている)。
+    // vanilla の同じメソッドは void なので、いつも 2 引数のメソッドへ渡す(中で null を見ている)。
     private void removePlayerFromWorld(@Nullable net.kyori.adventure.text.Component quitMessage) {
         this.chatMessageChain.close();
         // CraftBukkit start - Replace vanilla quit message handling with our own.
@@ -152,7 +152,7 @@
     // Paper は vanilla の teleport(PositionMoveRotation, Set<Relative>) を
     // internalTeleport に改名して、teleport の側に PlayerTeleportEvent を入れている。
     // Shifu は vanilla の teleport をそのまま残し、その中に発火を差し込んでいるので、
-    // 発火しない印を付けてから vanilla の版へ渡す。
+    // 発火しない印を付けてから vanilla のメソッドへ渡す。
     // justTeleported は Paper の internalTeleport が立てる旗で、PlayerMoveEvent の中で
     // プラグインがテレポートさせたかの判定に使う(Paper と同じ)。
     public void internalTeleport(final double x, final double y, final double z,
@@ -189,7 +189,7 @@
 
 // ServerGamePacketListenerImpl.teleport @1.17..1.17.1
     // CraftBukkit の teleport(Location)。CraftPlayer.teleport(同じ世界の中)と Paper の PlayerList が呼ぶ。
-    // vanilla にも teleport があるので shim は拾わない。Paper の版は発火せずに internalTeleport で動かし、
+    // vanilla にも teleport があるので shim は拾わない。Paper のメソッドは発火せずに internalTeleport で動かし、
     // 乗り物から降ろす(最後の旗が true)。
     public void teleport(final org.bukkit.Location dest) {
         this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
@@ -285,7 +285,7 @@
     // Paper は vanilla の teleport(PositionMoveRotation, Set<Relative>) を
     // internalTeleport に改名して、teleport の側に PlayerTeleportEvent を入れている。
     // Shifu は vanilla の teleport をそのまま残し、その中に発火を差し込んでいるので、
-    // 発火しない印を付けてから vanilla の版へ渡す。
+    // 発火しない印を付けてから vanilla のメソッドへ渡す。
     // justTeleported は Paper の internalTeleport が立てる旗で、PlayerMoveEvent の中で
     // プラグインがテレポートさせたかの判定に使う(Paper と同じ)。
     // 1.19.3 の相対移動の旗は ClientboundPlayerPositionPacket.RelativeArgument
@@ -299,7 +299,7 @@
     }
 
     // Paper は「乗り物から降ろすか」(ClientboundPlayerPositionPacket の最後の引数)も取る。
-    // vanilla の teleport にも同じ旗の版があるので、そこへ渡す。
+    // vanilla の teleport にも同じ旗を取るメソッドがあるので、そこへ渡す。
     public void internalTeleport(final double x, final double y, final double z,
                                  final float yRot, final float xRot,
                                  final java.util.Set<ClientboundPlayerPositionPacket.RelativeArgument> relatives,
@@ -331,7 +331,7 @@
     }
 
 // ServerGamePacketListenerImpl.getCraftPlayer @..1.16.5
-    // CraftBukkit 1.16.5 の getPlayer()(CraftPlayer を返す)。Paper 1.17 からの名前で足す(規則がこの名前で呼ぶ)
+    // CraftBukkit 1.16.5 の getPlayer()(CraftPlayer を返す)。Paper 1.17 からの名前で足す(rule がこの名前で呼ぶ)
     public org.bukkit.craftbukkit.entity.CraftPlayer getCraftPlayer() {
         return this.player.getBukkitEntity();
     }
@@ -355,7 +355,7 @@
     }
 
 // ServerGamePacketListenerImpl.disconnect @1.16.5..1.20.1
-    // Paper は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。legacy の書式で読む。
+    // Paper は String を取るメソッドも持つ(CraftPlayer.kickPlayer、RestartCommand)。legacy の書式で読む。
     // 1.20.2 からは ServerCommonPacketListenerImpl にあり、1.20.1 は 1.19.4 と同じくここに置く
     // (読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:475-477)
     public void disconnect(final String reason, final org.bukkit.event.player.PlayerKickEvent.Cause cause) {
@@ -363,7 +363,7 @@
     }
 
 // ServerGamePacketListenerImpl.disconnect @1.16.1..1.16.4
-    // Paper 1.16.4 は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
+    // Paper 1.16.4 は String を取るメソッドも持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
     // CraftChatMessage.fromString で包み、vanilla の disconnect(Component) へ渡す。PlayerKickEvent はそちらで出る
     public void disconnect(final String reason) {
         this.disconnect(org.bukkit.craftbukkit.util.CraftChatMessage.fromString(reason, true)[0]);
@@ -375,7 +375,7 @@
     // PlayerCommandPreprocessEvent で文が差し替えられたとき、差し替えた文を vanilla の
     // 私有メソッドへ通す(発火層からは private を呼べない)。1.19 の handleChatCommand は
     // Commands.performCommand(CommandSourceStack, String) を呼ぶので、署名の文脈を付けずに同じ 1 行で走らせる
-    // (1.18.2 の枝と同じ)。
+    // (1.18.2 と同じ)。
     public void shifuPerformUnsignedChatCommand(final String command) {
         this.server.getCommands().performCommand(this.player.createCommandSourceStack(), command);
     }
@@ -397,9 +397,9 @@
     }
 
 // ServerGamePacketListenerImpl.disconnect @..1.15.2
-    // Paper 1.16.4 は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
+    // Paper 1.16.4 は String を取るメソッドも持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
     // CraftChatMessage.fromString で包み、vanilla の disconnect(Component) へ渡す。PlayerKickEvent はそちらで出る
-    // Paper 1.15.2 は String の版も持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
+    // Paper 1.15.2 は String を取るメソッドも持つ(CraftPlayer.kickPlayer、RestartCommand)。Paper と同じく
     // TextComponent に包み、vanilla の disconnect(Component) へ渡す。PlayerKickEvent はそちらで出る
     public void disconnect(final String reason) {
         this.disconnect(new net.minecraft.network.chat.TextComponent(reason));

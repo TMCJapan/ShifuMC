@@ -36,7 +36,7 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
  * {@code compartments} で並べている(1.21.11 の {@code equipment} は無い)。
  * 区画ごとにそのまま写す。
  *
- * <p>参照した位置(Paper 26.2):
+ * <p>読んだ位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:405,520}
  * ({@code shouldKeepDeathEventItem} と、持ち物を空にする手順)
  */
@@ -53,7 +53,7 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
  * {@code compartments} で並べている(1.21.5 からの {@code equipment} は無い)。
  * 区画ごとにそのまま写す。
  *
- * <p>参照した位置(Paper 26.2):
+ * <p>読んだ位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:405,520}
  * ({@code shouldKeepDeathEventItem} と、持ち物を空にする手順)
  */
@@ -66,7 +66,7 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
  * 持ち物は既に空になっている。{@code setKeepInventory} や {@code getItemsToKeep} を
  * 効かせるために、落とす前の中身をここに写しておき、イベントのあとで戻す。
  *
- * <p>参照した位置(Paper 26.2):
+ * <p>読んだ位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:405,520}
  * ({@code shouldKeepDeathEventItem} と、持ち物を空にする手順)
  */

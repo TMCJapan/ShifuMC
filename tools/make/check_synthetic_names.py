@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """無名クラスが捕まえた欄の名前が、公式のバイトコードと食い違っていないかを見る。
 
-    python tools/check_synthetic_names.py <コンパイル済みクラスの置き場> <Mojang の jar>
+    python tools/make/check_synthetic_names.py <コンパイル済みクラスの置き場> <Mojang の jar>
 
 ## なぜ要るか
 

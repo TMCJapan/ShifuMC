@@ -6,7 +6,7 @@
 # ClientboundChatPacket は patches/hand で構築子を足し、呼ぶ側をそちらへ向ける。
 # ChatType と送り主の UUID は元のまま。
 #
-# 1.16.5 から消した規則: adventure の sendMessage / sendActionBar / タブ一覧の頭と足 / showTitle。
+# 1.16.5 にある adventure の sendMessage / sendActionBar / タブ一覧の頭と足 / showTitle の rule は、ここには無い。
 # 1.16.4 の Paper に adventure は無く、タブ一覧は欄 header / footer に vanilla の Component を入れる
 
 # 1.16.4 の Paper は IChatBaseComponent.ChatSerializer の別名 jsonToComponent を呼ぶ。写すと
@@ -289,7 +289,7 @@ with:
     this.getHandle().shifuClientWorldBorder = true;
 
 # 隠したことを PlayerList.shifuVisibilityChanged(hand)に残す。立っているときだけ vanilla のチャットの配り方が
-# Paper の版(見えない viewer には署名の無い文)へ回る(patches/wire/net-minecraft-server-players-PlayerList.rules)。
+# Paper のメソッド(見えない viewer には署名の無い文)へ回る(patches/wire/net-minecraft-server-players-PlayerList.rules)。
 # 1.19.3 の Paper は表示の既定を持たず(invertedVisibilityEntities は 1.19.4 から)、隠すのは hiddenEntities に入れる所だけ。
 # 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1763、
 #            net/minecraft/server/players/PlayerList.java:1395
@@ -321,7 +321,7 @@ with:
     public WorldBorder getWorldBorder() {
 
 # 隠したことを PlayerList.shifuVisibilityChanged(hand)に残す。立っているときだけ vanilla のチャットの配り方が
-# Paper の版(見えない viewer には署名の無い文)へ回る(patches/wire/net-minecraft-server-players-PlayerList.rules)。
+# Paper のメソッド(見えない viewer には署名の無い文)へ回る(patches/wire/net-minecraft-server-players-PlayerList.rules)。
 # addInvertedVisibility は、表示の既定が見える実体を隠すときと、見えない実体を見せるときの両方で通る。
 # 読んだ位置: D:/minecraft/.pw/paper-server/src/main/java HEAD:org/bukkit/craftbukkit/entity/CraftPlayer.java:1871,2066
 versions: 1.19.4..
@@ -333,10 +333,10 @@ with:
     net.minecraft.server.players.PlayerList.shifuVisibilityChanged = true; // Shifu
 
 # 1.21.9 の CraftPlayer.teleport は PlayerTeleportEvent を自分で出し、別の世界へは
-# Paper の PlayerList.respawn(..., Location) で移す(同じ ServerPlayer を使い回す Paper の版)。
+# Paper の PlayerList.respawn(..., Location) で移す(同じ ServerPlayer を使い回す Paper のメソッド)。
 # Shifu は vanilla の ServerPlayer.teleport(TeleportTransition) で移す。イベントは出し終えているので、
 # その中の PlayerTeleportEvent(patches/events/player.rules)は出さない。
-# 読んだ位置: paper-server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1429(1.21.9)
+# 読んだ位置(Paper 1.21.9): paper-server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1429
 versions: 1.21.3..1.21.9
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 replace:

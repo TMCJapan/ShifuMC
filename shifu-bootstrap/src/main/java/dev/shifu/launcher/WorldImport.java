@@ -2667,7 +2667,7 @@ final class WorldImport {
 // WorldImport.copyWanderingTrader @26.1.1
 	/**
 	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
-	 * (読んだ位置: Paper 26.1.1 の paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:362、
+	 * (読んだ位置(Paper 26.1.1): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:362、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
 	private static void copyWanderingTrader(Path serverDir, Path world, Properties record) throws IOException {
@@ -2688,7 +2688,7 @@ final class WorldImport {
 // WorldImport.copyWanderingTrader @26.1.2
 	/**
 	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
-	 * (読んだ位置: Paper 26.1.2 の paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:361、
+	 * (読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:361、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
 	private static void copyWanderingTrader(Path serverDir, Path world, Properties record) throws IOException {
@@ -2709,7 +2709,7 @@ final class WorldImport {
 // WorldImport.copyWanderingTrader @26.2
 	/**
 	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
-	 * (読んだ位置: Paper 26.2 の paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:336、
+	 * (読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:336、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
 	private static void copyWanderingTrader(Path serverDir, Path world, Properties record) throws IOException {
@@ -2730,7 +2730,7 @@ final class WorldImport {
 // WorldImport.copyWanderingTrader @26.3..
 	/**
 	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
-	 * (読んだ位置: Paper 26.3 の paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:337、
+	 * (読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:337、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
 	private static void copyWanderingTrader(Path serverDir, Path world, Properties record) throws IOException {

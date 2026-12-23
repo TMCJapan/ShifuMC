@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """1.21.4 より前の Paper のパッチ(`patches/api` `patches/server`)を当てる。
 
-    python tools/apply_classic_patches.py <パッチの置き場> <当てる git リポジトリ>
+    python tools/make/apply_classic_patches.py <パッチの置き場> <当てる git リポジトリ>
 
 paperweight 1.7.1 の `applyPatches` はこの形のパッチを当てられない。理由が 3 つある。
 
 1. **並び順がファイル名ではなく `Date:` 行**。Paper は 1.20.5 で番号を外したが、
    依存関係のある並びはコミットの日付で保たれている。ファイル名の順に当てると、
-   後の版に足された文脈を先に探すことになって落ちる
+   後のバージョンに足された文脈を先に探すことになって落ちる
    (`API-for-an-entity-s-scoreboard-name` は `Folia-scheduler-...` の行を文脈にしている)
 2. **ハンクの見出しが `@@ -0,0 +0,0 @@` に潰されている**。git 2.45 は
    「数が 0 なのに本文が続く」を corrupt patch として弾く。行数を数え直せば通る
@@ -238,7 +238,7 @@ def sides(path):
 def topo(items, rank):
     """パッチ同士の依存で並べる。
 
-    連番はどの版にも無く、ファイル名順も `Date:` 順も積み順にならない
+    連番はどのバージョンにも無く、ファイル名順も `Date:` 順も積み順にならない
     (`API-for-an-entity-s-scoreboard-name` は `Collision-API` が足した行を文脈にしている)。
     **文脈行を足しているのがどのパッチか**は中身から分かるので、それで順序を作る。
     同じ強さのものはファイル名順にする(結果が毎回同じになるように)。

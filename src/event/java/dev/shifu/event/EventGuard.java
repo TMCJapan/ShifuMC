@@ -5,9 +5,9 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * 生成した規則({@code patches/events/generated})から、発火の前に登録の有無を見るためのもの。
+ * 生成した rule({@code patches/events/generated})から、発火の前に登録の有無を見るためのもの。
  *
- * <p>生成した規則は Paper の発火行をそのまま写しているので、イベントの型の名前しか手元に無い。
+ * <p>生成した rule は Paper の発火行をそのまま写しているので、イベントの型の名前しか手元に無い。
  * 手で書いた {@code ShifuEvents.listening(HandlerList)} は呼ぶ側が
  * {@code getHandlerList()} を書ける形だが、こちらは型から引く。
  *

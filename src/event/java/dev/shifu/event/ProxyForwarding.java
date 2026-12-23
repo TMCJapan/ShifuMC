@@ -83,7 +83,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @..1.16.4
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -110,7 +110,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.16.5..1.17
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -118,7 +118,7 @@ import org.spigotmc.SpigotConfig;
  *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
- *   <li>{@code proxyOnline}: プロキシの online-mode。規則が名前から引けなかったときのオフラインの UUID の判定に足す</li>
+ *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
  * </ul>
  *
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
@@ -126,7 +126,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
  * ここは packet を書き換えないので virtualHost には効かない(BungeeCord の転送では virtualHost の作り方が NUL で切るので同じ値)。
  *
@@ -138,7 +138,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.17.1
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper 1.17.1 が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -146,7 +146,7 @@ import org.spigotmc.SpigotConfig;
  *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
- *   <li>{@code proxyOnline}: プロキシの online-mode。規則が名前から引けなかったときのオフラインの UUID の判定に足す</li>
+ *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
  * </ul>
  *
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
@@ -154,7 +154,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
  * ここは packet を書き換えないので virtualHost には効かない(BungeeCord の転送では virtualHost の作り方が NUL で切るので同じ値)。
  *
@@ -166,7 +166,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.18
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper 1.18 が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -174,7 +174,7 @@ import org.spigotmc.SpigotConfig;
  *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
- *   <li>{@code proxyOnline}: プロキシの online-mode。規則が名前から引けなかったときのオフラインの UUID の判定に足す</li>
+ *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
  * </ul>
  *
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
@@ -182,7 +182,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
  * ここは packet を書き換えないので virtualHost には効かない(BungeeCord の転送では virtualHost の作り方が NUL で切るので同じ値)。
@@ -195,7 +195,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.18.1
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper 1.18.1 が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -203,7 +203,7 @@ import org.spigotmc.SpigotConfig;
  *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
- *   <li>{@code proxyOnline}: プロキシの online-mode。規則が名前から引けなかったときのオフラインの UUID の判定に足す</li>
+ *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
  * </ul>
  *
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
@@ -211,7 +211,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
  * ここは packet を書き換えないので virtualHost には効かない(BungeeCord の転送では virtualHost の作り方が NUL で切るので同じ値)。
@@ -224,7 +224,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.18.2
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper 1.18.2 が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -232,7 +232,7 @@ import org.spigotmc.SpigotConfig;
  *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
- *   <li>{@code proxyOnline}: プロキシの online-mode。規則が名前から引けなかったときのオフラインの UUID の判定に足す</li>
+ *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
  * </ul>
  *
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
@@ -240,7 +240,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
@@ -254,7 +254,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.19..1.19.2
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -262,7 +262,7 @@ import org.spigotmc.SpigotConfig;
  *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の {@code proxies.velocity.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
- *   <li>{@code proxyOnline}: プロキシの online-mode。規則が名前から引けなかったときのオフラインの UUID の判定に足す</li>
+ *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
  * </ul>
  *
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
@@ -270,7 +270,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * Paper は挨拶の packet のホスト名を書き換えるので、PlayerHandshakeEvent の {@code setServerHostname} が virtualHost にも効く。
@@ -284,7 +284,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.19.3..1.20.1
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -294,8 +294,8 @@ import org.spigotmc.SpigotConfig;
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code proxyOnline}: プロキシの online-mode({@code proxies.bungee-cord.online-mode}、
- *       {@code proxies.velocity.online-mode})。規則が名前から引けなかったときのオフラインの UUID の判定に足す
- *       (この版の Paper は enforce-secure-profile では見ない)</li>
+ *       {@code proxies.velocity.online-mode})。rule が名前から引けなかったときのオフラインの UUID の判定に足す
+ *       (このバージョンの Paper は enforce-secure-profile では見ない)</li>
  * </ul>
  *
  * <p><b>設定が既定(どちらも false)で PlayerHandshakeEvent に登録が無ければ、どれも何もせずに vanilla の行へ戻る。</b>
@@ -303,11 +303,11 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * PlayerHandshakeEvent の {@code setServerHostname} は、Paper では受け取った挨拶のホスト名を差し替えるだけで
- * {@code Connection.hostname} には入らない(virtualHost に効く)。ここも hostname には入れず、virtualHost にも効かない(packet のホスト名を書き換えられない版があるため)。
+ * {@code Connection.hostname} には入らない(virtualHost に効く)。ここも hostname には入れず、virtualHost にも効かない(packet のホスト名を書き換えられないバージョンがあるため)。
  * "Unknown data in login hostname" の検査には、Paper と同じく差し替えたホスト名を使う。
  *
  * <p>読んだ位置(Paper-Server の HEAD:src/main/java):
@@ -320,7 +320,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.20.2
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -330,7 +330,7 @@ import org.spigotmc.SpigotConfig;
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code enforceSecureProfile} / {@code proxyOnline}: プロキシの online-mode({@code proxies.bungee-cord.online-mode}、
- *       {@code proxies.velocity.online-mode})。規則が enforce-secure-profile と、名前から引けなかったときの
+ *       {@code proxies.velocity.online-mode})。rule が enforce-secure-profile と、名前から引けなかったときの
  *       オフラインの UUID の判定に足す</li>
  * </ul>
  *
@@ -339,7 +339,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * PlayerHandshakeEvent の {@code setServerHostname} は、Paper 1.20.2 では受け取った挨拶のホスト名を差し替えるだけで
@@ -359,7 +359,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.20.4
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -369,7 +369,7 @@ import org.spigotmc.SpigotConfig;
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code enforceSecureProfile} / {@code proxyOnline}: プロキシの online-mode({@code proxies.bungee-cord.online-mode}、
- *       {@code proxies.velocity.online-mode})。規則が enforce-secure-profile と、名前から引けなかったときの
+ *       {@code proxies.velocity.online-mode})。rule が enforce-secure-profile と、名前から引けなかったときの
  *       オフラインの UUID の判定に足す</li>
  * </ul>
  *
@@ -378,7 +378,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * PlayerHandshakeEvent の {@code setServerHostname} は、Paper 1.20.4 では受け取った挨拶のホスト名を差し替えるだけで
@@ -398,7 +398,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.20.5
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -408,7 +408,7 @@ import org.spigotmc.SpigotConfig;
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code enforceSecureProfile} / {@code proxyOnline}: プロキシの online-mode({@code proxies.bungee-cord.online-mode}、
- *       {@code proxies.velocity.online-mode})。規則が enforce-secure-profile と、名前から引けなかったときの
+ *       {@code proxies.velocity.online-mode})。rule が enforce-secure-profile と、名前から引けなかったときの
  *       オフラインの UUID の判定に足す</li>
  * </ul>
  *
@@ -417,7 +417,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * PlayerHandshakeEvent の {@code setServerHostname} は、Paper 1.20.5 では受け取った挨拶のホスト名を差し替えるだけで
@@ -437,7 +437,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.20.6..1.21.1
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -447,7 +447,7 @@ import org.spigotmc.SpigotConfig;
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code enforceSecureProfile} / {@code proxyOnline}: プロキシの online-mode({@code proxies.bungee-cord.online-mode}、
- *       {@code proxies.velocity.online-mode})。規則が enforce-secure-profile と、名前から引けなかったときの
+ *       {@code proxies.velocity.online-mode})。rule が enforce-secure-profile と、名前から引けなかったときの
  *       オフラインの UUID の判定に足す</li>
  * </ul>
  *
@@ -456,7 +456,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  * PlayerHandshakeEvent の {@code setServerHostname} は、Paper では受け取った挨拶のホスト名を差し替えるだけで
@@ -476,7 +476,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.21.3
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -494,7 +494,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  *
@@ -512,7 +512,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.21.4..1.21.8
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -530,7 +530,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  *
@@ -548,7 +548,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.21.9
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -566,7 +566,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  *
@@ -584,7 +584,7 @@ import org.spigotmc.SpigotConfig;
 // dev.shifu.event.ProxyForwarding @1.21.10..
 /**
  * プロキシ(BungeeCord / Velocity)からの転送。Paper が vanilla の handshake と login に書き足している処理を、
- * 規則から呼ぶ形に写した(patches/events/proxy.rules)。
+ * rule から呼ぶ形に写した(patches/events/proxy.rules)。
  *
  * <p>何で動くか:
  * <ul>
@@ -602,7 +602,7 @@ import org.spigotmc.SpigotConfig;
  *
  * <p>Paper が設定に関係なく足している処理(bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理)は、
  * vanilla の動作を変えるので、shifu.properties の proxy-login = paper のときだけ入れる
- * ({@link ShifuBootstrap#paperProxyLogin}。規則は patches/events/proxy-login.rules)。Unix domain socket は無い。
+ * ({@link ShifuBootstrap#paperProxyLogin}。rule は patches/events/proxy-login.rules)。Unix domain socket は無い。
  * HAProxy の PROXY protocol は {@link ProxyProtocol}。
  * PlayerHandshakeEvent が受けたあとの "Unknown data in login hostname" は、設定に関係なく Paper と同じに切る。
  *
@@ -660,7 +660,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.PlayerInfoQuery @1.21.11..
     /**
      * Velocity への問い合わせの本文。Paper の {@code ClientboundCustomQueryPacket.PlayerInfoChannelPayload} は
-     * 版の 1 バイトを書いた buffer を写す。同じバイトを書く。
+     * 転送のバージョンの 1 バイトを書いた buffer を写す。同じバイトを書く。
      */
     private record PlayerInfoQuery(Identifier id, byte version) implements CustomQueryPayload {
         @Override
@@ -672,7 +672,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.PlayerInfoQuery @1.20.2..1.21.10
     /**
      * Velocity への問い合わせの本文。Paper の {@code ClientboundCustomQueryPacket.PlayerInfoChannelPayload} は
-     * 版の 1 バイトを書いた buffer を写す。同じバイトを書く。
+     * 転送のバージョンの 1 バイトを書いた buffer を写す。同じバイトを書く。
      */
     private record PlayerInfoQuery(ResourceLocation id, byte version) implements CustomQueryPayload {
         @Override
@@ -1000,7 +1000,7 @@ public final class ProxyForwarding {
      * enforce-secure-profile。Paper は server.properties の online-mode の代わりに {@code isProxyOnlineMode()} を見るので、
      * online-mode が false でもプロキシが online-mode なら署名を求める。その場合だけ true を返す。
      * false なら呼ぶ側は vanilla の式({@code enforceSecureProfile && onlineMode && canValidateProfileKeys()})へ進む。
-     * この版の MinecraftServer には {@code services()} が無いので、Services は呼ぶ側(DedicatedServer)から受ける。
+     * このバージョンの MinecraftServer には {@code services()} が無いので、Services は呼ぶ側(DedicatedServer)から受ける。
      */
     public static boolean enforceSecureProfile(final DedicatedServer server, final Services services) {
         return proxyOnline() && server.getProperties().enforceSecureProfile && services.canValidateProfileKeys();
@@ -1013,7 +1013,7 @@ public final class ProxyForwarding {
      * 署名を求める。その場合だけ true を返す。false なら呼ぶ側は vanilla の式へ進む。
      *
      * @param enforce server.properties の enforce-secure-profile
-     * @param services vanilla の {@code MinecraftServer.services}(protected なので規則から渡す)
+     * @param services vanilla の {@code MinecraftServer.services}(protected なので rule から渡す)
      */
     public static boolean enforceSecureProfile(final boolean enforce, final Services services) {
         return proxyOnline() && enforce && services.canValidateProfileKeys();
@@ -1026,7 +1026,7 @@ public final class ProxyForwarding {
      * 署名を求める。その場合だけ true を返す。false なら呼ぶ側は vanilla の式へ進む。
      *
      * @param enforce server.properties の enforce-secure-profile
-     * @param services vanilla の {@code MinecraftServer.services}(protected なので規則から渡す)
+     * @param services vanilla の {@code MinecraftServer.services}(protected なので rule から渡す)
      */
     public static boolean enforceSecureProfile(final boolean enforce, final Services services) {
         return proxyOnline() && enforce && services.profileKeySignatureValidator() != null;
@@ -1127,7 +1127,7 @@ public final class ProxyForwarding {
      * ({@code beginLogin} の末尾。LOGIN と TRANSFER の両方)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない(この版の Paper はホスト名を接続に入れない)。
+     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない(このバージョンの Paper はホスト名を接続に入れない)。
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
@@ -1383,7 +1383,7 @@ public final class ProxyForwarding {
 
         if ((split.length == 3 || split.length == 4) && (BYPASS_HOSTCHECK || HOST_PATTERN.matcher(split[1]).matches())) {
             final SocketAddress socket = connection.getRemoteAddress();
-            // Paper はこの版では Connection.hostname に入れない(挨拶の packet のホスト名を差し替える)
+            // Paper はこのバージョンでは Connection.hostname に入れない(挨拶の packet のホスト名を差し替える)
             connection.address = new InetSocketAddress(split[1], port(socket));
             connection.spoofedUUID = UUIDTypeAdapter.fromString(split[2]);
         } else {
@@ -1408,7 +1408,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は Connection.hostname を handleIntention の頭で入れ、転送では書き換えない(挨拶の packet のホスト名だけを書き換える)。
+     * <p>このバージョンの Paper は Connection.hostname を handleIntention の頭で入れ、転送では書き換えない(挨拶の packet のホスト名だけを書き換える)。
      *
      * @return 続けてよいか(切ったら false)
      */
@@ -1462,7 +1462,7 @@ public final class ProxyForwarding {
 
         if ((split.length == 3 || split.length == 4) && (BYPASS_HOSTCHECK || HOST_PATTERN.matcher(split[1]).matches())) {
             final SocketAddress socket = connection.getRemoteAddress();
-            // Paper はこの版では Connection.hostname に入れない(挨拶の packet のホスト名を差し替える)
+            // Paper はこのバージョンでは Connection.hostname に入れない(挨拶の packet のホスト名を差し替える)
             connection.address = new InetSocketAddress(split[1], port(socket));
             connection.spoofedUUID = UUIDTypeAdapter.fromString(split[2]);
         } else {
@@ -1487,7 +1487,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+     * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
      * 転送か PlayerHandshakeEvent が受け持ったときだけ、ここで同じ値を入れる(受け持たなければ player-server.rules の行のまま)。
      *
      * @return 続けてよいか(切ったら false)
@@ -1570,7 +1570,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+     * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
      * 転送か PlayerHandshakeEvent が受け持ったときだけ、ここで同じ値を入れる(受け持たなければ player-server.rules の行のまま)。
      *
      * @return 続けてよいか(切ったら false)
@@ -1653,7 +1653,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+     * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
      * 転送か PlayerHandshakeEvent が受け持ったときだけ、ここで同じ値を入れる(受け持たなければ player-server.rules の行のまま)。
      *
      * @return 続けてよいか(切ったら false)
@@ -1736,7 +1736,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+     * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
      * 転送か PlayerHandshakeEvent が受け持ったときだけ、ここで同じ値を入れる(受け持たなければ player-server.rules の行のまま)。
      *
      * @return 続けてよいか(切ったら false)
@@ -1810,7 +1810,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+     * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
      * 転送か PlayerHandshakeEvent が受け持ったときだけ、ここで同じ値を入れる(受け持たなければ player-server.rules の行のまま)。
      *
      * @return 続けてよいか(切ったら false)
@@ -1880,7 +1880,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+     * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
      * 転送か PlayerHandshakeEvent が受け持ったときだけ、ここで同じ値を入れる(受け持たなければ player-server.rules の行のまま)。
      *
      * @return 続けてよいか(切ったら false)
@@ -1898,7 +1898,7 @@ public final class ProxyForwarding {
                     return false;
                 }
 
-                // この版の Paper は null を確かめずに入れる
+                // このバージョンの Paper は null を確かめずに入れる
                 final String host = event.getServerHostname();
                 connection.address = new InetSocketAddress(event.getSocketAddressHostname(), ((InetSocketAddress) connection.getRemoteAddress()).getPort());
                 connection.spoofedUUID = event.getUniqueId();
@@ -1943,7 +1943,7 @@ public final class ProxyForwarding {
      * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
-     * <p>この版の Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
+     * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
      * 転送か PlayerHandshakeEvent が受け持ったときだけ、ここで同じ値を入れる(受け持たなければ player-server.rules の行のまま)。
      *
      * @return 続けてよいか(切ったら false)
@@ -1961,7 +1961,7 @@ public final class ProxyForwarding {
                     return false;
                 }
 
-                // この版の Paper は null を確かめずに入れる
+                // このバージョンの Paper は null を確かめずに入れる
                 final String host = event.getServerHostname();
                 connection.address = new InetSocketAddress(event.getSocketAddressHostname(), ((InetSocketAddress) connection.getRemoteAddress()).getPort());
                 connection.spoofedUUID = event.getUniqueId();
@@ -2254,7 +2254,7 @@ public final class ProxyForwarding {
     }
 
 // ProxyForwarding.query @1.19..1.19.2
-    /** Velocity への問い合わせ。Paper と同じく、本文は求める転送の版の 1 バイト。 */
+    /** Velocity への問い合わせ。Paper と同じく、本文は求める転送のバージョンの 1 バイト。 */
     private static ClientboundCustomQueryPacket query(final int transactionId) {
         final FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeByte(VelocityProxy.MAX_SUPPORTED_FORWARDING_VERSION);
@@ -2263,15 +2263,15 @@ public final class ProxyForwarding {
     }
 
 // ProxyForwarding.query @1.17..1.18.2
-    /** Velocity への問い合わせ。Paper と同じく本文は空(この版の Paper は転送の版を求めない)。 */
+    /** Velocity への問い合わせ。Paper と同じく本文は空(このバージョンの Paper は転送のバージョンを求めない)。 */
     private static ClientboundCustomQueryPacket query(final int transactionId) {
         return new ClientboundCustomQueryPacket(transactionId, VelocityProxy.PLAYER_INFO_CHANNEL, new FriendlyByteBuf(Unpooled.EMPTY_BUFFER));
     }
 
 // ProxyForwarding.query @..1.16.5
     /**
-     * Velocity への問い合わせ。Paper と同じく本文は空(この版の Paper は転送の版を求めない)。
-     * この版の vanilla の packet には番号と channel を渡す構築子が無い(Paper が足している)ので、
+     * Velocity への問い合わせ。Paper と同じく本文は空(このバージョンの Paper は転送のバージョンを求めない)。
+     * このバージョンの vanilla の packet には番号と channel を渡す構築子が無い(Paper が足している)ので、
      * vanilla の read に同じバイトを読ませて組む。送るバイトは Paper と同じ。
      */
     private static ClientboundCustomQueryPacket query(final int transactionId) {
@@ -2452,7 +2452,7 @@ public final class ProxyForwarding {
      * handshake で UUID かプロパティが入っていれば、それで作ったプロフィールで先へ進める
      * (Paper の {@code createOfflineProfile})。どちらでもなければ true を返して vanilla の行へ進む。
      *
-     * @param name 求められた名前(vanilla の {@code requestedUsername}。パッケージ内なので規則から渡す)
+     * @param name 求められた名前(vanilla の {@code requestedUsername}。パッケージ内なので rule から渡す)
      * @return vanilla の行へ進んでよいか
      */
     public static boolean offlineLogin(final ServerLoginPacketListenerImpl listener, final String name) {
@@ -2538,7 +2538,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 版が新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2588,7 +2588,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 版が新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2626,7 +2626,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 版が新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2657,7 +2657,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 転送の版が合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2710,7 +2710,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 転送の版が合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2760,7 +2760,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 転送の版が合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2810,7 +2810,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 転送の版が合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2847,7 +2847,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 転送の版が合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2856,7 +2856,7 @@ public final class ProxyForwarding {
             return true;
         }
 
-        // この版の vanilla の packet には番号と本文の読み口が無い(Paper が足している)ので、vanilla の write で写して読む
+        // このバージョンの vanilla の packet には番号と本文の読み口が無い(Paper が足している)ので、vanilla の write で写して読む
         final FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
 
         try {
@@ -2897,7 +2897,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 転送の版が合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */
@@ -2906,7 +2906,7 @@ public final class ProxyForwarding {
             return true;
         }
 
-        // この版の vanilla の packet には番号と本文の読み口が無い(Paper が足している)ので、vanilla の write で写して読む
+        // このバージョンの vanilla の packet には番号と本文の読み口が無い(Paper が足している)ので、vanilla の write で写して読む
         final FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
 
         try {
@@ -2947,7 +2947,7 @@ public final class ProxyForwarding {
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
      * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
-     * 版が新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
+     * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
      * @return vanilla の行(想定外の返事として切る)へ進んでよいか
      */

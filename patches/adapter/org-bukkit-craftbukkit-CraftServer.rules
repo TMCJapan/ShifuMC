@@ -18,7 +18,7 @@ replace:
 with:
     new DedicatedServerSettings(this.console.registryAccess(), java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
 
-# 1.16.5 の CraftBukkit が ServerLevel に足した欄 worldDataServer は vanilla に無い(CraftWorld の規則と同じ)。
+# 1.16.5 の CraftBukkit が ServerLevel に足した欄 worldDataServer は vanilla に無い(CraftWorld の rule と同じ)。
 # 難易度は PrimaryLevelData の側にしか無いので、主世界以外はサーバーの WorldData(3 次元で 1 つ)に入れる
 versions: 1.16.1..1.16.5
 file: org/bukkit/craftbukkit/CraftServer.java
@@ -62,7 +62,7 @@ with:
 count: 4
 
 # データパックの読み直しのあとに MinecraftServer が syncCommands を呼ぶ(patches/wire)。
-# 1.20.5 の CraftServer.syncCommands は dispatcher を組み直す側(1.19.4 の枝と同じ)。
+# 1.20.5 の CraftServer.syncCommands は dispatcher を組み直す側(1.19.4 と同じ)。
 # dispatcher の組み直しは bukkit-commands = paper ならプラグインが無くても要る(Bukkit の bukkit: のコマンドが消える)が、
 # vanilla は読み直しでコマンドの木を送り直さない(sendCommands の呼び手は参加時と op の変更だけ)ので、
 # 送るところはプラグインが 1 つも無いときは飛ばす。
@@ -138,9 +138,9 @@ with:
     if (handle.getDimension().shifuType() == DimensionType.OVERWORLD) {
 
 # createWorld。Paper 1.14 は世界の名前で作った DimensionType(internalDimension)を鍵に console.levels へ入れる。
-# 上の規則は鍵を Dimension.shifuType で読むので、Dimension の構築子に internalDimension を渡す。1.14.1 の CraftBukkit と同じ形。
+# 上の rule は鍵を Dimension.shifuType で読むので、Dimension の構築子に internalDimension を渡す。1.14.1 の CraftBukkit と同じ形。
 #
-# 読んだ位置: Paper 1.14 と 1.14.1 の Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftServer.java(createWorld)
+# 読んだ位置(Paper 1.14、1.14.1): Paper-Server の HEAD:src/main/java/org/bukkit/craftbukkit/CraftServer.java(createWorld)
 versions: ..1.14
 file: org/bukkit/craftbukkit/CraftServer.java
 replace:
@@ -252,7 +252,7 @@ with:
     if (!dev.shifu.event.ShifuBootstrap.paperBukkitCommands && this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - プラグインが無ければ木は vanilla のまま
     // Clear existing commands
 
-# setFallbackCommands のすぐあとで CraftCommandMap.shifuAfterFallbackCommands を呼ぶ(CraftCommandMap の規則)。
+# setFallbackCommands のすぐあとで CraftCommandMap.shifuAfterFallbackCommands を呼ぶ(CraftCommandMap の rule)。
 # プラグインの数がここで決まっている。
 versions: 1.20.6..
 file: org/bukkit/craftbukkit/CraftServer.java

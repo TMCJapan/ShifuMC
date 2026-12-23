@@ -32,31 +32,31 @@ import java.util.zip.ZipFile;
 
 // dev.shifu.launcher.Borrow @..1.14.1
 /**
- * Mojang がサーバーの対応表を配っていない版(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から組む。
+ * Mojang がサーバーの対応表を配っていないバージョン(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から組む。
  *
- * <p>Fabric の intermediary は版をまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
+ * <p>Fabric の intermediary はバージョンをまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
  * 1.14.4 に無い要素は intermediary の名前のままにする。サーバーの jar はビルドのときに
- * tools/borrow_mappings.py が同じ規則で組んだ名前で作られているので、ここも同じ規則で組む。
+ * tools/make/borrow_mappings.py が同じ決め方で組んだ名前で作られているので、ここも同じ決め方で組む。
  *
- * <p>tools/borrow_mappings.py は、intermediary が宣言したクラスにしか書かないメソッドを、上書きした側にも
+ * <p>tools/make/borrow_mappings.py は、intermediary が宣言したクラスにしか書かないメソッドを、上書きした側にも
  * 1 行ずつ足す(paperweight と逆コンパイルの写しは継承をたどらない)。ここは足さない。
  * {@link Bridge} の remap と fabric-loader の tiny-remapper は継承をたどって同じ名前を当てる。
  *
  * <p>総称の上書き(Comparable.compareTo など)の本体は難読化名で、元の名前は synthetic の橋渡しにだけ残る。
  * intermediary がその本体を 1.14.4 の別の要素と結ぶとき(1.14.1 の TickNextTickData の compareTo)は、
- * tools/borrow_mappings.py と同じく、vanilla の jar の橋渡しから本体の名前を決める。
+ * tools/make/borrow_mappings.py と同じく、vanilla の jar の橋渡しから本体の名前を決める。
  *
  * <p>組んだものは {@link Namespace} が {@link Bridge} の compose に渡すだけで、配らない。
  */
 // dev.shifu.launcher.Borrow @1.14.2..1.14.3
 /**
- * Mojang がサーバーの対応表を配っていない版(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から組む。
+ * Mojang がサーバーの対応表を配っていないバージョン(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から組む。
  *
- * <p>Fabric の intermediary は版をまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
+ * <p>Fabric の intermediary はバージョンをまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
  * 1.14.4 に無い要素は intermediary の名前のままにする。サーバーの jar はビルドのときに
- * tools/borrow_mappings.py が同じ規則で組んだ名前で作られているので、ここも同じ規則で組む。
+ * tools/make/borrow_mappings.py が同じ決め方で組んだ名前で作られているので、ここも同じ決め方で組む。
  *
- * <p>tools/borrow_mappings.py は、intermediary が宣言したクラスにしか書かないメソッドを、上書きした側にも
+ * <p>tools/make/borrow_mappings.py は、intermediary が宣言したクラスにしか書かないメソッドを、上書きした側にも
  * 1 行ずつ足す(paperweight と逆コンパイルの写しは継承をたどらない)。ここは足さない。
  * {@link Bridge} の remap と fabric-loader の tiny-remapper は継承をたどって同じ名前を当てる。
  *
@@ -82,8 +82,8 @@ final class Borrow {
 	/**
 	 * @param baseProguard       1.14.4 の Mojang の対応表
 	 * @param baseIntermediary   1.14.4 の intermediary(tiny v2)
-	 * @param targetIntermediary その版の intermediary(tiny v2)
-	 * @param out                その版の proguard
+	 * @param targetIntermediary そのバージョンの intermediary(tiny v2)
+	 * @param out                そのバージョンの proguard
 	 */
 	static void compose(Path baseProguard, Path baseIntermediary, Path targetIntermediary, Path out)
 			throws IOException {
@@ -135,9 +135,9 @@ final class Borrow {
 	/**
 	 * @param baseProguard       1.14.4 の Mojang の対応表
 	 * @param baseIntermediary   1.14.4 の intermediary(tiny v2)
-	 * @param targetIntermediary その版の intermediary(tiny v2)
-	 * @param vanillaJar         その版の Mojang のサーバーの jar(橋渡しを読む)
-	 * @param out                その版の proguard
+	 * @param targetIntermediary そのバージョンの intermediary(tiny v2)
+	 * @param vanillaJar         そのバージョンの Mojang のサーバーの jar(橋渡しを読む)
+	 * @param out                そのバージョンの proguard
 	 */
 	static void compose(Path baseProguard, Path baseIntermediary, Path targetIntermediary, Path vanillaJar, Path out)
 			throws IOException {

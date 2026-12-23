@@ -7,18 +7,18 @@
 #
 # 出力の一覧(lvt-differs.txt など)は build/<バージョン>/ に書く。
 #
-# 0. 無名クラスの番号と、それが捕まえた欄(val$…)の名前を公式に合わせる(tools/lvtmatch の SyntheticMatch)
-# 1. 局所変数の番号を公式に合わせる(tools/lvtmatch の LvtMatch)
+# 0. 無名クラスの番号と、それが捕まえた欄(val$…)の名前を公式に合わせる(tools/make/lvtmatch の SyntheticMatch)
+# 1. 局所変数の番号を公式に合わせる(tools/make/lvtmatch の LvtMatch)
 #    mixin は局所変数を slot の順に並べた型で照合する。コンパイルし直すと並びが変わり、
 #    Carpet や Architectury API が LVT has incompatible changes で当たらない。
 #    2 段でやる。1 段目は slot ごと入れ替える(表に出ない一時変数も一緒に動く)。
 #    2 段目は残りを変数ごとに置き直す(1 つの slot を寿命の違う変数が使い回していて
 #    行き先が食い違うものは、slot ごとでは直せない)。
-# 2. 合成メソッド(lambda)の形を公式に合わせる(tools/lvtmatch の LambdaMatch)
-# 3. 書き換えたメソッドの stackmap frame を計算し直す(tools/lvtmatch の FrameFix)
+# 2. 合成メソッド(lambda)の形を公式に合わせる(tools/make/lvtmatch の LambdaMatch)
+# 3. 書き換えたメソッドの stackmap frame を計算し直す(tools/make/lvtmatch の FrameFix)
 # 4. 触っていないクラスは公式のバイトコードに戻す(tools/make/keep_vanilla_classes.py)
-# 5. 戻したクラスに無いメンバーへの参照を数える(tools/lvtmatch の LinkCheck)
-# 6. 公式と命令列が違うメソッドを数える(tools/lvtmatch の CodeDiff)
+# 5. 戻したクラスに無いメンバーへの参照を数える(tools/make/lvtmatch の LinkCheck)
+# 6. 公式と命令列が違うメソッドを数える(tools/make/lvtmatch の CodeDiff)
 #
 # 後処理はこのスクリプト 1 つだけにする。
 # ps1 の側に写しがあったころは、1.18.2 / 1.19.4 の jar に FrameFix と LvtMatch --vars が
@@ -38,7 +38,7 @@ CLASSES=$PW/paper-server/build/classes/java/main
 # それより前はクラス名が当たらないので、paperweight が名前を戻したものを使う
 # (バイトコードは公式のまま)。mache は codebook-minecraft.jar、classic はクローン直下の
 # minecraft.jar(decompileJar.jar はソースの jar なので当たらない)。
-# 版の表を持たずに済むように、bundler の jar に net/minecraft の名前が入っているかで見分ける。
+# バージョンの表を持たずに済むように、bundler の jar に net/minecraft の名前が入っているかで見分ける。
 BUNDLED=$PW/paper-server/.gradle/caches/paperweight/data/bundler/server.jar
 
 if unzip -l "$BUNDLED" net/minecraft/world/entity/Entity.class >/dev/null 2>&1; then
@@ -123,9 +123,9 @@ else
 fi
 
 # LinkCheck には、closure.sh の compileJava が書いたそのバージョンの依存の一覧(tools/make/maxerrs.gradle)を
-# 渡す。gradle のキャッシュ全体を渡していたころは、別の版の paper-api(26.2.build.135)や authlib を読んで、
+# 渡す。gradle のキャッシュ全体を渡していたころは、別のバージョンの paper-api(26.2.build.135)や authlib を読んで、
 # 作りたての作業場で missing が 590〜941 件出た(起動して run/libraries ができると 0 件)。
-# 一覧が無い作業場(この版より前に組んだもの)では、上と同じ置き場を渡す。
+# 一覧が無い作業場(このバージョンより前に組んだもの)では、上と同じ置き場を渡す。
 LINK_LIBS=$BUILD/compile-classpath.txt
 if [ -f "$LINK_LIBS" ]; then
     LINK_LIBS="@$(cygpath -m "$LINK_LIBS")"
@@ -180,7 +180,7 @@ fi
 # 外側に 1 行足しただけでも起きるので、数を出しておく。
 python tools/make/check_synthetic_names.py "$CLASSES_M" "$MOJANG" | tail -1 || true
 
-# 公式と命令列が違うメソッドを数える(tools/lvtmatch の CodeDiff)。
+# 公式と命令列が違うメソッドを数える(tools/make/lvtmatch の CodeDiff)。
 # 差し込みで意図して増える分だけのはずなので、増えたら何かが余計に触っている。
 # **同じ道具に組み上がった jar を渡して、同じ数になることも確かめること。**
 # paperweight の fixJarForReobf は field の所有クラスを書き換えるので、
@@ -189,10 +189,10 @@ python tools/make/check_synthetic_names.py "$CLASSES_M" "$MOJANG" | tail -1 || t
     "$(cygpath -m "$BUILD/code-differs.txt")"
 
 # patches/decompile/exprs.rules が method: で名指ししたメソッドが、公式と同じ命令列に
-# コンパイルされたかを確かめる(tools/lvtmatch の SemDiff)。exprs.rules は vanilla の式を
-# 書き換える規則で、verify_additive.py はメソッドの中に収まっていることしか見ない。
+# コンパイルされたかを確かめる(tools/make/lvtmatch の SemDiff)。exprs.rules は vanilla の式を
+# 書き換える rule。
 # 一致しなければここで止める(1.20.6 以前の AbstractHorse.getDismountLocationInDirection は
 # 命令の数も種類も同じまま条件の向きだけが逆で、上の CodeDiff の数には出なかった)。
-# 規則はバージョンで選ぶので、そのバージョンに当たる method: だけを tools/shifu.py methods で書き出して渡す。
+# rule はバージョンで選ぶので、そのバージョンに当たる method: だけを tools/shifu.py methods で書き出して渡す。
 python tools/shifu.py methods "$SHIFU_VERSION" "$BUILD/semdiff.rules"
 "$JAVA_HOME/bin/java" -cp "$CP" dev.shifu.lvtmatch.SemDiff "$CLASSES_M" "$MOJANG" "$(cygpath -m "$BUILD/semdiff.rules")"

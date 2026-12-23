@@ -1,5 +1,5 @@
 // Shifu: Paper 1.17.1 の paperweight 1.2.0 の組み立てを、1.16.5 以前の Paper に使う形にしたもの。
-// Spigot と Paper のパッチは tools/setup_spigot.py が spigot 名のまま当てて work/Spigot/Spigot-API と
+// Spigot と Paper のパッチは tools/make/setup_spigot.py が spigot 名のまま当てて work/Spigot/Spigot-API と
 // Spigot-Server に置く。paperweight にはそこから先(mojang の名前への写し、vanilla の逆コンパイル)だけをさせる。
 plugins {
     java
@@ -45,7 +45,7 @@ val spigotDecompiler: Configuration by configurations.creating
 
 repositories {
     mavenCentral()
-    // 1.15.2 以前の yarn は mergedv2 が無い。tools/setup_spigot.py が intermediary と v2 から作ってここに置く
+    // 1.15.2 以前の yarn は mergedv2 が無い。tools/make/setup_spigot.py が intermediary と v2 から作ってここに置く
     maven(file("shifu-maven").toURI()) {
         content {
             includeGroup("shifu.local")
@@ -148,7 +148,7 @@ tasks.register("printMinecraftVersion") {
     }
 }
 
-// Shifu: 1.14.3 以前は Mojang がサーバーの対応表を配っておらず、版の manifest に downloads.server_mappings が無い。
+// Shifu: 1.14.3 以前は Mojang がサーバーの対応表を配っておらず、バージョンの manifest に downloads.server_mappings が無い。
 // tools/make/setup_spigot.py が 1.14.4 の対応表から作ったもの(tools/make/borrow_mappings.py)を置き、downloadMappings は落とさずにそれを写す
 providers.gradleProperty("shifuServerMappings").orNull?.let { local ->
     tasks.withType<io.papermc.paperweight.tasks.DownloadTask>().matching { it.name == "downloadMappings" }.configureEach {

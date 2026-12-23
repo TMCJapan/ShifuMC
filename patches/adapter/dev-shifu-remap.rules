@@ -2,7 +2,7 @@
 #
 # Spigot 向けに組んだプラグイン(NMS を EntityPlayer の名前、欄とメソッドを難読化名で呼ぶ)を
 # 読み込むときに mojang 名へ写す(dev.shifu.remap.PluginRemapper、表は
-# tools/make_plugin_mappings.py)。Paper 1.18.2 / 1.19.4 はプラグインを写さないので、
+# tools/make/make_plugin_mappings.py)。Paper 1.18.2 / 1.19.4 はプラグインを写さないので、
 # 写さなければ ClassNotFoundException / NoSuchMethodError になる。
 
 # クラスを定義する直前。Commodore(古い API の書き換え)より前に写す。
@@ -15,7 +15,7 @@ with:
     clazz = Commodore.convert(clazz, !CraftMagicNumbers.isLegacy(pdf));
 
 # Paper 1.19.1 にはプラグインの provider の仕組み(PluginInitializerManager、paper-plugin.yml)が無い。
-# 1.18.2 の枝と同じく CraftServer.loadPlugins の前で控える。
+# 1.18.2 と同じく CraftServer.loadPlugins の前で控える。
 # 読み込む前に plugins の jar を走査して、プラグインのクラスの継承関係を控える
 # (親が NMS のクラスに宣言されたメソッドの名前を引くため)。update フォルダの入れ替えは
 # loadPlugins の中の SimplePluginManager.checkUpdate なので、走査の時点ではまだ古い jar が

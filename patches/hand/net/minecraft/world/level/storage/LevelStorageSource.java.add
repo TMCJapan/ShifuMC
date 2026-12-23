@@ -1,12 +1,12 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // LevelStorageSource.readExistingSavedData @26.2..
     // Paper は次元ごとの data ディレクトリを読むために dimension を足している。
     // 呼ぶのは CraftServer.createWorld(作った世界の WorldGenSettings を読む)と、Shifu では使わない
-    // PaperWorldLoader.loadWorldGenSettings。Paper と同じく次元のフォルダの data から読む。本体は vanilla の 3 引数の版の写しで、
-    // 読む場所の式だけを Paper の式にした。vanilla の版(world/data を読む)を呼んでいたときは、作った世界でも
+    // PaperWorldLoader.loadWorldGenSettings。Paper と同じく次元のフォルダの data から読む。本体は vanilla の 3 引数のメソッドの写しで、
+    // 読む場所の式だけを Paper の式にした。vanilla のメソッド(world/data を読む)を呼んでいたときは、作った世界でも
     // 主世界の WorldGenSettings が返り、createWorld が WorldCreator の種・構造物・型を使わなかった。
-    // 宣言は 1 行に畳んである。改行すると先頭行が vanilla の 3 引数版と同じ文字列になり、
+    // 宣言は 1 行に畳んである。改行すると先頭行が vanilla の 3 引数のメソッドと同じ文字列になり、
     // apply_shim_adds の二重挿入判定に掛かって入らない。
     public static <T extends SavedData> DataResult<T> readExistingSavedData(final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType) {
         Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id()));
@@ -51,7 +51,7 @@
 
 // LevelStorageAccess.LevelStorageAccess @1.20..1.21.1
     // CraftBukkit は次元ごとに別のフォルダを持つ。どの次元かを持たせるだけなので、
-    // vanilla の 2 引数の版へ渡してから入れる
+    // vanilla の 2 引数の構築子へ渡してから入れる
         LevelStorageAccess(final String directoryName, final Path path, final ResourceKey<LevelStem> dimensionType) throws IOException {
             this(directoryName, path);
             this.dimensionType = dimensionType;
@@ -75,12 +75,12 @@
 
 // LevelStorageSource.validateAndCreateAccess @1.21.3..1.21.11
     // CraftBukkit は世界ごとにフォルダを分けるので、開くときに次元の種別を渡す
-    // (LevelStorageSource.java.patch:339)。vanilla の 1 引数の版は種別を持たないので、
+    // (LevelStorageSource.java.patch:339)。vanilla の 1 引数のメソッドは種別を持たないので、
     // 開いたあとに欄へ入れるだけにする。欄は make_shim が Paper のパッチから足している。
     //
     // 種別を入れた LevelStorageAccess(createWorld の世界)の getDimensionPath は、Paper と同じく種別で決める
     // (patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
-    // サーバーの storageSource は vanilla の Main が 1 引数の版で開くので種別は null のままで、vanilla の行が走る。
+    // サーバーの storageSource は vanilla の Main が 1 引数のメソッドで開くので種別は null のままで、vanilla の行が走る。
     public LevelStorageSource.LevelStorageAccess validateAndCreateAccess(final String saveName, final ResourceKey<LevelStem> dimensionType)
             throws IOException, ContentValidationException {
         final LevelStorageSource.LevelStorageAccess access = this.validateAndCreateAccess(saveName);
@@ -90,7 +90,7 @@
     }
 
 // LevelStorageSource.c @1.17
-    // CraftServer.createWorld が呼ぶ CraftBukkit の版(次元を取る)。paperweight 1.1.8 の写しで spigot の名前 c のまま
+    // CraftServer.createWorld が呼ぶ CraftBukkit のメソッド(次元を取る)。paperweight 1.1.8 の写しで spigot の名前 c のまま
     // 残っている(1.17.1 からは createAccess)。生成器は 1 文字の名前を写さないので、Paper と同じ本体をここに置く。
     public LevelStorageSource.LevelStorageAccess c(final String s,
             final net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.LevelStem> dimensionType)

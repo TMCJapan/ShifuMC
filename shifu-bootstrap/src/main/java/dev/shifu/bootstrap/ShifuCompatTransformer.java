@@ -42,7 +42,7 @@ final class ShifuCompatTransformer extends GameTransformer {
 	private Map<String, List<Rule>> rules = Map.of();
 	private FabricLauncher launcher;
 
-	/** 対象が Paper か素の vanilla かは locateGame まで分からないので、規則は後から入れる。 */
+	/** 対象が Paper か素の vanilla かは locateGame まで分からないので、rule は後から入れる。 */
 	void setRules(Map<String, List<Rule>> rules) {
 		this.rules = rules;
 	}
@@ -251,7 +251,7 @@ final class ShifuCompatTransformer extends GameTransformer {
 	 * MOD 側が正規表現セレクタを使っていると、そのブリッジまで拾ってしまう。
 	 * 例: {@code /^with/ desc=/CommandSourceStack;$/} は
 	 * {@code net.minecraft.commands.CommandSourceStack} を返すメソッドだけを狙っているが、
-	 * Paper が足した {@code io.papermc.paper.command.brigadier.CommandSourceStack} 版にも当たる。
+	 * Paper が足した {@code io.papermc.paper.command.brigadier.CommandSourceStack} を返すメソッドにも当たる。
 	 *
 	 * <p>セレクタを絞るだけなので **機能は失われない**。
 	 */

@@ -28,11 +28,11 @@ import org.objectweb.asm.tree.MethodNode;
  * 命令列には触らない。
  *
  * <pre>
- * java -cp tools/build/lvtmatch dev.shifu.lvtmatch.AtFlags &lt;クラスの置き場&gt; &lt;AT&gt; &lt;公式の jar&gt;
+ * java -cp build/&lt;バージョン&gt;/lvtmatch dev.shifu.lvtmatch.AtFlags &lt;クラスの置き場&gt; &lt;AT&gt; &lt;公式の jar&gt;
  * </pre>
  *
  * <p>1.19.4 / 1.18.2 の vanilla の木は、paperweight の逆コンパイル(ForgeFlower)が通らないので
- * {@code fixJar.jar} を Vineflower で戻し直している(docs/DEVELOPING.md)。{@code fixJar.jar} は
+ * {@code fixJar.jar} を Vineflower で戻し直している(tools/make/vanilla-tree.ps1)。{@code fixJar.jar} は
  * AT を当てる前の jar なので、この木から組んだクラスは Paper が広げた可視性を持たない
  * (9-16 のビルドで 1.19.4 は 64 件、1.18.2 は 65 件。{@code Level.rainLevel} が protected のまま、
  * {@code SimpleContainer.items} が private のまま、など)。Paper の jar に向けて書かれたプラグインが

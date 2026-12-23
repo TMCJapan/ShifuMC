@@ -44,7 +44,7 @@ import org.bukkit.inventory.InventoryView;
  * {@code handleContainerClick} をそのまま写したもの。画面の中身を読むだけで、
  * 何も書き換えない。
  *
- * <p>読んだ位置: Paper-Server 1.20.6
+ * <p>読んだ位置(Paper 1.20.6): Paper-Server
  * {@code src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java}
  * の {@code handleContainerClick}。
  */
@@ -56,7 +56,7 @@ import org.bukkit.inventory.InventoryView;
  * {@code handleContainerClick} をそのまま写したもの。画面の中身を読むだけで、
  * 何も書き換えない。
  *
- * <p>読んだ位置: Paper-Server 1.20.6
+ * <p>読んだ位置(Paper 1.20.6): Paper-Server
  * {@code src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java}
  * の {@code handleContainerClick}。
  */
@@ -68,7 +68,7 @@ import org.bukkit.inventory.InventoryView;
  * {@code handleContainerClick} をそのまま写したもの。画面の中身を読むだけで、
  * 何も書き換えない。
  *
- * <p>参照した位置(Paper 26.2):
+ * <p>読んだ位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1989-2274}
  *
  * <p>1.21.3 の Paper は袋(BundleItem)の左右クリックを分けない(InventoryAction の袋の定数は 1.21.4 から)。
@@ -81,7 +81,7 @@ import org.bukkit.inventory.InventoryView;
  * {@code handleContainerClick} をそのまま写したもの。画面の中身を読むだけで、
  * 何も書き換えない。
  *
- * <p>参照した位置(Paper 26.2):
+ * <p>読んだ位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1989-2274}
  */
 final class InventoryClicks {

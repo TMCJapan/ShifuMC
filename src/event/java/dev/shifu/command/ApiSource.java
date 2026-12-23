@@ -169,7 +169,7 @@ public record ApiSource(net.minecraft.commands.CommandSourceStack handle) implem
         throw new IllegalArgumentException("組み直せないノード: " + node.getClass());
     }
 
-    /** 補完の CompletableFuture をそのまま返すだけの版(型合わせ)。 */
+    /** 補完の CompletableFuture をそのまま返すだけのメソッド(型合わせ)。 */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static CompletableFuture<Suggestions> suggest(final SuggestionProvider<CommandSourceStack> suggestions,
                                                          final CommandContext context, final SuggestionsBuilder builder)

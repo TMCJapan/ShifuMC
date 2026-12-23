@@ -137,7 +137,7 @@ count: 2
 """)
 
     def test_variant_order(self):
-        # コメントは付いている欄と一緒に動く。規則の頭のコメントは頭に残る
+        # コメントは付いている欄と一緒に動く。rule の頭のコメントは頭に残る
         self.check("""\
 # 説明
 file @1.21..: a/B.java
@@ -285,7 +285,7 @@ class CommandTest(unittest.TestCase):
             self.assertEqual(shifu.cmd_fmt(["--check", path]), 0)
 
     def test_patches(self):
-        # patches の全部のファイルで、整形しても規則の中身が変わらず、もう一度かけても変わらない
+        # patches の全部のファイルで、整形しても rule の中身が変わらず、もう一度かけても変わらない
         for path in shifu.rule_files():
             with open(path, encoding="utf-8") as handle:
                 once = fmt.format_text(handle.read(), os.path.relpath(path, shifu.PATCHES), shifu.versions())

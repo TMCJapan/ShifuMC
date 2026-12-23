@@ -251,7 +251,7 @@ record Namespace(Path mappings, Path remapClassPath) {
 	 * {@code -Dfabric.development=true} のままだと MOD にも true が見え、Fabric API の
 	 * {@code /debugconfig} のような vanilla に無いコマンドが増えていた。
 	 *
-	 * <p>書き換えた jar は元の jar のハッシュで印を付け、fabric-loader の版が変わったら作り直す。
+	 * <p>書き換えた jar は元の jar のハッシュで印を付け、fabric-loader のバージョンが変わったら作り直す。
 	 * 書き換えられなかったときは元の jar のまま起動する(MOD には true が見える)。
 	 */
 	static FabricArtifacts productionAnswer(FabricArtifacts fabric, Path shifuJar) throws InterruptedException {
@@ -352,7 +352,7 @@ record Namespace(Path mappings, Path remapClassPath) {
 	}
 
 // Namespace.serverMappings @..1.14.3
-	/** Mojang が配っているサーバーの proguard マッピングの URL。配っていない版(1.14.3 以前)は null。 */
+	/** Mojang が配っているサーバーの proguard マッピングの URL。配っていないバージョン(1.14.3 以前)は null。 */
 	private static String serverMappings(Downloader downloader, String minecraftVersion)
 			throws IOException, InterruptedException {
 		Map<String, Object> manifest = Json.object(Json.parse(downloader.getString(MANIFEST)));

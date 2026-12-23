@@ -8,7 +8,7 @@ Shifu の NMS は vanilla のまま置く。ただし `org.bukkit.craftbukkit.*`
 それが属する型の本体の末尾に足す。Paper のパッチは宣言と本体の書き換えを
 同じ hunk に混ぜて出すので、hunk 単位で取ると挙動変更まで入ってしまう。
 
-tools/rules/pretree.py が run(<patches/sources>, <vanilla の木>, <required-members.txt>, <譲る先>, <版>) を呼ぶ。
+tools/rules/pretree.py が run(<patches/sources>, <vanilla の木>, <required-members.txt>, <譲る先>, <バージョン>) を呼ぶ。
 """
 
 import importlib.util
@@ -264,7 +264,7 @@ def key_of(name, block):
 
     欄は名前だけ。**初期化子まで鍵にすると、逆コンパイラの方言の差
     (`1.0D` と `1.0`)で「Paper にしか無い」に化ける。**
-    メソッドは名前と引数の型。引数の名前と `final` は版で変わるので落とす。
+    メソッドは名前と引数の型。引数の名前と `final` はバージョンで変わるので落とす。
     """
     text = FINAL.sub("", head_of(block))
 
@@ -853,7 +853,7 @@ def already(lines, body, name):
 
 
 IMPORT = re.compile(r"^import\s+(?:static\s+)?[\w.]+(?:\.\*)?;\s*(?://.*)?$")
-# 26.1.1 から後のブランチの make_shim.py は、後ろに // の注記が付いた import を import と見ない
+# 26.1.1 から後は、後ろに // の注記が付いた import を import と見ない
 STRICT_IMPORT = re.compile(r"^import\s+(?:static\s+)?[\w.]+(?:\.\*)?;$")
 STRICT_FROM = "26.1.1.."
 
@@ -910,7 +910,7 @@ def run(patch_root, tree, required, skip, version):
     """要求されたメンバーを tree に足す。skip は足さない (対象, 名前) の集合。
 
     skip には patches/access で可視性を広げる要素と patches/hand で手で書いた要素を入れる
-    (tools/rules/pretree.py が統合した規則から作る)。どちらも、ここから足すと同じ名前が 2 つになる。
+    (tools/rules/pretree.py が統合した rule から作る)。どちらも、ここから足すと同じ名前が 2 つになる。
     """
     global IMPORT
 

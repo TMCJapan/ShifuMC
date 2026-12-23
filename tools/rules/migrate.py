@@ -1,38 +1,38 @@
-"""ver/* ブランチの規則を、全バージョン共通の規則にまとめる。
+"""ver/* ブランチの rule を、全バージョン共通の rule にまとめる。
 
     python tools/rules/migrate.py <出力の patches> <バージョン>... [--stages <段>,...] [--tree [<段>:]<バージョン>=<木>]...
 
 <バージョン> は古い順。ブランチ ver/<バージョン> の patches を git から読む。--stages を省くと書式 A の段
 (anon、wire、events)。書式 B の段(adapter、decompile、expr、narrow)は --stages adapter,decompile,expr や
 --stages narrow で選ぶ。
---tree はそのバージョンでその段の規則を照合する木。<段>: を省くと書式 A の段の木(書式 A の前の段の木)。
+--tree はそのバージョンでその段の rule を照合する木。<段>: を省くと書式 A の段の木(書式 A の前の段の木)。
 書式 B の段の木は、adapter が Paper の src/main/java、decompile が events まで当てた木、expr が
 decompile まで当てた木、narrow が access まで当てた木。木は次の 3 つに使う。
   - placeholder にしようとした名前がフィールドでないか(木に this.<名前> が無いか)
   - placeholder にした anchor が木で 1 つの名前の組に定まるか。複数か所になるものは placeholder にしない
-  - 同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わらないか。
+  - 同じ行に差し込む 2 つの rule の順が、元のブランチとまとめた後で入れ替わらないか。
     入れ替わるなら、そのバージョンの対応を切って元のファイルに残す(差し込む順が出力の違いになる)。
-    書式 B は同じファイルの規則を順に当てるので、同じファイルの 2 つの規則の順が入れ替わるものは全部切る
+    書式 B は同じファイルの rule を順に当てるので、同じファイルの 2 つの rule の順が入れ替わるものは全部切る
 
-隣り合うバージョンの間で規則を対応づける。対応づけるのは次のどれかで、相手が 1 つに決まるものだけ。
+隣り合うバージョンの間で rule を対応づける。対応づけるのは次のどれかで、相手が 1 つに決まるものだけ。
   1. file、anchor、insert、insert-after、count が全部同じ
   2. 同じ file で、違いが局所変数の名前だけ(全体、または anchor だけ)
   3. 同じ file で、anchor が同じ
   4. 同じ file で、insert と insert-after が同じ
   5. file だけが違う
   6. 同じ file で、本体が呼ぶ dev.shifu のメソッドの組が同じ
-決まらないものは対応させず、別の規則として version range で分ける。
+決まらないものは対応させず、別の rule として version range で分ける。
 
 まとめ方は、中身が全部のバージョンで同じならそのまま 1 つ。違いが局所変数の名前の置き換えだけなら
 placeholder(名前は新しいバージョンの名前)。それ以外は違う欄に version range を付けて並べる。
 anchor の一部のバージョンだけが名前の置き換えで揃うときは、そのバージョンの variant だけ placeholder にする。
-一部のバージョンにしか無い規則は、規則の前に versions: を付ける。
+一部のバージョンにしか無い rule は、rule の前に versions: を付ける。
 置き場所は新しいバージョンのファイル(26.2 の構成)。範囲の端は、調べたバージョンの最古と最新なら開いておく。
 
-書式 B の replace は anchor、with は insert と同じに扱う。replace は前後の空白を落として比べる
-(patch_adapter.py の照合と同じ)。with は当てたときに同じ行になる形にそろえて比べる。
+書式 B の replace は anchor、with は insert と同じに扱う。replace は前後の空白を落として比べる。
+with は当てたときに同じ行になる形にそろえて比べる。
 replace も with も 1 行なら前後の空白を落とし、それ以外は共通の字下げを落とす。
-ただし with に空行があると patch_adapter.py は字下げを落とさないので、そのまま残す。
+ただし with に空行があると、ブランチの道具は字下げを落とさないので、そのまま残す。
 method: はバージョンごとの並びが同じものを 1 つの variant にする。
 """
 
@@ -58,7 +58,7 @@ TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//.*|/\*.*?(?:\*/|$)
 
 
 class Old:
-    """既存の書式 A の規則 1 つ。tools/apply_events.py の parse と同じ読み方。"""
+    """ブランチの書式 A の rule 1 つ。"""
 
     def __init__(self, version, source, index, target):
         self.version = version
@@ -84,7 +84,7 @@ class Old:
 
 
 def read_old(text, version, source):
-    """(規則の並び, ファイルの終わりのコメント)。"""
+    """(rule の並び, ファイルの終わりのコメント)。"""
     rules = []
     target = None
     rule = None
@@ -133,7 +133,7 @@ def read_old(text, version, source):
             raise ValueError(f"{version} {source}: 知らない見出し {key!r}")
 
         if lead and rule is not None and key != "anchor" and key != "file":
-            # 規則の途中に書いたコメント。規則の前へ寄せる
+            # rule の途中に書いたコメント。rule の前へ寄せる
             rule.lead.extend(lead)
             lead = []
 
@@ -152,7 +152,7 @@ def dedent(lines):
 
 
 def canonical_with(old, new):
-    """with を、patch_adapter.apply で同じ行になる形にそろえる。"""
+    """with を、当てたときに同じ行になる形にそろえる。"""
     if len(old) == 1 and len(new) <= 1:
         return [new[0].strip()] if new else []
 
@@ -163,10 +163,10 @@ def canonical_with(old, new):
 
 
 def read_old_b(text, version, source):
-    """書式 B。(規則の並び, ファイルの終わりのコメント)。tools/patch_adapter.py の parse と同じ読み方。
+    """書式 B。(rule の並び, ファイルの終わりのコメント)。
 
-    塊の中のコメントの行は patch_adapter.py では読み飛ばされる。次の file / method / count / replace の
-    前にあるものは次の規則の前のコメントにする。with の前にあるものは読めないので止める。
+    塊の中のコメントの行は、ブランチの道具では読み飛ばされる。次の file / method / count / replace の
+    前にあるものは次の rule の前のコメントにする。with の前にあるものは読めないので止める。
     """
     rules = []
     target = None
@@ -255,7 +255,7 @@ def git(repo, *args):
 
 
 def load_version(repo, version, stage_names=STAGES):
-    """段ごとの規則の並び(apply_events.py の os.walk と同じ順)と、ファイルごとの情報。"""
+    """段ごとの rule の並び(当てる順)と、ファイルごとの情報。"""
     names = git(repo, "ls-tree", "-r", "--name-only", f"ver/{version}",
                 *[f"patches/{s}" for s in stage_names]).split()
     stages = {stage: [] for stage in stage_names}
@@ -537,7 +537,7 @@ def label(rule):
 
 
 class Chain:
-    """バージョンをまたいで同じ規則。members は古い順。"""
+    """バージョンをまたいで同じ rule。members は古い順。"""
 
     def __init__(self, stage):
         self.stage = stage
@@ -602,14 +602,14 @@ def find_spans(trees, rule):
 
 
 def walk_key(source):
-    """apply_events.py の os.walk の順: 同じフォルダのファイルが先、下のフォルダは後。"""
+    """rule のファイルの順: 同じフォルダのファイルが先、下のフォルダは後。"""
     parts = source.split("/")
 
     return [(1, p) if i < len(parts) - 1 else (0, p) for i, p in enumerate(parts)]
 
 
 def same_result(lines, first, second):
-    """書式 B の規則を first の順と second の順で当てて、どちらも当たり、同じ中身になるか。"""
+    """書式 B の rule を first の順と second の順で当てて、どちらも当たり、同じ中身になるか。"""
     def run(order):
         for rule in order:
             hits = anchors.find_replace(lines_now[0], rule.anchor)
@@ -629,9 +629,9 @@ def same_result(lines, first, second):
 
 
 def order_conflicts(versions, per_version, chains, layout, trees, stages=STAGES):
-    """同じ行に差し込む 2 つの規則の順が、元のブランチとまとめた後で入れ替わるもの。(Chain, バージョン) の並び。
+    """同じ行に差し込む 2 つの rule の順が、元のブランチとまとめた後で入れ替わるもの。(Chain, バージョン) の並び。
 
-    trees は {段: {バージョン: 木}}。書式 B の段は、同じファイルの規則の順が入れ替わり、そのバージョンの木で
+    trees は {段: {バージョン: 木}}。書式 B の段は、同じファイルの rule の順が入れ替わり、そのバージョンの木で
     入れ替えた順に当てると結果が変わる(または確かめられない)ものの、順が入れ替わる組の全部。
     """
     rank = {}
@@ -936,9 +936,9 @@ def link(versions, per_version, trees, stages=STAGES):
 
 
 def place(versions, chains, files_by_version):
-    """出力のファイルごとの規則の並び。置き場所は一番新しいバージョンのファイル。
+    """出力のファイルごとの rule の並び。置き場所は一番新しいバージョンのファイル。
 
-    並びは新しいバージョンの並びを基にし、新しいバージョンに無い規則は、そのバージョンの並びで直前にある規則の後に入れる。
+    並びは新しいバージョンの並びを基にし、新しいバージョンに無い rule は、そのバージョンの並びで直前にある rule の後に入れる。
     """
     owner = {}
 
@@ -959,13 +959,13 @@ def place(versions, chains, files_by_version):
                 target = out[source]
                 at = len(target)
 
-                # 直前の規則で、もう置いてあるもの
+                # 直前の rule で、もう置いてあるもの
                 for back in range(rule.index - 2, -1, -1):
                     previous = owner[(version, source, rules[back].index)]
 
                     if previous in target:
                         at = target.index(previous) + 1
-                        # 同じ場所に入れた規則の後ろへ
+                        # 同じ場所に入れた rule の後ろへ
                         while at < len(target) and target[at].members[-1].version == version \
                                 and target[at].members[-1].source == source \
                                 and target[at].members[-1].index < rule.index:
@@ -980,7 +980,7 @@ def place(versions, chains, files_by_version):
 
                 target.insert(at, chain)
 
-    # 大文字小文字だけ違う名前は Windows では同じファイルになる。新しいバージョンの名前に寄せ、古い方の規則を前に置く
+    # 大文字小文字だけ違う名前は Windows では同じファイルになる。新しいバージョンの名前に寄せ、古い方の rule を前に置く
     newest = {}
 
     for version in versions:
@@ -1071,7 +1071,7 @@ def main():
     chains = [chain for stage in stages for chain in link(versions, per_version, by_stage[stage], (stage,))]
     layout = place(versions, chains, files_by_version)
 
-    # 同じ行に差し込む規則の順が元と入れ替わるなら、そのバージョンの対応を切る(順が出力の違いになる)
+    # 同じ行に差し込む rule の順が元と入れ替わるなら、そのバージョンの対応を切る(順が出力の違いになる)
     while True:
         conflicts = order_conflicts(versions, per_version, chains, layout, by_stage, stages)
 

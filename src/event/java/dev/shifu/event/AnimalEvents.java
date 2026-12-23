@@ -578,7 +578,7 @@ public final class AnimalEvents {
     }
 // @..1.19.2
 
-    // EntityFertilizeEggEvent は Paper API に無い(規則も外した)
+    // EntityFertilizeEggEvent は Paper API に無い
 // @end
 
 // AnimalEvents.enterLove @1.16.1..
@@ -824,7 +824,7 @@ public final class AnimalEvents {
 // @..1.21.1
 
 // @..1.14
-    // キツネとパンダの EntityPickupItemEvent の発火は外した。1.14 の Paper は出さない
+    // 1.14 の Paper は、キツネとパンダの EntityPickupItemEvent を出さない
 // @end
 
     // ------------------------------------------------------------ 個別の動物
@@ -1029,7 +1029,7 @@ public final class AnimalEvents {
      * StriderTemperatureChangeEvent。{@code Strider.tick} で震えの状態が変わるときだけ発火する
      * (変わらないときは呼ぶ側が短絡させる)。
      *
-     * <p>StriderTemperatureChangeEvent は取り消せない(CraftEventFactory の版も void)。
+     * <p>StriderTemperatureChangeEvent は取り消せない(CraftEventFactory のメソッドも void)。
      *
      * @return 書き換えてよいか。常に true
      */
@@ -1376,7 +1376,7 @@ public final class AnimalEvents {
     }
 // @..1.19.1
 
-    // EntityToggleSitEvent は Paper API に無い(規則も外した)
+    // EntityToggleSitEvent は Paper API に無い
 // @end
 
 // AnimalEvents.pigZap @1.16.1..1.21.1
@@ -1473,7 +1473,7 @@ public final class AnimalEvents {
 // @..1.14.4,1.15.2..1.17.1
 
 // @..1.17.1
-    // EntityDyeEvent は Paper API に無い(規則も外した)
+    // EntityDyeEvent は Paper API に無い
 // @end
 
 // AnimalEvents.sheepRegrowWool @..1.17.1,1.18.2..1.21.1
@@ -1600,7 +1600,7 @@ public final class AnimalEvents {
 // @..1.20.2
 
 // @1.17..1.20.2
-    // ShulkerDuplicateEvent は Paper API に無い(規則も外した)
+    // ShulkerDuplicateEvent は Paper API に無い
 // @..1.16.5
     // ShulkerDuplicateEvent は Paper API に無い(呼ぶ所は無かった)
 // @end
@@ -2003,7 +2003,7 @@ public final class AnimalEvents {
     }
 // @..1.14
 
-    // VillagerCareerChangeEvent の発火は外した。1.14 の Paper-API に無い
+    // VillagerCareerChangeEvent は 1.14 の Paper-API に無い
 // @..1.20.6
 
     // ------------------------------------------------------------ スライムの AI

@@ -86,7 +86,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
  *
  * **命令の数も種類も変わらない。名前だけ。** 対応が取れなかったものは一覧に書いて残す。
  *
- * <p>asm-commons の {@code ClassRemapper} を使わないのは、tools/lvtmatch/build.sh が
+ * <p>asm-commons の {@code ClassRemapper} を使わないのは、tools/make/lvtmatch/build.sh が
  * asm / asm-tree / asm-analysis しか載せないため。
  */
 public final class SyntheticMatch {

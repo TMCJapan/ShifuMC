@@ -27,7 +27,7 @@ import java.util.zip.ZipFile;
  * 1.17.1 以前の Shifu のサーバーを組み立てる。
  *
  * <p>1.18 からの vanilla の server.jar は bundler で、paperclip 3 は中の
- * {@code META-INF/versions/<版>/server-<版>.jar} に差分を当てる。1.17.1 以前の server.jar は
+ * {@code META-INF/versions/<バージョン>/server-<バージョン>.jar} に差分を当てる。1.17.1 以前の server.jar は
  * ライブラリを抱えた 1 つの jar で、paperclip 3 が差分を当てる先が無い。
  * Shifu のサーバーは差分の元を「落とした server.jar そのもの」({@code patches.list} の元のパスが {@code *})にして、
  * ここで当てる。並べ方(download-context、versions.list、libraries.list、差分の置き場)は paperclip 3 と同じ。

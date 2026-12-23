@@ -66,7 +66,7 @@ import org.slf4j.Logger;
  * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
- * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。今は Paper と同じく {@code <名前>/uid.dat} を読む
+ * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
  * (ShifuBootstrap.worldUuid)ので、移すときに前の置き場の uid.dat を {@code <名前>/uid.dat} へ移し(あれば置き換える)、
  * World.getUID() を前と同じにする。1.16.1 の Paper に CraftWorldInfo は無く、前の Shifu は {@code <名前>/uid.dat} を作らなかった。
  * 前の置き場の uid.dat は、移すものと同じ名前があるかを見るときに数えない。
@@ -97,7 +97,7 @@ import org.slf4j.Logger;
  * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
- * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。今は Paper と同じく {@code <名前>/uid.dat} を読む
+ * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
  * (ShifuBootstrap.worldUuid)ので、移すときに前の置き場の uid.dat を {@code <名前>/uid.dat} へ移し(あれば置き換える)、
  * World.getUID() を前と同じにする。1.16.2 の Paper に CraftWorldInfo は無く、前の Shifu は {@code <名前>/uid.dat} を作らなかった。
  * 前の置き場の uid.dat は、移すものと同じ名前があるかを見るときに数えない。
@@ -128,7 +128,7 @@ import org.slf4j.Logger;
  * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
- * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。今は Paper と同じく {@code <名前>/uid.dat} を読む
+ * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
  * (ShifuBootstrap.worldUuid)ので、移すときに前の置き場の uid.dat を {@code <名前>/uid.dat} へ移し(あれば置き換える)、
  * World.getUID() を前と同じにする。1.16.3 の Paper に CraftWorldInfo は無く、前の Shifu は {@code <名前>/uid.dat} を作らなかった。
  * 前の置き場の uid.dat は、移すものと同じ名前があるかを見るときに数えない。
@@ -159,7 +159,7 @@ import org.slf4j.Logger;
  * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
- * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。今は Paper と同じく {@code <名前>/uid.dat} を読む
+ * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
  * (ShifuBootstrap.worldUuid)ので、移すときに前の置き場の uid.dat を {@code <名前>/uid.dat} へ移し(あれば置き換える)、
  * World.getUID() を前と同じにする。1.16.4 の Paper に CraftWorldInfo は無く、前の Shifu は {@code <名前>/uid.dat} を作らなかった。
  * 前の置き場の uid.dat は、移すものと同じ名前があるかを見るときに数えない。
@@ -192,7 +192,7 @@ import org.slf4j.Logger;
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
- * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。今は Paper と同じく {@code <名前>/uid.dat} を読む
+ * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
  * (ShifuBootstrap.worldUuid)ので、移すときに前の置き場の uid.dat を {@code <名前>/uid.dat} へ移し(あれば置き換える)、
  * World.getUID() を前と同じにする。1.16.5 の Paper に CraftWorldInfo は無く、前の Shifu は {@code <名前>/uid.dat} を作らなかった。
  * 前の置き場の uid.dat は、移すものと同じ名前があるかを見るときに数えない。
@@ -1291,7 +1291,7 @@ public final class CreatedWorldLayout {
 
 // CreatedWorldLayout.moveOldLayout @1.16.5
     /**
-     * CraftServer.createWorld が、c(Paper が足した 2 引数の版)で世界のフォルダの session.lock を取り、
+     * CraftServer.createWorld が、c(Paper が足した 2 引数のメソッド)で世界のフォルダの session.lock を取り、
      * convertFromRegionFormatIfNeeded を呼んだあとに呼ぶ
      * (patches/adapter/org-bukkit-craftbukkit-CraftServer-cwlayout.rules)。止めるときは access を閉じて session.lock を放してから投げる。
      */
@@ -1414,7 +1414,7 @@ public final class CreatedWorldLayout {
 
 // CreatedWorldLayout.moveOldLayout @1.16.1..1.16.4
     /**
-     * CraftServer.createWorld が、c(Paper が足した 2 引数の版)で世界のフォルダの session.lock を取り、
+     * CraftServer.createWorld が、c(Paper が足した 2 引数のメソッド)で世界のフォルダの session.lock を取り、
      * convertFromRegionFormatIfNeeded を呼んだあとに呼ぶ
      * (patches/adapter/org-bukkit-craftbukkit-CraftServer-cwlayout.rules)。止めるときは access を閉じて session.lock を放してから投げる。
      */

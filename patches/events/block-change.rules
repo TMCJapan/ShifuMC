@@ -1,6 +1,4 @@
-# Paper が setBlock を発火つきの版に置き換えた箇所。tools/make_block_events.py が出したもの。
-#
-#     python tools/make_block_events.py <patches/sources> <木> patches/events/block-change.rules
+# Paper が setBlock を発火つきのメソッドに置き換えた箇所。
 #
 # vanilla の setBlock の行は残す。置く前に控えを取り(登録が無ければ null)、
 # 置いたあとに発火して、取り消されたら控えに戻す。通る経路は vanilla のまま。
@@ -8,10 +6,7 @@
 #
 # Paper が発火を if (!...) { return; } で置いて抜けているものは、発火のあとに同じ文で抜ける。
 # 大釜で vanilla が setBlock より先に手持ちを入れ替えるものは、入れ替えの手前で発火する
-# (置いたあとに戻す形では手持ちが戻らない)。--covered に渡した規則と同じ位置のものは出さない。
-#
-#     python tools/make_block_events.py <patches/sources> <木> patches/events/block-change.rules \
-#         --covered patches/events/generated
+# (置いたあとに戻す形では手持ちが戻らない)。
 
 # handleCauldronLevelChangeEvent
 versions: 26.1.1..
@@ -138,7 +133,6 @@ insert-after @1.17..1.19.4:
 insert-after @1.20..:
     dev.shifu.event.ShifuEvents.blockForm(this.level(), $snowPos, shifuBlock5, net.minecraft.world.level.block.Block.UPDATE_ALL, this);
 
-# 上の版の規則に無い、前の規則(この版の行に合わせてあったもの)
 # handleBlockFormEvent
 versions: ..1.15.2
 file: net/minecraft/world/level/block/LiquidBlock.java
@@ -1159,7 +1153,7 @@ insert-after @26.3..:
         return;
     }
 
-# 雨・雪・鍾乳石で大釜が満ちる(cycle(LEVEL))。上の版(1.21.3)の規則には無いので、前の 1.21.1 の規則を残した
+# 雨・雪・鍾乳石で大釜が満ちる(cycle(LEVEL))。1.21.1 以下だけに当てる
 # handleCauldronLevelChangeEvent
 versions: 1.17..1.21.1
 file: net/minecraft/world/level/block/LayeredCauldronBlock.java

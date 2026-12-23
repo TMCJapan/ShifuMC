@@ -1,18 +1,18 @@
-"""anchor をバージョンごとの木で照合して lock に書き(resolve)、lock を使って規則を当てる(apply)。
+"""anchor をバージョンごとの木で照合して lock に書き(resolve)、lock を使って rule を当てる(apply)。
 
 当てる段は closure.sh と同じ順で adapter -> anon -> wire -> events -> decompile -> expr。
 adapter は Paper の src/main/java(アダプタ層の木)に、ほかは vanilla の木に当てる。各段の anchor は、
 前の段を当てた後の木で照合する。resolve も apply も同じ関数で段を当てるので、lock の sha1 と行番号は
 apply がその段で見るファイルの中身と一致する。
 
-書式 A(anon、wire、events)の照合は tools/apply_events.py と同じ。行の前後の空白を落として比べ、
-count 個(既定 1)に定まらなければ止める。差し込みの字下げと `// Shifu - <label>` の行も同じ。
+書式 A(anon、wire、events)の照合は、行の前後の空白を落として比べ、
+count 個(既定 1)に定まらなければ止める。差し込む行には anchor の字下げと `// Shifu - <label>` の行を付ける。
 
-書式 B(adapter、decompile、expr)の照合と書き換えは tools/patch_adapter.py と同じ。replace が 1 行なら
+書式 B(adapter、decompile、expr)は、replace が 1 行なら
 行の一部として照合し(当たった行の数を count と比べる)、with も 1 行以下なら行の中の文字を置き換える。
 それ以外は行の並びで照合し、行ごと差し替える。差し替える行は、with の共通の字下げを落として、照合した先頭の行の
-字下げを足す(patch_adapter.py は with に空行があると共通の字下げを落とさなかった)。同じファイルの規則は並び順に
-1 つずつ当てるので、後の規則は前の規則を当てた後の中身で照合する。
+字下げを足す。同じファイルの rule は並び順に
+1 つずつ当てるので、後の rule は前の rule を当てた後の中身で照合する。
 """
 
 import hashlib
@@ -38,7 +38,7 @@ HEADER = """\
 
 
 def load_rules(patches):
-    """段ごとの規則の並び。並びは apply_events.py の os.walk と同じ(ファイル名順、下のフォルダは後)。"""
+    """段ごとの rule の並び(ファイル名順、下のフォルダは後)。"""
     out = {}
 
     for stage, _ in STAGES:
@@ -167,7 +167,7 @@ def match_anchor(lines, anchor, names, count):
 
 
 def find_exact(lines, anchor, count):
-    """apply_events.find_all と同じ厳密な照合。先頭の行番号(0 始まり)の並び。"""
+    """行の前後の空白だけを落とした厳密な照合。先頭の行番号(0 始まり)の並び。"""
     want = [text.strip() for text in anchor]
     hits = []
 
@@ -188,7 +188,7 @@ STRING = re.compile(r'"(?:[^"\\]|\\.)*"' + r"|'(?:[^'\\]|\\.)*'")
 
 
 def brace_delta(lines):
-    """差し込む行の中括弧の差(26.2 の apply_events.py と同じ)。囲む形の片方だけが当たると 0 にならない。"""
+    """差し込む行の中括弧の差。囲む形の片方だけが当たると 0 にならない。"""
     total = 0
 
     for line in lines:
@@ -226,7 +226,7 @@ class Tree:
 
 
 def find_replace(lines, old):
-    """patch_adapter.find と同じ。1 行なら部分一致、複数行なら行の並び。当たった行(0 始まり)の並び。"""
+    """1 行なら部分一致、複数行なら行の並び。当たった行(0 始まり)の並び。"""
     if len(old) == 1:
         needle = old[0].strip()
 
@@ -264,7 +264,7 @@ def match_replace(lines, old, names, count):
     """placeholder 込みの replace を照合する。(当たった行 0 始まりの並び, bind)。
 
     0 か所、count と違う数、同じ placeholder に別々の名前が入る、のどれかで LookupError。
-    名前を入れた replace を patch_adapter.find と同じ照合で探し直し、当たる行が違っても止める。
+    名前を入れた replace を find_replace で探し直し、当たる行が違っても止める。
     """
     names = [name for name in names if rulefile.used(old, [name])]
     bind = {}
@@ -309,9 +309,9 @@ def match_replace(lines, old, names, count):
 
 
 def apply_replace_stage(tree, selected, entries, resolving=False):
-    """書式 B の段を当てる。resolving なら照合して entries({規則: Entry})を作る。
+    """書式 B の段を当てる。resolving なら照合して entries({rule: Entry})を作る。
 
-    (書き換えたファイルの名前の並び, 止まった理由の並び)。resolve では止まったファイルの残りの規則を飛ばす。
+    (書き換えたファイルの名前の並び, 止まった理由の並び)。resolve では止まったファイルの残りの rule を飛ばす。
     apply では最初の理由で LookupError。
     """
     done = []
@@ -361,7 +361,7 @@ def apply_replace_stage(tree, selected, entries, resolving=False):
 
 
 def check_entry(entries, rule, target, sha1):
-    """lock の 1 件が規則と木に合うか。合わなければ LookupError。"""
+    """lock の 1 件が rule と木に合うか。合わなければ LookupError。"""
     entry = entries.get(rule.id)
 
     if entry is None:
@@ -389,7 +389,7 @@ def by_target(selected):
 
 
 def apply_stage(tree, selected, entries, label):
-    """1 つの段を当てる。selected は規則の並び順。書き換えたファイルの名前の並びを返す。"""
+    """1 つの段を当てる。selected は rule の並び順。書き換えたファイルの名前の並びを返す。"""
     done = []
 
     for target, rules in by_target(selected).items():
@@ -457,7 +457,7 @@ def trees_of(root, adapter_root):
 def resolve(root, rules, version, adapter_root=None):
     """lock の Entry の並びと、止まった理由の並び。止まった段より後は照合しない。
 
-    adapter_root はアダプタ層の木。そのバージョンに adapter の規則があれば要る。
+    adapter_root はアダプタ層の木。そのバージョンに adapter の rule があれば要る。
     """
     trees = trees_of(root, adapter_root)
     entries = []

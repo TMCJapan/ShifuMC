@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """mojang の名前に写した 1.16.5 以前の Paper-Server から、元の宣言と重なった OBFHELPER を外す。
 
-    python tools/drop_colliding_obfhelpers.py <Paper-Server の src/main/java> [--write]
+    python tools/make/drop_colliding_obfhelpers.py <Paper-Server の src/main/java> [--write]
 
 1.16.5 以前の Paper は、難読化名のメソッドや欄に読める名前の別名を足している(`// Paper - OBFHELPER`)。
 

@@ -15,9 +15,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Paper の世界の設定(paper.yml の world-settings の prevent-moving-into-unloaded-chunks)が true のとき、
  * 読み込まれていないチャンクへの移動を止める。
- * 規則は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
+ * rule は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
  *
- * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。規則は vanilla の行へ進む。
+ * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。rule は vanilla の行へ進む。
  * 行き先の座標のチャンクが無ければ止める(Paper は Level.hasChunk)。
  * Paper の API に PlayerFailMoveEvent は無い(1.20.1 から)。Paper と同じく止めるだけ。
  *
@@ -26,9 +26,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Paper の世界の設定(paper.yml の world-settings の prevent-moving-into-unloaded-chunks)が true のとき、
  * 読み込まれていないチャンクへの移動を止める。
- * 規則は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
+ * rule は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
  *
- * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。規則は vanilla の行へ進む。
+ * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。rule は vanilla の行へ進む。
  * 行き先の座標のチャンクが読み込まれていなければ止める。Paper はプレイヤーを Level.getChunkIfLoadedImmediately、
  * 乗り物を Level.hasChunk で見る。
  * 1.14.3 の Paper の API に PlayerFailMoveEvent は無い(1.20.1 から)。Paper と同じく止めるだけ。
@@ -38,9 +38,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Paper の世界の設定(paper.yml の world-settings の prevent-moving-into-unloaded-chunks)が true のとき、
  * 読み込まれていないチャンクへの移動を止める。
- * 規則は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
+ * rule は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
  *
- * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。規則は vanilla の行へ進む。
+ * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。rule は vanilla の行へ進む。
  * 行き先の座標のチャンクが読み込まれていなければ止める(Paper は Level.getChunkIfLoadedImmediately)。
  * Paper の API に PlayerFailMoveEvent は無い(1.20.1 から)。Paper と同じく止めるだけ。
  *
@@ -49,9 +49,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Paper の世界の設定(paper.yml の world-settings の prevent-moving-into-unloaded-chunks)が true のとき、
  * 読み込まれていないチャンクへの移動を止める。
- * 規則は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
+ * rule は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
  *
- * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。規則は vanilla の行へ進む。
+ * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。rule は vanilla の行へ進む。
  * 移動の前後を囲む箱(プレイヤーと、乗り物なら乗り物も)を 3 ブロック広げた範囲のチャンクが、
  * どれか 1 つでも読み込まれていなければ止める(Paper の ServerLevel.areChunksLoadedForMove)。
  * 1.18.2 の Paper の API に PlayerFailMoveEvent は無い(1.20.1 から)。Paper と同じく止めるだけ。
@@ -61,9 +61,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Paper の世界の設定(paper-world-defaults.yml(世界ごとは paper-world.yml)の chunks.prevent-moving-into-unloaded-chunks)が true のとき、
  * 読み込まれていないチャンクへの移動を止める。
- * 規則は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
+ * rule は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
  *
- * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。規則は vanilla の行へ進む。
+ * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。rule は vanilla の行へ進む。
  * 移動の前後を囲む箱(プレイヤーと、乗り物なら乗り物も)を 3 ブロック広げた範囲のチャンクが、
  * どれか 1 つでも読み込まれていなければ止める(Paper の ServerLevel.areChunksLoadedForMove)。
  * Paper の API に PlayerFailMoveEvent は無い(1.20.1 から)。Paper と同じく止めるだけ。
@@ -73,9 +73,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Paper の世界の設定(paper-world-defaults.yml(世界ごとは paper-world.yml)の chunks.prevent-moving-into-unloaded-chunks)が true のとき、
  * 読み込まれていないチャンクへの移動を止める。
- * 規則は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
+ * rule は patches/events/generated/net-minecraft-server-network-ServerGamePacketListenerImpl-unloadedmove.rules。
  *
- * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。規則は vanilla の行へ進む。
+ * <p>設定が false(Paper の既定)のときは、設定を読んで false を返す。rule は vanilla の行へ進む。
  * 移動の前後を囲む箱(プレイヤーと、乗り物なら乗り物も)を 3 ブロック広げた範囲のチャンクが、
  * どれか 1 つでも読み込まれていなければ止める(Paper の ServerLevel.areChunksLoadedForMove)。
  * プレイヤーを止めるときは PlayerFailMoveEvent を MOVED_INTO_UNLOADED_CHUNK で出し、プラグインが許したら止めない。

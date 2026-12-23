@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """プラグインが呼ぶ NMS のメンバーのうち、Shifu のサーバーに無いものを出す。
 
-    python tools/missing_members.py <サーバーの jar> <プラグインの jar> [<接頭辞>]
+    python tools/make/missing_members.py <サーバーの jar> <プラグインの jar> [<接頭辞>]
 
 Paper は NMS に独自のメソッドを足していて、**アダプタ層を通さずに直に呼ぶプラグインがある**
 (FastAsyncWorldEdit、ProtocolLib、NBT-API など)。shim の閉包はアダプタ層の要求からしか

@@ -4,9 +4,9 @@
 
 コンパイルするもの。
   - src/event の全部のファイル(tools/shifu.py src で書き出すもの)
-  - vanilla の木のうち、dev.shifu を参照するファイルと、hand か書式 A・B の規則(anon、wire、events、decompile、
+  - vanilla の木のうち、dev.shifu を参照するファイルと、hand か書式 A・B の rule(anon、wire、events、decompile、
     expr)で書き換えたファイル。木は --base-tree(省くと local.toml の base_tree。pretree --base で作る木)に
-    pretree.lock で前の段を、anchors.lock で規則を当てたもの。どちらも lock と照合し、違えば止まる
+    pretree.lock で前の段を、anchors.lock で rule を当てたもの。どちらも lock と照合し、違えば止まる
   - アダプタ層の木(--adapter-tree、省くと local.toml の adapter_tree)のうち、patches/adapter で書き換えたファイル。
     classic のアダプタ層には net/minecraft のファイルもある。vanilla の側にも同じパスがあれば vanilla の側だけを
     コンパイルし(同じクラスが 2 つあると javac が止まる)、外したものを <出力>/skipped.txt に書く
@@ -20,12 +20,12 @@ libraries の jar と、Gradle のキャッシュ(GRADLE_USER_HOME、無けれ�
 1.19.4 以前のこのクラスは、tools/make/postcompile.sh が触っていないものを公式のバイトコードに戻した後なので、Paper が
 可視性を広げた型などが見えず、組めるソースでもエラーが出る(1.19.4 で 1 件、1.16.5 で 4 件)。
 
-JDK は 1.14〜1.20.4 が 17、1.20.5〜1.21.11 が 21、26.x が 25 以上(各ブランチの tools/env.sh と同じ)。置き場は
+JDK は 1.14〜1.20.4 が 17、1.20.5〜1.21.11 が 21、26.x が 25 以上。置き場は
 local.toml の jdk、環境変数 SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25、JAVA_HOME の順に探し、release ファイルの
 JAVA_VERSION で合うものを使う。
 
 エラーは <出力>/errors.txt に 1 行 1 件で書く。行は `<置き場>/<相対パス>: <メッセージ>` で、javac が続けて
-symbol: を出すものは ` | ` で後ろにつなぐ。行番号は落とす(規則を変えると行がずれるので、前後で比べられるように)。
+symbol: を出すものは ` | ` で後ろにつなぐ。行番号は落とす(rule を変えると行がずれるので、前後で比べられるように)。
 """
 
 import glob
@@ -112,7 +112,7 @@ def classpath(version, conf, gradle_home):
 
 
 def build_trees(version, base, adapter):
-    """前の段と規則を当てた中身。(vanilla の Tree, アダプタ層の Tree, vanilla の対象, アダプタ層の対象)。"""
+    """前の段と rule を当てた中身。(vanilla の Tree, アダプタ層の Tree, vanilla の対象, アダプタ層の対象)。"""
     with open(pretree.lock_path(version), encoding="utf-8") as handle:
         entries = prestage.parse_lock(handle.read())
 

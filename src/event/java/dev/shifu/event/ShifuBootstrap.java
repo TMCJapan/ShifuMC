@@ -37,7 +37,7 @@ import net.minecraft.server.MinecraftServer;
  * <p>設定の値は vanilla の NMS からは読まれない(Paper のパッチは当てていない)。
  * 読むのはアダプタ層と、そこから呼ばれるプラグインだけ。
  *
- * <p>参照した位置(Paper 26.2):
+ * <p>読んだ位置(Paper 26.2):
  * {@code paper-server patches/sources/net/minecraft/server/Services.java.patch:28},
  * {@code paper-server patches/sources/net/minecraft/server/dedicated/DedicatedServer.java.patch:105}
  */
@@ -170,7 +170,7 @@ public final class ShifuBootstrap {
      *
      * <p>vanilla(既定。渡されないときも含む)は {@code bukkit:<名前>} だけで登録する。プラグインがあるときは、
      * vanilla に無い名前を接頭辞なしでも足す。/help と /reload は vanilla のもの。
-     * paper は Paper と同じく接頭辞なしでも登録し、/help は Bukkit のものになる(この版の Paper は reload を
+     * paper は Paper と同じく接頭辞なしでも登録し、/help は Bukkit のものになる(このバージョンの Paper は reload を
      * {@code bukkit:reload} だけで登録する)。
      * 切り替える所は patches/adapter/org-bukkit-craftbukkit-command-CraftCommandMap.rules。
      */
@@ -182,7 +182,7 @@ public final class ShifuBootstrap {
      * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
      *
      * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、オフラインのサーバーで名前から UUID を引かない処理を入れる
-     * (規則は patches/events/proxy-login.rules)。
+     * (rule は patches/events/proxy-login.rules)。
      */
     public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
 
@@ -192,7 +192,7 @@ public final class ShifuBootstrap {
      * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
      *
      * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理を入れる
-     * (規則は patches/events/proxy-login.rules)。
+     * (rule は patches/events/proxy-login.rules)。
      */
     public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
 
@@ -202,7 +202,7 @@ public final class ShifuBootstrap {
      * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
      *
      * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインのサーバーで名前から UUID を引かない処理を入れる
-     * (規則は patches/events/proxy-login.rules)。
+     * (rule は patches/events/proxy-login.rules)。
      */
     public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
 
@@ -212,7 +212,7 @@ public final class ShifuBootstrap {
      * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
      *
      * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、online-mode のときに名前の字を Paper の範囲で確かめる処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理を入れる
-     * (規則は patches/events/proxy-login.rules)。
+     * (rule は patches/events/proxy-login.rules)。
      */
     public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
 
@@ -222,7 +222,7 @@ public final class ShifuBootstrap {
      * {@code -Dshifu.proxyLogin=vanilla|paper} を渡す(shifu-bootstrap の ServerLaunch。shifu.properties の proxy-login)。
      *
      * <p>vanilla(既定。渡されないときも含む)は入れない。paper は ProxyForwarding が Paper と同じく、bungeecord が無効なのに転送の形のホスト名が来たときに切る処理("Unknown data in login hostname")、オフラインの login で名前の字を確かめない処理、同じ名前のプレイヤーを追い出す処理、オフラインのサーバーで名前から UUID を引かない処理を入れる
-     * (規則は patches/events/proxy-login.rules)。
+     * (rule は patches/events/proxy-login.rules)。
      */
     public static final boolean paperProxyLogin = "paper".equals(System.getProperty("shifu.proxyLogin"));
 
@@ -1720,7 +1720,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.initializeConfigurations @1.19..1.19.4
     /**
      * Paper の設定(paper-global.yml と paper-world-defaults.yml)を読む。
-     * {@code GlobalConfiguration.get()} はこれが済むまで null を返す。1.19.4 の版は引数を取らない。
+     * {@code GlobalConfiguration.get()} はこれが済むまで null を返す。1.19.4 のものは引数を取らない。
      * 読んだあと、PROXY protocol を使う設定なら Paper と同じ行を出す({@link ProxyProtocol#logIfEnabled})。
      */
     public static void initializeConfigurations(final net.minecraft.server.MinecraftServer server) {
@@ -1747,7 +1747,7 @@ public final class ShifuBootstrap {
      */
     /**
      * Paper の設定(paper-global.yml と paper-world-defaults.yml)を読む。
-     * {@code GlobalConfiguration.get()} はこれが済むまで null を返す。1.20.1 の版は 1.19.4 と同じく引数を取らない
+     * {@code GlobalConfiguration.get()} はこれが済むまで null を返す。1.20.1 のものは 1.19.4 と同じく引数を取らない
      * (読んだ位置: Paper-Server(HEAD)src/main/java/io/papermc/paper/configuration/Configurations.java:100,142)。
      * 読んだあと、PROXY protocol を使う設定なら Paper と同じ行を出す({@link ProxyProtocol#logIfEnabled})。
      */
@@ -2151,7 +2151,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.16.1..1.16.5
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>サーバーの storageSource の世界(主世界、ネザー、ジ・エンド、データパックの次元)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1} など)の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -2940,7 +2940,7 @@ public final class ShifuBootstrap {
      * ただし 1.21 から vanilla は進捗を {@code data/<名前空間>/advancement/} から読み、loadAdvancement は {@code advancements/} に
      * 書くので、プラグインが書いた進捗は次の起動でも読まれない(Paper も同じ)。Shifu は vanilla の世界にパックを足さないよう
      * 起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにそのバージョンの pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      */
@@ -2978,7 +2978,7 @@ public final class ShifuBootstrap {
      * ただし 1.21 から vanilla は進捗を {@code data/<名前空間>/advancement/} から読み、loadAdvancement は {@code advancements/} に
      * 書くので、プラグインが書いた進捗は次の起動でも読まれない(Paper も同じ)。Shifu は vanilla の世界にパックを足さないよう
      * 起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにそのバージョンの pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      */
@@ -3011,7 +3011,7 @@ public final class ShifuBootstrap {
      *
      * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
      * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにそのバージョンの pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      */
@@ -3046,7 +3046,7 @@ public final class ShifuBootstrap {
      * ただし 1.21 から vanilla は進捗を {@code data/<名前空間>/advancement/} から読み、loadAdvancement は {@code advancements/} に
      * 書くので、プラグインが書いた進捗は次の起動でも読まれない(Paper も同じ)。Shifu は vanilla の世界にパックを足さないよう
      * 起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにそのバージョンの pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      */
@@ -3079,7 +3079,7 @@ public final class ShifuBootstrap {
      *
      * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
      * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにそのバージョンの pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      */
@@ -3351,7 +3351,7 @@ public final class ShifuBootstrap {
      *
      * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
      * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにそのバージョンの pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      */
@@ -3447,7 +3447,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.14.1
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3498,7 +3498,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.14.2
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3549,7 +3549,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.14.3
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3600,7 +3600,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.14.4
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3651,7 +3651,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.15
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3702,7 +3702,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.15.1
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3753,7 +3753,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @1.15.2
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3804,7 +3804,7 @@ public final class ShifuBootstrap {
 // ShifuBootstrap.worldUuid @..1.14
     /**
      * Bukkit から見た世界の UUID({@code CraftWorld.getUID()})。ServerLevel の構築子の終わりで入れる
-     * (patches/wire/net-minecraft-server-level-ServerLevel-worlds.rules)。
+     * (patches/wire/net-minecraft-server-level-ServerLevel.rules)。
      *
      * <p>主世界の LevelStorage の世界(主世界、地獄、果て。per-world の地獄と果ても)は、次元のフォルダ
      * (主世界は世界の直下、ほかは {@code DIM-1}、{@code DIM1})の {@code uid.dat} を使う。CraftServer.addWorld は
@@ -3881,7 +3881,7 @@ public final class ShifuBootstrap {
      *
      * <p>Paper は起動のたびにこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
      * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにその版の pack_format で書き直す)。
+     * 中身は Paper と同じ文字列。Paper と違い、在るときは書き直さない(Paper は起動のたびにそのバージョンの pack_format で書き直す)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      * <p>folder(欄 MinecraftServer.bukkitDataPackFolder)は loadDataPacks で入る。それより前に走るプラグインの onLoad と、
@@ -3922,7 +3922,7 @@ public final class ShifuBootstrap {
      *
      * <p>Paper は起動のたびに、無ければこのフォルダと pack.mcmeta を作るので、プラグインが書いた進捗は次の起動で vanilla がパック
      * {@code file/bukkit} として読む。Shifu は vanilla の世界にパックを足さないよう起動では作らず、初めて書くときに作る。
-     * 中身は Paper と同じ文字列。在るときは書き直さない。この版の Paper も無いときだけ書く(起動のたびに書き直すのは 1.14.4 から)。
+     * 中身は Paper と同じ文字列。在るときは書き直さない。このバージョンの Paper も無いときだけ書く(起動のたびに書き直すのは 1.14.4 から)。
      * 書けなかったときは Paper の loadAdvancement と同じく記録に残して続ける(Paper の起動時は例外で止まる)。
      *
      * <p>folder(欄 MinecraftServer.bukkitDataPackFolder)は loadDataPacks で入る。それより前に走るプラグインの onLoad と、

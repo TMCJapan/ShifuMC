@@ -33,7 +33,7 @@ if [ "$CHECK" = "--check" ]; then
 else
     shifu_clone_paper
 
-    # version.toml の paperweight(26.1.1)。Paper の commit が引く SNAPSHOT がいまは解決できないとき、版を固定する
+    # version.toml の paperweight(26.1.1)。Paper の commit が引く SNAPSHOT がいまは解決できないとき、バージョンを固定する
     if [ -n "$PAPERWEIGHT" ]; then
         sed -i 's/id("io.papermc.paperweight.core") version "[^"]*"/id("io.papermc.paperweight.core") version "'"$PAPERWEIGHT"'"/' "$PW/build.gradle.kts"
         say "paperweight: $(grep -o 'paperweight.core") version "[^"]*"' "$PW/build.gradle.kts")"
@@ -48,7 +48,7 @@ if [ ! -d "$TREE/net/minecraft" ]; then
         exit 1
     fi
 
-    # タスク名は paperweight の版で違う。1.21.x が使う 2.0.0-beta は applyPatches、
+    # タスク名は paperweight のバージョンで違う。1.21.x が使う 2.0.0-beta は applyPatches、
     # 26.x は applyAllPatches。名前が無いときだけもう一方を試す。
     say "パッチを当てて逆コンパイルする(10〜30 分)"
     LOG=$BUILD/apply.log

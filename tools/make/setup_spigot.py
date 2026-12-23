@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""1.16.5 以前の Paper(`./paper` の bash と maven で組む版)から、spigot 名の
+"""1.16.5 以前の Paper(`./paper` の bash と maven で組むバージョン)から、spigot 名の
 Paper-API と Paper-Server を作る。
 
-    python tools/setup_spigot.py <Paper のクローン> [tools/paperweight-spigot]
+    python tools/make/setup_spigot.py <Paper のクローン> [tools/make/paperweight-spigot]
 
 Paper のスクリプトと同じ順で回す。
 
 | 段 | Paper のスクリプト | 出来るもの |
 |---|---|---|
-| 1 | `scripts/remap.sh` | `work/Minecraft/<版>/<版>-mapped.jar`(spigot 名の vanilla) |
-| 2 | `scripts/decompile.sh` | `work/Minecraft/<版>/spigot/`(fernflower の出力) |
+| 1 | `scripts/remap.sh` | `work/Minecraft/<バージョン>/<バージョン>-mapped.jar`(spigot 名の vanilla) |
+| 2 | `scripts/decompile.sh` | `work/Minecraft/<バージョン>/spigot/`(fernflower の出力) |
 | 3 | `scripts/init.sh` | `work/CraftBukkit` の `patched`(Minecraft → CraftBukkit の 2 コミット) |
 | 4 | `work/Spigot/applyPatches.sh` | `work/Spigot/Spigot-API`、`Spigot-Server` |
 | 5 | `scripts/importmcdev.sh` | Paper のパッチが触る NMS のファイルを Spigot-Server の写しに置く |
@@ -20,9 +20,9 @@ bash では回さない。MSYS の fork が落ちる環境で、init.sh が途�
 mvn も使わない。remap.sh で mvn を使うのは、組んだ jar を手元の maven に入れるところだけ。
 
 Paper-Server を `spigot/` の下に置くのは、spigot 名のままでは Shifu の木と名前が合わないため。
-2 つ目の引数に雛形(tools/paperweight-spigot)を渡すと、spigot 名の木を Spigot の段の出力の場所に置き、
+2 つ目の引数に雛形(tools/make/paperweight-spigot)を渡すと、spigot 名の木を Spigot の段の出力の場所に置き、
 paperweight 1.2.0(1.17.1 の Paper の gradle)で mojang の名前に写せる並べ方にする。
-写すのは tools/setup-spigot.ps1。
+写すのは tools/make/setup-spigot.ps1。
 """
 
 import io
@@ -436,7 +436,7 @@ def paper(pw, nms, version):
 # Spigot の段の出力の場所に置き、paperweight には Spigot の段を飛ばして写すところから先をさせる。
 # Paper の段のパッチは、組み立てのファイル(build.gradle.kts)を足す 1 件だけにする。
 
-# 途中の版は maven.fabricmc.net の maven-metadata.xml でその版の最後の build(2026-10-31 に引いた)
+# 途中のバージョンは maven.fabricmc.net の maven-metadata.xml でそのバージョンの最後の build(2026-10-31 に引いた)
 YARN = {"1.16.5": "1.16.5+build.10", "1.15.2": "1.15.2+build.17", "1.14.4": "1.14.4+build.18",
         "1.16.4": "1.16.4+build.9", "1.16.3": "1.16.3+build.47", "1.16.2": "1.16.2+build.47", "1.16.1": "1.16.1+build.21",
         "1.15.1": "1.15.1+build.37", "1.15": "1.15+build.2",
@@ -459,11 +459,11 @@ def format_patch(path, content, subject):
     return out
 
 
-# maven.fabricmc.net の yarn に mergedv2(official と intermediary と named を 1 つにした tiny v2)が無い版。
+# maven.fabricmc.net の yarn に mergedv2(official と intermediary と named を 1 つにした tiny v2)が無いバージョン。
 # v2(intermediary と named)しか無いので、intermediary の表と合わせて作る
 NO_MERGEDV2 = ("1.15.2", "1.15.1", "1.15", "1.14.4", "1.14.3", "1.14.2", "1.14.1", "1.14")
 
-# yarn の v2 に引数名が無い版と、引数名を借りる版
+# yarn の v2 に引数名が無いバージョンと、引数名を借りるバージョン
 PARAMS_FROM = {"1.14.3": "1.14.4", "1.14.2": "1.14.4", "1.14.1": "1.14.4", "1.14": "1.14.4"}
 
 
@@ -489,7 +489,7 @@ def read_tiny(data):
 
 def merged_yarn(pw, version):
     """intermediary(official -> intermediary)と yarn の v2(intermediary -> named)から mergedv2 を作り、
-    <Paper>/shifu-maven に shifu.local:yarn:<版>:mergedv2 として置く(雛形の build.gradle.kts がこの置き場を読む)。
+    <Paper>/shifu-maven に shifu.local:yarn:<バージョン>:mergedv2 として置く(雛形の build.gradle.kts がこの置き場を読む)。
 
     paperweight 1.2.0 の generateMappings は引数名だけを使う(official の名前と記述子で引く)。
     註釈と局所変数は写さない。
@@ -658,7 +658,7 @@ EXTRA_DEPS = ["org.jetbrains:annotations:20.1.0", "com.google.code.findbugs:jsr3
 
 
 def pom_deps(path):
-    """pom の最上位の <dependencies> の (group, artifact, version)。版は BOM とプロパティで決める。"""
+    """pom の最上位の <dependencies> の (group, artifact, version)。バージョンは BOM とプロパティで決める。"""
     text = io.open(path, encoding="utf-8").read()
     text = re.sub(r"<build>.*?</build>", "", text, flags=re.S)
     text = re.sub(r"<dependencyManagement>.*?</dependencyManagement>", "", text, flags=re.S)
@@ -731,7 +731,7 @@ def resolved_deps(sp):
 
 
 def fix_poms(sp):
-    """BOM で版を決めている依存に版を書き足す。
+    """BOM でバージョンを決めている依存にバージョンを書き足す。
 
     paperweight 1.2.0 の downloadSpigotDependencies は pom の依存を 1 件ずつ読み、<version> が無いと
     「node.getElementsByTagName("version").item(0) must not be null」で落ちる。Spigot の pom には無い形で、
@@ -753,14 +753,14 @@ def fix_poms(sp):
         def add(match):
             dep = match.group(0)
 
-            # paperweight の取得器は SNAPSHOT の版を解決せず、名前そのままの jar を探して落ちる
+            # paperweight の取得器は SNAPSHOT のバージョンを解決せず、名前そのままの jar を探して落ちる
             # (co.aikar:cleaner:1.0-SNAPSHOT)。このライブラリは mojang の名前への写しで引く
             # NMS の型に関わらないので、写しの段の pom からは外す(組み立ては build.gradle.kts が引く)
             if "<artifactId>cleaner</artifactId>" in dep:
                 return ""
 
             # 1.15.2 の Spigot-API は bungeecord-chat:1.15-SNAPSHOT を引く。同じ理由で取れないので、
-            # Maven Central にある一番近い版(1.16.5 の Paper と同じ)にする。写しで型の名前を引くだけ
+            # Maven Central にある一番近いバージョン(1.16.5 の Paper と同じ)にする。写しで型の名前を引くだけ
             if "<artifactId>bungeecord-chat</artifactId>" in dep and "-SNAPSHOT</version>" in dep:
                 return re.sub(r"<version>[^<]*</version>", "<version>1.16-R0.4</version>", dep)
 

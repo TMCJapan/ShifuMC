@@ -78,8 +78,8 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  *
  * <p>プレイヤーの移動・テレポート・チャット・インベントリ操作・死亡・
  * リスポーンは、Paper が vanilla のメソッドを作り変えて発火しているもの。
- * ここでは vanilla の行をそのままにして、前後に差し込む形で同じ位置に発火する。
- * それぞれの制約は {@code docs/backlog/events-partial.txt}。
+ * ここでは vanilla の行をそのままにして、前後に差し込む形で
+ * 同じ位置に発火する。
  *
  * <p>参照した API の位置(Paper 26.2):
  * <ul>
@@ -127,8 +127,8 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  *
  * <p>プレイヤーの移動・テレポート・チャット・インベントリ操作・死亡・
  * リスポーンは、Paper が vanilla のメソッドを作り変えて発火しているもの。
- * ここでは vanilla の行をそのままにして、前後に差し込む形で同じ位置に発火する。
- * それぞれの制約は {@code docs/backlog/events-partial.txt}。
+ * ここでは vanilla の行をそのままにして、前後に差し込む形で
+ * 同じ位置に発火する。
  *
  * <p>参照した API の位置(Paper 26.2):
  * <ul>
@@ -175,8 +175,8 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  *
  * <p>プレイヤーの移動・テレポート・チャット・インベントリ操作・死亡・
  * リスポーンは、Paper が vanilla のメソッドを作り変えて発火しているもの。
- * ここでは vanilla の行をそのままにして、前後に差し込む形で同じ位置に発火する。
- * それぞれの制約は {@code docs/backlog/events-partial.txt}。
+ * ここでは vanilla の行をそのままにして、前後に差し込む形で
+ * 同じ位置に発火する。
  *
  * <p>参照した API の位置(Paper 26.2):
  * <ul>
@@ -584,7 +584,7 @@ public final class ShifuEvents {
      * @param replaced 置く前にその場所から取った控え。{@code null} なら発火しない
      * @return vanilla の続き(音・gameEvent・手持ちの減り)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:519}
      */
     public static boolean blockPlace(final ServerLevel level,
@@ -630,7 +630,7 @@ public final class ShifuEvents {
      * @param replaced 置く前にその場所から取った控え。{@code null} なら発火しない
      * @return vanilla の続き(音・gameEvent・手持ちの減り)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:519}
      */
     public static boolean blockPlace(final ServerLevel level,
@@ -845,7 +845,7 @@ public final class ShifuEvents {
     private static boolean regainFast;
     private static int regainTick;
 
-    /** {@link #regainReason(LivingEntity, EntityRegainHealthEvent.RegainReason, boolean)} の、速い回復でない版。 */
+    /** {@link #regainReason(LivingEntity, EntityRegainHealthEvent.RegainReason, boolean)} の、速い回復でないもの。 */
     public static void regainReason(final LivingEntity entity, final EntityRegainHealthEvent.RegainReason reason) {
         regainReason(entity, reason, false);
     }
@@ -911,7 +911,7 @@ public final class ShifuEvents {
      * <p>理由は {@link #regainReason} が控えたもの。控えが無ければ {@code CUSTOM}
      * (Paper の {@code heal(float)} と同じ)。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:441}
      */
     public static EntityRegainHealthEvent entityRegainHealth(final LivingEntity entity, final float amount) {
@@ -1892,7 +1892,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} の中で出したオーブを控えて、イベントの値と
      * 突き合わせてから出す。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:968}
      */
     public static void entityDeath(final ServerLevel level, final LivingEntity victim,
@@ -2006,7 +2006,7 @@ public final class ShifuEvents {
      * 世界へ入れる。中身を書き換えられていても、{@code asCraftMirror} は同じ
      * NMS の {@code ItemStack} を指しているので、書き換えはその物に載っている。
      * 差し替えられた物と足された物だけ Bukkit の側から落とす。
-     * 1.20.1 の Paper に Entity.DefaultDrop は無い(1.20.2 から)ので、1.19.4 の枝と同じ形。
+     * 1.20.1 の Paper に Entity.DefaultDrop は無い(1.20.2 から)ので、1.19.4 と同じ形。
      *
      * @param mirrors 発火の前に作った控え。並びは {@code drops} と同じ
      * @param wanted イベントが返した並び
@@ -2182,7 +2182,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} の中で出したオーブを控えて、イベントの値と
      * 突き合わせてから出す。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:968}
      */
     public static void entityDeath(final ServerLevel level, final LivingEntity victim,
@@ -2256,7 +2256,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.infectionLootTable @26.1.2..
     /**
-     * 死ぬ前の村人の Mob.lootTable。vanilla の dropFromLootTable が空にするが、Paper はこの版では、死亡のイベントが
+     * 死ぬ前の村人の Mob.lootTable。vanilla の dropFromLootTable が空にするが、Paper はこのバージョンでは、死亡のイベントが
      * 取り消されたら空にしない。{@link #infectionDeathEvent} が取り消されたときに戻す。
      *
      */
@@ -2382,7 +2382,7 @@ public final class ShifuEvents {
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
      * 取り消されなければ、装備を戻し、落とし物と経験値は控えておく。vanilla の {@code dropAllDeathLoot} が来たとき
-     * (変身しなかったとき)に {@link #entityDeath} が出す(Paper はこの版では変身したら出さず、装備も外さない)。
+     * (変身しなかったとき)に {@link #entityDeath} が出す(Paper はこのバージョンでは変身したら出さず、装備も外さない)。
      *
      * <p>落とし物を遅らせる所(Paper 26.2): paper-server@a2a42c5b1 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:987、paper-server@a2a42c5b1 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:824、装備を外すのも遅らせる: paper-server@a2a42c5b1 patches/sources/net/minecraft/world/entity/Mob.java.patch:306,319,335
      *
@@ -2439,7 +2439,7 @@ public final class ShifuEvents {
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
      * 取り消されなければ、装備を戻し、落とし物と経験値は控えておく。vanilla の {@code dropAllDeathLoot} が来たとき
-     * (変身しなかったとき)に {@link #entityDeath} が出す(Paper はこの版では変身したら出さず、装備も外さない)。
+     * (変身しなかったとき)に {@link #entityDeath} が出す(Paper はこのバージョンでは変身したら出さず、装備も外さない)。
      *
      * <p>落とし物を遅らせる所(Paper 26.3): paper-server@e415f5e03 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:993、paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:823、装備を外すのも遅らせる: paper-server@e415f5e03 patches/sources/net/minecraft/world/entity/Mob.java.patch:332,345,361
      *
@@ -2495,7 +2495,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 26.1.2): paper-server@e4e17fc90 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:993、取り消されなかったら装備を外す: paper-server@e4e17fc90 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:836,919
@@ -2548,7 +2548,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.3): Paper-Server@5e54507af src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1014、取り消されなかったら装備を外す: Paper-Server@5e54507af src/main/java/net/minecraft/world/entity/LivingEntity.java:1834,1917
@@ -2598,7 +2598,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.4): paper-server@12d8fe0be src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1014、取り消されなかったら装備を外す: paper-server@12d8fe0be patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:738,818
@@ -2648,7 +2648,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.5): paper-server@39203a65e src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:874、取り消されなかったら装備を外す: paper-server@39203a65e patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:826,905
@@ -2698,7 +2698,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.6): paper-server@4d854e66b src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:875、取り消されなかったら装備を外す: paper-server@4d854e66b patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:825,904
@@ -2748,7 +2748,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.7): paper-server@e792779dd src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:885、取り消されなかったら装備を外す: paper-server@e792779dd patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:825,904
@@ -2798,7 +2798,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.8): paper-server@29c8822d9 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:885、取り消されなかったら装備を外す: paper-server@29c8822d9 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:825,904
@@ -2848,7 +2848,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.9): paper-server@0ff899dae src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:878、取り消されなかったら装備を外す: paper-server@0ff899dae patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:824,903
@@ -2898,7 +2898,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.10): paper-server@8043efd4d src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:871、取り消されなかったら装備を外す: paper-server@8043efd4d patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:827,909
@@ -2948,7 +2948,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.11): paper-server@c5eb0790f src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1003、取り消されなかったら装備を外す: paper-server@c5eb0790f patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:837,919
@@ -2998,7 +2998,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 26.1.1): paper-server@77c0866f5 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:990、取り消されなかったら装備を外す: paper-server@77c0866f5 patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:837,920
@@ -3045,7 +3045,7 @@ public final class ShifuEvents {
 // ShifuEvents.infectionDropped @1.21.3..
     /**
      * 取り消されなかった死亡で、vanilla の die が {@code dropAllDeathLoot} をもう一度呼ぶ直前(変身しなかったとき)。
-     * {@link #infectionDeathEvent} が出し終えた村人なら true を返し、呼び手(entity.rules の規則)に飛ばさせる。
+     * {@link #infectionDeathEvent} が出し終えた村人なら true を返し、呼び手(entity.rules の rule)に飛ばさせる。
      * Paper は {@code dropAllDeathLoot} をイベントの前に 1 回だけ呼ぶ。2 回目の落とし物と経験値は捕まえて捨てていたが、
      * 装備を落とすかの乱数と戦利品の表の乱数(データパックで村人の表に中身を足したとき)をもう一度引き、
      * 2 回目に当たった装備を外していた。登録が無ければ {@link #infectionFired} は null で false。
@@ -4178,7 +4178,7 @@ public final class ShifuEvents {
      * 盾で防いだ量。1.21.4 の盾は全部防ぐか防がないかで、判定は {@code isDamageSourceBlocked}。
      * 盾の耐久({@code hurtCurrentlyUsedShield})は通さない。
      *
-     * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(hurtServer、1.21.4)
+     * <p>読んだ位置(Paper 1.21.4): paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch(hurtServer)
      */
     private static float blockedDamage(final LivingEntity entity, final net.minecraft.world.damagesource.DamageSource source,
                                        final float damage) {
@@ -4278,7 +4278,7 @@ public final class ShifuEvents {
      *
      * <p>{@link #entityRegainHealth} と同じで、登録が無ければ null。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1315}
      */
     public static FoodLevelChangeEvent foodLevelChange(
@@ -4309,7 +4309,7 @@ public final class ShifuEvents {
      *
      * @return 壊してよいか。取り消されたら false
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/world/level/ServerExplosion.java.patch:215}
      */
     public static boolean explode(final ServerExplosion explosion, final List<BlockPos> targetBlocks) {
@@ -4383,7 +4383,7 @@ public final class ShifuEvents {
      *
      * @return 壊してよいか。取り消されたら false
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/world/level/ServerExplosion.java.patch:215}
      */
     public static boolean explode(final ServerExplosion explosion, final List<BlockPos> targetBlocks) {
@@ -4917,7 +4917,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の {@code absSnapTo(target...)} へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:889}
      */
     public static boolean playerMove(final ServerGamePacketListenerImpl connection,
@@ -4926,7 +4926,7 @@ public final class ShifuEvents {
                                      final float targetYRot, final float targetXRot) {
         final boolean moveListening = listening(PlayerMoveEvent.getHandlerList());
 
-        // PlayerJumpEvent(生成した規則)と PlayerFailMoveEvent も、接続が控えている直前の位置を from に使う
+        // PlayerJumpEvent(生成した rule)と PlayerFailMoveEvent も、接続が控えている直前の位置を from に使う
         if (!moveListening
                 && !listening(com.destroystokyo.paper.event.player.PlayerJumpEvent.getHandlerList())
                 && !listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
@@ -5000,7 +5000,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の {@code absSnapTo(target...)} へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:889}
      */
     public static boolean playerMove(final ServerGamePacketListenerImpl connection,
@@ -5009,7 +5009,7 @@ public final class ShifuEvents {
                                      final float targetYRot, final float targetXRot) {
         final boolean moveListening = listening(PlayerMoveEvent.getHandlerList());
 
-        // PlayerJumpEvent(生成した規則)と PlayerFailMoveEvent も、接続が控えている直前の位置を from に使う
+        // PlayerJumpEvent(生成した rule)と PlayerFailMoveEvent も、接続が控えている直前の位置を from に使う
         if (!moveListening
                 && !listening(com.destroystokyo.paper.event.player.PlayerJumpEvent.getHandlerList())
                 && !listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
@@ -5089,7 +5089,7 @@ public final class ShifuEvents {
                                      final float targetYRot, final float targetXRot) {
         final boolean moveListening = listening(org.bukkit.event.player.PlayerMoveEvent.getHandlerList());
 
-        // PlayerJumpEvent(生成した規則)と PlayerFailMoveEvent も、接続が控えている直前の位置を from に使う
+        // PlayerJumpEvent(生成した rule)と PlayerFailMoveEvent も、接続が控えている直前の位置を from に使う
         if (!moveListening
                 && !listening(com.destroystokyo.paper.event.player.PlayerJumpEvent.getHandlerList())
                 && !listening(io.papermc.paper.event.player.PlayerFailMoveEvent.getHandlerList())) {
@@ -5778,7 +5778,7 @@ public final class ShifuEvents {
 // ShifuEvents.chorusTeleport @1.15..1.16.4
     /**
      * PlayerTeleportEvent(CHORUS_FRUIT)。コーラスフルーツが行き先の候補を決めた直後、乗り物から降ろす前。
-     * Paper はこの版でここで出し、取り消されたら試すのをやめ、行き先を変えられたらその行き先で randomTeleport を呼ぶ。
+     * Paper はこのバージョンでここで出し、取り消されたら試すのをやめ、行き先を変えられたらその行き先で randomTeleport を呼ぶ。
      * 行き先は {@link #chorusX} / {@link #chorusY} / {@link #chorusZ} で受け取る。
      *
      *
@@ -6067,7 +6067,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.pearlLandingEnd @1.21.3..
-    /** パールの着地の終わり。出さずに済ませた印と、転移の規則が置いた理由を外す。 */
+    /** パールの着地の終わり。出さずに済ませた印と、転移の rule が置いた理由を外す。 */
     public static void pearlLandingEnd(final ServerPlayer player) {
         if (pearlPlayer != player) {
             return;
@@ -6104,7 +6104,7 @@ public final class ShifuEvents {
      * Paper はそこを {@code internalTeleport} に向け替えているが、
      * Shifu は vanilla の行を変えないので印で代える。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:740}
      */
     public static TeleportTransition playerTeleport(final ServerPlayer player, final TeleportTransition transition) {
@@ -6188,7 +6188,7 @@ public final class ShifuEvents {
      * Paper はそこを {@code internalTeleport} に向け替えているが、
      * Shifu は vanilla の行を変えないので印で代える。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:740}
      */
     public static TeleportTransition playerTeleport(final ServerPlayer player, final TeleportTransition transition) {
@@ -6272,7 +6272,7 @@ public final class ShifuEvents {
      * Paper はそこを {@code internalTeleport} に向け替えているが、
      * Shifu は vanilla の行を変えないので印で代える。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:740}
      */
     public static TeleportTransition playerTeleport(final ServerPlayer player, final TeleportTransition transition) {
@@ -6356,7 +6356,7 @@ public final class ShifuEvents {
      * Paper はそこを {@code internalTeleport} に向け替えているが、
      * Shifu は vanilla の行を変えないので印で代える。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:740}
      */
     public static TeleportTransition playerTeleport(final ServerPlayer player, final TeleportTransition transition) {
@@ -6440,7 +6440,7 @@ public final class ShifuEvents {
      * Paper はそこを {@code internalTeleport} に向け替えているが、
      * Shifu は vanilla の行を変えないので印で代える。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:740}
      */
     public static TeleportTransition playerTeleport(final ServerPlayer player, final TeleportTransition transition) {
@@ -6691,7 +6691,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.pearlLandingEnd @..1.21.1
     /**
-     * パールの着地の終わり。出さずに済ませた印と、転移の規則が置いた理由を外す
+     * パールの着地の終わり。出さずに済ませた印と、転移の rule が置いた理由を外す
      * (乗り物から降ろす dismountTo のように connection.teleport を通らないと残るため)。
      */
     public static void pearlLandingEnd(final ServerPlayer player) {
@@ -6716,11 +6716,11 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags)} の先頭。
      *
-     * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla の版を呼び直すので、
+     * <p>Paper はこのメソッドに理由の引数を足したメソッドで発火し、動かすのは internalTeleport に任せている。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla のメソッドを呼び直すので、
      * 2 回目はここを素通りして vanilla の本体が動かす。
-     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
+     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper のメソッドの中で見ている)。
      *
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
@@ -6754,11 +6754,11 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, set)} の先頭。
      *
-     * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla の版を呼び直すので、
+     * <p>Paper はこのメソッドに理由の引数を足したメソッドで発火し、動かすのは internalTeleport に任せている。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla のメソッドを呼び直すので、
      * 2 回目はここを素通りして vanilla の本体が動かす。
-     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
+     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper のメソッドの中で見ている)。
      *
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
@@ -6787,11 +6787,11 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags)} の先頭。
      *
-     * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla の版を呼び直すので、
+     * <p>Paper はこのメソッドに理由の引数を足したメソッドで発火し、動かすのは internalTeleport に任せている。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla のメソッドを呼び直すので、
      * 2 回目はここを素通りして vanilla の本体が動かす。
-     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
+     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper のメソッドの中で見ている)。
      *
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
@@ -6820,11 +6820,11 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags, shouldDismount)} の先頭。
      *
-     * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla の版を呼び直すので、
+     * <p>Paper はこのメソッドに理由の引数を足したメソッドで発火し、動かすのは internalTeleport に任せている。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla のメソッドを呼び直すので、
      * 2 回目はここを素通りして vanilla の本体が動かす。
-     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
+     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper のメソッドの中で見ている)。
      *
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
@@ -6854,11 +6854,11 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, set)} の先頭。
      *
-     * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla の版を呼び直すので、
+     * <p>Paper はこのメソッドに理由の引数を足したメソッドで発火し、動かすのは internalTeleport に任せている。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla のメソッドを呼び直すので、
      * 2 回目はここを素通りして vanilla の本体が動かす。
-     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
+     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper のメソッドの中で見ている)。
      *
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
@@ -6888,11 +6888,11 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags, shouldDismount)} の先頭。
      *
-     * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla の版を呼び直すので、
+     * <p>Paper はこのメソッドに理由の引数を足したメソッドで発火し、動かすのは internalTeleport に任せている。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla のメソッドを呼び直すので、
      * 2 回目はここを素通りして vanilla の本体が動かす。
-     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
+     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper のメソッドの中で見ている)。
      *
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
@@ -6913,7 +6913,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        // 1.17.1 の CraftBukkit はこの版を a と呼ぶ(1.18.2 からは teleport)
+        // 1.17.1 の CraftBukkit はこのメソッドを a と呼ぶ(1.18.2 からは teleport)
         connection.a(x, y, z, yaw, pitch, flags, shouldDismount, takeCause(player));
 
         return false;
@@ -6923,11 +6923,11 @@ public final class ShifuEvents {
     /**
      * PlayerTeleportEvent(同じ世界の中)。vanilla の {@code connection.teleport(x, y, z, yaw, pitch, flags)} の先頭。
      *
-     * <p>Paper はこのメソッドに理由の引数を足した版で発火し、動かすのは internalTeleport に任せている。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
-     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla の版を呼び直すので、
+     * <p>Paper はこのメソッドに理由の引数を足したメソッドで発火し、動かすのは internalTeleport に任せている。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * 渡した先の internalTeleport(hand)が発火しない印を付けて vanilla のメソッドを呼び直すので、
      * 2 回目はここを素通りして vanilla の本体が動かす。
-     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper の版の中で見ている)。
+     * 動かす前と後が同じ場所なら発火しない(SPIGOT-5171。Paper のメソッドの中で見ている)。
      *
      *
      * @return vanilla の本体へ進んでよいか。false なら済ませてあるので、呼ぶ側は本体を飛ばして抜ける
@@ -6947,7 +6947,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        // 1.16.5 / 1.17.1 の CraftBukkit はこの版を a と呼ぶ(1.18.2 からは teleport)
+        // 1.16.5 / 1.17.1 の CraftBukkit はこのメソッドを a と呼ぶ(1.18.2 からは teleport)
         connection.a(x, y, z, yaw, pitch, flags, takeCause(player));
 
         return false;
@@ -7232,7 +7232,7 @@ public final class ShifuEvents {
      *
      * <p>未対応: Bukkit の Conversation API({@code Player.isConversing()})。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1709}
      */
     public static boolean playerChat(final net.minecraft.server.MinecraftServer server, final ServerPlayer player,
@@ -7520,7 +7520,7 @@ public final class ShifuEvents {
      *
      * @return 発火したイベント。登録が無ければ null で、vanilla のまま
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:1989}
      */
     public static org.bukkit.event.inventory.InventoryClickEvent inventoryClick(
@@ -7605,7 +7605,7 @@ public final class ShifuEvents {
      *
      * @return 世界に入れてよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:148}
      */
     public static boolean playerDropItem(final LivingEntity dropper, final ItemEntity entity, final boolean thrownFromHand) {
@@ -7647,7 +7647,7 @@ public final class ShifuEvents {
     /**
      * {@code GiveCommand} の {@code drop} の直前。Paper はこの落とし物で PlayerDropItemEvent を出さない。
      *
-     * <p>参照した位置: {@code paper-server patches/sources/net/minecraft/server/commands/GiveCommand.java.patch}
+     * <p>読んだ位置: {@code paper-server patches/sources/net/minecraft/server/commands/GiveCommand.java.patch}
      */
     public static void giveDropsBegin() {
         givingDrops = true;
@@ -7668,7 +7668,7 @@ public final class ShifuEvents {
      *
      * @return 世界に入れてよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:148}
      */
     public static boolean playerDropItem(final LivingEntity dropper, final ItemEntity entity, final boolean thrownFromHand) {
@@ -7800,7 +7800,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の続き(統計・死亡地点)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:448},
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005}
      */
@@ -7902,7 +7902,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の続き(統計・死亡地点)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:448},
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005}
      */
@@ -7998,7 +7998,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の続き(統計・死亡地点)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:448},
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005}
      */
@@ -8094,7 +8094,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の続き(統計・死亡地点)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:448},
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005}
      */
@@ -8190,7 +8190,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の続き(統計・死亡地点)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:448},
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005}
      */
@@ -8286,7 +8286,7 @@ public final class ShifuEvents {
      *
      * @return vanilla の続き(統計・死亡地点)へ進んでよいか
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:448},
      * {@code paper-server src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005}
      */
@@ -9201,7 +9201,7 @@ public final class ShifuEvents {
     /**
      * 死亡メッセージを送る。vanilla の {@code ServerPlayer.die} の前半と同じ手順で、
      * 文だけをイベントのものにする。1.21.4 の PlayerDeathEvent には死亡画面の文の差し替えと
-     * 告知の旗が無いので、告知するかはゲームルールのまま(1.20.6 の枝と同じ)。
+     * 告知の旗が無いので、告知するかはゲームルールのまま(1.20.6 と同じ)。
      */
     private static void announceDeath(final ServerPlayer player, final org.bukkit.event.entity.PlayerDeathEvent event,
                                       final boolean showDeathMessage) {
@@ -9478,7 +9478,7 @@ public final class ShifuEvents {
      *
      * @param keepAllPlayerData エンドから戻るとき true。理由の区別に使う
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:607}
      */
     public static boolean playerRespawn(final ServerPlayer player, final TeleportTransition vanilla,
@@ -9552,7 +9552,7 @@ public final class ShifuEvents {
      *
      * @param keepAllPlayerData エンドから戻るとき true。理由の区別に使う
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:607}
      */
     public static boolean playerRespawn(final ServerPlayer player, final TeleportTransition vanilla,
@@ -9626,7 +9626,7 @@ public final class ShifuEvents {
      *
      * @param keepAllPlayerData エンドから戻るとき true。理由の区別に使う
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:607}
      */
     public static boolean playerRespawn(final ServerPlayer player, final TeleportTransition vanilla,
@@ -9706,7 +9706,7 @@ public final class ShifuEvents {
      *
      * @param keepAllPlayerData エンドから戻るとき true。理由の区別に使う
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:607}
      */
     public static boolean playerRespawn(final ServerPlayer player, final TeleportTransition vanilla,
@@ -9787,7 +9787,7 @@ public final class ShifuEvents {
 // ShifuEvents.endExitRespawn @1.21.3..
     /**
      * PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口の門を通るとき、vanilla がリスポーン先を
-     * 決めた直後。Paper は決める側のメソッドに理由を渡して中で出す。1.21.1 以下の枝の endExitRespawn と同じ。
+     * 決めた直後。Paper は決める側のメソッドに理由を渡して中で出す。1.21.1 以下の endExitRespawn と同じ。
      *
      *
      * @return 行き先。変えられていなければ渡されたもの
@@ -10018,7 +10018,7 @@ public final class ShifuEvents {
      * 置いたあとに発火して、取り消されたときだけこの控えに戻す。
      * 世界生成の途中({@code WorldGenRegion})では Paper と同じく発火しない。
      *
-     * <p>規則は {@code tools/make_block_events.py} が Paper のパッチから出す。
+     * <p>rule は patches/events/block-change.rules にある。
      */
     public static org.bukkit.craftbukkit.block.CraftBlockState blockChangeBefore(
             final net.minecraft.world.level.LevelAccessor level, final BlockPos pos, final HandlerList handlers) {
@@ -10038,7 +10038,7 @@ public final class ShifuEvents {
      * 置いたあとに発火して、取り消されたときだけこの控えに戻す。
      * 世界生成の途中({@code WorldGenRegion})では Paper と同じく発火しない。
      *
-     * <p>規則は {@code tools/make_block_events.py} が Paper のパッチから出す。
+     * <p>rule は patches/events/block-change.rules にある。
      */
     public static org.bukkit.craftbukkit.block.CraftBlockState blockChangeBefore(
             final net.minecraft.world.level.LevelAccessor level, final BlockPos pos, final HandlerList handlers) {
@@ -10522,7 +10522,7 @@ public final class ShifuEvents {
      *
      * @return 発火したイベント。登録が無ければ null
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/level/ServerPlayerGameMode.java.patch:340}
      */
     public static org.bukkit.event.player.PlayerInteractEvent interactBlock(
@@ -10895,7 +10895,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.9):
+     * <p>読んだ位置(Paper 1.21.9):
      * Paper@0ff899dae3 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:228(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -10941,7 +10941,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.10):
+     * <p>読んだ位置(Paper 1.21.10):
      * Paper@8043efd4d0 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:228(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -10987,7 +10987,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.11):
+     * <p>読んだ位置(Paper 1.21.11):
      * Paper@c5eb0790f1 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:229(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11033,7 +11033,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 26.1.1):
+     * <p>読んだ位置(Paper 26.1.1):
      * Paper@77c0866f5f paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:229(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11079,7 +11079,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 26.1.2):
+     * <p>読んだ位置(Paper 26.1.2):
      * Paper@e4e17fc90d paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:237(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11125,7 +11125,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 26.2):
+     * <p>読んだ位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:251}
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11171,7 +11171,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 26.3):
+     * <p>読んだ位置(Paper 26.3):
      * Paper@e415f5e030 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:248(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11217,7 +11217,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.3):
+     * <p>読んだ位置(Paper 1.21.3):
      * Paper-Server@5e54507af src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:356(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11263,7 +11263,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.4):
+     * <p>読んだ位置(Paper 1.21.4):
      * Paper@12d8fe0beb paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:244(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11309,7 +11309,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.5):
+     * <p>読んだ位置(Paper 1.21.5):
      * Paper@39203a65e0 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:242(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11355,7 +11355,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.6):
+     * <p>読んだ位置(Paper 1.21.6):
      * Paper@4d854e66b8 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:242(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11401,7 +11401,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.7):
+     * <p>読んだ位置(Paper 1.21.7):
      * Paper@e792779dd8 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:211(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -11447,7 +11447,7 @@ public final class ShifuEvents {
      * vanilla の続きへ進み、弾かれたら切断する。どちらも false を返すので、
      * 呼ぶ側の vanilla の行は飛ばす。
      *
-     * <p>参照した位置(Paper 1.21.8):
+     * <p>読んだ位置(Paper 1.21.8):
      * Paper@29c8822d90 paper-server/patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:211(callPlayerPreLoginEvents)
      */
     public static boolean preLogin(final net.minecraft.server.network.ServerLoginPacketListenerImpl listener,
@@ -12437,7 +12437,7 @@ public final class ShifuEvents {
 // ShifuEvents.playerLoginRecheck @1.21.3..1.21.6
     /**
      * 設定の段の終わりに vanilla がもう一度見る canPlayerLogin の結果。ログインの段で PlayerLoginEvent を出して
-     * 通した接続は、Paper と同じく判定しない(この版の Paper は設定の段の終わりに判定しない)。それ以外は
+     * 通した接続は、Paper と同じく判定しない(このバージョンの Paper は設定の段の終わりに判定しない)。それ以外は
      * vanilla の判定のまま(login-event = vanilla のときはいつもそのまま)。
      *
      * @return vanilla の行が使う断る文。通すなら null
@@ -13718,7 +13718,7 @@ public final class ShifuEvents {
 // ShifuEvents.nmsStructures @1.21.3..1.21.10
     /**
      * StructuresLocateEvent でプラグインが決めた並びを、探す側の HolderSet に戻す。
-     * 1.21.10 の CraftStructure は Holder を返す版を持たないので、Paper 1.21.10 と同じく登録表で包む。
+     * 1.21.10 の CraftStructure は Holder を返すメソッドを持たないので、Paper 1.21.10 と同じく登録表で包む。
      */
     public static net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> nmsStructures(
             final ServerLevel level, final List<org.bukkit.generator.structure.Structure> structures) {
@@ -15910,7 +15910,7 @@ public final class ShifuEvents {
 
         blockDrops = new ArrayList<>();
 
-        // 1.17 に CraftBlockStates は無い。壊す前なので世界のブロックから写す(1.16.5 の枝と同じ)
+        // 1.17 に CraftBlockStates は無い。壊す前なので世界のブロックから写す(1.16.5 と同じ)
         return org.bukkit.craftbukkit.block.CraftBlock.at(level, pos).getState();
     }
 
@@ -16269,7 +16269,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.sendCombatKill @1.19.1..1.19.4
-    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
+    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い文言に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {
         if (!display || message == net.minecraft.network.chat.CommonComponents.EMPTY) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(
@@ -16293,7 +16293,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.sendCombatKill @1.19
-    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
+    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い文言に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {
         if (!display || message == net.minecraft.network.chat.CommonComponents.EMPTY) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(
@@ -16323,7 +16323,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.sendCombatKill @1.17..1.18.2
-    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
+    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い文言に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {
         if (!display || message == net.minecraft.network.chat.TextComponent.EMPTY) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket(
@@ -16356,7 +16356,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.sendCombatKill @1.16.1..1.16.5
-    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
+    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い文言に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {
         if (!display || message == net.minecraft.network.chat.TextComponent.EMPTY) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(
@@ -16392,7 +16392,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.sendCombatKill @..1.15.2
-    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い版に差し替える。 */
+    /** 死亡の画面。Paper の PlayerDeathEvent と同じで、文言が長すぎるときは短い文言に差し替える。 */
     private static void sendCombatKill(final ServerPlayer player, final boolean display, final Component message) {
         if (!display || message == null) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerCombatPacket(
@@ -16440,7 +16440,7 @@ public final class ShifuEvents {
 // ShifuEvents.hand @1.19..1.19.1
     /**
      * 手の向きを Bukkit の装備の枠にする。1.19.1 の {@code CraftEquipmentSlot} に
-     * {@code getHand} は無いので、CraftBukkit と同じ判定をここに置く(1.18.2 の枝と同じ)。
+     * {@code getHand} は無いので、CraftBukkit と同じ判定をここに置く(1.18.2 と同じ)。
      *
      */
     public static org.bukkit.inventory.EquipmentSlot hand(final net.minecraft.world.InteractionHand hand) {
@@ -17948,7 +17948,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.20.6): Paper-Server@17a604cf7 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005、取り消されなかったら装備を外す: Paper-Server@17a604cf7 src/main/java/net/minecraft/world/entity/LivingEntity.java:1771,1861
@@ -17997,7 +17997,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21): Paper-Server@15d8c54da src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1014、取り消されなかったら装備を外す: Paper-Server@15d8c54da src/main/java/net/minecraft/world/entity/LivingEntity.java:1791,1872
@@ -18046,7 +18046,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.21.1): Paper-Server@fb9c6c209 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1016、取り消されなかったら装備を外す: Paper-Server@fb9c6c209 src/main/java/net/minecraft/world/entity/LivingEntity.java:1791,1872
@@ -18095,7 +18095,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.20.2): Paper-Server@5fcded562 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:979、取り消されなかったら装備を外す: Paper-Server@5fcded562 src/main/java/net/minecraft/world/entity/LivingEntity.java:1743,1833
@@ -18143,7 +18143,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.20.4): Paper-Server@2a3a710ac src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1005、取り消されなかったら装備を外す: Paper-Server@2a3a710ac src/main/java/net/minecraft/world/entity/LivingEntity.java:1751,1841
@@ -18191,7 +18191,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.20.5): Paper-Server@0d7eef2d7 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:1004、取り消されなかったら装備を外す: Paper-Server@0d7eef2d7 src/main/java/net/minecraft/world/entity/LivingEntity.java:1777,1867
@@ -18239,7 +18239,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.19): Paper-Server@bb5013d4e src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:891、取り消されなかったら装備を外す: Paper-Server@bb5013d4e src/main/java/net/minecraft/world/entity/LivingEntity.java:1655,1742
@@ -18287,7 +18287,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.19.1): Paper-Server@9e796c70a src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:891、取り消されなかったら装備を外す: Paper-Server@9e796c70a src/main/java/net/minecraft/world/entity/LivingEntity.java:1655,1742
@@ -18335,7 +18335,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.19.2): Paper-Server@4d7b9a645 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:892、取り消されなかったら装備を外す: Paper-Server@4d7b9a645 src/main/java/net/minecraft/world/entity/LivingEntity.java:1673,1760
@@ -18383,7 +18383,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.19.3): Paper-Server@42f369ca8 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:893、取り消されなかったら装備を外す: Paper-Server@42f369ca8 src/main/java/net/minecraft/world/entity/LivingEntity.java:1674,1761
@@ -18431,7 +18431,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:911、取り消されなかったら装備を外す: Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/LivingEntity.java:1663,1750
@@ -18479,7 +18479,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.20): Paper-Server@83ffe88a0 src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:911、取り消されなかったら装備を外す: Paper-Server@83ffe88a0 src/main/java/net/minecraft/world/entity/LivingEntity.java:1715,1805
@@ -18527,7 +18527,7 @@ public final class ShifuEvents {
      * {@code dropAllDeathLoot} で落とし物を作った直後。{@link #entityDeath} を通してイベントを出す。
      * 取り消されたら、落とし物と経験値は出さず、{@code dropAllDeathLoot} が外した装備を戻して reviveHealth で生き返らせる
      * (Paper は取り消されたら装備を外さない)。
-     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこの版では変身しても出す)。
+     * 取り消されなければ、落とし物と経験値を {@link #entityDeath} がすぐに出す(Paper はこのバージョンでは変身しても出す)。
      * 装備は外したままにする(Paper も取り消されなかったら外す)。
      *
      * <p>落とし物をすぐ出す所(Paper 1.20.1): Paper-Server@72ea7217f src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:942、取り消されなかったら装備を外す: Paper-Server@72ea7217f src/main/java/net/minecraft/world/entity/LivingEntity.java:1705,1795
@@ -18572,7 +18572,7 @@ public final class ShifuEvents {
 // ShifuEvents.infectionDropped @1.19..1.21.1
     /**
      * 取り消されなかった死亡で、vanilla の die が {@code dropAllDeathLoot} をもう一度呼ぶ直前(変身しなかったとき)。
-     * {@link #infectionDeathEvent} が出し終えた村人なら true を返し、呼び手(entity.rules の規則)に飛ばさせる。
+     * {@link #infectionDeathEvent} が出し終えた村人なら true を返し、呼び手(entity.rules の rule)に飛ばさせる。
      * Paper は {@code dropAllDeathLoot} をイベントの前に 1 回だけ呼ぶ。2 回目の落とし物と経験値は捕まえて捨てていたが、
      * 装備を落とすかの乱数と戦利品の表の乱数(データパックで村人の表に中身を足したとき)をもう一度引き、
      * 2 回目に当たった装備を外していた。登録が無ければ {@link #infectionFired} は null で false。

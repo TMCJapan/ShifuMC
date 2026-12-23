@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """公式の lambda と名前が食い違っているメソッドを出す。
 
-    python tools/check_lambdas.py <コンパイル済みクラスの置き場> <Mojang の jar>
+    python tools/make/check_lambdas.py <コンパイル済みクラスの置き場> <Mojang の jar>
 
 javac は lambda に `lambda$<囲みのメソッド>$<番号>` という名前を付ける。番号は
 **囲みのメソッドの中で、ソースに出てくる順**。Shifu の差し込みがラムダを 1 つ足すと、

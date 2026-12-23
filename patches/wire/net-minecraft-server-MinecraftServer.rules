@@ -235,8 +235,6 @@ insert-after:
 # 読み直しのあとに 1 回呼ぶ(CraftBukkit の SPIGOT-5884 と同じ位置)。
 # 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:2122-2123
 # 1.17.1 の構築子と読み直しは、どちらも this.resources = serverResourceManager; の次に同じ代入を足す。
-# verify_additive.py は足した行を字面で規則に当てるので、構築子の規則の 1 行が読み直しの側にも当たり、
-# 残りの syncCommands が説明の付かない文になる。読み直しの側は注記を変えて字面を分ける
 versions: 1.16.1..1.17.1
 file: net/minecraft/server/MinecraftServer.java
 vars: datapacks
@@ -264,7 +262,7 @@ insert-after:
 # tick ごとに全部の世界を回して入れていたので、登録が無くても毎 tick ループが 1 つ増えていた。
 
 # データパックを読み直すと Commands が作り直される。1.20.5 の Paper は読み直しのあとで syncCommands を呼び、
-# CraftServer.syncCommands がプラグインのコマンドを新しい dispatcher に組み直す(1.19.4 の枝と同じ形)。
+# CraftServer.syncCommands がプラグインのコマンドを新しい dispatcher に組み直す(1.19.4 と同じ形)。
 # vanilla のコマンドの包みは CraftServer.setVanillaCommands が vanillaCommandDispatcher から作る。
 # 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/MinecraftServer.java:396, 2305-2307
 versions: 1.18.2..1.20.5
@@ -335,7 +333,7 @@ insert-after:
     this.server.syncCommands();
 
 # メインスレッド待ちのタスク列(processQueue)を毎 tick 流す。Paper は this.updateEffectiveRespawnData(); の直後に置く。
-# 流さないと、別スレッドから積んだ Waitable が終わらない。同期版の PlayerPreLoginEvent を受けるプラグインがあると
+# 流さないと、別スレッドから積んだ Waitable が終わらない。同期の PlayerPreLoginEvent を受けるプラグインがあると
 # 参加が止まる(上の「検証で足した 1 件」は止まっている間の道だけで流す)。
 #
 # 読んだ位置(Paper 1.21.11): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch(tickChildren の CraftBukkit start)

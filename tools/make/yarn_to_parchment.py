@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """paperweight の official-mojang+yarn.tiny(引数名は yarn)を parchment の JSON(1.1.0)の zip にする。
 
-    python tools/yarn_to_parchment.py <official-mojang+yarn.tiny> <出力.zip>
+    python tools/make/yarn_to_parchment.py <official-mojang+yarn.tiny> <出力.zip>
 
-tools/vanilla-tree.ps1 が呼ぶ。
+tools/make/vanilla-tree.ps1 が呼ぶ。
 
 codebook は引数名を parchment の形でしか読まず、引数名が無いと局所変数の名前付け(LvtNamer)も
 飛ばす。1.18.2 の木は引数名が yarn、局所変数が codebook の形(_boolean、d1)なので、同じ形にする。

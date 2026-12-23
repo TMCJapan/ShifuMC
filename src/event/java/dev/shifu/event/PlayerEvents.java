@@ -814,7 +814,7 @@ public final class PlayerEvents {
      * PlayerSpawnLocationEvent。参加で出る場所が決まった直後。プラグインが直した場所へ移す。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の {@code setServerLevel} はもう済んでいて、
-     * そこを戻すと木の中の並びが変わる(1.20.6 の枝と同じ)。
+     * そこを戻すと木の中の並びが変わる(1.20.6 と同じ)。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
      * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
@@ -850,7 +850,7 @@ public final class PlayerEvents {
      * PlayerSpawnLocationEvent。参加で出る場所が決まった直後。プラグインが直した場所へ移す。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の {@code setServerLevel} はもう済んでいて、
-     * そこを戻すと木の中の並びが変わる(1.20.6 の枝と同じ)。
+     * そこを戻すと木の中の並びが変わる(1.20.6 と同じ)。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
      * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
@@ -884,7 +884,7 @@ public final class PlayerEvents {
      * PlayerSpawnLocationEvent。参加で出る場所が決まった直後。プラグインが直した場所へ移す。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の {@code setServerLevel} はもう済んでいて、
-     * そこを戻すと木の中の並びが変わる(1.20.6 の枝と同じ)。
+     * そこを戻すと木の中の並びが変わる(1.20.6 と同じ)。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
      * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
@@ -1778,7 +1778,7 @@ public final class PlayerEvents {
         return wake;
     }
 // @..1.15
-    // TimeSkipEvent の発火は外した。Paper-API に無い
+    // TimeSkipEvent は、このバージョンの Paper-API に無い
 // @..1.21.1
 
 // @end
@@ -3622,8 +3622,8 @@ public final class PlayerEvents {
      * PlayerSpawnChangeEvent と PlayerSetSpawnEvent。vanilla の
      * {@code setRespawnPosition(dimension, pos, angle, forced, sendMessage)} の先頭。
      *
-     * <p>Paper はこの 5 引数の版を理由付きの版へ向け替えて、そちらで発火から書き込みまで行う。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * <p>Paper はこの 5 引数のメソッドを理由付きのメソッドへ向け替えて、そちらで発火から書き込みまで行う。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
      *
      * <p>リスポーンで作り直している途中の ServerPlayer(まだプレイヤーの一覧に無い)では発火しない。
      * Paper はその呼び出しを消している(「just copies old location into reused entity」)。
@@ -3658,8 +3658,8 @@ public final class PlayerEvents {
      * PlayerSpawnChangeEvent と PlayerSetSpawnEvent。vanilla の
      * {@code setRespawnPosition(dimension, pos, angle, forced, sendMessage)} の先頭。
      *
-     * <p>Paper はこの 5 引数の版を理由付きの版へ向け替えて、そちらで発火から書き込みまで行う。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * <p>Paper はこの 5 引数のメソッドを理由付きのメソッドへ向け替えて、そちらで発火から書き込みまで行う。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
      *
      * <p>リスポーンで作り直している途中の ServerPlayer(まだプレイヤーの一覧に無い)では発火しない。
      * 発火すると、その ServerPlayer にまだ付け替わっていない CraftPlayer が新しく作られる。
@@ -3693,8 +3693,8 @@ public final class PlayerEvents {
      * PlayerSetSpawnEvent。vanilla の
      * {@code setRespawnPosition(dimension, pos, angle, forced, sendMessage)} の先頭。
      *
-     * <p>Paper はこの 5 引数の版を理由付きの版へ向け替えて、そちらで発火から書き込みまで行う。
-     * その版は shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
+     * <p>Paper はこの 5 引数のメソッドを理由付きのメソッドへ向け替えて、そちらで発火から書き込みまで行う。
+     * そのメソッドは shim として入っているので、登録があればそちらへ渡して、呼ぶ側は vanilla の本体を飛ばす。
      *
      * <p>リスポーンで作り直している途中の ServerPlayer(まだプレイヤーの一覧に無い)では発火しない。
      * Paper はそこで理由 PLAYER_RESPAWN で出すが、Paper は同じ ServerPlayer を使い回している。
@@ -4187,20 +4187,20 @@ public final class PlayerEvents {
         return false;
     }
 // @..1.19.4
-    // PlayerShieldDisableEvent は Paper API に無い(規則も外した)
+    // PlayerShieldDisableEvent は Paper API に無い
 // @..1.19.4,1.20.2..1.21.1
 
 // @..1.19.4,1.20.4..1.21.1
     // EntityLungeEvent は 26.x で入った Paper のイベントで、API には無い。
 // @1.20.2
-    // PlayerShieldDisableEvent は 1.20.2 の Paper API に無い(攻撃者を置く規則も外した)
+    // PlayerShieldDisableEvent は 1.20.2 の Paper API に無い
 // @1.20..1.20.2
 
 
 // @1.20.2
     // EntityLungeEvent は 26.x で入った Paper のイベントで、1.20.2 の API には無い。
 // @1.20..1.20.1
-    // PlayerShieldDisableEvent は Paper API に無い(攻撃者を置く規則も外した)
+    // PlayerShieldDisableEvent は Paper API に無い
 
 
     // EntityLungeEvent は 26.x で入った Paper のイベントで、API には無い。
@@ -4767,7 +4767,7 @@ public final class PlayerEvents {
     }
 // @1.14.4..1.17.1
 
-    // BlockDamageAbortEvent は Paper API に無い(規則も外した)
+    // BlockDamageAbortEvent は Paper API に無い
 // @end
 
 
@@ -5533,7 +5533,7 @@ public final class PlayerEvents {
     }
 // @..1.17.1
 
-    // PlayerStopUsingItemEvent は Paper API に無い(規則も外した)
+    // PlayerStopUsingItemEvent は Paper API に無い
 // @end
 
 
@@ -5782,13 +5782,13 @@ public final class PlayerEvents {
 // @..1.19.1
 
 // @1.17..1.19.1
-    // PlayerInventorySlotChangeEvent は Paper API に無い(規則も外した)
+    // PlayerInventorySlotChangeEvent は Paper API に無い
 // @..1.16.5
     // PlayerInventorySlotChangeEvent は Paper API に無い(呼ぶ所は無かった)
 // @..1.19.1
 
 
-    // PrePlayerAttackEntityEvent は Paper API に無い(規則も外した)
+    // PrePlayerAttackEntityEvent は Paper API に無い
 // @end
 
 // PlayerEvents.attackCooldownReset @1.15.2..1.21.1
@@ -6191,12 +6191,12 @@ public final class PlayerEvents {
     }
 // @..1.20
 
-    // PlayerOpenSignEvent と PlayerSignOpenEvent は Paper API に無い(規則も外した)
+    // PlayerOpenSignEvent と PlayerSignOpenEvent は Paper API に無い
 
 // @..1.20.1
 
 // @1.20..1.20.1
-    // PlayerRecipeBookSettingsChangeEvent は 1.20.1 の Bukkit API に無い(規則も外した)
+    // PlayerRecipeBookSettingsChangeEvent は 1.20.1 の Bukkit API に無い
 // @end
 
 // PlayerEvents.pickItem @1.20.1..1.21.1
@@ -6210,11 +6210,11 @@ public final class PlayerEvents {
                 player.getInventory().selected, sourceSlot).callEvent();
     }
 // @1.16.2..1.19.4
-    // PlayerRecipeBookSettingsChangeEvent は Paper API に無い(規則も外した)
+    // PlayerRecipeBookSettingsChangeEvent は Paper API に無い
 // @1.16.2..1.20
 
 // @1.16.1..1.20
-    // PlayerPickItemEvent は Paper API に無い(規則も外した)
+    // PlayerPickItemEvent は Paper API に無い
 // @..1.15.2
     // PlayerPickItemEvent は Paper API に無い(呼ぶ所は無かった)
 // @end
@@ -6610,7 +6610,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@9c28dabcf src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:62)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -6674,7 +6674,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@bb5013d4e src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:71)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -6738,7 +6738,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@9e796c70a src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:72)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -6802,7 +6802,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@0e30dff4a src/main/java/net/minecraft/server/network/LoginListener.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -6867,7 +6867,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -6932,7 +6932,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@267054901 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -6997,7 +6997,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@62e1ced1b src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7061,7 +7061,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7125,7 +7125,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@9ab4078f5 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7190,7 +7190,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@a3b9a785d src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7255,7 +7255,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@4be514f52 src/main/java/net/minecraft/server/LoginListener.java:45)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7320,7 +7320,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@c3c13878 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7385,7 +7385,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@58f5b531 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7450,7 +7450,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@35d7c2da src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7515,7 +7515,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@0ba76c16 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7580,7 +7580,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@528ae252 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7645,7 +7645,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@b30540d1 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7710,7 +7710,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@51eec28a src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7775,7 +7775,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@40e70e6a src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -7840,7 +7840,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ
         // (読んだ位置: Paper-Server@ff20d906 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
@@ -9560,7 +9560,7 @@ public final class PlayerEvents {
 // PlayerEvents.playerLoginRecheck @1.20.2..1.21.1
     /**
      * 設定の段の終わりに vanilla がもう一度見る canPlayerLogin の結果。ログインの段で PlayerLoginEvent を出して
-     * 通した接続は、Paper と同じく判定しない(この版の Paper は設定の段の終わりに判定しない)。それ以外は
+     * 通した接続は、Paper と同じく判定しない(このバージョンの Paper は設定の段の終わりに判定しない)。それ以外は
      * vanilla の判定のまま(login-event = vanilla のときはいつもそのまま)。
      *
      * @return vanilla の行が使う断る文。通すなら null
@@ -10294,7 +10294,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -10430,7 +10430,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -10566,7 +10566,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11036,7 +11036,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11169,7 +11169,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11302,7 +11302,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11435,7 +11435,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11568,7 +11568,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11682,7 +11682,7 @@ public final class PlayerEvents {
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
                         ? real.getAddress() : address;
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
         // プラグインが変えたかを、出したあとに比べるための写し
@@ -11704,7 +11704,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11818,7 +11818,7 @@ public final class PlayerEvents {
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
                         ? real.getAddress() : address;
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
         // プラグインが変えたかを、出したあとに比べるための写し
@@ -11840,7 +11840,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -11954,7 +11954,7 @@ public final class PlayerEvents {
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
                         ? real.getAddress() : address;
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
         // プラグインが変えたかを、出したあとに比べるための写し
@@ -11976,7 +11976,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12090,7 +12090,7 @@ public final class PlayerEvents {
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
                         ? real.getAddress() : address;
-        // この版の hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
+        // このバージョンの hostname は Connection ではなく ServerLoginPacketListenerImpl が持つ(PlayerLoginEvent と同じ)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
         // プラグインが変えたかを、出したあとに比べるための写し
@@ -12112,7 +12112,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12193,7 +12193,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
-     * この版の API に hostname は無い。
+     * このバージョンの API に hostname は無い。
      * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -12246,7 +12246,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12327,7 +12327,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
-     * この版の API に hostname は無い。
+     * このバージョンの API に hostname は無い。
      * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -12380,7 +12380,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12461,7 +12461,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
-     * この版の API に hostname は無い。
+     * このバージョンの API に hostname は無い。
      * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -12514,7 +12514,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12595,7 +12595,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
-     * この版の API に hostname は無い。
+     * このバージョンの API に hostname は無い。
      * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -12648,7 +12648,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12729,7 +12729,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -12775,7 +12775,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12856,7 +12856,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -12902,7 +12902,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -12983,7 +12983,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13029,7 +13029,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -13110,7 +13110,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13156,7 +13156,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -13237,7 +13237,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13283,7 +13283,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -13364,7 +13364,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13410,7 +13410,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -13491,7 +13491,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13537,7 +13537,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -13618,7 +13618,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13664,7 +13664,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -13745,7 +13745,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13791,7 +13791,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -13872,7 +13872,7 @@ public final class PlayerEvents {
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
      * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
-     * この版の API に rawAddress と hostname は無い。
+     * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -13918,7 +13918,7 @@ public final class PlayerEvents {
 
         org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result result = event.getLoginResult();
 
-        // 旧 API の同期版。主スレッドへ渡して待つ(Paper と同じ)
+        // 旧 API の同期イベント。主スレッドへ渡して待つ(Paper と同じ)
         if (ShifuEvents.listening(org.bukkit.event.player.PlayerPreLoginEvent.getHandlerList())) {
             final org.bukkit.event.player.PlayerPreLoginEvent sync =
                     new org.bukkit.event.player.PlayerPreLoginEvent(accepted.getName(), address, accepted.getId());
@@ -15078,8 +15078,8 @@ public final class PlayerEvents {
 
 // PlayerEvents.recipeBookClick @1.21..1.21.1
     /**
-     * PlayerRecipeBookClickEvent。レシピ本から並べる直前。Paper と同じく com.destroystokyo の版を出し、
-     * org.bukkit の版に登録があればそちらにも渡す。
+     * PlayerRecipeBookClickEvent。レシピ本から並べる直前。Paper と同じく com.destroystokyo のイベントを出し、
+     * org.bukkit のイベントに登録があればそちらにも渡す。
      *
      * <p>プラグインがレシピか「全部並べる」を変えたら、その内容でここで並べて false を返す(呼ぶ側は vanilla の行を飛ばす)。
      * イベントの中で画面が閉じられたら並べない(Paper と同じ)。
@@ -15139,8 +15139,8 @@ public final class PlayerEvents {
 
 // PlayerEvents.recipeBookClick @1.20.2..1.20.6
     /**
-     * PlayerRecipeBookClickEvent。レシピ本から並べる直前。Paper と同じく com.destroystokyo の版を出し、
-     * org.bukkit の版に登録があればそちらにも渡す。
+     * PlayerRecipeBookClickEvent。レシピ本から並べる直前。Paper と同じく com.destroystokyo のイベントを出し、
+     * org.bukkit のイベントに登録があればそちらにも渡す。
      *
      * <p>プラグインがレシピか「全部並べる」を変えたら、その内容でここで並べて false を返す(呼ぶ側は vanilla の行を飛ばす)。
      * イベントの中で画面が閉じられたら並べない(Paper と同じ)。
@@ -15200,8 +15200,8 @@ public final class PlayerEvents {
 
 // PlayerEvents.recipeBookClick @1.20.1
     /**
-     * PlayerRecipeBookClickEvent。レシピ本から並べる直前。Paper と同じく com.destroystokyo の版を出し、
-     * org.bukkit の版に登録があればそちらにも渡す。
+     * PlayerRecipeBookClickEvent。レシピ本から並べる直前。Paper と同じく com.destroystokyo のイベントを出し、
+     * org.bukkit のイベントに登録があればそちらにも渡す。
      *
      * <p>プラグインがレシピか「全部並べる」を変えたら、その内容でここで並べて false を返す(呼ぶ側は vanilla の行を飛ばす)。
      * イベントの中で画面が閉じられたら並べない(Paper と同じ)。
@@ -15302,11 +15302,11 @@ public final class PlayerEvents {
 
 // PlayerEvents.handshake @..1.14.4
     /**
-     * handleIntention の頭(patches/events/generated の規則)。何もしない。
+     * handleIntention の頭(patches/events/generated の rule)。何もしない。
      *
      * <p>PlayerHandshakeEvent と BungeeCord の転送は {@link ProxyForwarding#handshake} が、Paper と同じく
      * login の listener を置いた直後に出す(patches/events/proxy.rules)。ここは状態の問い合わせ(STATUS)でも通り、
-     * Paper はそこでは出さない。規則は足すだけにしているので、呼び出しは残して中身を空にした。
+     * Paper はそこでは出さない。rule は足すだけにしているので、呼び出しは残して中身を空にした。
      *
      * @return いつも true(vanilla の行へ進む)
      */
@@ -15317,11 +15317,11 @@ public final class PlayerEvents {
 
 // PlayerEvents.handshake @1.15..1.21.1
     /**
-     * handleIntention の頭(patches/events/generated の規則)。何もしない。
+     * handleIntention の頭(patches/events/generated の rule)。何もしない。
      *
      * <p>PlayerHandshakeEvent と BungeeCord の転送は {@link ProxyForwarding#handshake} が、Paper と同じく
      * login の listener を置いた直後に出す(patches/events/proxy.rules)。ここは状態の問い合わせ(STATUS)でも通り、
-     * Paper はそこでは出さない。規則は足すだけにしているので、呼び出しは残して中身を空にした。
+     * Paper はそこでは出さない。rule は足すだけにしているので、呼び出しは残して中身を空にした。
      *
      * @return いつも true(vanilla の行へ進む)
      */
@@ -15401,7 +15401,7 @@ public final class PlayerEvents {
 // PlayerEvents.failMoveLogWarning @1.20.1..1.21.1
     /**
      * 許されなかった移動の警告を出すか(Paper の getLogWarning)。{@link #failMove} の直後に読む。
-     * 読むと控えを true に戻す。failMove を置く規則が当たらずに読み出しだけが残っても、
+     * 読むと控えを true に戻す。failMove を置く rule が当たらずに読み出しだけが残っても、
      * 前の packet の控えを引き継がず、vanilla と同じく警告を出す。
      */
     public static boolean failMoveLogWarning() {
@@ -15443,7 +15443,7 @@ public final class PlayerEvents {
      * 偽なら vanilla は packet を受ける前の場所へ戻すので、ここで出す。許されたら true を返して移動を当てる
      * (Paper と同じ)。
      *
-     * <p>この版の Paper は、動きがおかしい(MOVED_WRONGLY を許さなかった)ときは出さずに戻すので、
+     * <p>このバージョンの Paper は、動きがおかしい(MOVED_WRONGLY を許さなかった)ときは出さずに戻すので、
      * そのときは出さない。
      *
      * @return 移動を当てるか。登録が無ければ渡された値
@@ -15489,7 +15489,7 @@ public final class PlayerEvents {
 
 
 // @1.17..1.20
-    // PlayerFailMoveEvent は Paper API に無い(規則も外した)
+    // PlayerFailMoveEvent は Paper API に無い
 // @end
 
 
@@ -15588,11 +15588,11 @@ public final class PlayerEvents {
 
 
 // @1.19..1.19.1
-    // PlayerTrackEntityEvent と PlayerUntrackEntityEvent は Paper API に無い(規則も外した)
+    // PlayerTrackEntityEvent と PlayerUntrackEntityEvent は Paper API に無い
 // @..1.18.2
-    // PlayerTrackEntityEvent は Paper API に無い(規則も外した)
+    // PlayerTrackEntityEvent は Paper API に無い
 
-    // PlayerUntrackEntityEvent は Paper API に無い(規則も外した)
+    // PlayerUntrackEntityEvent は Paper API に無い
 // @end
 
 
@@ -16517,7 +16517,7 @@ public final class PlayerEvents {
 // PlayerEvents.failMoveLogWarning @1.21.3..
     /**
      * 許されなかった移動の警告を出すか(Paper の getLogWarning)。{@link #failMove} の直後に読む。
-     * 読むと控えを true に戻す。failMove を置く規則が当たらずに読み出しだけが残っても、
+     * 読むと控えを true に戻す。failMove を置く rule が当たらずに読み出しだけが残っても、
      * 前の packet の控えを引き継がず、vanilla と同じく警告を出す。
      */
     public static boolean failMoveLogWarning() {
@@ -20046,7 +20046,7 @@ public final class PlayerEvents {
 
 // PlayerEvents.bucketEmpty @26.3..
     /**
-     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
+     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
      * 流体の無い生き物入りバケツ(スルファーキューブ)は、MobBucketItem の emptyContents で出す。
      *
      * <p>効かないもの: 流体のバケツの {@code setItemStack}(手に残る物は vanilla の行が決める)。
@@ -20107,7 +20107,7 @@ public final class PlayerEvents {
 
 // PlayerEvents.bucketEmpty @26.1.1..26.2
     /**
-     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
+     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
      * 差し替えた持ち物は vanilla の行が持つので使っていない。
      *
      * @return 置いてよいか
@@ -20132,7 +20132,7 @@ public final class PlayerEvents {
 
 // PlayerEvents.bucketEmpty @1.21.5..1.21.11
     /**
-     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
+     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
      * 差し替えた持ち物は vanilla の行が持つので使っていない。
      *
      * @return 置いてよいか
@@ -20154,7 +20154,7 @@ public final class PlayerEvents {
 
 // PlayerEvents.bucketEmpty @1.21.3..1.21.4
     /**
-     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
+     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
      * 差し替えた持ち物は vanilla の行が持つので使っていない。
      *
      * @return 置いてよいか
@@ -20560,7 +20560,7 @@ public final class PlayerEvents {
 // PlayerEvents.knotPlaced @..1.19.1
     /**
      * HangingPlaceEvent。引き紐で柵に結び目を作った直後。取り消されたら呼ぶ側が結び目を消す(Paper と同じ)。
-     * vanilla の {@code bindPlayerMobs} は手を受け取らないので、手は渡さない(この版の API も取らない)。
+     * vanilla の {@code bindPlayerMobs} は手を受け取らないので、手は渡さない(このバージョンの API も取らない)。
      *
      *
      * @return 置いてよいか
@@ -20967,7 +20967,7 @@ public final class PlayerEvents {
 
 // PlayerEvents.CONFIGURE_POOL @1.21.7..1.21.8
     /**
-     * AsyncPlayerConnectionConfigureEvent を出すスレッド。この版の Paper の PaperConfigurationTask.CONFIGURATION_POOL は private なので、
+     * AsyncPlayerConnectionConfigureEvent を出すスレッド。このバージョンの Paper の PaperConfigurationTask.CONFIGURATION_POOL は private なので、
      * 同じ作り(名前「Configuration Thread #n」のキャッシュ付きのプール)で持つ。
      */
     private static final java.util.concurrent.ExecutorService CONFIGURE_POOL = java.util.concurrent.Executors.newCachedThreadPool(
@@ -21023,7 +21023,7 @@ public final class PlayerEvents {
 // PlayerEvents.linksSendJoined @1.21..1.21.6
     /**
      * PlayerLinksSendEvent。参加のとき(ログインの packet を送った直後、PlayerJoinEvent の前)。リンクが変わっていれば送り直す。
-     * この版の Paper はログインの段でプレイヤーを先に作り、設定フェーズの始めに出す。vanilla は設定フェーズにプレイヤーが
+     * このバージョンの Paper はログインの段でプレイヤーを先に作り、設定フェーズの始めに出す。vanilla は設定フェーズにプレイヤーが
      * まだいないので、本物のプレイヤーができてから出す(Paper と同じく PlayerLoginEvent と PlayerJoinEvent の間)。
      * クライアントは設定フェーズで vanilla のリンクを受け取り、ここで送り直したリンクで置き換わる。設定のやり直しでは出さない。
      *
@@ -21048,7 +21048,7 @@ public final class PlayerEvents {
      * 取り消されたら、持ち物と魚をクライアントへ送り直す(Paper と同じ。クライアントは魚が消えたと思っている)。
      *
      * <p>渡すバケツには、vanilla の {@code saveToBucketTag}(protected で呼べない)と同じ控えを写す。
-     * 写すのは名前(AbstractFish)と熱帯魚の模様(TropicalFish の BucketVariantTag)で、この版で上書きしているのはこの 2 つだけ。
+     * 写すのは名前(AbstractFish)と熱帯魚の模様(TropicalFish の BucketVariantTag)で、このバージョンで上書きしているのはこの 2 つだけ。
      * 差し替えたバケツは vanilla の行が持つので使っていない。
      *
      *

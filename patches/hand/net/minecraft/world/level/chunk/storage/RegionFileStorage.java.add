@@ -1,9 +1,9 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 // 呼ぶのは ServerLevel の無名クラス(Paper の PaperFileIOThread 向けで、Shifu は繋いでいない)、
 // RegionFile の手書きの追加、ThreadedWorldUpgrader。公式のバイトコードの
 // RegionFileStorage には無いので、足す前はそこへ入った時点で NoSuchMethodError になった。
 // CraftWorld.loadChunk と ChunkMap.getChunkStatusOnDisk はここを通さず IOWorker 経由で読む
-// (vanilla の RegionFileStorage は IOWorker の糸だけが触る前提で、ここの synchronized は vanilla の版と排他にならない)。
+// (vanilla の RegionFileStorage は IOWorker の糸だけが触る前提で、ここの synchronized は vanilla のメソッドと排他にならない)。
 // Paper は region file のキャッシュの上限を設定(regionFileCacheSize)にし、RegionFile を
 // isChunkData 付きで作る。ここは vanilla の getRegionFile(ChunkPos) を通すので、上限は vanilla の 256 のまま。
 
@@ -74,7 +74,7 @@
 
 // RegionFileStorage.getRegionFile @1.18..1.18.2
     // existingOnly が真で、キャッシュにも無くファイルも無ければ null(Paper と同じ)。
-    // それ以外は vanilla の getRegionFile(ChunkPos) に渡す。Paper の 3 引数版(ファイルの鎖を取る)は
+    // それ以外は vanilla の getRegionFile(ChunkPos) に渡す。Paper の 3 引数のメソッド(ファイルの鎖を取る)は
     // 呼ぶ先が無いので足さない。
     public synchronized RegionFile getRegionFile(ChunkPos chunkcoordintpair, boolean existingOnly) throws IOException {
         if (existingOnly
@@ -99,7 +99,7 @@
 
 // RegionFileStorage.RegionFileSizeException @1.18..1.18.2
     // RegionFile.ChunkBuffer(shim が Paper から写したもの)が投げる。このクラスを触ると
-    // Paper の版の RegionFileStorage.java は組まれなくなるので、入れ子のこの型もここで足す。
+    // Paper の RegionFileStorage.java は組まれなくなるので、入れ子のこの型もここで足す。
     public static final class RegionFileSizeException extends RuntimeException {
 
         public RegionFileSizeException(String message) {
@@ -109,7 +109,7 @@
 
 // RegionFileStorage.getFile @1.15..1.17.1
     // existingOnly が真で、キャッシュにも無くファイルも無ければ null(Paper と同じ)。
-    // それ以外は vanilla の getRegionFile(ChunkPos) に渡す。Paper の 3 引数版(ファイルの鎖を取る)は
+    // それ以外は vanilla の getRegionFile(ChunkPos) に渡す。Paper の 3 引数のメソッド(ファイルの鎖を取る)は
     // 呼ぶ先が無いので足さない(patches/shim-skip.txt)。
     public synchronized RegionFile getFile(ChunkPos chunkcoordintpair, boolean existingOnly) throws IOException {
         if (existingOnly

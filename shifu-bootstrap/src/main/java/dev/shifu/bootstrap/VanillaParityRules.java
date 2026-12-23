@@ -42,7 +42,7 @@ final class VanillaParityRules {
 		return Map.copyOf(map);
 	}
 
-	/** 互換ルールと素直に混ぜる(同じクラスに両方の規則が付くことがある)。 */
+	/** 互換ルールと素直に混ぜる(同じクラスに両方の rule が付くことがある)。 */
 	static Map<String, List<Rule>> merge(Map<String, List<Rule>> base, Map<String, List<Rule>> extra) {
 		Map<String, List<Rule>> merged = new LinkedHashMap<>(base);
 

@@ -1,8 +1,8 @@
-"""全バージョン共通の規則を読む。書式 A(差し込み)、書式 B(書き換え)、書式 C(可視性)、書式 D(.add)。
+"""全バージョン共通の rule を読む。書式 A(差し込み)、書式 B(書き換え)、書式 C(可視性)、書式 D(.add)。
 
-書式 A は tools/apply_events.py の書式、書式 B は tools/patch_adapter.py の書式に、次の 3 つを
-足したもの。書式 B の規則は replace: で始まり、with: が本体、count: は with: の後に書く。
-method: は replace: の前に書き、次の規則に付く(1 つの規則に何行でも書ける)。
+書式 A は anchor: の行に insert: を差し込み、書式 B は replace: の行を with: に書き換える。どちらも次の 3 つを
+使える。書式 B の rule は replace: で始まり、with: が本体、count: は with: の後に書く。
+method: は replace: の前に書き、次の rule に付く(1 つの rule に何行でも書ける)。
 
 欄の version range。欄名の後に `@<下限>..<上限>` を書く。両端を含む。片側は省略できる。
 1 つのバージョンだけなら `@1.19.4` と書ける。飛び飛びのバージョンには、区間をカンマで古い順に並べる
@@ -17,16 +17,16 @@ method: は replace: の前に書き、次の規則に付く(1 つの規則に�
 anchor / replace と file はそのバージョンに当たる variant が無いと resolve で止まる。
 insert / insert-after / with は無ければ空、count は無ければ 1。
 
-規則全体の version range。`versions: 1.21.11..` を規則の前に書く。範囲の外のバージョンでは規則ごと無い。
+rule 全体の version range。`versions: 1.21.11..` を rule の前に書く。範囲の外のバージョンでは rule ごと無い。
 
-placeholder。バージョンで名前が変わる局所変数を規則ごとに `vars: state pos` で宣言し、
+placeholder。バージョンで名前が変わる局所変数を rule ごとに `vars: state pos` で宣言し、
 本体では `$state` と書く。宣言していない `$x` は Java の文字のまま扱う。
 直前が識別子の文字(英数字、_、$)の `$x` は Java の識別子の一部(`adventure$locale`)なので置き換えない。
 名前は anchor(書式 B は replace)の照合で決まる(tools/shifu.py resolve)。insert / with で使う
 placeholder は anchor / replace にも要る。Paper のコードには `$this` という引数がある。vars に宣言して
 いない予約語の `$this` などは Java の識別子として扱い、Linter も宣言漏れとしない。
 
-書式 C(patches/access)は tools/widen_access.py の書式に version range を足したもの。line: か unfinal: で
+書式 C(patches/access)は version range の後に line: か unfinal: で
 始まり、本体は宣言の行 1 行。字下げも照合に使うので、宣言の行の字下げに 4 つ足して書く(本体は 4 つ落として
 読む)。count: と implements: は line: の後に書く。implements: は足す interface を 1 行で書く。
 
@@ -36,15 +36,15 @@ placeholder は anchor / replace にも要る。Paper のコードには `$this`
     unfinal:
             private final RecipeBookMenu<?> menu;
 
-書式 D(patches/shim、patches/hand の .add)は tools/apply_shim_adds.py の書式。`// <所有クラス>.<名前>` の
+書式 D(patches/shim、patches/hand の .add)は、`// <所有クラス>.<名前>` の
 目印から次の目印までが 1 つの塊。目印の後に ` @<範囲>`(書き方は欄の version range と同じ)を書くと、
 その塊は範囲のバージョンにだけある。
 同じ目印の塊を範囲を分けて並べると variant になる。範囲の無い塊は全部のバージョンにある。
 1 文字目から `//` で始まる行は塊に入らない(説明)。parse_add が読む。
 
-規則の区切り。anchor、replace、line、unfinal の欄が来ると新しい規則が始まる。ただし直前の欄も同じ欄なら、同じ規則の
-variant になる。file は次に file が来るまで後の規則に引き継がれる。
-続けて書いた file の欄は 1 つの variant の並びになる。versions、vars、method は次の規則に付く。
+rule の区切り。anchor、replace、line、unfinal の欄が来ると新しい rule が始まる。ただし直前の欄も同じ欄なら、同じ rule の
+variant になる。file は次に file が来るまで後の rule に引き継がれる。
+続けて書いた file の欄は 1 つの variant の並びになる。versions、vars、method は次の rule に付く。
 """
 
 import re
@@ -52,7 +52,7 @@ import re
 KEYS = ("versions", "file", "vars", "method", "anchor", "insert", "insert-after", "replace", "with", "count",
         "line", "unfinal", "implements")
 BODY_KEYS = ("anchor", "insert", "insert-after", "replace", "with", "line", "unfinal", "implements")
-# 書式ごとの規則の頭(照合する欄)と本体の欄
+# 書式ごとの rule の頭(照合する欄)と本体の欄
 FORMS = {"anchor": ("insert", "insert-after"), "replace": ("with",), "line": ("implements",), "unfinal": ()}
 # 書式 C の欄。どれも 1 行
 ACCESS = ("line", "unfinal", "implements")
@@ -190,7 +190,7 @@ class Variant:
 
 class Rule:
     def __init__(self, source, index, where):
-        # 規則の識別子は <patches からの相対パス>#<ファイルの中で何番目か>
+        # rule の識別子は <patches からの相対パス>#<ファイルの中で何番目か>
         self.source = source
         self.index = index
         self.where = where
@@ -218,7 +218,7 @@ class Rule:
         return hits[0].value if hits else None
 
     def select(self, version):
-        """version での具体的な規則。範囲の外なら None。"""
+        """version での具体的な rule。範囲の外なら None。"""
         if not self.applies(version):
             return None
 
@@ -248,7 +248,7 @@ class Rule:
 
 
 class Selected:
-    """あるバージョンで使う規則の中身。anchor と本体は placeholder を含んだまま。
+    """あるバージョンで使う rule の中身。anchor と本体は placeholder を含んだまま。
 
     書式 B では anchor が replace、before が with。after は空。
     書式 C では anchor が宣言の行(line / unfinal)、before が implements。after は空。
@@ -300,7 +300,7 @@ def split_key(stripped, source, number):
 
 
 def parse(text, source="<rules>"):
-    """規則の並びを読む。source は規則の識別子に入る(patches からの相対パス)。"""
+    """rule の並びを読む。source は rule の識別子に入る(patches からの相対パス)。"""
     rules = []
     files = []
     pending_versions = None
@@ -529,7 +529,7 @@ class Block:
 
 
 def parse_add(text, source="<add>"):
-    """.add の塊の並び。tools/apply_shim_adds.py の parse と同じ読み方に、目印の範囲を足したもの。
+    """.add の塊の並び。目印の範囲も読む。
 
     目印は前後の空白を落とした行で見る。最初の目印より前の行と、1 文字目から `//` で始まる行は塊に入らない。
     """

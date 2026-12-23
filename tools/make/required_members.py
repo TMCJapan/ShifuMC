@@ -4,7 +4,7 @@
 足りないものが全部エラーとして出る。それを NMS のクラスごとにまとめる。
 これが自前で埋める作業リストになる。
 
-    python tools/required_members.py <vanilla-gap.txt> > docs/backlog/required-members.txt
+    python tools/make/required_members.py <vanilla-gap.txt> > <required-members.txt>
 """
 
 import os
@@ -19,7 +19,7 @@ ACCESS = re.compile(r"([\w$]+) has (?:private|protected) access in ([\w.]+)")
 # 総称メソッドは `<T>getEntitiesByClass(` の形で出る。型引数を飛ばす
 ABSTRACT = re.compile(r"does not override abstract method (?:<[^>]+>\s*)?(\w+)\(")
 # `@Override` の付いたメソッドが上の型に無い。javac は名前を出さないので、エラーの位置から下のソースを読む
-# (1.19.3 の FlatLevelSource.createState。CraftBukkit が引数を足した版の上書き)
+# (1.19.3 の FlatLevelSource.createState。CraftBukkit が引数を足したメソッドの上書き)
 NO_SUPER = "error: method does not override or implement a method from a supertype"
 DECLARED = re.compile(r"^\s*(?:(?:public|protected|private|static|final|synchronized|default)\s+)*"
                       r"(?:<[^>]+>\s*)?[\w.$<>\[\], ?]+\s+(\w+)\s*\(")
@@ -80,7 +80,7 @@ def overridden(adapter, where, number):
 
     型はエラーの出たファイルの型にする(生成器が継承をたどって上の型に足す)。`(supertype)` の abstract にすると、
     同じ名前の宣言を木のすべての型に足してしまう(1.19.3 で inactiveTick が FireworkRocketEntity にまで入り、
-    規則のアンカーが増えた)。無名クラスの中なら、その親の型にする。外の型にすると、shim が外の型に足して
+    rule のアンカーが増えた)。無名クラスの中なら、その親の型にする。外の型にすると、shim が外の型に足して
     @Override が上書きにならないまま残り、止まった(1.14 の LecternBlockEntity.bookAccess の getContents。
     親の Container に Paper が足したもの)
     """

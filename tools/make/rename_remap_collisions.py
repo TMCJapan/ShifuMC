@@ -2,7 +2,7 @@
 """mojang の名前に写した 1.16.5 以前の Paper-Server で、CraftBukkit が足した名前と vanilla の名前が重なったところを
 Paper 1.17 の名前に替える。
 
-    python tools/rename_remap_collisions.py <Paper-Server の src/main/java> [--write]
+    python tools/make/rename_remap_collisions.py <Paper-Server の src/main/java> [--write]
 
 spigot の名前では別だった 2 つが、mojang の名前に写すと同じ名前になる。
 
@@ -62,8 +62,8 @@ SAME_FILE = {
         ("CraftPotionUtil.toBukkit(this.getHandle().getType())", "CraftPotionUtil.toBukkit(this.getHandle().getPotionType())"),),
 }
 
-# その版の Spigot と CraftBukkit にしか無い重なり(版は SHIFU_VERSION。tools/make/env.sh が渡す)。
-# 足りない行があると止まるので、版で分ける
+# そのバージョンの Spigot と CraftBukkit にしか無い重なり(バージョンは SHIFU_VERSION。tools/make/env.sh が渡す)。
+# 足りない行があると止まるので、バージョンで分ける
 REGION_FILE = {
     # 1.14.1 の Spigot の欄 file(File)と vanilla の欄 file(RandomAccessFile。spigot は難読化名 c)。
     # File として読むところ(パスを書く、壊れたファイルを写す、大きすぎるチャンクのファイル名)だけを regionFile にする

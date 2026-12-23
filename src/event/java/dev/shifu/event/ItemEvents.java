@@ -574,7 +574,7 @@ public final class ItemEvents {
      *
      * <p>shim の抽象メソッドに既定の本体を付ける形にしないのは、closure が vanilla のメニューに
      * getBukkitView を足す手掛かりが「抽象メソッドを実装していない」というコンパイルエラー
-     * (docs/backlog/required-members.txt の {@code abstract getBukkitView})だから。
+     * (required-members.txt の {@code abstract getBukkitView})だから。
      * 本体を付けるとその要求が出なくなり、vanilla のメニューも汎用の view になる。
      */
     public static InventoryView view(final AbstractContainerMenu menu) {
@@ -4742,7 +4742,7 @@ public final class ItemEvents {
 // ItemEvents.convert @..1.14
     /** 1.18.2 のビーコンは MobEffect を Optional で持つ。Bukkit の型へ。 */
     private static org.bukkit.potion.PotionEffectType convert(
-            final java.util.Optional<net.minecraft.world.effect.    // PlayerTakeLecternBookEvent の発火は外した。1.14 の Paper-API に無い
+            final java.util.Optional<net.minecraft.world.effect.    // PlayerTakeLecternBookEvent は 1.14 の Paper-API に無い
 
 MobEffect> effect) {
         return effect.map(one -> org.bukkit.potion.PotionEffectType.getById(net.minecraft.world.effect.MobEffect.getId(one)))
@@ -4979,7 +4979,7 @@ MobEffect> effect) {
         final org.bukkit.event.block.BlockCanBuildEvent event = new org.bukkit.event.block.BlockCanBuildEvent(
                 CraftBlock.at(level, pos),
                 player instanceof ServerPlayer serverPlayer ? serverPlayer.getBukkitEntity() : null,
-                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), vanilla); // この版の API は手を受けない
+                org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state), vanilla); // このバージョンの API は手を受けない
         event.callEvent();
 
         return event.isBuildable();

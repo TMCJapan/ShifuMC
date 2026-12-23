@@ -16,8 +16,8 @@
     続いている区間をカンマで並べる
 
 コメントの違い。コードが同じ単位で、コメントの違いがそのバージョンの名前だけ(`1.14 の Paper は` と
-`1.14.1 の Paper は`)のものは、バージョンの名前を消して 1 つにする(rephrase。消し方は SELF の規則)。
-規則に合わない言い方なら variant に分けたままにする。ほかの違い(意味の違うコメント、空行)も variant に分ける。
+`1.14.1 の Paper は`)のものは、バージョンの名前を消して 1 つにする(rephrase。消し方は SELF の rule)。
+rule に合わない言い方なら variant に分けたままにする。ほかの違い(意味の違うコメント、空行)も variant に分ける。
 
 「読んだ位置」のコメントは、前の段の hand と同じく、読んだものを Paper の作業場(version.toml の paper)で確かめ
 られたら本体から外して versions/<バージョン>/sources.lock に移す(migrate_pre.read_wide)。対象は行の頭から
@@ -401,7 +401,7 @@ def self_keys(lines, versions):
 
 
 def rephrase(lines):
-    """SELF を消した行。消し方の規則に合わない SELF が残れば None。"""
+    """SELF を消した行。消し方の決まりに合わない SELF が残れば None。"""
     out = []
 
     for line in lines:

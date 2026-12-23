@@ -1,21 +1,21 @@
 # -*- coding: utf-8 -*-
-"""Mojang がサーバーの対応表を配っていない版(1.14.3 以前)の対応表を、1.14.4 の公式の対応表から作る。
+"""Mojang がサーバーの対応表を配っていないバージョン(1.14.3 以前)の対応表を、1.14.4 の公式の対応表から作る。
 
-    python tools/make/borrow_mappings.py <版> <サーバーの jar> <出力の proguard>
+    python tools/make/borrow_mappings.py <バージョン> <サーバーの jar> <出力の proguard>
 
-Mojang の公式の対応表は 1.14.4 から。1.14.3 以前の版の manifest には downloads.server_mappings が無い。
-Fabric の intermediary は版をまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
+Mojang の公式の対応表は 1.14.4 から。1.14.3 以前のバージョンの manifest には downloads.server_mappings が無い。
+Fabric の intermediary はバージョンをまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
 
-    その版の難読化名 -> intermediary -> 1.14.4 の難読化名 -> 1.14.4 の Mojang の名前
+    そのバージョンの難読化名 -> intermediary -> 1.14.4 の難読化名 -> 1.14.4 の Mojang の名前
 
 1.14.4 に無い要素(1.14.3 のサーバーの jar でクラス 1、メンバー 62)は intermediary の名前のままにする。
-起動側(shifu-bootstrap の Namespace)も同じ入力から同じ規則で組むので、名前が食い違わない。
+起動側(shifu-bootstrap の Namespace)も同じ入力から同じ決め方で組むので、名前が食い違わない。
 
 出力は手元の写し(paperweight の downloadMappings の代わり)にだけ使い、配らない。
 Mojang の対応表は「完全なまま再配布してはならない」とされている。
 
-記述子はその版の intermediary の記述子から組む。1.14.4 で引数の型が変わったメソッドでも、
-その版の jar のメソッドに当たる。
+記述子はそのバージョンの intermediary の記述子から組む。1.14.4 で引数の型が変わったメソッドでも、
+そのバージョンの jar のメソッドに当たる。
 
 intermediary は上書きしたメソッドを宣言したクラスにしか書かない(tiny-remapper が継承をたどる前提)。
 Mojang の対応表は上書きした側にも 1 行ずつ書き、paperweight と逆コンパイルの写しは継承をたどらない。
@@ -259,7 +259,7 @@ def base_names(base_text, base_intermediary):
 
 
 def compose(target_intermediary, cls_names, member_names, only=None, hierarchy=None, use_bridges=False):
-    """その版の難読化名 -> 名前 の proguard の行。1.14.4 に無いものは intermediary の名前。
+    """そのバージョンの難読化名 -> 名前 の proguard の行。1.14.4 に無いものは intermediary の名前。
 
     1.14.4 に無い入れ子のクラスは、外側の名前の下に intermediary の短い名前で置く
     (外側と別の package に出すと、入れ子の関係が崩れる)。
@@ -389,7 +389,7 @@ def main():
         only = {n[:-len(".class")] for n in z.namelist() if n.endswith(".class")}
 
     cls_names, member_names = base_names(fetch(server_mappings_url(BASE)).decode("utf-8"), read_intermediary(BASE))
-    # 橋渡しの名前を本体に付けるのは version.toml の borrow_bridges の版だけ(1.14 と 1.14.1。ブランチで付けていた版)
+    # 橋渡しの名前を本体に付けるのは version.toml の borrow_bridges のバージョンだけ(1.14 と 1.14.1)
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "versions", version, "version.toml"),
               "rb") as handle:
         use_bridges = tomllib.load(handle).get("borrow_bridges", False)

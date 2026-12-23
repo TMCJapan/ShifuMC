@@ -43,8 +43,8 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 /**
  * プラグインメッセージ(Bukkit の Messenger)の受け口。
  *
- * <p>この版の {@code ServerboundCustomPayloadPacket} は本文を自分で持っている({@code getData})ので、
- * 新しい版のように復号の途中で本文の控えを取る仕組みは要らない。
+ * <p>このバージョンの {@code ServerboundCustomPayloadPacket} は本文を自分で持っている({@code getData})ので、
+ * 新しいバージョンのように復号の途中で本文の控えを取る仕組みは要らない。
  *
  * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行される命令列は vanilla と同じ。
  */
@@ -1792,7 +1792,7 @@ public final class PluginMessages {
      *
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
-     * <p>この版の Paper には {@code clientBrandName} が無い({@code Player#getClientBrandName} は 1.16.1 から)。
+     * <p>このバージョンの Paper には {@code clientBrandName} が無い({@code Player#getClientBrandName} は 1.16.1 から)。
      *
      * <p>読んだ位置:
      *   Paper-Server@HEAD src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java:3545

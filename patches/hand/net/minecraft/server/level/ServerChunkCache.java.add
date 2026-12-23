@@ -1,4 +1,4 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // ServerChunkCache.close @26.1.1..
     // save=false は Paper と同じく保存の行だけを飛ばし、vanilla の close() の残りを同じ順で呼ぶ。
@@ -92,7 +92,7 @@
     }
 
 // ServerChunkCache.isPositionTicking @1.17..1.21.1
-    // Paper は実体を受ける版を足している。vanilla は長整数の位置で見るので、そこへ渡す
+    // Paper は実体を受けるメソッドを足している。vanilla は長整数の位置で見るので、そこへ渡す
     public boolean isPositionTicking(net.minecraft.world.entity.Entity entity) {
         return this.isPositionTicking(net.minecraft.world.level.ChunkPos.asLong(entity.blockPosition()));
     }
@@ -108,7 +108,7 @@
 
 // ServerChunkCache.bringToStatusAsync @1.15.2..1.19.1
     // Paper の非同期チャンク読み込み(CraftWorld.getChunkAtAsync の下)。Paper は
-    // getChunkFutureMainThread に「急ぎか」を渡すが、vanilla の版は受け取らない
+    // getChunkFutureMainThread に「急ぎか」を渡すが、vanilla のメソッドは受け取らない
     // (Paper は急ぎの要求を別の待ち行列へ回す)。旗は捨てて vanilla の 4 引数へ渡す。
     private CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> bringToStatusAsync(int x, int z, ChunkPos chunkPos, ChunkStatus status, boolean isUrgent) {
         CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future = this.getChunkFutureMainThread(x, z, status, true);

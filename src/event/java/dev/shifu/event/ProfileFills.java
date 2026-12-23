@@ -25,7 +25,7 @@ public final class ProfileFills implements MinecraftSessionService {
         this.delegate = delegate;
     }
 
-    /** vanilla のセッションサービスを包む。認証サービスからセッションサービスを作る式を包む規則が呼ぶ。 */
+    /** vanilla のセッションサービスを包む。認証サービスからセッションサービスを作る式を包む rule が呼ぶ。 */
     public static MinecraftSessionService wrap(final MinecraftSessionService vanilla) {
         return new ProfileFills(vanilla);
     }

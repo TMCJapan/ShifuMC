@@ -5,8 +5,8 @@ plugins {
 group = rootProject.group
 version = rootProject.version
 
-// ソースは src/event/java に置いてある。once.sh が Paper のツリーへ写してから
-// 本番のコンパイルをするので、ここは IDE の補完と、写す前の型チェック用。
+// ソースは src/event/java に置いてある。本番のコンパイルは tools/make/closure.sh が Paper のツリーへ
+// 写してから行うので、ここは IDE の補完と、写す前の型チェック用。
 sourceSets.named("main") {
     java.setSrcDirs(listOf(rootProject.file("src/event/java")))
     resources.setSrcDirs(emptyList<String>())
@@ -44,13 +44,12 @@ tasks.withType<JavaCompile>().configureEach {
     options.release = 21
     options.encoding = "UTF-8"
 
-    // 見ているのは前回 run-server.sh で組んだ jar なので、そのあとに patches/hand で
+    // 見ているのは前に組んだ jar なので、そのあとに patches/hand で
     // 足したメンバーはまだ無い。そのぶんのエラーが必ず出るので、既定では走らせない。
     //
     //     ./gradlew :shifu-events:compileJava -PeventsCheck
     //
-    // 同じことを速くやるなら sh tools/javac-event.sh。
-    // 本番のコンパイルは once.sh が Paper のツリーへ写して行う。
+    // 同じことを rule を当てた木に対してやるなら python tools/shifu.py javac。
     onlyIf {
         if (!project.hasProperty("eventsCheck")) {
             return@onlyIf false
@@ -66,5 +65,5 @@ tasks.withType<JavaCompile>().configureEach {
     }
 }
 
-// 成果物は使わない。once.sh がソースを写してビルドする。
+// 成果物は使わない。
 tasks.named("jar") { enabled = false }

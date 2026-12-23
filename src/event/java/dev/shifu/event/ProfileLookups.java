@@ -52,7 +52,7 @@ public final class ProfileLookups implements GameProfileRepository {
         this.delegate = delegate;
     }
 
-    /** vanilla の照会を包む。認証サービスから照会を作る式(Services.create など)を包む規則が呼ぶ。 */
+    /** vanilla の照会を包む。認証サービスから照会を作る式(Services.create など)を包む rule が呼ぶ。 */
     public static GameProfileRepository wrap(final GameProfileRepository vanilla) {
         return new ProfileLookups(vanilla);
     }
@@ -206,7 +206,7 @@ public final class ProfileLookups implements GameProfileRepository {
     }
 
 // ProfileLookups.findProfileByName @1.21.5..1.21.8
-    /** 名前 1 つの照会。この版の Paper は上書きしていない(親のまま、イベントは出さない)ので、vanilla に委ねるだけ。 */
+    /** 名前 1 つの照会。このバージョンの Paper は上書きしていない(親のまま、イベントは出さない)ので、vanilla に委ねるだけ。 */
     @Override
     public java.util.Optional<GameProfile> findProfileByName(final String name) {
         return this.delegate.findProfileByName(name);

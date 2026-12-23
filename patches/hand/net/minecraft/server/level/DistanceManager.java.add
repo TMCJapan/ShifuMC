@@ -143,7 +143,7 @@
     // CraftBukkit は vanilla の addTicket の返り値を void から boolean(実際に増えたか)へ
     // 替えて、それをそのまま返している。vanilla の返り値は替えられないので、
     // 足す前に ticket の表を見て同じことを答える。
-    // Paper 1.18.1 の版は level をそのまま取る(1.18.2 の addRegionTicketAtDistance は無い)。
+    // Paper 1.18.1 のメソッドは level をそのまま取る(1.18.2 の addRegionTicketAtDistance は無い)。
     // 呼ぶのは CraftWorld.addPluginChunkTicket、CraftEntity.teleportAsync、Paper の PlayerChunkLoader。
     public <T> boolean addTicketAtLevel(TicketType<T> ticketType, ChunkPos pos, int level, T ticketIdentifier) {
         final Ticket<T> ticket = new Ticket<>(ticketType, level, ticketIdentifier);
@@ -156,7 +156,7 @@
     }
 
 // DistanceManager.addTicketAtLevel @1.15..1.17.1
-    // CraftBukkit 1.17.1 の名前(PlayerChunkLoader と ServerChunkCache の Paper の版が呼ぶ)。
+    // CraftBukkit 1.17.1 の名前(PlayerChunkLoader と ServerChunkCache の Paper のメソッドが呼ぶ)。
     public <T> boolean addTicketAtLevel(TicketType<T> ticketType, ChunkPos chunkcoordintpair, int level, T identifier) {
         final Ticket<T> ticket = new Ticket<>(ticketType, level, identifier);
         final long key = chunkcoordintpair.toLong();
@@ -257,7 +257,7 @@
 // DistanceManager.shifuSetChunkMap @1.15.2..1.19.2
     // Paper 1.19.2 は(1.19.1、1.18.2 と同じく)構築子で chunkMap を受け取る(vanilla の構築子は 2 引数)。生成器が写した欄 chunkMap は
     // 誰も入れないので、Paper から写したメソッドが読むと NPE になる。ChunkMap の構築子から入れる(patches/wire)。
-    // 欄は private なのでここで。1.19.1 で置いていた addPriorityTicket は Paper 1.19.2 に無いので外した。
+    // 欄は private なのでここで。1.19.1 にある addPriorityTicket は Paper 1.19.2 に無い。
     public void shifuSetChunkMap(final ChunkMap chunkMap) {
         this.chunkMap = chunkMap;
     }

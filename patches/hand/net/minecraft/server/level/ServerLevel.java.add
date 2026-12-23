@@ -1,4 +1,4 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // ServerLevel.shifuCommandBorder @1.18..1.21.8
     // per-world の /worldborder が変える境界。自分の世界データを持つ世界(per-world の地獄・果てと createWorld の世界)は
@@ -11,7 +11,7 @@
 
 // ServerLevel.tryAddFreshEntityWithPassengers @1.21.3..
     // reason は CreatureSpawnEvent 用。Paper は addEntity まで引数で運ぶが、Shifu は vanilla の
-    // 署名を変えないので Entity.spawnReason の欄に置いてから vanilla の版へ渡す
+    // 署名を変えないので Entity.spawnReason の欄に置いてから vanilla のメソッドへ渡す
     // (patches/events/entity-spawn.rules がその欄を読む)。
     public boolean tryAddFreshEntityWithPassengers(final Entity entity,
                                                    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
@@ -21,7 +21,7 @@
 
 // ServerLevel.addFreshEntity @1.21.3..
     // Paper の addFreshEntity(entity, reason)。LevelWriter の既定は false を返すだけで、
-    // Paper は ServerLevel で addEntity(entity, reason) に向けている。その版が無かったので
+    // Paper は ServerLevel で addEntity(entity, reason) に向けている。そのメソッドが無かったので
     // CraftWorld.spawn(=プラグインが出すエンティティ)が全部無視されていた。bot で実測した。
     public boolean addFreshEntity(final Entity entity,
                                   final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
@@ -85,7 +85,7 @@
         return result;
     }
 
-    // 26.3 の CraftWorld.spawnParticle が呼ぶ版。速さを軸ごとに持ち、ばらつきの種類(RandomizationType)を取る。
+    // 26.3 の CraftWorld.spawnParticle が呼ぶメソッド。速さを軸ごとに持ち、ばらつきの種類(RandomizationType)を取る。
     // packet は vanilla の sendParticles(T, ..., xSpeed, ySpeed, zSpeed, randomizationType) と同じ形で作り、
     // 距離の判定も vanilla の sendParticles(ServerPlayer, boolean, double, double, double, Packet) に渡す。
     public <T extends ParticleOptions> int sendParticlesSource(final List<ServerPlayer> receivers, final @Nullable Entity sender, final T options,
@@ -188,7 +188,7 @@
 
 // ServerLevel.findLightningTargetAround @1.17..
     // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返す旗だが、
-    // vanilla の版は必ず位置を返すので渡さない。CraftWorld 側は null 判定を残したまま動く。
+    // vanilla のメソッドは必ず位置を返すので渡さない。CraftWorld 側は null 判定を残したまま動く。
     public BlockPos findLightningTargetAround(final BlockPos pos, final boolean returnNullWhenNoTarget) {
         return this.findLightningTargetAround(pos);
     }
@@ -196,7 +196,7 @@
 // ServerLevel.getTypeKey @1.19.3..1.21.1
     // Paper は世界ごとの LevelStorageAccess に次元を持たせ、getTypeKey はそれを返す。
     // 入れるのは CraftServer.createWorld の validateAndCreateAccess(名前, 次元)だけで、
-    // vanilla の Main は次元を渡さない版を呼ぶ。主世界と地獄と果ての 3 つはそちらから
+    // vanilla の Main は次元を渡さないメソッドを呼ぶ。主世界と地獄と果ての 3 つはそちらから
     // 作られるので null になる。vanilla の MinecraftServer.createLevels は LevelStem の
     // 鍵と同じ location から ResourceKey<Level> を作るので、そこから戻せる。
     // Entity(果てへ移るか)と CraftDimensionUtil が読む。
@@ -234,8 +234,8 @@
     }
 
 // ServerLevel.typeKey @1.19.3..
-    // 16 引数の構築子は this(...) で vanilla の版へ渡してから入れるので、final にできない。
-    // vanilla の 10 引数の版から作られた世界では null のまま。
+    // 16 引数の構築子は this(...) で vanilla の構築子へ渡してから入れるので、final にできない。
+    // vanilla の 10 引数の構築子で作られた世界では null のまま。
     private ResourceKey<LevelStem> typeKey;
 
 // ServerLevel.uuid @..1.21.1,1.21.9..1.21.11
@@ -259,9 +259,9 @@
     public WorldGenSettings worldGenSettings;
 
 // ServerLevel.ServerLevel @26.2..26.3
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
     // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
@@ -383,7 +383,7 @@
 // ServerLevel.shifuCreateConfigs @26.1.2..26.3
     // Paper は Level の構築子で spigotConfig と paperConfig を作る。そこでは bukkitName が
     // まだ無いので、bukkitName が入った直後(vanilla の構築子では配線、
-    // 16 引数の版ではその本体)から呼ぶ。SpigotConfig.init と
+    // 16 引数の構築子ではその本体)から呼ぶ。SpigotConfig.init と
     // initializeWorldDefaultsConfiguration が先に済んでいること(DedicatedServer.initServer の配線)。
     public void shifuCreateConfigs(final LevelStorageSource.LevelStorageAccess levelStorage) {
         final org.bukkit.NamespacedKey worldKey = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(this.dimension().identifier());
@@ -425,9 +425,9 @@
     public net.minecraft.server.level.progress.LevelLoadListener levelLoadListener;
 
 // ServerLevel.ServerLevel @1.21.11
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
     // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
@@ -527,7 +527,7 @@
 // ServerLevel.shifuCreateConfigs @1.21.11
     // Paper は Level の構築子で spigotConfig と paperConfig を作る。そこでは bukkitName が
     // まだ無いので、bukkitName が入った直後(vanilla の構築子では配線、
-    // 16 引数の版ではその本体)から呼ぶ。SpigotConfig.init と
+    // 16 引数の構築子ではその本体)から呼ぶ。SpigotConfig.init と
     // initializeWorldDefaultsConfiguration が先に済んでいること(DedicatedServer.initServer の配線)。
     public void shifuCreateConfigs() {
         this.spigotConfig = new org.spigotmc.SpigotWorldConfig(this.bukkitName);
@@ -606,9 +606,9 @@
     };
 
 // ServerLevel.ServerLevel @1.20..1.21.1
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
     // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
@@ -650,7 +650,7 @@
     }
 
 // ServerLevel.addEntity @1.19..1.21.1
-    // Paper のチャンク系(entityLookup)へ渡す版を写すと、繋いでいないので NPE になる。
+    // Paper のチャンク系(entityLookup)へ渡すメソッドを写すと、繋いでいないので NPE になる。
     // **プラグインからのエンティティ生成が全部これで落ちていた**
     // (CraftWorld.dropItem / spawn / spawnEntity)。
     // イベントを出すところまでは Paper と同じで、最後の 1 行だけ vanilla の
@@ -683,7 +683,7 @@
     }
 
 // ServerLevel.addEntity @1.18..1.18.2
-    // Paper 1.18.2 の版は最後に entityManager.addNewEntity(entity) を呼ぶ。そこは vanilla の
+    // Paper 1.18.2 のメソッドは最後に entityManager.addNewEntity(entity) を呼ぶ。そこは vanilla の
     // addEntity(Entity) と同じなので、前半の見張りだけを写して最後の 1 行を vanilla へ渡す。
     private boolean addEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
         org.spigotmc.AsyncCatcher.catchOp("entity add");
@@ -733,7 +733,7 @@
     }
 
 // ServerLevel.addEntity @1.17.1
-    // 1.17.1 の Paper は本体を addEntity0 に置き、この public の版(LevelWriter の上書き)から呼ぶ。
+    // 1.17.1 の Paper は本体を addEntity0 に置き、この public のメソッド(LevelWriter の上書き)から呼ぶ。
     @Override
     public boolean addEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason) {
         org.spigotmc.AsyncCatcher.catchOp("entity add");
@@ -807,7 +807,7 @@
 
 // ServerLevel.tryAddFreshEntityWithPassengers @1.18..1.21.1
     // reason は CreatureSpawnEvent 用。Paper は addEntity まで引数で運ぶが、Shifu は vanilla の
-    // 署名を変えないので Entity.spawnReason の欄に置いてから vanilla の版へ渡す
+    // 署名を変えないので Entity.spawnReason の欄に置いてから vanilla のメソッドへ渡す
     // (patches/events/entity-spawn.rules がその欄を読む)。
     public boolean tryAddFreshEntityWithPassengers(final Entity entity,
                                                    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
@@ -822,7 +822,7 @@
 
 // ServerLevel.addWorldGenChunkEntities @1.19.3..1.21.1
     // Paper は forChunk を使ってチャンクごとに入れるが、vanilla の entityManager は
-    // まとめて受ける版しか持たない。呼び手は Paper のチャンク系だけなので、
+    // まとめて受けるメソッドしか持たない。呼び手は Paper のチャンク系だけなので、
     // 繋いでいない今は vanilla の addLegacyChunkEntities に渡すだけでよい。
     public void addWorldGenChunkEntities(final Stream<Entity> entities, final ChunkPos forChunk) {
         this.addLegacyChunkEntities(entities);
@@ -853,9 +853,9 @@
     };
 
 // ServerLevel.ServerLevel @1.19..1.19.4
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
     // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
@@ -951,13 +951,13 @@
     }
 
 // ServerLevel.findNearestMapFeature @1.18.2
-    // Paper は CraftWorld.locateNearestStructure のために、tag ではなく HolderSet を取る版を
+    // Paper は CraftWorld.locateNearestStructure のために、tag ではなく HolderSet を取るメソッドを
     // 使う(StructureType から作った並びは tag ではないので TagKey に詰められない)。
-    // vanilla の tag を取る版が tag を解いたあとに呼んでいるのと同じ ChunkGenerator の口へ渡す。
+    // vanilla の tag を取るメソッドが tag を解いたあとに呼んでいるのと同じ ChunkGenerator の口へ渡す。
     @Nullable
     public BlockPos findNearestMapFeature(final HolderSet<ConfiguredStructureFeature<?, ?>> structures,
                                           final BlockPos pos, final int radius, final boolean skipExistingChunks) {
-        // 世界の設定は見ない(Paper の HolderSet の版と同じ)。呼ぶ CraftWorld.locateNearestStructure が先に、
+        // 世界の設定は見ない(HolderSet を取る Paper のメソッドと同じ)。呼ぶ CraftWorld.locateNearestStructure が先に、
         // 作った世界ではその世界の設定で見る。
         final Pair<BlockPos, Holder<ConfiguredStructureFeature<?, ?>>> pair = this.getChunkSource()
                 .getGenerator()
@@ -967,7 +967,7 @@
 
 // ServerLevel.addAllEntitiesSafely @1.17..1.17.1
     // 1.17.1 の Paper の名前(1.18.2 は理由付きの tryAddFreshEntityWithPassengers)。SummonCommand と
-    // BaseSpawner の Paper の版が呼ぶ。判定は Paper の版と同じで、載っているかは vanilla の entityManager で見る。
+    // BaseSpawner の Paper のメソッドが呼ぶ。判定は Paper のメソッドと同じで、載っているかは vanilla の entityManager で見る。
     // Paper はそのあと ServerLevelAccessor.addAllEntities(CraftBukkit の default)を呼ぶが、
     // ServerLevelAccessor は公式のバイトコードに戻るので、同じ中身(乗っている実体ごとに理由付きで足す)をここに書く。
     // src/main/java/net/minecraft/world/level/ServerLevelAccessor.java:15
@@ -983,7 +983,7 @@
 
 // ServerLevel.addAllEntitiesSafely @1.15..1.16.5
     // 1.16.5 / 1.17.1 の Paper の名前(1.18.2 は理由付きの tryAddFreshEntityWithPassengers)。SummonCommand と
-    // BaseSpawner の Paper の版が呼ぶ。判定は Paper 1.16.5 と同じく vanilla の isUUIDUsed で見る。
+    // BaseSpawner の Paper のメソッドが呼ぶ。判定は Paper 1.16.5 と同じく vanilla の isUUIDUsed で見る。
     public boolean addAllEntitiesSafely(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         if (entity.getSelfAndPassengers().anyMatch(this::isUUIDUsed)) {
             return false;
@@ -995,9 +995,9 @@
     }
 
 // ServerLevel.ServerLevel @1.17.1..1.18
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
     // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
@@ -1032,23 +1032,23 @@
 
 // ServerLevel.addFreshEntity @1.18..1.18.2
     // Paper の addFreshEntity(entity, reason)。LevelWriter の既定は false を返すだけで、
-    // Paper は ServerLevel で addEntity(entity, reason) に向けている。その版が無かったので
+    // Paper は ServerLevel で addEntity(entity, reason) に向けている。そのメソッドが無かったので
     // CraftWorld.spawn(=プラグインが出すエンティティ)が全部無視されていた。bot で実測した。
-    // CraftBukkit は理由付きの版で湧かせる(CraftWorld.spawn、EntityType の spawn)。Paper 1.18.2 と同じく
-    // 理由付きの addEntity へ渡す。vanilla の addFreshEntity(Entity) は変えない(1 引数の版は DEFAULT で来る)。
+    // CraftBukkit は理由付きのメソッドで湧かせる(CraftWorld.spawn、EntityType の spawn)。Paper 1.18.2 と同じく
+    // 理由付きの addEntity へ渡す。vanilla の addFreshEntity(Entity) は変えない(1 引数のメソッドは DEFAULT で来る)。
     public boolean addFreshEntity(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         return this.addEntity(entity, reason);
     }
 
 // ServerLevel.noCollision @1.18..1.18.2
-    // Paper が CollisionGetter に足した 3 引数の版(loadChunks)。CollisionGetter は公式のバイトコードに戻るので
+    // Paper が CollisionGetter に足した 3 引数のメソッド(loadChunks)。CollisionGetter は公式のバイトコードに戻るので
     // ServerLevel に置く。呼び手は PlayerList.respawn(cross-world のテレポート)。Shifu は vanilla の 2 引数へ渡す。
     //
     // loadChunks は渡さない。vanilla の当たり判定はチャンクを読み込まない
     // (Level.getChunkForCollisions は getChunk(x, z, ChunkStatus.FULL, false)。
     // Paper はここだけ読み込ませているが、vanilla の respawn は noCollision(entityplayer) で
     // 同じく読み込まないので、渡すとプラグイン 0 個で vanilla と違う動きになる。
-    // 1.19.4 / 1.20.6 の CollisionGetter 側の版も同じ形にしてある。
+    // 1.19.4 / 1.20.6 の CollisionGetter 側のメソッドも同じ形にしてある。
     public boolean noCollision(final net.minecraft.world.entity.Entity entity, final net.minecraft.world.phys.AABB box, final boolean loadChunks) {
         return this.noCollision(entity, box);
     }
@@ -1070,9 +1070,9 @@
     }
 
 // ServerLevel.ServerLevel @1.16.2..1.17
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
     // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
@@ -1085,9 +1085,9 @@
     // 先に渡すので、湧きの処理もこれを読まない。
     // biomeProvider も使わない。入れ先は Level の world (CraftWorld) だが、
     // それは Level で private final に宣言されていて ServerLevel からは触れない。
-    // CraftServer.createWorld が呼ぶ 14 引数の版(1.17 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
-    // vanilla の 12 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の
-    // MinecraftServer.createLevels が 12 引数の版で作る。
+    // CraftServer.createWorld が呼ぶ 14 引数の構築子(1.17 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
+    // vanilla の 12 引数の構築子へ渡す。主世界と地獄と果ての 3 つは vanilla の
+    // MinecraftServer.createLevels が 12 引数の構築子で作る。
     public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
                        final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
                        final ResourceKey<Level> worldKey, final DimensionType dimensionType,
@@ -1108,9 +1108,9 @@
     }
 
 // ServerLevel.ServerLevel @1.16.1
-    // CraftServer.createWorld が呼ぶ 15 引数の版(1.16.1 は次元の型の鍵も取り、BiomeProvider は取らない)。Bukkit 側の 2 つを
-    // 控えてから vanilla の 13 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の
-    // MinecraftServer.createLevels が 13 引数の版で作る。
+    // CraftServer.createWorld が呼ぶ 15 引数の構築子(1.16.1 は次元の型の鍵も取り、BiomeProvider は取らない)。Bukkit 側の 2 つを
+    // 控えてから vanilla の 13 引数の構築子へ渡す。主世界と地獄と果ての 3 つは vanilla の
+    // MinecraftServer.createLevels が 13 引数の構築子で作る。
     public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
                        final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
                        final ResourceKey<Level> worldKey, final ResourceKey<DimensionType> typeKey,
@@ -1132,9 +1132,9 @@
     }
 
 // ServerLevel.ServerLevel @..1.15.2
-    // CraftServer.createWorld が呼ぶ 9 引数の版(1.15.2 の Paper)。Bukkit 側の生成器を欄に置いてから
-    // vanilla の 7 引数の版へ渡す。主世界と地獄と果ての 3 つは vanilla の MinecraftServer.createLevels が
-    // 7 引数の版で作る。CraftWorld は Level の構築子で、次元の型から環境を決めて作る(patches/wire)。
+    // CraftServer.createWorld が呼ぶ 9 引数の構築子(1.15.2 の Paper)。Bukkit 側の生成器を欄に置いてから
+    // vanilla の 7 引数の構築子へ渡す。主世界と地獄と果ての 3 つは vanilla の MinecraftServer.createLevels が
+    // 7 引数の構築子で作る。CraftWorld は Level の構築子で、次元の型から環境を決めて作る(patches/wire)。
     public ServerLevel(final MinecraftServer server, final Executor executor, final LevelStorage levelStorage,
                        final LevelData levelData, final DimensionType dimensionType, final ProfilerFiller profilerFiller,
                        final ChunkProgressListener listener, final org.bukkit.World.Environment environment,
@@ -1211,7 +1211,7 @@
     }
 
 // ServerLevel.shifuSpawnProperties
-    // 書く中身。どの版でも読めるよう、yaw / pitch と angle(= yaw)を両方書く。
+    // 書く中身。どのバージョンでも読めるよう、yaw / pitch と angle(= yaw)を両方書く。
     static java.util.Properties shifuSpawnProperties(final int x, final int y, final int z, final float yaw, final float pitch) {
         final java.util.Properties properties = new java.util.Properties();
         properties.setProperty("x", Integer.toString(x));
@@ -1981,8 +1981,8 @@
     }
 
 // ServerLevel.addWithUUID @1.21.3
-    // reason は CreatureSpawnEvent 用。addFreshEntity と同じく Entity.spawnReason の欄に置いてから vanilla の版へ渡す。
-    // 1.21.3 の Paper の版は moonrise の実体の表に足す addEntity(entity, reason) を呼ぶので組めない。
+    // reason は CreatureSpawnEvent 用。addFreshEntity と同じく Entity.spawnReason の欄に置いてから vanilla のメソッドへ渡す。
+    // 1.21.3 の Paper のメソッドは moonrise の実体の表に足す addEntity(entity, reason) を呼ぶので組めない。
     public boolean addWithUUID(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         entity.spawnReason = reason;
         return this.addWithUUID(entity);
@@ -2242,7 +2242,7 @@
     // vanilla の serverLevelData は、主世界がサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
     // 地獄・果てとデータパックの次元が主世界のものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
     // CraftServer.createWorld は作った世界に自分の PrimaryLevelData を渡す。
-    // ChunkStatus(Tasks) と StructureManager の hand、patches/wire の genstruct の規則からも呼ぶので public。
+    // ChunkStatus(Tasks) と StructureManager の hand、patches/wire の genstruct の rule からも呼ぶので public。
     public net.minecraft.world.level.storage.PrimaryLevelData shifuOwnWorldData() {
         if (this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData
                 && this.serverLevelData != this.server.getWorldData()) {
@@ -2537,7 +2537,7 @@
         // world-data = vanilla(既定)のときも、主世界の World の PDC は Paper と同じく level.dat の BukkitValues に置く。
         // 主世界の世界データにこの世界を入れ、level.dat から控えてあった PDC を渡す(控えるのは ShifuBootstrap.keepWorldPdc)。
         // 書くのは PrimaryLevelData.shifuStoreBukkitValues で、PDC が空なら level.dat に何も足さない。
-        // 地獄・果ては主世界の世界データを共有する(DerivedLevelData)ので通らず、PDC は残らない(docs/STATUS.md)。
+        // 地獄・果ては主世界の世界データを共有する(DerivedLevelData)ので通らず、PDC は残らない。
         if (!dev.shifu.event.ShifuBootstrap.perWorldData && this.dimension() == Level.OVERWORLD
                 && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
             ((net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData).shifuSetWorld(this);
@@ -2575,7 +2575,7 @@
 
 // ServerLevel.shifuStoreDragonFight @1.16.1..1.21.11
     // per-world の果ての竜の戦いを、果ての世界データに入れる。サーバーの WorldData(主世界の level.dat)へ入れる vanilla の行は、
-    // per-world の果てでは同じ規則が囲んで通さない。Paper も自分の世界データにだけ入れる。
+    // per-world の果てでは同じ rule が囲んで通さない。Paper も自分の世界データにだけ入れる。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(vanilla の saveLevelData の
     // if (this.dragonFight != null) の中)。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
     private void shifuStoreDragonFight() {
@@ -2654,7 +2654,7 @@
     // vanilla の serverLevelData は、主世界がサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
     // 地獄・果てとデータパックの次元が主世界のものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
     // CraftServer.createWorld は作った世界に自分の PrimaryLevelData を渡す。
-    // ChunkStatus(Tasks) と StructureManager の hand、patches/wire の genstruct の規則からも呼ぶので public。
+    // ChunkStatus(Tasks) と StructureManager の hand、patches/wire の genstruct の rule からも呼ぶので public。
     public net.minecraft.world.level.storage.LevelData shifuOwnWorldData() {
         if (this.dimension.shifuType() == DimensionType.OVERWORLD
                 || this.levelData instanceof net.minecraft.world.level.storage.DerivedLevelData) {
@@ -2665,9 +2665,9 @@
     }
 
 // ServerLevel.ServerLevel @26.4.1..
-    // Paper が増やした 6 引数を受ける版。CraftServer.createWorld と、world-data = per-world の地獄・果て
+    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
     // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 8 引数の版へ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla の 8 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
     // vanilla の構築子の行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
@@ -2732,7 +2732,7 @@
 
 // ServerLevel.shifuCreateConfigs @26.4.1..
     // Paper は Level の構築子で paperConfig を作る。そこでは bukkitName がまだ無いので、bukkitName が入った直後
-    // (vanilla の構築子では配線、14 引数の版ではその本体)から呼ぶ。initializeWorldDefaultsConfiguration が
+    // (vanilla の構築子では配線、14 引数の構築子ではその本体)から呼ぶ。initializeWorldDefaultsConfiguration が
     // 先に済んでいること(DedicatedServer.initServer の配線)。
     public void shifuCreateConfigs(final LevelStorageSource.LevelStorageAccess levelStorage) {
         this.paperConfig = this.server.paperConfigurations.createWorldConfig(

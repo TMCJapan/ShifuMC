@@ -21,7 +21,6 @@ import java.util.Properties;
  * 確認していない設定を書くと、直すつもりで別の挙動を壊す。
  *
  * <p>戻せないものはバイトコード側で扱う({@code VanillaParityRules})。
- * どちらでも戻せないものは docs/VANILLA-PARITY.md に列挙する。
  *
  * <p>持ち主の記録は {@code .shifu/vanilla-parity-generated.properties} に
  * <strong>鍵ごとに</strong>置く。ファイル単位で持っていたときは、Paper が書き直した設定に
@@ -43,7 +42,7 @@ final class VanillaParity {
 	 * {@code defaultActivationState} が立って {@code checkIfActive} が常に true を返す
 	 * = vanilla と同じ「シミュレーション距離内は全部 tick する」になる。
 	 * (読んだ位置: Paper-Server src/main/java/org/spigotmc/ActivationRange.java:194 と :133、:388。
-	 * mache の版は paper-server patches/features/*-Entity-Activation-Range-2.0.patch の同じ行)
+	 * mache のバージョンは paper-server patches/features/*-Entity-Activation-Range-2.0.patch の同じ行)
 	 *
 	 * <p>max-tnt-per-tick は {@code PrimedTnt#tick} が {@code > 0} のときだけ制限するので、
 	 * 0 で vanilla と同じ(制限なし)になる
@@ -70,7 +69,7 @@ final class VanillaParity {
 
 	/**
 	 * 1.19 より前の Paper はワールドの設定を {@code paper.yml} の {@code world-settings.default} で読む
-	 * ({@code config/paper-world-defaults.yml} は 1.19 で入った)。書く場所を版で分ける。
+	 * ({@code config/paper-world-defaults.yml} は 1.19 で入った)。書く場所をバージョンで分ける。
 	 * 1.18.2 では {@code config/} に書いても読まれず、per-player-mob-spawns が true のまま走っていた。
 	 */
 	private static final Map<String, String> PAPER_YML_VALUES = Map.of(
@@ -80,7 +79,7 @@ final class VanillaParity {
 	/**
 	 * 26.4 の Paper は spigot.yml を config/ へ取り込み、以後は読まない。
 	 * {@link #SPIGOT_VALUES} と同じ設定を {@code paper-world-defaults.yml} の鍵で書く。
-	 * (読んだ位置: paper-server 26.4.1 の
+	 * (読んだ位置(Paper 26.4.1): paper-server の
 	 * io/papermc/paper/configuration/transformation/world/LegacySpigotWorldConfig.java:120 と :135)
 	 */
 	private static final Map<String, String> MERGED_WORLD_VALUES = mergedWorldValues();
@@ -184,7 +183,7 @@ final class VanillaParity {
 		Map<String, Map<String, String>> records = records(loadOwnership(serverDir));
 
 		restore(serverDir, spigotYml(serverDir), SPIGOT_VALUES, records);
-		// 版を切り替えたディレクトリには両方が残っているので、版に関係なく 2 つとも見る。
+		// バージョンを切り替えたディレクトリには両方が残っているので、バージョンに関係なく 2 つとも見る。
 		restore(serverDir, paperYml(serverDir), PAPER_YML_VALUES, records);
 		restore(serverDir, paperWorldDefaultsYml(serverDir), PAPER_WORLD_VALUES, records);
 
@@ -197,14 +196,14 @@ final class VanillaParity {
 		Map<String, Map<String, String>> records = records(loadOwnership(serverDir));
 
 		restore(serverDir, spigotYml(serverDir), SPIGOT_VALUES, records);
-		// 版を切り替えたディレクトリには両方が残っているので、版に関係なく 2 つとも見る。
+		// バージョンを切り替えたディレクトリには両方が残っているので、バージョンに関係なく 2 つとも見る。
 		restore(serverDir, paperYml(serverDir), PAPER_YML_VALUES, records);
 		restore(serverDir, paperWorldDefaultsYml(serverDir), MERGED_WORLD_VALUES, records);
 
 		saveOwnership(serverDir, new Properties());
 	}
 
-	/** {@code 1.18.2} のような版の文字列が 1.19 より前か。{@code 26.2} のような新しい形は前ではない。 */
+	/** {@code 1.18.2} のようなバージョンの文字列が 1.19 より前か。{@code 26.2} のような新しい形は前ではない。 */
 	static boolean before119(String version) {
 		final String[] parts = version.split("\\.");
 

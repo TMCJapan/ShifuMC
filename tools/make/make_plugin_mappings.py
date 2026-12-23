@@ -1,9 +1,9 @@
 """spigot 名 → mojang 名の対応表を組む(実行時にプラグインのバイトコードを写すための表)。
 
-    python tools/make_plugin_mappings.py <Paper の置き場> <出力ファイル>
+    python tools/make/make_plugin_mappings.py <Paper の置き場> <出力ファイル>
 
 Spigot 向けに組んだプラグインのバイトコードは、クラスは Spigot の名前
-(BuildData の bukkit-<版>-cl.csrg)、欄とメソッドは難読化名(official)のままで書かれている
+(BuildData の bukkit-<バージョン>-cl.csrg)、欄とメソッドは難読化名(official)のままで書かれている
 (1.18.2 の BuildData に members.csrg は無い)。Shifu は mojang 名で動く。
 official を鍵に、cl.csrg と paperweight の official-mojang+yarn.tiny を合わせて
 spigot 名 → mojang 名の表にする。
@@ -18,7 +18,7 @@ cl.csrg に無いクラスは official のまま(内部クラスは外側の名�
       プラグインのバイトコードも spigot 名で書かれている(載っていないものは official のまま)
   info.json の packageMappings(package.srg の `./ <package>`)  既定パッケージのクラスを
       その package に移す(1.16.5 以前。cl.csrg に無い難読化名のクラスもそこに入る)
-  work/Spigot/Spigot-Server/pom.xml の relocation  Spigot は組むときに NMS を版付きの
+  work/Spigot/Spigot-Server/pom.xml の relocation  Spigot は組むときに NMS をバージョン付きの
       package へ移す。1.16.5 は net/minecraft/(.+/)*(.*) を net/minecraft/server/v1_16_R3/$2 に
       (package を潰す)、1.15.2 以前は net.minecraft.server を net.minecraft.server.v1_15_R1 に。
       プラグインはその名前で書かれている。1.17.1 からは移さない
@@ -39,7 +39,7 @@ Spigot はその .exclude のクラスを server jar から外すのでプラグ
 
 CRAFTBUKKIT_METHODS の行も足す。CraftBukkit が戻り値の型を変えた vanilla のメソッドで、
 Shifu では同じ名前・同じ引数で型だけ違うメソッドを Java で宣言できないので、
-patches/hand の別名へ向ける。記述子で引くので vanilla の版(型が違う)の呼び出しは写らない。
+patches/hand の別名へ向ける。記述子で引くので vanilla のメソッド(型が違う)の呼び出しは写らない。
 """
 import glob
 import json
@@ -51,7 +51,7 @@ CLASS_IN_DESC = re.compile(r"L([^;]+);")
 
 # (mojang 所有クラス, CraftBukkit のメソッド名, mojang 記述子, patches/hand の名前)
 # nextContainerCounter: vanilla は ()V、CraftBukkit は ()I に変えて番号を返す。
-# InvSee++ の impl_1_18_2_R2 / impl_1_19_4_R3 が ()I の版を呼び、NoSuchMethodError になっていた。
+# InvSee++ の impl_1_18_2_R2 / impl_1_19_4_R3 が ()I のメソッドを呼び、NoSuchMethodError になっていた。
 CRAFTBUKKIT_METHODS = [
     ("net/minecraft/server/level/ServerPlayer", "nextContainerCounter", "()I", "shifuNextContainerCounter"),
 ]
@@ -105,7 +105,7 @@ def read_members(path):
 
 
 def relocation(paper):
-    """Spigot-Server の pom から NMS の移し方を読む。(種類, 版の package) か None。"""
+    """Spigot-Server の pom から NMS の移し方を読む。(種類, バージョンの package) か None。"""
     pom = os.path.join(paper, "work", "Spigot", "Spigot-Server", "pom.xml")
     if not os.path.isfile(pom):
         return None

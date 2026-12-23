@@ -2,7 +2,7 @@
 #
 #     SHIFU_VERSION=<バージョン> . "$(dirname "$0")/env.sh"
 #
-# 各ブランチの tools/env.sh を 1 つにしたもの。バージョンで違うところは versions/<バージョン>/version.toml の
+# バージョンで違うところは versions/<バージョン>/version.toml の
 # 値(python tools/shifu.py env が sh の代入にして渡す)で分ける。
 # 変えたいときは環境変数か tools/env.local.sh(git 管理外)で上書きする。
 #
@@ -65,7 +65,7 @@ PW=${SHIFU_PAPER:-$(cd "$SHIFU/.." && pwd)/shifu-pw/$SHIFU_VERSION}
 SHIFU_PAPER=$PW
 export SHIFU_PAPER
 
-# Paper のクローンの Minecraft の版。1.17.1 の gradle.properties は `mcVersion = 1.17.1` と
+# Paper のクローンの Minecraft のバージョン。1.17.1 の gradle.properties は `mcVersion = 1.17.1` と
 # 等号の前後に空白を置き、worktree では行末が CRLF になる。
 shifu_mc_version() {
     # 無いファイルを sed に渡すと、pipefail で呼び出し側の set -e が止める
@@ -73,7 +73,7 @@ shifu_mc_version() {
     sed -n 's/^mcVersion *= *//p' "$PW/gradle.properties" 2>/dev/null | tr -d '\r' | head -1
 }
 
-# 作業場と組むバージョンが合っているか。別のバージョンの作業場に規則を当てないように止める。
+# 作業場と組むバージョンが合っているか。別のバージョンの作業場に rule を当てないように止める。
 # 作業場を作る前(setup を回す前)は gradle.properties がまだ無い。そのときは見ない。
 # 1.16.5 以前の Paper の gradle.properties には mcVersion が無い。
 _have=$(shifu_mc_version)
@@ -100,7 +100,7 @@ if [ -z "${JAVA_HOME:-}" ]; then
     exit 1
 fi
 
-# JDK の release ファイルから版を見る(java を起動しない)。
+# JDK の release ファイルからバージョンを見る(java を起動しない)。
 if [ -f "$JAVA_HOME/release" ]; then
     _jver=$(sed -n 's/^JAVA_VERSION="\([0-9]*\).*/\1/p' "$JAVA_HOME/release")
 
@@ -221,7 +221,7 @@ shifu_reset_paper() {
         # moonrise(Paper のチャンクの仕組み。version.toml の moonrise)。1.21.4 の Paper は NMS に interface を
         # 足す部分を機能パッチに分けていて、Shifu はそれを当てずに組む(機能パッチ前の PaperHooks と
         # FeatureHooks が vanilla のチャンクの仕組みに繋ぐ)。classic の 1.21.x は全部が本体に
-        # あるので消し、1.21.4 の機能パッチ前の版(src/paper/java)を置く。チャンクの仕組みに
+        # あるので消し、1.21.4 の機能パッチ前のもの(src/paper/java)を置く。チャンクの仕組みに
         # だけ使うファイル(PoiAccess と、/paper chunkinfo・fixlight の命令)も消す。
         if [ -n "$MOONRISE" ]; then
             rm -rf "$PW/Paper-Server/src/main/java/ca/spottedleaf/moonrise"
@@ -255,8 +255,8 @@ shifu_stage_tree() {
     # 写すのは python 1 回で行う。ファイルごとに mkdir と cp を起こすと 1 周に 3000 回ほど fork し、
     # このマシンでは子が 0xC0000005 で落ちて「cp: Permission denied」で止まる(1.21 で 2 回続けて止まった)。
     #
-    # 1.19.4 までは Shifu が触ったファイルだけを写す(tools/shifu.py env の TOUCHED_ONLY。ブランチの
-    # closure.ps1 -TouchedOnly)。Paper が持つだけのファイルは Paper の版のまま組む。逆コンパイルした木は
+    # 1.19.4 までは Shifu が触ったファイルだけを写す(tools/shifu.py env の TOUCHED_ONLY)。
+    # Paper が持つだけのファイルは Paper のファイルのまま組む。逆コンパイルした木は
     # そのままでは通らないファイルが多い(1.16.5 の MenuType.MenuSupplier は中身の無い interface)。
     # 触っていないクラスは postcompile で公式のバイトコードに戻る。versions/<バージョン>/vanilla-files.txt に
     # 書いたものは、触っていなくても vanilla の木から写す。
@@ -343,12 +343,12 @@ shifu_fetch_commit() {
     fi
 }
 
-# Fabric Loader の版。MOD が要求する下限が版で違う
+# Fabric Loader のバージョン。MOD が要求する下限がバージョンで違う
 # (1.20.6 の fabric-language-kotlin 1.14.1 は 0.19.5 以上)。
 FABRIC_LOADER=${SHIFU_FABRIC_LOADER:-0.19.5}
 export FABRIC_LOADER
 
-# 組んだ bundler の jar。名前に版が入り、1.21.x は mojmap と reobf に分かれる。
+# 組んだ bundler の jar。名前にバージョンが入り、1.21.x は mojmap と reobf に分かれる。
 # classic はタスクが根のプロジェクトにあるので出力先も根の build/libs。
 # まだ組んでいなければ空。set -e で止まらないように受ける。
 if [ "$LAYOUT" = classic ]; then

@@ -1,5 +1,5 @@
-// Shifu: Paper 1.17.1 の Paper-API/build.gradle.kts を元にしたもの。dependencies の中身は版ごとに違い、
-// tools/make/setup-spigot.sh が versions/<版>/version.toml の spigot_api_dependencies で埋める。
+// Shifu: Paper 1.17.1 の Paper-API/build.gradle.kts を元にしたもの。dependencies の中身はバージョンごとに違い、
+// tools/make/setup-spigot.sh が versions/<バージョン>/version.toml の spigot_api_dependencies で埋める。
 import java.util.Locale
 
 plugins {

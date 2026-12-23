@@ -19,7 +19,7 @@ Shifu は vanilla の挙動をそのまま保ちたいので、Paper のパッ�
 
 使い方:
 
-    python tools/filter_sources.py <patches/sources> <src/minecraft/java> [--report <file>]
+    python tools/shim/filter_sources.py <patches/sources> <src/minecraft/java> [--report <file>]
 
 ツリーは事前に file patches 適用前のコミット(`paper Imports`)へ戻しておくこと。
 """

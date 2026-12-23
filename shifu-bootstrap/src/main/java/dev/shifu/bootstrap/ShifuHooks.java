@@ -54,7 +54,7 @@ public final class ShifuHooks {
 	/**
 	 * Paper が {@code BuiltInRegistries.bootStrap(Runnable)} に渡していた Runnable を預かる。
 	 *
-	 * <p>Paper は vanilla の {@code bootStrap()} ではなく Runnable 版を直接呼ぶため、
+	 * <p>Paper は vanilla の {@code bootStrap()} ではなく Runnable を取るメソッドを直接呼ぶため、
 	 * Fabric の registry-sync が張っている {@code bootStrap()} への @Redirect が当たらない。
 	 * 呼び出しを vanilla 形状に戻した上で、Paper の Runnable はここで預かって
 	 * 実際の凍結時に合流させる。

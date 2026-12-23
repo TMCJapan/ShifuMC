@@ -172,7 +172,7 @@ public final class FrameFix {
     }
 
     /**
-     * 計算し直した版から、一覧のメソッドだけを元のクラスへ移す。
+     * 計算し直したクラスから、一覧のメソッドだけを元のクラスへ移す。
      *
      * <p>COMPUTE_FRAMES はクラス単位でしか効かないので、いったん全部を計算し直してから
      * 要るメソッドだけ差し替える。ほかのメソッドは javac が付けた frame のまま残る。
@@ -334,7 +334,7 @@ public final class FrameFix {
             throw new IllegalArgumentException("not a reference descriptor: " + descriptor);
         }
 
-        /** ClassWriter.getCommonSuperClass と同じ規則。互いに代入できない interface は Object に落とす。 */
+        /** ClassWriter.getCommonSuperClass と同じ決まり。互いに代入できない interface は Object に落とす。 */
         String commonSuperClass(String a, String b) {
             if (a.equals(b)) {
                 return a;

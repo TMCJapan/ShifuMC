@@ -1,22 +1,22 @@
 // 1.17.1 以前の Shifu のサーバー(shifu-server.jar)を組む。dist.sh が -I で渡す。
 //
-//     ./gradlew -I tools/prebundler.gradle :Paper-Server:shifuPrebundlerJar -x :Paper-Server:compileJava
+//     ./gradlew -I tools/make/prebundler.gradle :Paper-Server:shifuPrebundlerJar -x :Paper-Server:compileJava
 //
 // 1.18 からは paperweight の createMojmapPaperclipJar が paperclip 3 の jar を組む。paperclip 3 は
-// vanilla の bundler の中の server-<版>.jar に差分を当てる作りで、1.17.1 以前の server.jar
+// vanilla の bundler の中の server-<バージョン>.jar に差分を当てる作りで、1.17.1 以前の server.jar
 // (ライブラリを抱えた 1 つの jar)には当てる先が無い。paperweight 1.2.0 にも組む段が無い。
 // ここでは paperclip 3 と同じ並べ方の jar を組み、差分の元だけを「落とした server.jar の全体」
 // (patches.list の元のパスが *)にする。当てるのは起動側の dev.shifu.launcher.PreBundler。
 //
 // 中身:
-//   META-INF/versions/<版>/paper-<版>.jar.patch  vanilla の server.jar から paper-<版>.jar への bsdiff
+//   META-INF/versions/<バージョン>/paper-<バージョン>.jar.patch  vanilla の server.jar から paper-<バージョン>.jar への bsdiff
 //   META-INF/libraries/...                       Paper-Server の runtimeClasspath(Paper-API を含む)
 //   META-INF/{download-context,versions.list,libraries.list,patches.list,main-class}
 //   paperclip 3.0.3 のクラス(差分を当てる jbsdiff を起動側が借りる)
 //
-// paper-<版>.jar は、後処理(tools/postcompile.sh)を済ませた classes と resources、
+// paper-<バージョン>.jar は、後処理(tools/make/postcompile.sh)を済ませた classes と resources、
 // paperweight が mojang の名前に写した公式の jar(minecraft.jar。vanilla の資源も入っている)のうち
-// 組んでいないクラスを重ね、CraftBukkit を版付きのパッケージに写したもの。
+// 組んでいないクラスを重ね、CraftBukkit をバージョン付きのパッケージに写したもの。
 
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
@@ -77,7 +77,7 @@ gradle.projectsEvaluated {
                     'Multi-Release': 'true')
         }
 
-        // CraftBukkit の版付きパッケージ。プラグインが org.bukkit.craftbukkit.v1_17_R1 の名前で呼ぶ
+        // CraftBukkit のバージョン付きパッケージ。プラグインが org.bukkit.craftbukkit.v1_17_R1 の名前で呼ぶ
         def relocations = server.extensions.findByName('relocation')
         if (relocations != null) {
             for (def r : relocations.relocations.get()) {

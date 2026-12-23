@@ -185,7 +185,7 @@ count @1.20: 2
 
         self.assertIsNone(first.select("1.20.6"))
         self.assertIsNotNone(first.select("1.21.11"))
-        # versions は直後の規則だけに付く
+        # versions は直後の rule だけに付く
         self.assertIsNotNone(second.select("1.20.6"))
 
     def test_unknown_key(self):
@@ -292,7 +292,7 @@ class FormatBTest(unittest.TestCase):
         self.assertEqual(first.select("26.2").methods, ["a/A foo()V", "a/A bar()V"])
         self.assertEqual(first.lead, ["# 鞍の位置は vanilla ではインスタンスの定数"])
 
-        # file は引き継ぐ。method は直後の規則だけ。with が無ければ空、count は 1
+        # file は引き継ぐ。method は直後の rule だけ。with が無ければ空、count は 1
         two = second.select("26.2")
         self.assertEqual((two.target, two.anchor, two.before, two.count, two.methods),
                          ("a/A.java", ["if (x) {", "    y();"], [], 1, []))

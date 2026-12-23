@@ -1,11 +1,11 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // Level.world
     // make_shim が Paper のパッチから写した world(Paper のパッチ Level.java.patch:28)は空の final。
     // Paper は ServerLevel 側の構築子で this.world = new CraftWorld(...) を代入するが、
     // vanilla の Level(WritableLevelData, ...) は触らないので代入する場所が無く、
     // 構築子の末尾(Level.java:166)で「変数 world は初期化されていない可能性があります」になる。
-    // final を外して shim の方を止める。getWorld() は shim の版がそのまま残る。
+    // final を外して shim の方を止める。getWorld() は shim のメソッドがそのまま残る。
     private org.bukkit.craftbukkit.CraftWorld world;
 
 // Level.spigotConfig @..26.3
@@ -32,7 +32,7 @@
 // Level.getHardCollidingEntities @1.17.1..1.20.6
     // Paper のチャンク系(EntityLookup / entitySliceManager)は Shifu に無い(null)。生成器が写した本体はそこを読んで
     // NPE になる(PlayerList.respawn の noCollision → Paper の CollisionUtil)。vanilla の getEntities で答える。
-    // 「硬い当たり」(Paper が Entity に足した hardCollides())では絞らない(下の 4 引数版)。
+    // 「硬い当たり」(Paper が Entity に足した hardCollides())では絞らない(下の 4 引数のメソッド)。
     @Override
     public List<Entity> getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate) {
         final List<Entity> ret = new java.util.ArrayList<>();
@@ -63,7 +63,7 @@
 // Level.getHardCollidingEntities @1.17
     // Paper のチャンク系(EntityLookup / entitySliceManager)は Shifu に無い(null)。生成器が写した本体はそこを読んで
     // NPE になる(PlayerList.respawn の noCollision → Paper の CollisionUtil)。vanilla の getEntities で答える。
-    // 「硬い当たり」(Paper が Entity に足した hardCollides())では絞らない(下の 4 引数版)。
+    // 「硬い当たり」(Paper が Entity に足した hardCollides())では絞らない(下の 4 引数のメソッド)。
     // 1.17 の Paper の EntityGetter はこの 3 つを宣言しない(1.17.1 から)ので @Override は付けない
     public List<Entity> getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate) {
         final List<Entity> ret = new java.util.ArrayList<>();
@@ -126,7 +126,7 @@
     // (ビルド済み jar の Level に putfield minSection が 0 件)。
     // maxBlockY が min((0 << 4) + 16, ...) になり、y=17 より上でブロックに当たらなくなっていた。
     // 名前で shim を止めて、vanilla の CollisionGetter.noCollision をそのまま使う。
-    // 3 引数の版(loadChunks)は CollisionGetter 側の shim が 2 引数へ渡す。
+    // 3 引数のメソッド(loadChunks)は CollisionGetter 側の shim が 2 引数へ渡す。
 
 // Level.getEntitiesByClass @1.17..1.21.1
     // DelegatedGeneratorAccess(プラグインの BlockPopulator に渡す世界)が呼ぶ。生成器が写した本体は
@@ -153,7 +153,7 @@
     // CraftBukkit 1.16.5 は Level に CraftServer を返す getServer() を足している。mojang の名前に写すと
     // vanilla の getServer()(MinecraftServer を返す)と同じ名前になり、vanilla の宣言が残る Shifu では
     // CraftServer の側が呼べない。Paper 1.17 からの名前で足し、呼ぶ側をこちらへ向ける
-    // (1.17.1 から写した規則も getCraftServer() を呼ぶ)
+    // (rule も getCraftServer() を呼ぶ)
     public org.bukkit.craftbukkit.CraftServer getCraftServer() {
         return (org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer();
     }
@@ -162,7 +162,7 @@
 // ここで書いていた。どれも Paper 1.17 のチャンク系に合わせたもので、Paper 1.16.5 の Level には無い
 
 // Level.getChunkIfLoadedImmediately @1.16.1..1.16.5
-    // Paper 1.16.5 が LevelReader に足した抽象メソッド(読み込み中なら待たずに null)。Paper の Level の版と同じく
+    // Paper 1.16.5 が LevelReader に足した抽象メソッド(読み込み中なら待たずに null)。Paper の Level のメソッドと同じく
     // ServerChunkCache.getChunkAtIfLoadedImmediately(patches/hand)へ渡す
     @Override
     public final ChunkAccess getChunkIfLoadedImmediately(int x, int z) {

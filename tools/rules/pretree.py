@@ -3,7 +3,7 @@
     python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>] [--paper <作業場>]
         [--required <required-members.txt>]
 
-手順は各ブランチの tools/closure.sh の 1 周目の前半と同じ。使うのは unify の tools と patches と
+使うのは tools と patches と
 versions/<バージョン>/ だけで、Paper の作業場(--paper、省くとリポジトリの親の shifu-pw/<バージョン>)は
 読むだけ。required-members.txt は --required で渡す。省くと build/<バージョン>/required-members.txt
 (tools/make/closure.sh が作る)を読む。
@@ -17,13 +17,13 @@ versions/<バージョン>/ だけで、Paper の作業場(--paper、省くと�
   4. --base ならここで止める。この木で versions/<バージョン>/pretree.lock を resolve する
   5. versions/<バージョン>/pretree.lock で access、narrow、shim、hand を当てる(tools/rules/prestage.py)
 
-make_shim と make_classic_shim の出力が譲る先(hand の塊と access の line: の規則)と、make_classic_shim が
-足さないもの(patches/shim-skip.txt)は、統合した規則のそのバージョンの分を使う。
+make_shim と make_classic_shim の出力が譲る先(hand の塊と access の line: の rule)と、make_classic_shim が
+足さないもの(patches/shim-skip.txt)は、統合した rule のそのバージョンの分を使う。
 
-version.toml の moonrise が true のバージョン(1.21〜1.21.3)は、ブランチの env.sh の shifu_reset_paper と同じく
+version.toml の moonrise が true のバージョン(1.21〜1.21.3)は、env.sh の shifu_reset_paper と同じく
 Paper-Server から moonrise(ca/spottedleaf/moonrise)、PoiAccess、ChunkDebugCommand、FixLightCommand、
 StackedContentsExtrasMap を除いて読み、make_classic_shim に moonrise を渡す。shifu_reset_paper は除いた後に
-ブランチの src/paper/java を重ねるが、重ねても重ねなくても 3 バージョンとも木は同じだった(2026-12-18)ので重ねない。
+src/paper/java を重ねるが、重ねても重ねなくても 3 バージョンとも木は同じだった(2026-12-18)ので重ねない。
 """
 
 import os
@@ -126,7 +126,7 @@ def shim_skips(version):
 
 
 def load(version):
-    """version で当てる前の段の規則(prestage.selected)。"""
+    """version で当てる前の段の rule(prestage.selected)。"""
     rules = prestage.load_rules(PATCHES)
     path = prestage.sources_path(version_dir(version))
     sources = []

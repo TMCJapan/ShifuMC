@@ -1,4 +1,4 @@
-"""全バージョン共通の規則をバージョンごとに当てる。
+"""全バージョン共通の rule をバージョンごとに当てる。
 
     python tools/shifu.py resolve <バージョン> [--tree <木>] [--adapter-tree <木>] [--base-tree <木>] [--check]
     python tools/shifu.py apply <バージョン> <木> [--adapter <木>]
@@ -23,14 +23,14 @@ resolve は <木> で anchor を照合して versions/<バージョン>/anchors.
 patches/adapter の replace は --adapter-tree(省くと local.toml の adapter_tree)で照合する。
 アダプタ層の木は Paper の src/main/java(HEAD。classic は alternate を除く)。
 
-apply は lock の anchor で規則を当てる。<木> には patches/anon、wire、events、decompile、expr を、
+apply は lock の anchor で rule を当てる。<木> には patches/anon、wire、events、decompile、expr を、
 --adapter の木には patches/adapter を当てる。--adapter を省くと patches/adapter は当てない。
 <木> は resolve に渡したのと同じ段の木。
 
 pretree は書式 A の前の段まで当てた木を作る(tools/rules/pretree.py)。
 src は src/event、src/paper、shifu-bootstrap、shifu-events から、そのバージョンのソースの木を <出力の木> に書く
 (tools/rules/srctree.py)。
-javac は src/event と、規則と hand を当てた vanilla の木のうち dev.shifu を参照するか書き換えたファイルと、
+javac は src/event と、rule と hand を当てた vanilla の木のうち dev.shifu を参照するか書き換えたファイルと、
 patches/adapter で書き換えたアダプタ層のファイルを javac でコンパイルし、エラーを <出力>/errors.txt に書く
 (tools/rules/javacheck.py)。--base-tree と --adapter-tree は resolve と同じく local.toml で省ける。
 JDK は local.toml の jdk か環境変数 SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25 で渡す。
@@ -40,16 +40,16 @@ src/main/java。closure.sh が素に戻してから渡す)にその場で当て�
 required-members.txt。--locked が無ければ lock と照合せずに照合し直して当てる(要求が揃う前の回は make_shim の
 出力が lock を作ったときと違う)。--locked なら pretree.lock と anchors.lock で当て、違えば止まる。
 env は versions/<バージョン>/version.toml の値を sh の代入の形で書く(tools/make/env.sh が読む)。
-methods は patches/decompile/exprs.rules のうちそのバージョンに当たる規則の method: を <出力> に書く
+methods は patches/decompile/exprs.rules のうちそのバージョンに当たる rule の method: を <出力> に書く
 (tools/make/postcompile.sh の SemDiff に渡す)。
 port は新しい Minecraft のバージョンへ rule を移すときに使う(tools/rules/port.py)。new は versions/<新> を作り、
 check は当たらない rule などの一覧を build/<新>/port/port.md に書き、split は rule の variant を <新> で分ける。
-fmt は patches の .rules と .java.add の書き方をそろえる(tools/rules/fmt.py)。ファイルを省くと全部。規則の中身が
+fmt は patches の .rules と .java.add の書き方をそろえる(tools/rules/fmt.py)。ファイルを省くと全部。rule の中身が
 変わるファイルは書かずに理由を出して 1 で終わる。--check は書かずに、差のあるファイルを並べて 1 で終わる。
 anchor / replace の字下げが変わると anchors.lock の anchor の字下げも変わるので、当て直す前に resolve する。
-lint は patches の規則の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
-戻せるかを見る。続けて、どのバージョンにも当たらない規則と variant、versions/ に無いバージョンを端に書いた range、
-同じ中身の variant、with が一部のバージョンに無い規則、コメントが指すこのリポジトリのファイルが無いものを見る
+lint は patches の rule の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
+戻せるかを見る。続けて、どのバージョンにも当たらない rule と variant、versions/ に無いバージョンを端に書いた range、
+同じ中身の variant、with が一部のバージョンに無い rule、コメントが指すこのリポジトリのファイルが無いものを見る
 (tools/rules/rulelint.py)。誤りがあれば 1 で終わる。書き方のそろい方は fmt --check で見る。
 """
 
@@ -129,7 +129,7 @@ def load():
 
 
 def load_pre():
-    """前の段の規則(patches/access、narrow、shim、hand)と、全部のバージョンの sources.lock を読めるか見る。"""
+    """前の段の rule(patches/access、narrow、shim、hand)と、全部のバージョンの sources.lock を読めるか見る。"""
     rules = prestage.load_rules(PATCHES)
     problems = rulefile.lint(rules["access"] + rules["narrow"])
 
@@ -401,7 +401,7 @@ def cmd_env(args):
         "LAYOUT": conf["layout"],
         "PAPER_COMMIT": conf["paper_commit"],
         "MOONRISE": "1" if conf.get("moonrise") else "",
-        # paperweight の版を Paper の build.gradle.kts の書いたものから差し替える(tools/make/setup.sh)。
+        # paperweight のバージョンを Paper の build.gradle.kts の書いたものから差し替える(tools/make/setup.sh)。
         # 空なら差し替えない
         "PAPERWEIGHT": conf.get("paperweight", ""),
         # classic の vanilla の木の作り方。空なら paperweight の decompileJar.jar、codebook なら
@@ -410,16 +410,14 @@ def cmd_env(args):
         # classic の Paper のパッチの当て方(tools/make/setup-classic.sh)。空ならファイルごと、am なら
         # paperweight の git am が通ったところまで使う
         "PAPER_APPLY": conf.get("paper_apply", ""),
-        # 1.16.5 以前の Paper は ./paper の bash と maven で組む版で、tools/make/setup-spigot.sh で作業場を作る
+        # 1.16.5 以前の Paper は ./paper の bash と maven で組むバージョンで、tools/make/setup-spigot.sh で作業場を作る
         "SETUP": "setup.sh" if conf["layout"] != "classic" else (
             "setup-spigot.sh" if key < (1, 17) else "setup-classic.sh"),
         "JDK_MIN": str(low),
         "JDK_MAX": str(high or 99),
-        # Spigot 向けのプラグインを写す表(tools/make/make_plugin_mappings.py)を作るか。
-        # ブランチの closure.sh で作っていたのは 1.14〜1.19.4
+        # Spigot 向けのプラグインを写す表(tools/make/make_plugin_mappings.py)を作るか。作るのは 1.14〜1.19.4
         "PLUGIN_MAPPINGS": "1" if key <= (1, 19, 4) else "",
-        # Shifu が触ったファイルだけを Paper-Server に写すか(tools/make/env.sh の shifu_stage_tree)。
-        # ブランチで closure.ps1 -TouchedOnly で組んでいたのは 1.14〜1.19.4
+        # Shifu が触ったファイルだけを Paper-Server に写すか(tools/make/env.sh の shifu_stage_tree)。写すのは 1.14〜1.19.4
         "TOUCHED_ONLY": "1" if key <= (1, 19, 4) else "",
     }
 

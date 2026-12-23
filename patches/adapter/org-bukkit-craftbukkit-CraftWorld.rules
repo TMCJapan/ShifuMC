@@ -1,13 +1,8 @@
 # アダプタ層の書き換え。vanilla の行ではない。
-#
-# 1.19.4 から消した規則:
-#   Level.ExplosionInteraction.STANDARD の置き換え — 1.18.2 の CraftWorld.createExplosion は
-#   vanilla の Explosion.BlockInteraction.BREAK / NONE を渡していて、CraftBukkit が足した
-#   定数を使っていない。
 
 # 1.16.5 の CraftBukkit は ServerLevel に欄 worldDataServer(PrimaryLevelData)を足し、構築子で入れて読み書きする。
-# vanilla の ServerLevel に欄は無いので、vanilla の serverLevelData を読む形に戻す。下の規則はそのあとの形に当たる
-# (1.17.1 からは CraftBukkit も serverLevelData の型を狭めて使っていて、規則はその形に合わせて書いてある)。
+# vanilla の ServerLevel に欄は無いので、vanilla の serverLevelData を読む形に戻す。下の rule はそのあとの形に当たる
+# (1.17.1 からは CraftBukkit も serverLevelData の型を狭めて使っていて、rule はその形に合わせて書いてある)。
 # 天気の setter は serverLevelData の側にもある(nether / end の DerivedLevelData では何もしない。vanilla と同じ)
 versions: 1.16.1..1.16.5
 file: org/bukkit/craftbukkit/CraftWorld.java
@@ -46,7 +41,7 @@ replace:
 with:
     ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).worldGenSettings()
 
-# 同上(setDifficulty も PrimaryLevelData の側にある。1.18.2 の枝と同じ)
+# 同上(setDifficulty も PrimaryLevelData の側にある。1.18.2 と同じ)
 versions: 1.16.1..1.19.1
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace @1.16.1..1.16.5:
@@ -67,7 +62,6 @@ with:
 # アダプタ層の書き換え。vanilla の行ではない。
 
 # 1.20.4 の Paper の createExplosion は壊す爆発を ExplosionInteraction.MOB で出す(STANDARD は 1.20.5 から)。
-# 1.20.5 の枝が STANDARD を DESTROY に写す規則は要らないので置かない。
 # 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:944-951
 
 # vanilla の ServerLevel.serverLevelData は ServerLevelData 型。Paper は PrimaryLevelData に
@@ -108,7 +102,6 @@ with:
 
 # アダプタ層の書き換え。vanilla の行ではない。
 
-# 中身は元案の通りだが、**replace を 2 行に広げた**
 versions: 1.21.3..
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace @1.21.3..1.21.8:
@@ -323,7 +316,6 @@ with:
     }
     return !this.world.explode(source == null ? null : ((CraftEntity) source).getHandle(), x, y, z, power, setFire, explosionType).wasCanceled;
 
-# 元案から 2 点直した
 versions: 1.21.3..1.21.4
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -356,7 +348,6 @@ with:
         });
     }
 
-# 元案から 2 点直した
 versions: 1.21.5..1.21.10
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -389,7 +380,6 @@ with:
         });
     }
 
-# 組み立ての中身は元案の通りだが、**replace をメソッド 3 行に広げた**
 versions: 26.1.1..
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -404,7 +394,7 @@ with @26.1.1..:
         // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
         // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
         // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
-        // 読み出しと同じ所へ書く。他の 4 系統の規則と同じ落とし方。
+        // 読み出しと同じ所へ書く。他の rule と同じ落とし方。
         // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
         // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
         // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1500
@@ -418,7 +408,6 @@ with @26.1.1..:
         data.settings = new net.minecraft.world.level.LevelSettings(settings.levelName(), settings.gameType(), new net.minecraft.world.level.LevelSettings.DifficultySettings(difficulty.difficulty(), hardcore, difficulty.locked()), settings.allowCommands(), settings.dataConfiguration());
     }
 
-# 元案から 2 点直した
 versions: 1.21.11..
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -599,7 +588,7 @@ replace:
 with:
     (this.world.getLevelData() instanceof net.minecraft.world.level.storage.DerivedLevelData ? this.world.getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD).getLevelData() : this.world.getLevelData()).setHardcore(hardcore); // Shifu
 
-# CraftBukkit 1.15.1 の CraftWorld.dropItem は Level.getServer()(CraftBukkit が足した CraftServer を返す版)を呼ぶ。
+# CraftBukkit 1.15.1 の CraftWorld.dropItem は Level.getServer()(CraftBukkit が足した CraftServer を返すメソッド)を呼ぶ。
 # mojang の名前では vanilla の ServerLevel.getServer()(MinecraftServer)と重なるので、Shifu の木では getCraftServer
 versions: ..1.15.1
 file: org/bukkit/craftbukkit/CraftWorld.java
@@ -618,10 +607,10 @@ replace:
 with:
     return this.world.getChunkSource().getChunk(x, z, true).getBukkitChunk(); // Shifu - 欄は構築子で入らない
 
-# getChunkAtAsync の 2 つの規則は外した。1.14.3 の Paper の getChunkAtAsync は getChunkAtGen を通し、欄を直に読まない
+# 1.14.3 の Paper の getChunkAtAsync は getChunkAtGen を通し、欄を直に読まないので rule は要らない
 
 # 1.14.2 の Paper は GameRules の型の表を LinkedHashMap に替え、それを返す getGameRules() を足している(Optimize GameRules)。
-# GameRules は後処理で公式に戻り、その宣言が消える(LinkCheck)。GameRules は vanilla の木から組み(patches/vanilla-files.txt)、
+# GameRules は後処理で公式に戻り、その宣言が消える(LinkCheck)。GameRules は vanilla の木から組み(versions/<バージョン>/vanilla-files.txt)、
 # 3 つとも keySet / containsKey / get しか使わないので、vanilla の表(method_8354、TreeMap)を読む
 versions: ..1.14.2
 file: org/bukkit/craftbukkit/CraftWorld.java
@@ -671,8 +660,8 @@ with:
 # regenerateChunk は最後に ThreadedLevelLightEngine.relight(Starlight)で周りの 9 チャンクの光を計算し直す。
 # vanilla の ThreadedLevelLightEngine に relight は無く、ブロックを消して生成し直したあとで
 # NoSuchMethodError になっていた(チャンクは作り直され、光は古いまま残る)。
-# この版の World.regenerateChunk の javadoc は「@return Whether the chunk was actually regenerated」なので、
-# 何もせずに false を返す。新しい Paper は UnsupportedOperationException を投げるが、この版の API には書かれていない。
+# このバージョンの World.regenerateChunk の javadoc は「@return Whether the chunk was actually regenerated」なので、
+# 何もせずに false を返す。新しい Paper は UnsupportedOperationException を投げるが、このバージョンの API には書かれていない。
 # 読んだ位置: /d/.pw194/Paper-API/src/main/java/org/bukkit/World.java の regenerateChunk、
 # /d/.pw194/Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/CraftWorld.java の regenerateChunk
 versions: 1.18.1..1.19.4
@@ -686,7 +675,7 @@ with:
 # loadChunk(x, z, generate=false) の「ディスクにあるか」の下見。Paper は ChunkMap.regionFileCache(RegionFileStorage)から
 # RegionFile を取って hasChunk を見るが、Shifu の ChunkStorage.regionFileCache は宣言(shim)だけで誰も入れないので null で、
 # 読み込まれていないチャンクでここに来ると NullPointerException で落ちていた。入れたとしても、vanilla の RegionFileStorage は
-# IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分の版を synchronized にしている)。
+# IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分のメソッドを synchronized にしている)。
 # 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
 # (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
 # 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:612

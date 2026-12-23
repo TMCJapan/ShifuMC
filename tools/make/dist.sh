@@ -4,7 +4,7 @@
 #     SHIFU_VERSION=<バージョン> sh tools/make/dist.sh            # 組んで、動作確認まで
 #     SHIFU_VERSION=<バージョン> sh tools/make/dist.sh --build    # 組むだけ
 #
-# closure.sh のあとに回す(作業場に規則を当てた木が置いてあること)。
+# closure.sh のあとに回す(作業場に rule を当てた木が置いてあること)。
 #
 # 出るもの(build/<バージョン>/dist):
 #   shifu.jar             起動側(70 KB)。Minecraft も Paper も Shifu のサーバーも入っていない

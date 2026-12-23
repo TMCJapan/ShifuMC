@@ -1,8 +1,8 @@
 """patches の .rules と .java.add の書き方をそろえる(tools/shifu.py fmt)。
 
-.rules で直すもの: 規則の間の空行(1 つ)、欄の順(ORDER)、variant の順(バージョンの古い順)、同じ中身の variant
+.rules で直すもの: rule の間の空行(1 つ)、欄の順(ORDER)、variant の順(バージョンの古い順)、同じ中身の variant
 (1 つにまとめる)、version range の書き方、anchor / replace / with の余分な字下げ、行末の空白、ファイルの前後の空行。
-規則の順は変えない(id がファイルの中の番号)。コメントは後に続く欄と一緒に動かし、規則の頭のコメントは頭に残す。
+rule の順は変えない(id がファイルの中の番号)。コメントは後に続く欄と一緒に動かし、rule の頭のコメントは頭に残す。
 
 insert / insert-after の字下げは、そのまま木に入る字下げなので変えない(anchor の行の字下げに足される)。
 書式 C(line / unfinal / implements)の字下げは照合に使うので変えない。
@@ -11,14 +11,14 @@ method は 1 つのバージョンに何行でも当たるので、並べ替え�
 .java.add で直すもの: 目印の行と、塊の間の空行(続いていれば 1 つ、無ければ足す)。塊の順は変えない。
 塊の後ろの空行は木に入るので、塊の間の空行が変わると、そのバージョンの lock を resolve し直すことになる。
 
-書き直す前と後を読み比べ、どれかのバージョンで規則の id か中身が変わるなら ValueError。
+書き直す前と後を読み比べ、どれかのバージョンで rule の id か中身が変わるなら ValueError。
 """
 
 import rulefile
 
 ORDER = ("versions", "file", "vars", "method", "anchor", "replace", "line", "unfinal", "insert", "insert-after",
          "with", "implements", "count")
-# 規則の頭(照合する欄)より前に書く欄
+# rule の頭(照合する欄)より前に書く欄
 BEFORE = ("versions", "file", "vars", "method")
 DEDENT = ("anchor", "replace", "with")
 
@@ -56,7 +56,7 @@ def squeeze(lines):
 
 
 def read_rules(text, source):
-    """(規則ごとの欄の並び, 終わりのコメント)。欄と規則の区切り方は rulefile.parse と同じ。"""
+    """(rule ごとの欄の並び, 終わりのコメント)。欄と rule の区切り方は rulefile.parse と同じ。"""
     rules = []
     notes = []
     body = None
@@ -93,7 +93,7 @@ def read_rules(text, source):
 
 
 def format_rule(fields, versions):
-    """規則 1 つの行の並び。"""
+    """rule 1 つの行の並び。"""
     lead = fields[0].notes
     fields[0].notes = []
     variants = {}
@@ -202,7 +202,7 @@ def view_add(text, source, versions):
 
 
 def format_text(text, source, versions):
-    """書き直した中身。source は patches からの相対パス。規則の中身が変わるなら ValueError。"""
+    """書き直した中身。source は patches からの相対パス。rule の中身が変わるなら ValueError。"""
     if source.endswith(".rules"):
         new = format_rules(text, source, versions)
         view = view_rules

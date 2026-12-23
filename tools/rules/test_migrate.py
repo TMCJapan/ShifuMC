@@ -58,7 +58,7 @@ class BodyAcrossAnchorVariantsTest(unittest.TestCase):
         self.assertEqual(len(one.fields["anchor"]), 2)
         self.assertEqual(one.fields["insert"], [(None, ["before($pos);"])])
         self.assertIn("pos", one.vars)
-        # 書いた規則を読み直すと、各バージョンで元の規則に戻る
+        # 書いた rule を読み直すと、各バージョンで元の rule に戻る
         (parsed,) = rulefile.parse(migrate.write_file([one], []))
         self.assertEqual(rulefile.lint([parsed]), [])
 

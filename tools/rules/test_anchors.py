@@ -274,7 +274,7 @@ with:
         self.assertIn("0 か所", problems[0])
 
     def test_rules_in_one_file_apply_in_order(self):
-        # 後の規則は前の規則を当てた後の中身で照合する
+        # 後の rule は前の rule を当てた後の中身で照合する
         rules, entries = self.lock(decompile="""\
 file: a/A.java
 replace:

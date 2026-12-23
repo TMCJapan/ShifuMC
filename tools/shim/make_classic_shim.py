@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Paper が NMS に足したメンバーを、宣言だけ取り出して `.add` に書き出す。
 
-tools/rules/pretree.py が run(<Paper のソース>, <vanilla の木>, <出力先>, <required-members.txt>, <shim-skip>, <版>,
+tools/rules/pretree.py が run(<Paper のソース>, <vanilla の木>, <出力先>, <required-members.txt>, <shim-skip>, <バージョン>,
 <moonrise>) を呼ぶ。
 
 `make_shim.py` は `patches/sources` の hunk を読む。1.21.4 より前(classic)には
@@ -12,7 +12,7 @@ tools/rules/pretree.py が run(<Paper のソース>, <vanilla の木>, <出力�
 宣言だけを並べ、Paper にしか無いものを取る**。方言の差は本体と局所変数の名前に
 出るので、宣言の並びには効かない。
 
-鍵は「名前 + 引数の型」。引数の名前と `final` は落とす(版で変わるため)。
+鍵は「名前 + 引数の型」。引数の名前と `final` は落とす(バージョンで変わるため)。
 
 `make_shim.py` と同じく、**要求されているメンバーだけを足す**。
 Paper が持っている宣言は 2614 件あるが、アダプタ層が要るのはその一部。
@@ -39,8 +39,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "rules"))
 
 import rulefile  # noqa: E402
 
-# バージョンで変わる読み方。run が決める。ブランチごとに中身が違った make_classic_shim.py を
-# 1 つにしたもの。1 つのプロセスで 1 つのバージョンずつ回す
+# バージョンで変わる読み方。run が決める。1 つのプロセスで 1 つのバージョンずつ回す
 MODE = {"keep_length": False, "blank_comments": False, "record": None, "moonrise": False}
 spec = importlib.util.spec_from_file_location("ms", os.path.join(HERE, "make_shim.py"))
 ms = importlib.util.module_from_spec(spec)
@@ -63,8 +62,7 @@ def tail(line):
 
     1.16.5 までは文字列の長さを保ったまま中身を空ける。`""` に縮めると、そこより後ろの `;` の位置が
     元の行とずれて、1.16.5 の Registry の `createRegistryKey("dimension"); public static ... getWorldRegistry() {`
-    の 2 つめを途中から切っていた(宣言に見えず、写されなかった)。1.17 から後は `""` に縮める
-    (ver/1.17〜ver/1.21.11 の make_classic_shim.py と同じ)。
+    の 2 つめを途中から切っていた(宣言に見えず、写されなかった)。1.17 から後は `""` に縮める。
     """
     if MODE["keep_length"]:
         text = fs.STRING.sub(lambda hit: hit.group(0)[0] + " " * (len(hit.group(0)) - 2) + hit.group(0)[-1], line)
@@ -303,7 +301,7 @@ def imports_for(old, new, blocks):
 def imports_asked(old, new, rel, asked):
     """要求に出た単純名のうち、Paper のファイルが import していて vanilla のファイルに無いもの。
 
-    規則が差し込む行は Paper の書き方のまま単純名を使うことがある(1.21.3 の LivingEntity の
+    rule が差し込む行は Paper の書き方のまま単純名を使うことがある(1.21.3 の LivingEntity の
     `EntityPotionEffectEvent`、`CraftEventFactory`)。宣言を足さないファイルでは imports_for が
     走らないので、要求(エラーの出たファイルの型が owner)から拾う。
     vanilla のファイルに同じ単純名が既にあれば足さない(意味が変わる。imports_for と同じ)。
@@ -490,7 +488,7 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
             old = io.open(os.path.join(base, name), encoding="utf-8", errors="replace").read().split("\n")
             new = io.open(other, encoding="utf-8", errors="replace").read()
 
-            # 1.16.5 までだけ(ver/1.17 から後の make_classic_shim.py には無い)
+            # 1.16.5 までだけ
             if MODE["blank_comments"]:
                 new = blank_block_comments(new)
 
@@ -504,7 +502,7 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
             #
             # **読めなかったファイルを飛ばしてはいけない。** 2026-09-09、MinecraftServer が
             # 飛ばされたまま先へ進み、shim が 21 メンバー足りない木で 204 件の
-            # 「cannot find symbol」になった。原因が規則側に見えるので追いにくい。
+            # 「cannot find symbol」になった。原因が rule 側に見えるので追いにくい。
             have, _, mine = deep(members, old, rel)
             theirs, order, _ = deep(members, new, rel)
 
@@ -568,7 +566,6 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
                 # メソッドの多重定義を spigot の名前(難読化名)で足していて(Commands.a(CommandSourceStack, String,
                 # String, boolean))、mojang の名前に写したあとも 1 文字のまま残る。
                 # 1.17〜1.18.2 は 1 文字の名前を record の内外を問わず飛ばす。1.19 から後はこの絞りが無い
-                # (ブランチの make_classic_shim.py がそうなっていた)
                 if MODE["record"]:
                     _old_text = "\n".join(old) if isinstance(old, list) else old
                     _in_record = re.search(r"\brecord\s+" + re.escape(owner) + r"\b", _old_text)
@@ -579,7 +576,7 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
                     if _in_record and "{" not in "".join(block):
                         continue
 
-                # moonrise を 1.21.4 の機能パッチ前の版に入れ替えた木(version.toml の moonrise)では、
+                # moonrise を 1.21.4 の機能パッチ前のものに入れ替えた木(version.toml の moonrise)では、
                 # 消した部分(patches 以下と starlight / moonrise$ の interface の実装)を使う宣言は足さない。
                 # 1.21.4 の Paper はこれらを機能パッチに持ち、Shifu は当てずに組む
                 if MODE["moonrise"] and MOONRISE_GONE.search(chr(10).join(block)):

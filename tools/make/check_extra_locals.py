@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """差し込みが足した局所変数のうち、公式にもある型と重なるものを出す。
 
-    python tools/check_extra_locals.py <コンパイル済みクラスの置き場> <Mojang の jar> [--list]
+    python tools/make/check_extra_locals.py <コンパイル済みクラスの置き場> <Mojang の jar> [--list]
 
 MixinExtras の `@Local`(型だけで指す書き方)は、**その型の候補がちょうど 1 つ**でないと
 当たらない。差し込みが公式と同じ型の変数を足すと候補が増えて壊れる。
@@ -29,7 +29,7 @@ ProGuard の LVT の範囲の違いで `ServerPlayerGameMode.destroyBlock` の B
 
 ## 止める
 
-`tools/extra-locals-allowed.txt` に載っていない場所が 1 つでもあれば終了コード 1。
+`versions/<バージョン>/extra-locals-allowed.txt` に載っていない場所が 1 つでもあれば終了コード 1。
 postcompile.sh はそこで止まる。許す場所には、差し込みで直せない理由をその行に書く。
 載っているのに出なくなった場所は、消してよいものとして名前だけ出す(止めない)。
 """

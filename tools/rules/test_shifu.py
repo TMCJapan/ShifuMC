@@ -56,7 +56,7 @@ class EnvTest(unittest.TestCase):
         self.assertEqual(self.values("1.20.4")["VANILLA_TREE"], "''")
 
     def test_paper_apply(self):
-        # paper の作業場が git am の結果だった版(tools/make/setup-classic.sh)
+        # paper の作業場が git am の結果だったバージョン(tools/make/setup-classic.sh)
         self.assertEqual(self.values("1.18")["PAPER_APPLY"], "'am'")
         self.assertEqual(self.values("1.18.1")["PAPER_APPLY"], "''")
 
@@ -70,7 +70,7 @@ class EnvTest(unittest.TestCase):
 
 
 class MethodsTest(unittest.TestCase):
-    """postcompile.sh の SemDiff に渡す method: は、exprs.rules のうちそのバージョンに当たる規則の分だけ。"""
+    """postcompile.sh の SemDiff に渡す method: は、exprs.rules のうちそのバージョンに当たる rule の分だけ。"""
 
     def methods(self, version):
         with tempfile.TemporaryDirectory() as root:
@@ -87,11 +87,11 @@ class MethodsTest(unittest.TestCase):
         horse = ("method: net/minecraft/world/entity/animal/horse/AbstractHorse getDismountLocationInDirection"
                  "(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/LivingEntity;)"
                  "Lnet/minecraft/world/phys/Vec3;")
-        # versions: 1.16.1..1.19.4 の規則
+        # versions: 1.16.1..1.19.4 の rule
         self.assertIn(horse, old)
         self.assertNotIn(horse, new)
         self.assertTrue(all(line.startswith("method: ") for line in old + new))
-        # ver/26.3 の patches/decompile/exprs.rules の method: と同じ数
+        # 26.3 の patches/decompile/exprs.rules の method: と同じ数
         self.assertEqual(len(new), 8)
 
 

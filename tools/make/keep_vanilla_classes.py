@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """触っていないクラスは、Mojang の公式 jar のバイトコードをそのまま使う。
 
-    python tools/keep_vanilla_classes.py <コンパイル済みクラスの置き場> <Mojang の jar> [--report]
+    python tools/make/keep_vanilla_classes.py <コンパイル済みクラスの置き場> <Mojang の jar> [--report]
 
 ## なぜ要るか
 
@@ -43,7 +43,7 @@ def git(args, cwd=TREE):
 
 
 def _at(subject, required=True):
-    """paperweight が積むコミットを題名で引く。ハッシュは版ごとに変わる。
+    """paperweight が積むコミットを題名で引く。ハッシュはバージョンごとに変わる。
 
     classic(1.21.3 以前)の木は「paper Imports」1 つしか積まないので、
     Mache や paper ATs は無い。無いときは None を返す。
@@ -213,7 +213,7 @@ def main():
 
             if data is None:
                 # 外側を公式に戻すクラスの無名クラスで、公式に無いもの。公式の外側からは参照されない。
-                # closure.ps1 -TouchedOnly は Shifu が触っていない Paper の NMS ファイルを Paper の中身のまま
+                # 1.19.4 までは Shifu が触っていない Paper の NMS ファイルを Paper の中身のまま
                 # 組むので、Paper だけが持つ無名クラスが残って jar に入っていた
                 # (1.18.2 の ServerConnectionListener$1$1 = Paper の HAProxy の handler)。
                 # 名前の付いた入れ子(ChestBlock$DoubleInventory など)はアダプタ層が使うので残す。

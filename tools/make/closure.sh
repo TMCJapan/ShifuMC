@@ -6,11 +6,9 @@
 # 足したメンバー自身が別の追加メンバーを参照するので、1 回では閉じない。
 # コンパイル -> 足りないものを要求に足す -> やり直す、を繰り返す。
 #
-# 各ブランチの tools/closure.sh(と 1.21.1 以前の closure.ps1)を 1 つにしたもの。規則を当てるところは
-# python tools/shifu.py tree 1 回にまとめた(書式 A の前の段まで当てた木を作り、patches/anon 以降を当てる。
+# rule は python tools/shifu.py tree 1 回で当てる(書式 A の前の段まで当てた木を作り、patches/anon 以降を当てる。
 # patches/adapter は作業場の src/main/java にその場で当てる)。要求(required-members.txt)が揃うまでの回は
 # lock と照合せずに当て、不動点まで回したあとに --locked で当て直す。lock と違えばそこで止まる。
-# ブランチの最後にあった tools/verify_additive.py は、ブランチの書式の patches/ を読むので移していない。
 #
 # 出るもの(build/<バージョン>/): required-members.txt、vanilla-gap.txt(コンパイルの出力)、
 # vanilla(当てた vanilla の木)、src(tools/shifu.py src の出力)
@@ -38,7 +36,7 @@ touch "$REQ"
 rm -rf "$BUILD/src"
 python "$SHIFU/tools/shifu.py" src "$SHIFU_VERSION" "$BUILD/src"
 
-# 1 回分。作業場を素に戻して、規則を当てた木を置く。$1 が --locked なら lock で当てる。
+# 1 回分。作業場を素に戻して、rule を当てた木を置く。$1 が --locked なら lock で当てる。
 shifu_patch() {
     cd "$TREE"
     git reset --hard "$SHIFU_BASE" -q
@@ -83,7 +81,7 @@ for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
     shifu_patch
 
     # javac まで届かずに落ちた回は掛け直す。paperweight は設定の段で git を起動して有無を確かめ、
-    # その起動が落ちると「You must have git installed」で止まる(closure.ps1 と同じ)。
+    # その起動が落ちると「You must have git installed」で止まる。
     for try in 1 2 3; do
         # shellcheck disable=SC2086
         (cd "$PW" && "$GRADLEW" --no-daemon $GRADLE_SKIP -I "$INIT" ":paper-server:compileJava" \
@@ -115,7 +113,7 @@ for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
         # Shifu が触ったファイルだけを組むバージョン(tools/shifu.py env の TOUCHED_ONLY)は、触っていない
         # クラスを公式のバイトコードに戻す。Paper がそこに足したメンバーを別のクラスが参照していると、
         # compile は通っても実行時に NoSuchFieldError になる(1.16.5 で 152 件)。LinkCheck で数えて要求に足し、
-        # 足したものがあればもう 1 周回す(ブランチの tools/link_to_required.py を手で回していた手順)。
+        # 足したものがあればもう 1 周回す。
         [ -n "$TOUCHED_ONLY" ] || break
         sh "$SHIFU/tools/make/postcompile.sh" --link-only
         cp "$REQ" "$REQ.bak"

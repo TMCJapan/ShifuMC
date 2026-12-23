@@ -1,7 +1,7 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // ChunkStorage.upgradeChunkTag @1.20.5..1.21.1
-    // Paper のチャンク系が呼ぶ版。次元の鍵と世界は vanilla の版が使わないので落とす
+    // Paper のチャンク系が呼ぶメソッド。次元の鍵と世界は vanilla のメソッドが使わないので落とす
     public CompoundTag upgradeChunkTag(ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem, Supplier<DimensionDataStorage> persistentStateManagerFactory,
                                        CompoundTag nbt, Optional<ResourceKey<MapCodec<? extends ChunkGenerator>>> generatorCodecKey,
                                        ChunkPos pos, @Nullable net.minecraft.world.level.LevelAccessor level) {
@@ -37,8 +37,8 @@
 // ChunkStorage.getChunkData @1.16.1..1.17.1
     // 1.17.1 の Paper は CraftBukkit の名前(getChunkData)で、次元の型の鍵と位置と世界も取る
     // (com.destroystokyo.paper.io.chunk.ChunkLoadTask と io.papermc.paper.world.ThreadedWorldUpgrader が呼ぶ)。
-    // vanilla の版(upgradeChunkTag)は ResourceKey<Level> の 3 引数なので、鍵を作り直して渡す。
-    // 位置と世界は vanilla の版が使わないので落とす。
+    // vanilla のメソッド(upgradeChunkTag)は ResourceKey<Level> の 3 引数なので、鍵を作り直して渡す。
+    // 位置と世界は vanilla のメソッドが使わないので落とす。
     public CompoundTag getChunkData(final ResourceKey<net.minecraft.world.level.dimension.DimensionType> typeKey,
                                     final Supplier<DimensionDataStorage> persistentStateManagerFactory,
                                     final CompoundTag nbt, final ChunkPos pos,
@@ -49,7 +49,7 @@
 
 // ChunkStorage.getChunkData @..1.15.2
     // 1.15.2 の Paper は CraftBukkit の名前(getChunkData)で、位置と世界も取る
-    // (com.destroystokyo.paper.io.chunk.ChunkLoadTask が呼ぶ)。vanilla の版(upgradeChunkTag)は 3 引数なので、
+    // (com.destroystokyo.paper.io.chunk.ChunkLoadTask が呼ぶ)。vanilla のメソッド(upgradeChunkTag)は 3 引数なので、
     // 位置と世界を落として渡す。
     public CompoundTag getChunkData(final net.minecraft.world.level.dimension.DimensionType dimensionType,
                                     final Supplier<DimensionDataStorage> persistentStateManagerFactory,

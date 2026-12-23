@@ -13,7 +13,7 @@
 # 代わりに、Paper から写した本体の側で絞る。入る値は同じ(サーバー側の世界)で、
 # vanilla の行は 1 行も触らない。
 # 1.19 と 1.19.1 は要求に loadCallback / unloadCallback が上がらず(呼ぶのは Paper の ChunkHolder だけで、
-# Shifu はそれを vanilla の版で組む)、写した本体が無い。chunkProvider、addLoadedChunk、removeLoadedChunk、getSeed の規則は 1.19.2 から
+# Shifu はそれを vanilla のもので組む)、写した本体が無い。chunkProvider、addLoadedChunk、removeLoadedChunk、getSeed の rule は 1.19.2 から
 versions: 1.19.2..1.19.4
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
@@ -81,9 +81,9 @@ count: 2
 #
 # 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
 
-# LevelChunk.level は vanilla のまま Level 型で残す(CraftBukkit は ServerLevel に狭める)。1.20.6 の枝は Paper から
-# 写した loadCallback / unloadCallback の側で絞っていたが、1.21.1 の Paper のそれは moonrise を呼ぶので
-# shim が足さない(tools/make_classic_shim.py の MOONRISE_GONE)。ここに LevelChunk の規則は無い。
+# LevelChunk.level は vanilla のまま Level 型で残す(CraftBukkit は ServerLevel に狭める)。1.20.6 では Paper から
+# 写した loadCallback / unloadCallback の側で絞るが、1.21.1 の Paper のそれは moonrise を呼ぶので
+# shim が足さない(tools/shim/make_classic_shim.py の MOONRISE_GONE)。ここに LevelChunk の rule は無い。
 
 # 抽象宣言を public にしたので、上書きしている 2 つも合わせる。
 # 可視性だけで、行そのものは同じなので patches/access では 1 つに定まらない
@@ -229,10 +229,6 @@ with:
 # 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
 # 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
 # 可視性を広げる patches/access と同じ扱いにする。
-#
-# 1.20.6 の枝から写した規則は、1.21.3 の木(shim を足したあと)にはどれも当たらない。
-# 最後まで当たっていた LevelChunk の getSeed は Paper の loadCallback の中にあり、loadCallback は
-# moonrise を呼ぶので shim が足さなくなった(tools/make_classic_shim.py の MOONRISE_GONE)。
 
 # final を外す欄。CraftServer.setPauseWhenEmptyTime がこの欄に書く。1.21.4 以降の Paper は AT(public-f)で final を外し、
 # 1.21.3 の Paper はソースで外している(既定値も -1 に替えているが、Shifu は vanilla の 60 のまま)。

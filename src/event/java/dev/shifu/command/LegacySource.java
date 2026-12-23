@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Paper は NMS の {@code CommandSourceStack} に {@code BukkitBrigadierCommandSource} を実装させて
  * 「同じオブジェクト」にしている。Shifu は vanilla のクラス宣言に interface を足さない
- * (docs/ARCHITECTURE.md の「Paper の brigadier API」。1.20.6 以降の {@code ApiSource} と同じ扱い)。
+ * (1.20.6 以降の {@code ApiSource} と同じ扱い)。
  *
  * <p>この API で NMS の source がプラグインに渡るのは {@code CommandRegisteredEvent} だけ
  * (Paper の {@code BukkitCommandWrapper.register})。イベントには旧 API の型で書いた

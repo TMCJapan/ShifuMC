@@ -23,7 +23,7 @@ def range_ends(range_, versions):
 
 
 def rules(found, versions):
-    """書式 A、B、C の規則。"""
+    """書式 A、B、C の rule。"""
     problems = []
     used = set()
     variants = {}
@@ -39,7 +39,7 @@ def rules(found, versions):
             seen = {}
 
             for one in fields:
-                # file の variant は後の規則と共有しているので、全部の規則を見てから決める
+                # file の variant は後の rule と共有しているので、全部の rule を見てから決める
                 variants[one.where] = (key, one)
 
                 if any(one.covers(version) for version in applied):
@@ -55,7 +55,7 @@ def rules(found, versions):
 
                 seen.setdefault(same, one.where)
 
-        # with が 1 つも無い規則は削除。一部のバージョンで削除するなら空の with を書く
+        # with が 1 つも無い rule は削除。一部のバージョンで削除するなら空の with を書く
         if rule.fields["with"]:
             missing = [version for version in applied
                        if rule.pick("replace", version) and rule.pick("with", version) is None]

@@ -4,14 +4,14 @@
 #
 # tools/make/setup-spigot.sh が呼ぶ。雛形は tools/make/paperweight-spigot の dependencies を versions/<バージョン>/version.toml で埋めたもの。
 #
-# 前提: -Paper にその版の最後の Paper のクローンがあり、work/BuildData と work/Bukkit などの submodule が取れていること。
+# 前提: -Paper にそのバージョンの最後の Paper のクローンがあり、work/BuildData と work/Bukkit などの submodule が取れていること。
 #
 # 1. tools/make/setup_spigot.py が Paper のスクリプトと同じ順で spigot 名の木(spigot/Paper-API、spigot/Paper-Server)を作り、
 #    雛形の gradle を置いて、paperweight 1.2.0 が読む並べ方にする
 # 2. paperweight 1.2.0 の applyApiPatches / applyServerPatches で mojang の名前に写す。Spigot の段は
 #    setup_spigot.py が作ったものを使うので飛ばす。対応表の欄は tools/make/fix_spigot_fields.py で直してから写す
 #
-# vanilla の木はこのあと tools\make\vanilla-tree.ps1 で作る。規則を書くときの材料(sources)は、vanilla の木ができてから
+# vanilla の木はこのあと tools\make\vanilla-tree.ps1 で作る。rule を書くときの材料(sources)は、vanilla の木ができてから
 # tools/make/make_classic_sources.py で作る(tools/make/setup-classic.sh の 4. と同じ)。
 # このファイルは BOM 付き UTF-8 で保存する(PowerShell 5.1 は BOM 無しを ANSI として読む)。
 param(

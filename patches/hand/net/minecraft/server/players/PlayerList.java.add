@@ -1,4 +1,4 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // PlayerList.sendPlayerPermissionLevel @1.21.11..
     // recalculatePermissions は Bukkit の権限を計算し直すかどうかの旗。
@@ -17,7 +17,7 @@
         this.sendPlayerPermissionLevel(player);
     }
 
-    // 1.21.10 の権限は数の段(1.21.11 で LevelBasedPermissionSet になった)。vanilla の private な 2 引数の版へ渡す
+    // 1.21.10 の権限は数の段(1.21.11 で LevelBasedPermissionSet になった)。vanilla の private な 2 引数のメソッドへ渡す
     public void sendPlayerPermissionLevel(final ServerPlayer player, final int permLevel,
                                           final boolean recalculatePermissions) {
         this.sendPlayerPermissionLevel(player, permLevel);
@@ -101,7 +101,7 @@
     // sender が見えない viewer(CraftPlayer.canSee が false)には署名付きの文を送らず、署名の無い文
     // (ClientboundDisguisedChatPacket)で本文だけを送る。unsignedFunction があれば、コンソールへの記録と
     // 各 viewer への本文をその結果にする。vanilla の本体は触らない。ここへ来るのは上の旗が立っているとき
-    // (patches/wire の差し込み)か、unsignedFunction があるとき(下の 4 引数版)だけ。
+    // (patches/wire の差し込み)か、unsignedFunction があるとき(下の 4 引数のメソッド)だけ。
     public void shifuBroadcastChat(final PlayerChatMessage message, final Predicate<ServerPlayer> shouldSendFiltered,
                                    final @Nullable ServerPlayer sender, final ChatType.Bound chatType,
                                    final @Nullable Function<net.kyori.adventure.audience.Audience, Component> unsignedFunction) {
@@ -189,8 +189,8 @@
 // PlayerList.broadcastChatMessage @1.19.3..
     // unsignedFunction は Paper の ChatProcessor が viewer ごとに ChatRenderer で描く関数
     // (AsyncChatEvent の renderer を替え、viewer は替えていないとき)。関数があれば Paper の本体(上の shifuBroadcastChat)に
-    // 通す。null なら vanilla の版へ渡す(隠された sender は、そちらに入れた差し込みが shifuBroadcastChat へ回す)。
-    // 以前は関数を捨てて vanilla の版へ渡していたので、全員に描く前の本文が届いていた。
+    // 通す。null なら vanilla のメソッドへ渡す(隠された sender は、そちらに入れた差し込みが shifuBroadcastChat へ回す)。
+    // 以前は関数を捨てて vanilla のメソッドへ渡していたので、全員に描く前の本文が届いていた。
     public void broadcastChatMessage(final PlayerChatMessage message, final ServerPlayer sender, final ChatType.Bound chatType,
                                      final @Nullable Function<net.kyori.adventure.audience.Audience, Component> unsignedFunction) {
         if (unsignedFunction == null) {
@@ -241,9 +241,9 @@
     }
 
 // PlayerList.getPlayerStats @..1.21.1
-    // Paper の版は `entityhuman.getStats()` を見て、無ければ下の UUID の版へ渡す。
-    // その版は CraftBukkit が `stats` の表への put を消しているので、表が空のままになる。
-    // vanilla の `ServerPlayer` の構築子はこの引数の版に結び付く(より特殊な方が選ばれる)ので、
+    // Paper のメソッドは `entityhuman.getStats()` を見て、無ければ下の UUID を取るメソッドへ渡す。
+    // そのメソッドは CraftBukkit が `stats` の表への put を消しているので、表が空のままになる。
+    // vanilla の `ServerPlayer` の構築子はこの引数のメソッドに結び付く(より特殊な方が選ばれる)ので、
     // そのまま足すと vanilla の `save(ServerPlayer)` が `ServerStatsCounter.save()` を呼べず、
     // 統計が 1 度も保存されない。vanilla の `getPlayerStats(Player)` へ渡す。
     public ServerStatsCounter getPlayerStats(ServerPlayer player) {

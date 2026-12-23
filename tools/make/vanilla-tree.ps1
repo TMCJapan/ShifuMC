@@ -4,15 +4,15 @@
 #
 #     powershell -File tools\make\vanilla-tree.ps1 -Paper <Paper の作業場> -Tools <道具の jar の置き場>
 #
-# tools/make/setup-spigot.sh と、version.toml に vanilla_tree = "codebook" と書いた版の tools/make/setup-classic.sh が呼ぶ。
+# tools/make/setup-spigot.sh と、version.toml に vanilla_tree = "codebook" と書いたバージョンの tools/make/setup-classic.sh が呼ぶ。
 # 1.18.2 からの paperweight は jars/minecraft を maven の形(com/mojang/... の下)に置くので、下まで探す。
 # 道具の jar(codebook、AutoRenamingTool、Vineflower)は -Tools に無ければ落とす。
 #
 # 1.18.2 の木と同じ名前の付け方になる(局所変数が _boolean、d1、blockPos1 の形)。paperweight の
-# decompileJar(ForgeFlower)の木は局所変数が var1 の形で、1.18.2 から写した規則のアンカーが当たらない。
+# decompileJar(ForgeFlower)の木は局所変数が var1 の形で、1.18.2 から写した rule のアンカーが当たらない。
 #
 # * codebook は引数名を parchment の JSON でしか読まず、引数名が無いと局所変数の名前付け(LvtNamer)も飛ばす。
-#   parchment の無い版もあるので、paperweight が作った official-mojang+yarn.tiny から
+#   parchment の無いバージョンもあるので、paperweight が作った official-mojang+yarn.tiny から
 #   tools/make/yarn_to_parchment.py で作る(1.18.2 の木も引数名は yarn)
 # * codebook-cli 1.0.18 は Java 21 向けに組まれている(17 では LinkageError)
 # * Vineflower の -e= のパスが見つからないと黙って捨てられ、ライブラリ無しの出力(raw 型だらけ)になる。

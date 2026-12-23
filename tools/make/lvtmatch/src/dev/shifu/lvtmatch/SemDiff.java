@@ -51,15 +51,14 @@ import org.objectweb.asm.tree.analysis.SourceInterpreter;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
 /**
- * {@code patches/decompile/exprs.rules} の規則が名指ししたメソッドが、公式と同じ命令列に
+ * {@code patches/decompile/exprs.rules} の rule が名指ししたメソッドが、公式と同じ命令列に
  * コンパイルされたことを確かめる。1 つでも違えば exit 1。
  *
- * <pre>java dev.shifu.lvtmatch.SemDiff &lt;組んだ class の置き場&gt; &lt;Mojang の jar&gt; &lt;規則のファイルか置き場&gt;...</pre>
+ * <pre>java dev.shifu.lvtmatch.SemDiff &lt;組んだ class の置き場&gt; &lt;Mojang の jar&gt; &lt;rule のファイルか置き場&gt;...</pre>
  *
  * <p>exprs.rules は vanilla の式を書き換える(逆コンパイラが落とした cast を戻す、do-while の条件の
- * 向きを戻す、など)。ソースの形では安全かどうか言えないので、規則ごとに {@code method: <クラス> <名前><記述子>}
- * を書き、コンパイルした結果が公式と一致することをここで示す。{@code verify_additive.py} は
- * 書き換えがそのメソッドの中に収まっていることだけを見て、一致の証明はこの道具に任せている。
+ * 向きを戻す、など)。ソースの形では安全かどうか言えないので、rule ごとに {@code method: <クラス> <名前><記述子>}
+ * を書き、コンパイルした結果が公式と一致することをここで示す。
  *
  * <h2>比べ方</h2>
  *
@@ -86,7 +85,7 @@ public final class SemDiff {
 
 		Map<String, byte[]> mine = classes(Paths.get(args[0]));
 		Map<String, byte[]> theirs = classes(Paths.get(args[1]));
-		// 同じメソッドを直す規則が複数あっても 1 回だけ比べる
+		// 同じメソッドを直す rule が複数あっても 1 回だけ比べる
 		Set<String> keys = new LinkedHashSet<>();
 
 		for (int i = 2; i < args.length; i++) {
@@ -118,7 +117,7 @@ public final class SemDiff {
 		}
 	}
 
-	/** 規則のファイル(置き場なら中の *.rules 全部)から {@code method:} の値を集める。 */
+	/** rule のファイル(置き場なら中の *.rules 全部)から {@code method:} の値を集める。 */
 	static List<String> methodKeys(Path path) throws IOException {
 		List<Path> files = new ArrayList<>();
 

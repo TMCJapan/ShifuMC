@@ -6,16 +6,16 @@
 migrate.py でまとめる(--stages narrow)。
 
 まとめ方は書式 A、B と同じで、全部のバージョンで同じものは 1 つ、違うものは version range で並べる。
-  - access(書式 C)は、ファイル(members.rules など)ごとに、規則を (対象, 種類, 宣言の行, count) で
+  - access(書式 C)は、ファイル(members.rules など)ごとに、rule を (対象, 種類, 宣言の行, count) で
     隣り合うバージョンと対応づける(difflib の対応。並びは元のバージョンと同じに保つ)。続けて、同じ対象・
-    種類・宣言の名前でバージョンが重ならない規則を 1 つにまとめ、違う欄(line、count)を version range の
+    種類・宣言の名前でバージョンが重ならない rule を 1 つにまとめ、違う欄(line、count)を version range の
     variant にする
   - shim と hand(書式 D)は、.add のパスごとに、塊を (目印, コード, 残した読んだ位置) で対応づける。
     コードはコメントの行と空行を除いた行。コードが違えば別の塊として並べ、目印の後に ` @<範囲>` を付ける。
     塊の並びは、どのバージョンでも元の並びと同じになる。説明のコメントは、同じメンバーの variant のうち
     一番新しいものにそろえる(align_comments)
   - shim-skip.txt は行ごとに対応づけ、一部のバージョンにしか無い行の後に ` @<範囲>` を付ける
-中身が同じで飛び飛びのバージョンにあるものは、1 つの規則・塊・variant にまとめ、範囲は続いている区間を
+中身が同じで飛び飛びのバージョンにあるものは、1 つの rule・塊・variant にまとめ、範囲は続いている区間を
 カンマで並べる(`@1.19.4,1.20.4..`)。範囲の端は、調べたバージョンの最古と最新なら開いておく。置き場所は
 新しいバージョンのファイル。
 
@@ -113,7 +113,7 @@ def merge(sequences):
 
 
 class Access:
-    """ブランチの access の規則 1 つ。"""
+    """ブランチの access の rule 1 つ。"""
 
     def __init__(self, target, head, line, lead):
         self.target = target
@@ -128,7 +128,7 @@ class Access:
 
 
 def read_access(text):
-    """widen_access.py の parse と同じ読み方。(規則の並び, 最後の規則の後のコメント)。"""
+    """access の rule を読む。(rule の並び, 最後の rule の後のコメント)。"""
     rules = []
     target = None
     pending = None
@@ -161,7 +161,7 @@ def read_access(text):
         elif stripped:
             raise SystemExit(f"access の読めない行: {stripped}")
 
-    # 最初の規則の前のコメントのうち、最後の段落より前はファイルの見出し
+    # 最初の rule の前のコメントのうち、最後の段落より前はファイルの見出し
     head = []
 
     if rules and "" in rules[0].lead:
@@ -188,7 +188,7 @@ def decl_key(rule):
 
 
 def unify_access(per_version, versions):
-    """{ファイル名: (見出し, 規則の並び [{バージョン: Access}], 末尾のコメント)}。"""
+    """{ファイル名: (見出し, rule の並び [{バージョン: Access}], 末尾のコメント)}。"""
     out = {}
     names = sorted({name for files in per_version.values() for name in files})
 
@@ -196,7 +196,7 @@ def unify_access(per_version, versions):
         sequences = [(v, [(rule.key(), rule) for rule in per_version[v].get(name, ([], [], []))[1]])
                      for v in reversed(versions)]
         unified = [members for _, members in merge(sequences)]
-        # 同じ宣言でバージョンが重ならないものを 1 つにまとめる(飛び飛びでもよい)。間に同じ対象の規則があれば
+        # 同じ宣言でバージョンが重ならないものを 1 つにまとめる(飛び飛びでもよい)。間に同じ対象の rule があれば
         # 動かさない
         done = []
 
@@ -253,7 +253,7 @@ def write_access(head, rules, tail, versions):
                 if got == default:
                     continue
 
-                # 規則の無いバージョンは間に挟まっていても続いているとみなす
+                # rule の無いバージョンは間に挟まっていても続いているとみなす
                 at = rulefile.covering(group, mine) if len(groups) > 1 else None
                 label = newest.head if key == "line" else key
                 field = f"{label} @{at}:" if at else f"{label}:"

@@ -1,6 +1,6 @@
 // Shifu: Paper 1.17.1 の Paper-Server/build.gradle.kts(パッチを全部当てたあと)を元に、
-// CraftBukkit の版付きパッケージを Paper-Server/pom.xml に合わせたもの。dependencies の中身は版ごとに違い、
-// tools/make/setup-spigot.sh が versions/<版>/version.toml の spigot_server_dependencies で埋める。
+// CraftBukkit のバージョン付きパッケージを Paper-Server/pom.xml に合わせたもの。dependencies の中身はバージョンごとに違い、
+// tools/make/setup-spigot.sh が versions/<バージョン>/version.toml の spigot_server_dependencies で埋める。
 // pom の shade は net.minecraft を net.minecraft.server.v1_16_R3 などへ平らに寄せるが、Shifu は
 // 実行時も mojang の名前なので寄せない(プラグインの側を dev.shifu.remap.PluginRemapper が写す)。
 import com.github.jengelman.gradle.plugins.shadow.transformers.Log4j2PluginsCacheFileTransformer

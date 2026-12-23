@@ -318,7 +318,7 @@ public final class PaperOwnCommands {
     }
 
 // PaperOwnCommands.beforePlugins @1.21.5..
-    /** DedicatedServer.initServer で、CraftServer を作ったあと、プラグインを読む直前に呼ぶ(patches/wire の DedicatedServer の規則)。 */
+    /** DedicatedServer.initServer で、CraftServer を作ったあと、プラグインを読む直前に呼ぶ(patches/wire の DedicatedServer の rule)。 */
     public static void beforePlugins(final MinecraftServer server, final CommandDispatcher<CommandSourceStack> dispatcher) {
         final RootCommandNode<CommandSourceStack> root = dispatcher.getRoot();
         final Map<String, CommandNode<CommandSourceStack>> before = children(root);
@@ -331,7 +331,7 @@ public final class PaperOwnCommands {
     }
 
 // PaperOwnCommands.beforePlugins @1.20.6..1.21.4
-    /** DedicatedServer.initServer で、CraftServer を作ったあと、プラグインを読む直前に呼ぶ(patches/wire の DedicatedServer の規則)。 */
+    /** DedicatedServer.initServer で、CraftServer を作ったあと、プラグインを読む直前に呼ぶ(patches/wire の DedicatedServer の rule)。 */
     public static void beforePlugins(final net.minecraft.server.MinecraftServer server, final CommandDispatcher<CommandSourceStack> dispatcher) {
         final RootCommandNode<CommandSourceStack> root = dispatcher.getRoot();
         final Map<String, CommandNode<CommandSourceStack>> before = children(root);
@@ -359,7 +359,7 @@ public final class PaperOwnCommands {
     }
 
 // PaperOwnCommands.atLoad @1.21.5..
-    /** ReloadableServerResources の構築子で、PaperCommands.INSTANCE.setDispatcher のすぐあとに呼ぶ(patches/wire の規則)。 */
+    /** ReloadableServerResources の構築子で、PaperCommands.INSTANCE.setDispatcher のすぐあとに呼ぶ(patches/wire の rule)。 */
     public static void atLoad(final CommandDispatcher<CommandSourceStack> dispatcher) {
         // 起動では MinecraftServer がまだ無く、プラグインも読んでいない。読むプラグインの jar があるかで決める
         final boolean startup = MinecraftServer.getServer() == null;

@@ -4,11 +4,11 @@
 #     SHIFU_VERSION=<バージョン> sh tools/make/setup-classic.sh
 #
 # 作業場($PW)が無ければ、version.toml の paper_commit で clone する(env.sh の shifu_clone_paper)。
-# JDK はその版の gradle が動くもの(1.20.5 以降は 21、それより前は 17)。
+# JDK はそのバージョンの gradle が動くもの(1.20.5 以降は 21、それより前は 17)。
 #
 # paperweight の applyPatches は classic のパッチを当てられない(積み順が無い)。
 # ここでは paperweight には API と NMS の逆コンパイルまでをやらせ、パッチは
-# tools/apply_classic_by_file.py で当てる。出来上がるもの:
+# tools/make/apply_classic_by_file.py で当てる。出来上がるもの:
 #
 #   Paper-API/       Initial -> paper Patched
 #   Paper-Server/    Initial -> paper Patched   (アダプタ層と、Paper が触った NMS)
@@ -33,7 +33,7 @@ export GIT_CONFIG_KEY_1=core.eol GIT_CONFIG_VALUE_1=lf
 
 shifu_clone_paper
 
-# その版の Paper の作業場で手で直してあった組み立ての設定(versions/<版>/<名前>)を $1 に当てる。
+# そのバージョンの Paper の作業場で手で直してあった組み立ての設定(versions/<バージョン>/<名前>)を $1 に当てる。
 # 当て終わっていれば何もしない。
 shifu_apply_version_patch() {
     _patch=$SHIFU/versions/$SHIFU_VERSION/$2
@@ -71,11 +71,11 @@ patch_repo() {
         return
     fi
 
-    # PAPER_APPLY = am(version.toml の paper_apply)の版は、paperweight の git am が通ったところまでを使い、
+    # PAPER_APPLY = am(version.toml の paper_apply)のバージョンは、paperweight の git am が通ったところまでを使い、
     # 止まったパッチから後ろだけをファイルごとに当てる。paper の作業場がそう作ってあった
-    # (1.17 と 1.18 は全部が通り、1.17.1 は 848 件中 847 件が通った)。この 3 つの版をファイルごとに
+    # (1.17 と 1.18 は全部が通り、1.17.1 は 848 件中 847 件が通った)。この 3 つのバージョンをファイルごとに
     # 当て直すと、1.17 と 1.17.1 では Entity.java と Level.java で hunk が別の場所に入った。
-    # それ以外の版は素の状態(Initial)からファイルごとに当てる。
+    # それ以外のバージョンは素の状態(Initial)からファイルごとに当てる。
     _done=0
     _all=$(ls "$_patches" | grep -c '[.]patch$')
 
@@ -132,8 +132,8 @@ patch_repo "$PW/Paper-Server" "$PW/patches/server"
 shifu_apply_version_patch "$PW/Paper-Server" paper-server.patch
 
 # 3. vanilla の木。decompileJar.jar の Java だけを取り出して 1 コミットにする。
-#    VANILLA_TREE(version.toml の vanilla_tree)がある版は tools/make/vanilla-tree.ps1 で作る。
-#    paper の作業場の木がその作り方で作ってあり、規則のアンカーと lock はその木に合わせてある。
+#    VANILLA_TREE(version.toml の vanilla_tree)があるバージョンは tools/make/vanilla-tree.ps1 で作る。
+#    paper の作業場の木がその作り方で作ってあり、rule のアンカーと lock はその木に合わせてある。
 if [ ! -d "$TREE/.git" ] && [ -n "$VANILLA_TREE" ]; then
     CODEBOOK_JDK=${SHIFU_JDK22:-${SHIFU_JDK21:?codebook を走らせる JDK 21 以上を SHIFU_JDK22 か SHIFU_JDK21 で渡す}}
     powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$SHIFU/tools/make/vanilla-tree.ps1")" \
@@ -151,7 +151,7 @@ fi
 
 say "vanilla: $(git -C "$TREE" log --oneline -1)"
 
-# 4. 規則を書くときの材料。mache の patches/sources と同じ形。
+# 4. rule を書くときの材料。mache の patches/sources と同じ形。
 if [ ! -d "$SOURCES" ]; then
     python "$SHIFU/tools/make/make_classic_sources.py" "$TREE" "$PW/Paper-Server/src/main/java" "$SOURCES"
 fi

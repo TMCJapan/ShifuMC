@@ -4,15 +4,15 @@
 add_new_files と make_shim(classic は make_classic_shim と、その出力を当てたもの)まで済ませた木
 (tools/rules/pretree.py の base)。各段は前の段を当てた後の木で照合する。lock は versions/<バージョン>/pretree.lock。
 
-access(書式 C)の照合と書き換えは tools/widen_access.py と同じ。宣言の行をまず字下げ込みで探し、
+access(書式 C)は宣言の行をまず字下げ込みで探し、
 無ければ前後の空白と final を落として探す。見つかった数が count(既定 1)と違えば止める。
-narrow(書式 B)は tools/patch_adapter.py と同じ(anchors.apply_replace_stage)。
+narrow(書式 B)は anchors.apply_replace_stage で当てる。
 
-shim と hand(書式 D)の当て方は tools/apply_shim_adds.py と同じ。塊を目印の型の本体の閉じ括弧の
-直前に入れる。shim は hand に同じ (ファイル, 名前) の塊があるものと、access が広げる名前(line: の規則)を
+shim と hand(書式 D)は、塊を目印の型の本体の閉じ括弧の
+直前に入れる。shim は hand に同じ (ファイル, 名前) の塊があるものと、access が広げる名前(line: の rule)を
 足さない(譲る)。どちらの段も、型の直下に同じ名前と引数の型の宣言が既にあれば足さない。
 
-lock には、規則・塊ごとに照合先のファイル、そのファイルの段の前の中身の sha1 と、access は当たった行、
+lock には、rule・塊ごとに照合先のファイル、そのファイルの段の前の中身の sha1 と、access は当たった行、
 shim と hand は入れた閉じ括弧の行か、入れなかった理由(yield = 譲った、exists = 既にある、
 no-body = 型の本体が無い、no-file = ファイルが無い)を書く。apply は同じ照合をやり直し、lock と
 一つでも違えば止める。
@@ -36,7 +36,7 @@ import make_shim as ms  # noqa: E402
 fs = ms.fs
 STAGES = ("access", "narrow", "shim", "hand")
 ADDS = ("shim", "hand")
-# lock で宣言の行を書く見出し。規則の line: は lock の line:(行番号)と重なるので名前を変える
+# lock で宣言の行を書く見出し。rule の line: は lock の line:(行番号)と重なるので名前を変える
 LOCK_HEAD = {"line": "widen", "unfinal": "unfinal"}
 SKIPS = ("yield", "exists", "no-body", "no-file")
 HEADER = """\
@@ -131,7 +131,7 @@ ACCESS_NAME = re.compile(r"[\w$]+(?=\s*[;=(])")
 
 
 def widened(selected):
-    """access で可視性を広げる要素の (対象, 名前)。line: の規則だけ(apply_shim_adds.widened と同じ)。"""
+    """access で可視性を広げる要素の (対象, 名前)。line: の rule だけ。"""
     found = set()
 
     for rule in selected:
@@ -209,7 +209,7 @@ def inserted(block):
     return [line for text in lines for line in ms.unfinal([text])]
 
 
-# 26.1.1 から 26.3 のブランチの apply_shim_adds.py は古い形のまま。所有クラスの本体を名前で探さず、
+# 26.1.1 から 26.3 は当て方が違う。所有クラスの本体を名前で探さず、
 # 既にあるかを、塊の宣言の行(初期化子の無い final を外した形も)がファイルのどこかにあるかで見る
 OLD_ADDS = rulefile.Range.parse("26.1.1..26.3")
 
@@ -279,7 +279,7 @@ def apply_adds(tree, groups, yields):
                 handle.write("\n".join(merged))
 
 
-# 規則を読む -----------------------------------------------------------------------------------
+# rule を読む -----------------------------------------------------------------------------------
 
 
 def walk(root, suffix):
@@ -303,7 +303,7 @@ def walk(root, suffix):
 
 
 def load_rules(patches):
-    """{段: 規則か塊の並び}。access と narrow は rulefile.Rule、shim と hand は rulefile.Block。"""
+    """{段: rule か塊の並び}。access と narrow は rulefile.Rule、shim と hand は rulefile.Block。"""
     out = {}
 
     for stage in ("access", "narrow"):
@@ -446,7 +446,7 @@ def selected(rules, version, sources=()):
 
 
 def yields_for(chosen):
-    """shim が譲る (対象, 名前)。hand の塊と access の line: の規則。"""
+    """shim が譲る (対象, 名前)。hand の塊と access の line: の rule。"""
     return {(block.target, block.name) for block in chosen["hand"]} | widened(chosen["access"])
 
 
@@ -507,7 +507,7 @@ def run_access(tree, rules, found):
 def run_narrow(tree, rules, found, resolving, entries, lenient=False):
     """narrow(書式 B)を当てる。anchors の照合をそのまま使う。
 
-    lenient なら当たらない規則を飛ばす(closure の途中の回。shim が写す本体がまだ無い規則がある)。
+    lenient なら当たらない rule を飛ばす(closure の途中の回。shim が写す本体がまだ無い rule がある)。
     """
     by_id = {}
 
@@ -520,7 +520,7 @@ def run_narrow(tree, rules, found, resolving, entries, lenient=False):
             if problems and not lenient:
                 raise LookupError(problems[0])
 
-            # 止まったファイルは書き換わっていないので、止まった規則を除いて当て直す
+            # 止まったファイルは書き換わっていないので、止まった rule を除いて当て直す
             stopped = {problem.split(": ", 1)[0] for problem in problems}
             pending = [rule for rule in pending if rule.target not in done and rule.id not in stopped]
 

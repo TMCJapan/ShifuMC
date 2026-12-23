@@ -1,10 +1,7 @@
 # ブロック(ディスペンサー・ブロックエンティティ・流体・レッドストーン)の発火。
 #
 # 発火層は dev.shifu.event.BlockEvents。ブロックの生長・拡散・形成・大釜・
-# EntityChangeBlockEvent の一部は tools/make_block_events.py が出す block-change.rules、
-# TNT は block.rules にある。ここはそれで出せなかったもの。
-#
-# 効かない操作は docs/backlog/events-partial.txt。
+# EntityChangeBlockEvent の一部は block-change.rules、TNT は block.rules にある。ここはそれ以外。
 
 # ------------------------------------------------------------ ディスペンサー
 
@@ -513,7 +510,7 @@ insert-after @26.4.1..:
         return shifuResult;
     }
 
-# BlockDispenseEvent(ガラス瓶で蜂の巣)。make_events.py が出す generated の同じ行の規則は置かない(置くと 2 回出る)。
+# BlockDispenseEvent(ガラス瓶で蜂の巣)。generated に同じ行の rule は置かない(置くと 2 回出る)。
 versions: 1.15..1.21.3
 file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 anchor @1.15..1.15.2:
@@ -532,17 +529,17 @@ insert:
         return stack;
     }
 
-# BlockDispenseEvent(グロウストーンでリスポーンアンカー)は外した。リスポーンアンカーは 1.16 から
+# BlockDispenseEvent(グロウストーンでリスポーンアンカー)は、リスポーンアンカーのある 1.16 から
 
 # BlockDispenseEvent(水入り瓶で泥)は 1.18.2 に泥が無いので落とした
 
 # ------------------------------------------------------------ ドロッパー・ホッパー
 
-# BlockFailedDispenseEvent の規則は外した。1.15.2 の Paper-API に無い
+# BlockFailedDispenseEvent は 1.15.2 の Paper-API に無い
 
-# BlockPreDispenseEvent の規則は外した。1.15.2 の Paper-API に無い
+# BlockPreDispenseEvent は 1.15.2 の Paper-API に無い
 
-# HopperInventorySearchEvent の規則は外した。1.15.2 の API に無い
+# HopperInventorySearchEvent は 1.15.2 の API に無い
 
 # ------------------------------------------------------------ 中に入った・踏んだ
 
@@ -1606,7 +1603,7 @@ insert:
 # Paper 26.3 は addLayer に入れた物を足して渡し、段の数を決めたあとで発火する。取り消されたら null を返し、
 # 呼び出し元は物を減らさずに抜ける。Shifu は署名を変えないので、呼び出し元で物を控えて、取り消しを呼び出し元で見る
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/ComposterBlock.java.patch(26.3 の @@ -127 / -158 / -199)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/ComposterBlock.java.patch(@@ -127 / -158 / -199)
 versions: 26.3..
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
@@ -2145,12 +2142,11 @@ insert:
 insert-after:
     }
 
-# FurnaceStartSmeltEvent の規則は外した。1.16.5 の API に無い
+# FurnaceStartSmeltEvent は 1.16.5 の API に無い
 
 # FurnaceSmeltEvent。焼き上がりを結果の枠に入れる直前。1.16.5 の burn は static でなく、位置は this から控えて同じ発火層を呼ぶ。
 # 取り消されたら焼かずに抜ける(材料も減らさない。Paper と同じ)。
 # 差し替えた結果が枠の物と重ねられないときも抜け、重ねるときは差し替えた結果の数だけ足す(Paper と同じ)。
-# ver/1.20.6 の a5b3e70 でこの規則が消え、位置を控えるだけになっていた。
 #
 # 読んだ位置(Paper 1.16.5): Paper-Server の net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java(burn)
 versions: ..1.16.5
@@ -2436,7 +2432,7 @@ insert-after:
 # 取り消されたら入れずに抜ける。回数を 2 度引くと乱数がずれるので、vanilla が入れた値で発火する。
 # 減らすのは Paper と同じく、回数が 0 より大きく isConsuming のときだけ(残り物の扱いも含めて囲む)
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java.patch(26.3)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java.patch
 versions: 26.3..
 file: net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 anchor:
@@ -2755,7 +2751,7 @@ insert-after @1.20..1.21.1:
 # 中で発火する。Shifu は署名を変えないので、updateText の前に元の文を控え、書いたあとで発火して、取り消されたら戻す。
 # 元の文は発火層が控える(局所変数に取ると、公式にもある SignText の @Local の候補が増える)
 #
-# 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/SignBlockEntity.java.patch(26.3 の updateMessages)
+# 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/block/entity/SignBlockEntity.java.patch(updateMessages)
 versions: 26.3..
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 anchor:
@@ -3188,7 +3184,7 @@ insert @26.1.1..:
         return;
     }
 
-# BlockLockCheckEvent。鍵つきの入れ物と信号灯を開く直前。Paper は canUnlock にブロックエンティティを渡す版を足し、
+# BlockLockCheckEvent。鍵つきの入れ物と信号灯を開く直前。Paper は canUnlock にブロックエンティティを渡すメソッドを足し、
 # 中で発火して結果を返す。Shifu は canUnlock を呼ぶ行の前で発火して結果を置き、canUnlock の頭で置いた結果を返す
 # (vanilla の鍵の判定と文と音はそのとき走らない)。登録が無ければ何も置かない。
 #
@@ -3202,9 +3198,9 @@ insert-after:
         return dev.shifu.event.BlockEvents.takeLockDecision();
     }
 
-# ============================================================ 生成器が出せなかった箇所(手書き)
+# ============================================================ block-change.rules の形にできない箇所
 #
-# tools/make_block_events.py が出せないもの。理由は 2 つで、
+# 理由は 2 つで、
 #   * Paper がメソッドの署名に引数を足して値を渡している(呼ぶ直前に置く形に読み替える)
 #   * 1 つのハンクで「消えた setBlock」と「足した発火」の数が合わない(Paper が構造を変えている)
 # どちらも vanilla の行はそのまま残してある。
@@ -3250,9 +3246,9 @@ anchor:
 insert:
     dev.shifu.event.BlockEvents.cauldronCause(player, org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.ARMOR_WASH);
 
-# ============================================================ 生成器が出せなかった箇所(手書き)
+# ============================================================ block-change.rules の形にできない箇所
 #
-# tools/make_block_events.py が出せないもの。理由は 2 つで、
+# 理由は 2 つで、
 #   * Paper がメソッドの署名に引数を足して値を渡している(呼ぶ直前に置く形に読み替える)
 #   * 1 つのハンクで「消えた setBlock」と「足した発火」の数が合わない(Paper が構造を変えている)
 # どちらも vanilla の行はそのまま残してある。
@@ -3666,7 +3662,7 @@ insert:
 insert-after:
     }
 
-# 1.17 のブロック(CauldronInteraction、LayeredCauldronBlock、PointedDripstoneBlock、BuddingAmethystBlock、銅、ろうそく)の規則は外した。1.16.5 に無い
+# 1.17 のブロック(CauldronInteraction、LayeredCauldronBlock、PointedDripstoneBlock、BuddingAmethystBlock、銅、ろうそく)は 1.16.5 に無い
 versions: ..1.15.2
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 anchor:
@@ -3783,9 +3779,9 @@ insert:
 # ------------------------------------------------------------ 戦利品表を器に詰める
 #
 # LootGenerateEvent。Paper は vanilla の fill(Container, LootParams, long) を
-# 乱数源と plugin を取る版へ回して、そちらだけで発火する。回すのは vanilla の行の
+# 乱数源と plugin を取るメソッドへ回して、そちらだけで発火する。回すのは vanilla の行の
 # 書き換えなので、Shifu は 2 つの fill の同じ位置にそれぞれ置く。
-# vanilla から来る方は plugin = false(Paper が seed 版に渡す値と同じ)。
+# vanilla から来る方は plugin = false(Paper が seed を取るメソッドに渡す値と同じ)。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/storage/loot/LootTable.java.patch:26
 versions: 1.15.2..1.21.11

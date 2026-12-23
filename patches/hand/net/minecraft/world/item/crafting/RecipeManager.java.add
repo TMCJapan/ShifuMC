@@ -1,8 +1,8 @@
-// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla の版へ渡す。
+// 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // RecipeManager.finalizeRecipeLoading @1.21.3..1.21.11
     // Paper は finalizeRecipeLoading(FeatureFlagSet) の中で受け取った旗を欄に控え、
-    // 引数無しの版でそれを使い直す(RecipeManager.java.patch:14,24)。控えるのは
+    // 引数無しのメソッドでそれを使い直す(RecipeManager.java.patch:14,24)。控えるのは
     // vanilla のメソッドの中なので、追加では届かない。同じ値をサーバーから取る。
     public void finalizeRecipeLoading() {
         final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
@@ -39,7 +39,7 @@
     }
 
 // RecipeManager.addRecipe @1.20.2..1.20.4
-    // 1.19.4 の枝と同じ形で、1.20.4 の中身は RecipeHolder
+    // 1.19.4 と同じ形で、1.20.4 の中身は RecipeHolder
     public void addRecipe(RecipeHolder<?> irecipe) {
         org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
         if (this.byName.containsKey(irecipe.id())) {
@@ -57,7 +57,7 @@
     }
 
 // RecipeManager.addRecipe @1.18..1.20.1
-    // 1.19.4 の枝と同じ形で、1.20.1 の中身は Recipe(RecipeHolder は 1.20.2 から)
+    // 1.19.4 と同じ形で、1.20.1 の中身は Recipe(RecipeHolder は 1.20.2 から)
     public void addRecipe(Recipe<?> irecipe) {
         org.spigotmc.AsyncCatcher.catchOp("Recipe Add"); // Spigot
         if (this.byName.containsKey(irecipe.getId())) {

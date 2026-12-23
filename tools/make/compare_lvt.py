@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """Shifu が手を入れたクラスの局所変数の並びを、Mojang の公式クラスと見比べる。
 
-    python tools/compare_lvt.py <コンパイル済みクラスの置き場> <Mojang の jar> [--list]
+    python tools/make/compare_lvt.py <コンパイル済みクラスの置き場> <Mojang の jar> [--list]
 
 Fabric の MOD には、mixin で局所変数を **slot の順に並べた型** で捕まえるものがある
 (`@Inject(locals = ...)`、MixinExtras の `@Local`)。並びが公式と違うと
 `LVT ... has incompatible changes` で当たらず、サーバーが起動しない。
 
-触っていないクラスは tools/keep_vanilla_classes.py が公式のバイトコードに戻すので、
+触っていないクラスは tools/make/keep_vanilla_classes.py が公式のバイトコードに戻すので、
 残るのは手を入れたクラスだけ。ここではその中で **並びが違うメソッド** を数える。
 """
 import io

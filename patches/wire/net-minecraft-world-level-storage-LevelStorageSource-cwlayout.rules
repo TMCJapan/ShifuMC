@@ -11,8 +11,8 @@
 # dimensionType を入れるのは shim が Paper から写した LevelStorageAccess(s, dimensionType) だけで、それを呼ぶのは
 # LevelStorageSource.createAccess(s, dimensionType)(同じく shim が写したもの)、それを呼ぶのは CraftServer.createWorld だけ。
 # 1.17.1 の Paper は世界を開くとき validateAndCreateAccess ではなく createAccess を呼ぶ。Paper 1.17.1 は Main と
-# MinecraftServer.loadWorld でも 2 引数の版で開くが、Shifu はその 2 つの行を持たない。
-# サーバーの storageSource(主世界、ネザー、ジ・エンド、データパックの次元)は vanilla の Main が 1 引数の版で開くので、
+# MinecraftServer.loadWorld でも 2 引数のメソッドで開くが、Shifu はその 2 つの行を持たない。
+# サーバーの storageSource(主世界、ネザー、ジ・エンド、データパックの次元)は vanilla の Main が 1 引数のメソッドで開くので、
 # dimensionType は null のままで、vanilla の行が走る。
 # 前の置き場にある世界は、CraftServer.createWorld が開く前に移す(dev.shifu.event.CreatedWorldLayout)。
 # LevelStorageSource.getFolder は shim が Paper から写している(アダプタ層の io.papermc.paper.world.ThreadedWorldUpgrader が呼ぶ)。
@@ -54,7 +54,7 @@ insert-after @1.16.5..1.17.1:
 # 名前が <level-name>_nether と <level-name>_the_end のときだけ、鍵が vanilla の地獄・果てになる(CraftServer.java:1278-1286)。
 # dimensionType を入れるのは hand の LevelStorageSource.validateAndCreateAccess(saveName, dimensionType) だけで、呼ぶのは
 # CraftServer.createWorld だけ(PaperWorldLoader.loadInitialWorlds は Shifu では投げる。patches/adapter/io-papermc-paper-world-PaperWorldLoader.rules)。
-# サーバーの storageSource(主世界、ネザー、ジ・エンド、データパックの次元)は vanilla の Main が 1 引数の版で開くので、
+# サーバーの storageSource(主世界、ネザー、ジ・エンド、データパックの次元)は vanilla の Main が 1 引数のメソッドで開くので、
 # dimensionType は null のままで、vanilla の行が走る。
 # 前の置き場にある世界は、CraftServer.createWorld が開く前に移す(dev.shifu.event.CreatedWorldLayout)。
 #
