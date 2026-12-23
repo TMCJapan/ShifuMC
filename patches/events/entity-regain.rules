@@ -1,0 +1,315 @@
+# EntityRegainHealthEvent の理由(RegainReason と isFastRegen)
+#
+# Paper は heal(26.4.1 の healNaturally も)に理由の引数を足して呼び出し側から渡す。Shifu は呼ぶ直前に
+# ShifuEvents.regainReason で控え、heal の中の発火(entity.rules の ShifuEvents.entityRegainHealth)が取り出す。
+# 控えるのは登録があるときだけ。heal が発火まで進まない(体力が 0、満タン)ときや例外のときに残さないよう、
+# finally で消す。
+#
+# Paper が理由を渡していない呼び出しには付けない(発火は CUSTOM)。1.19.1 までの Cat と Llama、IronGolem、HappyGhast、
+# OceanMonumentPieces。エンドラのクリスタル(ENDER_CRYSTAL)は heal を通らないので entity-core.rules。
+#
+# 読んだ位置: 1.21.4 からは paper-server patches/sources/<下の file>.patch、1.21.3 までは Paper-Server
+# src/main/java/<下の file>(どちらも .heal( と healNaturally( の行。45 バージョンの全部で見た)
+
+# 満腹の速い回復
+file: net/minecraft/world/food/FoodData.java
+vars: spent
+anchor @..26.3:
+    player.heal($spent / 6.0F);
+anchor @26.4.1..:
+    player.healNaturally($spent / 6.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(player, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, true);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# 満腹の遅い回復
+file: net/minecraft/world/food/FoodData.java
+anchor @..26.3:
+    player.heal(1.0F);
+anchor @26.4.1..:
+    player.healNaturally(1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(player, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ピースフルの回復
+file @..1.21.1: net/minecraft/world/entity/player/Player.java
+file @1.21.3..: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    this.heal(1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# 再生の効果
+file @..1.20.1: net/minecraft/world/effect/MobEffect.java
+file @1.20.2..: net/minecraft/world/effect/RegenerationMobEffect.java
+anchor @..1.21.11:
+    entity.heal(1.0F);
+anchor @26.1.1..:
+    mob.heal(1.0F);
+insert @..1.21.11:
+    dev.shifu.event.ShifuEvents.regainReason(entity, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC_REGEN);
+    try {
+insert @26.1.1..:
+    dev.shifu.event.ShifuEvents.regainReason(mob, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC_REGEN);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# 即時回復(アンデッドには即時ダメージ)。効果として付いたとき
+file @..1.20.1: net/minecraft/world/effect/MobEffect.java
+file @1.20.2..: net/minecraft/world/effect/HealOrHarmMobEffect.java
+vars: amplifier
+anchor @..1.19.4:
+    entity.heal(Math.max(4 << $amplifier, 0));
+anchor @1.20..1.21.3:
+    entity.heal((float)Math.max(4 << $amplifier, 0));
+anchor @1.21.4..1.21.11:
+    entity.heal(Math.max(4 << $amplifier, 0));
+anchor @26.1.1..:
+    mob.heal(Math.max(4 << $amplifier, 0));
+insert @..1.21.11:
+    dev.shifu.event.ShifuEvents.regainReason(entity, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
+    try {
+insert @26.1.1..:
+    dev.shifu.event.ShifuEvents.regainReason(mob, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# 即時回復。スプラッシュと残留のポーションなど
+file @..1.20.1: net/minecraft/world/effect/MobEffect.java
+file @1.20.2..: net/minecraft/world/effect/HealOrHarmMobEffect.java
+anchor @..1.19.4:
+    target.heal(i);
+anchor @1.20..1.21.3:
+    target.heal((float)i);
+anchor @1.21.4..1.21.11:
+    entity.heal(i);
+anchor @26.1.1..:
+    mob.heal(amount);
+insert @..1.21.3:
+    dev.shifu.event.ShifuEvents.regainReason(target, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
+    try {
+insert @1.21.4..1.21.11:
+    dev.shifu.event.ShifuEvents.regainReason(entity, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
+    try {
+insert @26.1.1..:
+    dev.shifu.event.ShifuEvents.regainReason(mob, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ウィザーの出現
+file: net/minecraft/world/entity/boss/wither/WitherBoss.java
+anchor @..26.3:
+    this.heal(10.0F);
+anchor @26.4.1..:
+    this.healNaturally(10.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ウィザーの自然回復
+file: net/minecraft/world/entity/boss/wither/WitherBoss.java
+anchor @..26.3:
+    this.heal(1.0F);
+anchor @26.4.1..:
+    this.healNaturally(1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ウィザーの頭蓋骨が倒した相手の分
+file @..1.21.10: net/minecraft/world/entity/projectile/WitherSkull.java
+file @1.21.11..: net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
+anchor @..1.15.2:
+    this.owner.heal(5.0F);
+anchor @1.16.1..1.21.11:
+    livingEntity.heal(5.0F);
+anchor @26.1.1..:
+    livingOwner.heal(5.0F);
+insert @..1.15.2:
+    dev.shifu.event.ShifuEvents.regainReason(this.owner, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER);
+    try {
+insert @1.16.1..1.21.11:
+    dev.shifu.event.ShifuEvents.regainReason(livingEntity, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER);
+    try {
+insert @26.1.1..:
+    dev.shifu.event.ShifuEvents.regainReason(livingOwner, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# 馬の餌
+file @..1.21.10: net/minecraft/world/entity/animal/horse/AbstractHorse.java
+file @1.21.11..: net/minecraft/world/entity/animal/equine/AbstractHorse.java
+vars: heal
+anchor @..26.3:
+    this.heal($heal);
+anchor @26.4.1..:
+    this.healNaturally($heal);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# 馬の自然回復
+file @..1.21.10: net/minecraft/world/entity/animal/horse/AbstractHorse.java
+file @1.21.11..: net/minecraft/world/entity/animal/equine/AbstractHorse.java
+anchor @..26.3:
+    this.heal(1.0F);
+anchor @26.4.1..:
+    this.healNaturally(1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ラマの餌。Paper は 1.19.2 から理由を渡す
+versions: 1.19.2..
+file @..1.21.10: net/minecraft/world/entity/animal/horse/Llama.java
+file @1.21.11..: net/minecraft/world/entity/animal/equine/Llama.java
+vars: heal
+anchor @..26.3:
+    this.heal($heal);
+anchor @26.4.1..:
+    this.healNaturally($heal);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# オオカミの餌。26.1.1 からは TamableAnimal.feed
+versions: ..1.21.11
+file @..1.21.4: net/minecraft/world/entity/animal/Wolf.java
+file @1.21.5..: net/minecraft/world/entity/animal/wolf/Wolf.java
+anchor @..1.19.4:
+    this.heal(item.getFoodProperties().getNutrition());
+anchor @1.20..1.20.4:
+    this.heal((float)item.getFoodProperties().getNutrition());
+anchor @1.20.5..:
+    this.heal(2.0F * f);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ネコの餌。Paper は 1.19.2 から理由を渡す。26.1.1 からは TamableAnimal.feed
+versions: 1.19.2..1.21.11
+file @..1.21.10: net/minecraft/world/entity/animal/Cat.java
+file @1.21.11..: net/minecraft/world/entity/animal/feline/Cat.java
+anchor @..1.19.4:
+    this.heal(item.getFoodProperties().getNutrition());
+anchor @1.20..1.20.4:
+    this.heal((float)item.getFoodProperties().getNutrition());
+anchor @1.20.5..1.21.3:
+    this.heal(foodProperties != null ? (float)foodProperties.nutrition() : 1.0F);
+anchor @1.21.4..:
+    this.heal(foodProperties != null ? foodProperties.nutrition() : 1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ノーチラスの餌。26.1.1 からは TamableAnimal.feed
+versions: 1.21.11
+file: net/minecraft/world/entity/animal/nautilus/AbstractNautilus.java
+anchor:
+    this.heal(foodProperties != null ? 2 * foodProperties.nutrition() : 1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# 飼い慣らした生き物の餌(オオカミ、ネコ、ノーチラス)
+versions: 26.1.1..
+file: net/minecraft/world/entity/TamableAnimal.java
+anchor @..26.3:
+    this.heal(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal);
+anchor @26.4.1..:
+    this.healNaturally(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# ラクダの餌
+versions: 1.19.3..
+file: net/minecraft/world/entity/animal/camel/Camel.java
+anchor @..26.3:
+    this.heal(2.0F);
+anchor @26.4.1..:
+    this.healNaturally(2.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }
+
+# アレイの自然回復。Paper は 1.19.2 から理由を渡す
+versions: 1.19.2..
+file: net/minecraft/world/entity/animal/allay/Allay.java
+anchor @..26.3:
+    this.heal(1.0F);
+anchor @26.4.1..:
+    this.healNaturally(1.0F);
+insert:
+    dev.shifu.event.ShifuEvents.regainReason(this, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
+    try {
+insert-after:
+    } finally {
+        dev.shifu.event.ShifuEvents.regainReasonDone();
+    }

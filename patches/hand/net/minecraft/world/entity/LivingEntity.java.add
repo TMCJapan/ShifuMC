@@ -3,7 +3,7 @@
 // LivingEntity.heal
     // Paper のパッチは EntityRegainHealthEvent を略名で書いていて、その import は
     // vanilla に無い。型を完全修飾にした形をここで書く。
-    // EntityRegainHealthEvent を発火しないので、理由も旗も使わない。
+    // 理由と旗を発火層に置いてから vanilla へ渡す。EntityRegainHealthEvent は vanilla の中で出る。
     public void heal(final float heal,
                      final org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason regainReason) {
         this.heal(heal, regainReason, false);
@@ -12,7 +12,12 @@
     public void heal(final float heal,
                      final org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason regainReason,
                      final boolean isFastRegen) {
-        this.heal(heal);
+        dev.shifu.event.ShifuEvents.regainReason(this, regainReason, isFastRegen);
+        try {
+            this.heal(heal);
+        } finally {
+            dev.shifu.event.ShifuEvents.regainReasonDone();
+        }
     }
 
 // LivingEntity.removeAllEffects

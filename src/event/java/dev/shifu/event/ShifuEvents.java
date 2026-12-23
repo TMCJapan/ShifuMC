@@ -839,6 +839,58 @@ public final class ShifuEvents {
 
     // ------------------------------------------------------------ エンティティ
 
+    /** {@link #regainReason} が控えた相手。null なら控えは無い。 */
+    private static LivingEntity regainEntity;
+    private static EntityRegainHealthEvent.RegainReason regainReason;
+    private static boolean regainFast;
+    private static int regainTick;
+
+    /** {@link #regainReason(LivingEntity, EntityRegainHealthEvent.RegainReason, boolean)} の、速い回復でない版。 */
+    public static void regainReason(final LivingEntity entity, final EntityRegainHealthEvent.RegainReason reason) {
+        regainReason(entity, reason, false);
+    }
+
+    /**
+     * 次の回復の理由を控える。{@code heal} を呼ぶ直前に呼び、{@code finally} で {@link #regainReasonDone} を呼ぶ。
+     * Paper は {@code heal} に理由の引数を足して渡すが、Shifu は vanilla の署名を変えない。
+     *
+     * <p>相手と tick も控え、{@link #entityRegainHealth} は両方が合うときだけ使う。MOD の mixin が {@code heal} の
+     * 手前で {@code return} すると、その return は {@code finally} を通らず、控えが残る。
+     *
+     * @param fast 満腹の速い回復か({@code isFastRegen})
+     */
+    public static void regainReason(final LivingEntity entity, final EntityRegainHealthEvent.RegainReason reason,
+                                    final boolean fast) {
+        if (!listening(EntityRegainHealthEvent.getHandlerList())) {
+            return;
+        }
+
+        regainEntity = entity;
+        regainReason = reason;
+        regainFast = fast;
+        regainTick = net.minecraft.server.MinecraftServer.getServer().getTickCount();
+    }
+
+    /** {@link #regainReason} の控えを消す。{@code heal} が発火まで進まなかったときに残さない。 */
+    public static void regainReasonDone() {
+        regainEntity = null;
+    }
+
+    /** 控えた理由でイベントを作る。控えは発火の前に消すので、リスナーの中の {@code heal} には付かない。 */
+    private static EntityRegainHealthEvent regainEvent(final LivingEntity entity, final float amount) {
+        if (entity != regainEntity) {
+            return new EntityRegainHealthEvent(entity.getBukkitEntity(), amount, EntityRegainHealthEvent.RegainReason.CUSTOM);
+        }
+
+        regainEntity = null;
+
+        if (regainTick != net.minecraft.server.MinecraftServer.getServer().getTickCount()) {
+            return new EntityRegainHealthEvent(entity.getBukkitEntity(), amount, EntityRegainHealthEvent.RegainReason.CUSTOM);
+        }
+
+        return new EntityRegainHealthEvent(entity.getBukkitEntity(), amount, regainReason, regainFast);
+    }
+
 // ShifuEvents.entityRegainHealth @1.21.3..
     /**
      * 体力の回復。
@@ -856,8 +908,8 @@ public final class ShifuEvents {
      * }
      * </pre>
      *
-     * <p>理由は常に {@code CUSTOM}。vanilla の {@code heal} には理由を運ぶ
-     * 引数が無く、Paper は呼び出し側の署名を増やして渡している。
+     * <p>理由は {@link #regainReason} が控えたもの。控えが無ければ {@code CUSTOM}
+     * (Paper の {@code heal(float)} と同じ)。
      *
      * <p>参照した位置(Paper 26.2):
      * {@code paper-server patches/sources/net/minecraft/world/entity/LivingEntity.java.patch:441}
@@ -867,9 +919,7 @@ public final class ShifuEvents {
             return null;
         }
 
-        EntityRegainHealthEvent event = new EntityRegainHealthEvent(
-                entity.getBukkitEntity(), amount,
-                EntityRegainHealthEvent.RegainReason.CUSTOM);
+        final EntityRegainHealthEvent event = regainEvent(entity, amount);
         event.callEvent();
 
         return event;
@@ -883,16 +933,15 @@ public final class ShifuEvents {
      * 行をそのまま通す。Paper はここで vanilla の {@code setHealth} を
      * 書き換えるが、Shifu は vanilla の行を残したまま前後で分岐する。
      *
-     * <p>理由は常に {@code CUSTOM}。vanilla の {@code heal} には理由を運ぶ
-     * 引数が無く、Paper は呼び出し側の署名を増やして渡している。
+     * <p>理由は {@link #regainReason} が控えたもの。控えが無ければ {@code CUSTOM}
+     * (Paper の {@code heal(float)} と同じ)。
      */
     public static EntityRegainHealthEvent entityRegainHealth(final LivingEntity entity, final float amount) {
         if (!listening(EntityRegainHealthEvent.getHandlerList())) {
             return null;
         }
 
-        final EntityRegainHealthEvent event = new EntityRegainHealthEvent(
-                entity.getBukkitEntity(), amount, EntityRegainHealthEvent.RegainReason.CUSTOM);
+        final EntityRegainHealthEvent event = regainEvent(entity, amount);
         event.callEvent();
 
         return event;
