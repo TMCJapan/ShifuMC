@@ -47,9 +47,9 @@ check は当たらない rule などの一覧を build/<新>/port/port.md に書
 fmt は patches の .rules と .java.add の書き方をそろえる(tools/rules/fmt.py)。ファイルを省くと全部。rule の中身が
 変わるファイルは書かずに理由を出して 1 で終わる。--check は書かずに、差のあるファイルを並べて 1 で終わる。
 anchor / replace の字下げが変わると anchors.lock の anchor の字下げも変わるので、当て直す前に resolve する。
-lint は patches の rule の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
-戻せるかを見る。続けて、どのバージョンにも当たらない rule と variant、versions/ に無いバージョンを端に書いた range、
-同じ中身の variant、with が一部のバージョンに無い rule、コメントが指すこのリポジトリのファイルが無いものを見る
+lint は patches の rule の書き方と、src/event などの目印の書き方を見る。続けて、どのバージョンにも当たらない rule と
+variant、versions/ に無いバージョンを端に書いた range、同じ中身の variant、with が一部のバージョンに無い rule、
+コメントが指すこのリポジトリのファイルが無いものを見る
 (tools/rules/rulelint.py)。誤りがあれば 1 で終わる。書き方のそろい方は fmt --check で見る。
 """
 
@@ -129,15 +129,15 @@ def load():
 
 
 def load_pre():
-    """前の段の rule(patches/access、narrow、shim、hand)と、全部のバージョンの sources.lock を読めるか見る。"""
+    """前の段の rule(patches/access、narrow、shim、hand)を読み、どのバージョンでも選べるか見る。"""
     rules = prestage.load_rules(PATCHES)
     problems = rulefile.lint(rules["access"] + rules["narrow"])
 
-    for version in sorted(os.listdir(os.path.join(ROOT, "versions")), key=rulefile.version_key):
+    for version in versions():
         try:
-            pretree.load(version)
-        except ValueError as problem:
-            problems.append(f"versions/{version}/sources.lock: {problem}")
+            prestage.selected(rules, version)
+        except LookupError as problem:
+            problems.append(str(problem))
 
     if problems:
         for line in problems:
@@ -221,37 +221,22 @@ def cmd_apply(args):
     return 0
 
 
-def src_entries(version):
-    """versions/<バージョン>/sources.lock の、Java のソースの分。"""
-    path = prestage.sources_path(version_dir(version))
-
-    if not os.path.isfile(path):
-        return []
-
-    with open(path, encoding="utf-8") as handle:
-        return [one for one in prestage.parse_sources(handle.read(), path) if srctree.is_src(one)]
-
-
 def load_src():
-    """Java のソースの目印と、全部のバージョンの sources.lock の src の分を戻せるか見る。"""
-    versions = sorted(os.listdir(os.path.join(ROOT, "versions")), key=rulefile.version_key)
-    problems = srctree.lint(ROOT, {version: src_entries(version) for version in versions})
-
-    if problems:
-        for line in problems:
-            print(line, file=sys.stderr)
-
-        raise SystemExit(f"Java のソースの誤り {len(problems)} 件")
+    """Java のソースを読む。目印の書き方が誤っていれば止まる。"""
+    try:
+        return srctree.load_sources(ROOT)
+    except ValueError as problem:
+        raise SystemExit(f"Java のソースの誤り: {problem}")
 
 
 def cmd_lint(args):
     rules = load()
     pre = load_pre()
-    load_src()
+    sources = load_src()
     known = versions()
     problems = rulelint.rules([one for stage in rules.values() for one in stage] + pre["access"] + pre["narrow"], known)
     problems += rulelint.adds(pre["shim"] + pre["hand"], known)
-    problems += rulelint.sources(srctree.load_sources(ROOT), known)
+    problems += rulelint.sources(sources, known)
     problems += rulelint.paths(ROOT)
 
     if problems:
@@ -314,7 +299,7 @@ def cmd_src(args):
         mc = tomllib.load(handle)["mc"]
 
     try:
-        count = srctree.write_tree(ROOT, version, mc, src_entries(version), out)
+        count = srctree.write_tree(ROOT, version, mc, out)
     except ValueError as problem:
         print(problem, file=sys.stderr)
         return 1
@@ -341,8 +326,7 @@ def cmd_javac(args):
 
     try:
         return javacheck.run(version, out, input_tree(version, base, "base_tree", "--base-tree"),
-                             input_tree(version, adapter, "adapter_tree", "--adapter-tree"), local_toml(version),
-                             src_entries(version))
+                             input_tree(version, adapter, "adapter_tree", "--adapter-tree"), local_toml(version))
     except (LookupError, ValueError) as problem:
         print(problem, file=sys.stderr)
         return 1

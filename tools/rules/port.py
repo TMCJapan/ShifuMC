@@ -6,7 +6,7 @@
 
 new は versions/<新>/ を <旧> から作る。paper_commit は PaperMC の API の最新の build の commit(--commit で指定
 できる)。extra-locals-allowed.txt は <旧> の写し。載っている場所が出なくなったら
-tools/make/check_extra_locals.py が知らせる。lock と sources.lock は作らない。
+tools/make/check_extra_locals.py が知らせる。lock は作らない。
 
 check は <新> に当たる rule を全段、止まらずに照合し、build/<新>/port/port.md に一覧を書く。作業場
 (tools/make/setup.sh)が要る。<旧> の木は resolve と同じく versions/<旧>/local.toml で探す。
@@ -23,7 +23,7 @@ check は <新> に当たる rule を全段、止まらずに照合し、build/<
 split は rule の variant のうち <新> を含むものを <新> の直前のバージョンで閉じ、同じ中身の `@<新>..` を後ろに足す。
 欄を省くと照合する欄(anchor、replace、line、unfinal)を分ける。`versions:` は変えず、その範囲を欄の範囲に使う。
 file を分けると、その file を引き継ぐ後ろの rule も同じ variant を見る。書式 D は塊の目印を分ける。足す塊は同じ
-目印の最後の塊の後ろに置く。目印が 1 つだけだった塊は id に #1 が付くので、versions/*/ の lock の id も直す。
+目印の最後の塊の後ろに置く。目印が 1 つだけだった塊は id に #1 が付くので、versions/*/pretree.lock の id も直す。
 """
 
 import collections
@@ -294,13 +294,7 @@ def choose(version):
     """前の段と anon 以降の、version に当たる rule。(前の段の {段: 並び}, {段: 並び}, 選べなかった分の Trace)。"""
     trace = Trace()
     pre = prestage.load_rules(PATCHES)
-    path = prestage.sources_path(pretree.version_dir(version))
-    sources = []
-
-    if os.path.isfile(path):
-        sources = [one for one in prestage.parse_sources(read(path), path) if not srctree.is_src(one)]
-
-    chosen = prestage.selected({**pre, "access": [], "narrow": []}, version, sources)
+    chosen = prestage.selected({**pre, "access": [], "narrow": []}, version)
 
     for stage in ("access", "narrow"):
         chosen[stage] = select(pre[stage], version, stage, trace)
@@ -1457,12 +1451,11 @@ def split(id_, version, fields=()):
 
     if alone:
         for one in versions():
-            for name in ("pretree.lock", "sources.lock"):
-                lock = os.path.join(pretree.version_dir(one), name)
+            lock = pretree.lock_path(one)
 
-                if os.path.isfile(lock) and f"\n[{alone}]\n" in read(lock):
-                    write(lock, read(lock).replace(f"\n[{alone}]\n", f"\n[{alone}#1]\n"))
+            if os.path.isfile(lock) and f"\n[{alone}]\n" in read(lock):
+                write(lock, read(lock).replace(f"\n[{alone}]\n", f"\n[{alone}#1]\n"))
 
-        print(f"versions/*/ の lock の id を {alone}#1 に直した")
+        print(f"versions/*/pretree.lock の id を {alone}#1 に直した")
 
     return 0

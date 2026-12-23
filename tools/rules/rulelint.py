@@ -1,6 +1,6 @@
 """rule、.java.add、src の目印を、versions/ のバージョンの並びと突き合わせる(tools/shifu.py lint)。
 
-どの関数も誤りの文の並びを返す。書き方そのもの(読めるか、placeholder の宣言)は rulefile.lint と srctree.lint が見る。
+どの関数も誤りの文の並びを返す。書き方そのもの(読めるか、placeholder の宣言)は rulefile.lint と srctree.read_source が見る。
 """
 
 import os

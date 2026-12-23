@@ -36,7 +36,6 @@ import tomllib
 
 import prestage
 import rulefile
-import srctree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PATCHES = os.path.join(ROOT, "patches")
@@ -127,15 +126,7 @@ def shim_skips(version):
 
 def load(version):
     """version で当てる前の段の rule(prestage.selected)。"""
-    rules = prestage.load_rules(PATCHES)
-    path = prestage.sources_path(version_dir(version))
-    sources = []
-
-    if os.path.isfile(path):
-        with open(path, encoding="utf-8") as handle:
-            sources = [one for one in prestage.parse_sources(handle.read(), path) if not srctree.is_src(one)]
-
-    return prestage.selected(rules, version, sources)
+    return prestage.selected(prestage.load_rules(PATCHES), version)
 
 
 def lock_path(version):

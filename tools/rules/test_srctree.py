@@ -1,10 +1,7 @@
-import collections
 import os
 import tempfile
 import unittest
 
-import migrate_src
-import prestage
 import srctree
 
 FOO = """\
@@ -127,32 +124,6 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(srctree.render(source, "1.21", "1.21"), "a\nb\nc\n")
 
 
-class RestoreTest(unittest.TestCase):
-    def test_restore(self):
-        sources = {"src/event/java/a/Foo.java": srctree.read_source("src/event/java/a/Foo.java", FOO)}
-        entries = [prestage.Source("src/event/java/a/Foo.java#Foo.tick#2", 3, ["x"], ["        // 読んだ位置: x"]),
-                   prestage.Source("src/event/java/a/Foo.java#a.Foo#1", 0, ["y"], ["// 読んだ位置: y"])]
-        srctree.restore(sources, entries)
-        text = srctree.render(sources["src/event/java/a/Foo.java"], "1.21", "1.21")
-
-        self.assertIn("        // 読んだ位置の前\n        // 読んだ位置: x\n        now();", text)
-        self.assertNotIn("読んだ位置: y", text)
-        self.assertIn("// 読んだ位置: y", srctree.render(sources["src/event/java/a/Foo.java"], "1.20", "1.20"))
-
-    def test_missing(self):
-        sources = {"src/event/java/a/Foo.java": srctree.read_source("src/event/java/a/Foo.java", FOO)}
-
-        with self.assertRaises(ValueError):
-            srctree.restore(sources, [prestage.Source("src/event/java/a/Foo.java#Foo.nope", 0, [], ["x"])])
-
-        with self.assertRaises(ValueError):
-            srctree.restore(sources, [prestage.Source("src/event/java/a/Foo.java#Foo.size", 9, [], ["x"])])
-
-    def test_is_src(self):
-        self.assertTrue(srctree.is_src(prestage.Source("src/event/java/a/Foo.java#Foo.a", 0, [], [])))
-        self.assertFalse(srctree.is_src(prestage.Source("hand/net/minecraft/A.java.add#A.a", 0, [], [])))
-
-
 class LintTest(unittest.TestCase):
     def test_wrong_name(self):
         with self.assertRaises(ValueError):
@@ -174,82 +145,13 @@ class LintTest(unittest.TestCase):
             with open(os.path.join(folder, "Foo.java"), "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(FOO)
 
-            good = prestage.Source("src/event/java/a/Foo.java#Foo.size", 2, [], ["x"])
-            bad = prestage.Source("src/event/java/a/Foo.java#Foo.gone", 0, [], ["x"])
-
-            self.assertEqual(srctree.lint(root, {"1.21": [good]}), [])
-            self.assertEqual(len(srctree.lint(root, {"1.21": [bad]})), 1)
-
             out = os.path.join(root, "out")
-            self.assertEqual(srctree.write_tree(root, "1.21", "1.21", [good], out), 1)
+            self.assertEqual(srctree.write_tree(root, "1.21", "1.21", out), 1)
 
             with open(os.path.join(out, "src", "event", "java", "a", "Foo.java"), encoding="utf-8") as handle:
-                self.assertIn("    int size;\nx\n", handle.read())
+                self.assertIn("    int size;\n", handle.read())
 
-            self.assertEqual(srctree.write_tree(root, "1.19", "1.19", [], os.path.join(root, "out2")), 0)
-
-
-class MigrateTest(unittest.TestCase):
-    VERSIONS = ["1.14", "1.14.1", "1.14.2", "1.15"]
-
-    def unify(self, texts, path="src/event/java/a/Foo.java"):
-        stats = collections.Counter()
-        notes = collections.defaultdict(list)
-        text, ids = migrate_src.unify_file(path, texts, self.VERSIONS, None, [], stats, notes)
-        source = srctree.read_source(path, text)
-
-        return text, source, stats
-
-    def test_rephrase(self):
-        self.assertEqual(migrate_src.rephrase(["    // X は \0 の Paper API に無い"]), ["    // X は Paper API に無い"])
-        self.assertEqual(migrate_src.rephrase([" * 読んだ位置(Paper \0): a/B.java"]), [" * 読んだ位置: a/B.java"])
-        self.assertEqual(migrate_src.rephrase([" * Paper \0 と同じ"]), [" * Paper と同じ"])
-        self.assertIsNone(migrate_src.rephrase([" * 1.16.1、\0)"]))
-
-    def test_round_trip(self):
-        texts = {}
-
-        for version in self.VERSIONS:
-            extra = "    void added() {\n    }\n\n" if version != "1.14" else ""
-            body = "old();" if version.startswith("1.14") else "now();"
-            texts[version] = (f"package a;\n\n/** Foo。 */\nclass Foo {{\n{extra}"
-                              f"    // Bar は {version} の Paper API に無い\n\n"
-                              f"    void tick() {{\n        {body}\n    }}\n}}\n")
-
-        text, source, stats = self.unify(texts)
-
-        for version in self.VERSIONS:
-            got = srctree.render(source, version, version)
-            want = texts[version].replace(f"は {version} の Paper", "は Paper")
-            self.assertEqual(got, want, version)
-
-        self.assertIn("// Foo.added @1.14.1..", text)
-        self.assertIn("// Foo.tick @..1.14.2", text)
-        self.assertEqual(text.count("Bar は Paper API に無い"), 1)
-        self.assertEqual(stats["コメント: バージョンの名前を消して 1 つにした塊"], 1)
-
-    def test_meaning_kept_apart(self):
-        texts = {v: f"class Foo {{\n    /** {'古い' if v < '1.15' else '新しい'}。 */\n    void a() {{\n    }}\n}}\n"
-                 for v in self.VERSIONS}
-        text, source, stats = self.unify(texts)
-
-        self.assertIn("// Foo.a @..1.14.2\n    /** 古い。 */", text)
-        self.assertIn("// Foo.a @1.15..\n    /** 新しい。 */", text)
-        self.assertEqual(srctree.render(source, "1.14.1", "1.14.1"), texts["1.14.1"])
-
-    def test_placeholder(self):
-        texts = {v: f'class Main {{\n    static final String V = "{v}";\n}}\n' for v in self.VERSIONS}
-        text, source, _ = self.unify(texts, "shifu-bootstrap/src/main/java/a/Main.java")
-
-        self.assertIn('V = "$mc";', text)
-        self.assertEqual(srctree.render(source, "1.15", "1.15"), texts["1.15"])
-
-    def test_file_range(self):
-        texts = {v: "class Foo {\n}\n" for v in self.VERSIONS[1:3]}
-        text, source, _ = self.unify(texts)
-
-        self.assertTrue(text.startswith("// Foo.java @1.14.1..1.14.2\n"))
-        self.assertIsNone(srctree.render(source, "1.15", "1.15"))
+            self.assertEqual(srctree.write_tree(root, "1.19", "1.19", os.path.join(root, "out2")), 0)
 
 
 if __name__ == "__main__":

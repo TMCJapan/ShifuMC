@@ -40,10 +40,6 @@
 
 placeholder。`$mc` は version.toml の mc に置き換える(書式 A の `$name` と同じ書き方)。直前が識別子の文字
 (英数字、_、$)の `$mc` は置き換えない。
-
-「読んだ位置」のコメントの一部は本体から外して versions/<バージョン>/sources.lock に置いてある。id は
-`<パス>#<所有クラス>.<名前>` で、同じファイルに同じ名前の塊が 2 つ以上あれば後ろに `#<何番目>`(1 始まり)。
-at は目印の行を除いた塊の何行目の前か(0 始まり)。書き出すときに元の位置へ戻す。
 """
 
 import os
@@ -301,7 +297,6 @@ class Block:
         self.range = range_
         self.owner = owner
         self.name = name
-        self.index = None
 
     def covers(self, version):
         return self.range is None or version in self.range
@@ -317,10 +312,6 @@ class Source:
 
     def covers(self, version):
         return self.range is None or version in self.range
-
-    def ids(self):
-        return {f"{self.path}#{block.owner}.{block.name}" + (f"#{block.index}" if block.index else ""): block
-                for block in self.blocks if block.kind != "line"}
 
 
 def split_lines(lines, where):
@@ -410,20 +401,6 @@ def read_source(path, text):
 
         blocks.append(Block("member", body, mrange, segment.owner, segment.name))
 
-    counts = {}
-
-    for block in blocks:
-        counts[(block.owner, block.name)] = counts.get((block.owner, block.name), 0) + 1
-
-    seen = {}
-
-    for block in blocks:
-        key = (block.owner, block.name)
-
-        if block.kind != "line" and counts[key] > 1:
-            seen[key] = seen.get(key, 0) + 1
-            block.index = seen[key]
-
     return Source(path, range_, blocks)
 
 
@@ -446,38 +423,6 @@ def load_sources(root):
 # バージョンの木を書き出す ----------------------------------------------------------------------
 
 
-def is_src(entry):
-    """sources.lock の 1 件が src の分か(id が DIRS のどれかで始まる)。"""
-    return entry.id.startswith(tuple(top + "/" for top in DIRS))
-
-
-def restore(sources, entries, apply=True):
-    """sources.lock の src の分(prestage.Source)を塊に戻す。戻し先が無い、at が外なら ValueError。
-    apply が偽なら戻さずに確かめるだけ。"""
-    ids = {}
-
-    for source in sources.values():
-        ids.update(source.ids())
-
-    shifted = {}
-
-    for one in entries:
-        block = ids.get(one.id)
-
-        if block is None:
-            raise ValueError(f"sources.lock の {one.id} に当たる塊が無い")
-
-        offset = shifted.get(one.id, 0)
-
-        if not 0 <= one.at <= len(block.lines):
-            raise ValueError(f"sources.lock の {one.id} の at {one.at} が本体の外")
-
-        if apply:
-            block.lines[one.at + offset:one.at + offset] = one.text
-
-        shifted[one.id] = offset + len(one.text)
-
-
 def render(source, version, mc):
     """version の中身。そのバージョンに無いファイルは None。"""
     if not source.covers(version):
@@ -488,10 +433,9 @@ def render(source, version, mc):
     return "\n".join(PLACEHOLDER.sub(mc, line) for line in lines)
 
 
-def write_tree(root, version, mc, entries, out):
-    """version のソースの木を out に書く。entries は sources.lock の src の分。書いたファイルの数。"""
+def write_tree(root, version, mc, out):
+    """version のソースの木を out に書く。書いたファイルの数。"""
     sources = load_sources(root)
-    restore(sources, entries)
     count = 0
 
     for path, source in sorted(sources.items()):
@@ -509,22 +453,3 @@ def write_tree(root, version, mc, entries, out):
         count += 1
 
     return count
-
-
-def lint(root, versions):
-    """統合したソースの目印と、各バージョンの sources.lock の src の分が戻せるか。versions は
-    {バージョン: sources.lock の src の分}。誤りの並び。"""
-    try:
-        sources = load_sources(root)
-    except ValueError as problem:
-        return [str(problem)]
-
-    problems = []
-
-    for version, entries in versions.items():
-        try:
-            restore(sources, entries, apply=False)
-        except ValueError as problem:
-            problems.append(f"versions/{version}/sources.lock: {problem}")
-
-    return problems

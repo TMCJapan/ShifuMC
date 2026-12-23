@@ -181,8 +181,8 @@ def errors_of(log, out):
     return found
 
 
-def run(version, out, base, adapter, local, entries, environ=os.environ):
-    """entries は sources.lock の src の分。javac が失敗すれば 1。"""
+def run(version, out, base, adapter, local, environ=os.environ):
+    """javac が失敗すれば 1。"""
     with open(os.path.join(ROOT, "versions", version, "version.toml"), "rb") as handle:
         conf = tomllib.load(handle)
 
@@ -218,7 +218,7 @@ def run(version, out, base, adapter, local, entries, environ=os.environ):
         counts[kind] = len(sources) - sum(counts.values())
 
     src = os.path.join(out, "src")
-    srctree.write_tree(ROOT, version, conf["mc"], entries, src)
+    srctree.write_tree(ROOT, version, conf["mc"], src)
     sources += sorted(glob.glob(os.path.join(src, "src", "event", "**", "*.java"), recursive=True))
     classes = os.path.join(out, "classes")
     os.makedirs(classes)

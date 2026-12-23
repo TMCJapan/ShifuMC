@@ -16,9 +16,6 @@ lock には、rule・塊ごとに照合先のファイル、そのファイル�
 shim と hand は入れた閉じ括弧の行か、入れなかった理由(yield = 譲った、exists = 既にある、
 no-body = 型の本体が無い、no-file = ファイルが無い)を書く。apply は同じ照合をやり直し、lock と
 一つでも違えば止める。
-
-hand の「読んだ位置」のコメントは .add から外して versions/<バージョン>/sources.lock に置いてある。
-読むときに塊の元の位置へ戻す(戻した行は木に入る。.add に書いてあったときと同じ)。
 """
 
 import hashlib
@@ -317,129 +314,16 @@ def load_rules(patches):
     return out
 
 
-class Source:
-    """sources.lock の 1 件。塊の本体の at 行目(コメントを外した本体で 0 始まり)の前に text を戻す。"""
-
-    def __init__(self, id, at, reads, text):
-        self.id = id
-        self.at = at
-        # 「<commit> <Paper の作業場からのパス>[:<行>]」の並び
-        self.reads = reads
-        self.text = text
-
-
-SOURCES_HEADER = """\
-# Shifu sources.lock {version}
-# patches/hand の塊と、Java のソース(src/event など)の塊に書いてあった「読んだ位置」のコメント。[塊の id] ごとに、
-# コメントを外した本体の何行目(0 始まり)の前にあったか(at)、読んだもの(read: <commit> <Paper の作業場からの
-# パス>[:<行>])、元のコメントの行(text)。塊を読むときに text を at の位置へ戻す(hand は tools/rules/prestage.py、
-# Java のソースは tools/rules/srctree.py)。
-# commit はコメントに書いてあった commit。HEAD としか書いていないものは、移したときの作業場の HEAD
-# (vanilla の木は基点 commit)。ほかのバージョンの作業場で確かめたものは、後ろに @<そのバージョン>。
-"""
-
-
-def format_sources(version, sources):
-    out = [SOURCES_HEADER.format(version=version)]
-    last = None
-
-    for one in sources:
-        if one.id != last:
-            if last is not None:
-                out.append("")
-
-            out.append(f"[{one.id}]")
-            last = one.id
-
-        out.append(f"at: {one.at}")
-        out.extend(f"read: {read}" for read in one.reads)
-        out.append("text:")
-        out.extend("    " + line for line in one.text)
-
-    return "\n".join(out) + "\n"
-
-
-def parse_sources(text, where="sources.lock"):
-    sources = []
-    current = None
-    body = None
-
-    for number, line in enumerate(text.split("\n"), 1):
-        if body is not None and line.startswith("    "):
-            body.append(line[4:])
-            continue
-
-        body = None
-
-        if not line or line.startswith("#"):
-            continue
-
-        if line.startswith("[") and line.endswith("]"):
-            current = line[1:-1]
-            continue
-
-        key, _, value = line.partition(":")
-        value = value.strip()
-
-        if current is None:
-            raise ValueError(f"{where}:{number}: [塊の id] の前に欄がある")
-
-        if key == "at":
-            sources.append(Source(current, int(value), [], []))
-        elif key == "read" and sources and sources[-1].id == current:
-            sources[-1].reads.append(value)
-        elif key == "text" and sources and sources[-1].id == current:
-            body = sources[-1].text
-        else:
-            raise ValueError(f"{where}:{number}: 読めない行 {line!r}")
-
-    return sources
-
-
-def restore(blocks, sources):
-    """sources.lock のコメントを塊の本体に戻す。戻し先の塊が無い、at が本体の外なら ValueError。"""
-    by_id = {block.id: block for block in blocks}
-    shifted = {}
-
-    for one in sources:
-        block = by_id.get(one.id)
-
-        if block is None:
-            raise ValueError(f"sources.lock の {one.id} に当たる塊が無い")
-
-        offset = shifted.get(one.id, 0)
-
-        if not 0 <= one.at <= len(block.lines) - offset:
-            raise ValueError(f"sources.lock の {one.id} の at {one.at} が本体の外")
-
-        block.lines[one.at + offset:one.at + offset] = one.text
-        shifted[one.id] = offset + len(one.text)
-
-
-def sources_path(version_dir):
-    return os.path.join(version_dir, "sources.lock")
-
-
-def selected(rules, version, sources=()):
-    """version で当てる {段: 並び}。access と narrow は Selected、shim と hand は塊(hand はコメントを戻したもの)。"""
+def selected(rules, version):
+    """version で当てる {段: 並び}。access と narrow は Selected、shim と hand は塊。"""
     out = {}
 
     for stage in ("access", "narrow"):
         out[stage] = [rule.select(version) for rule in rules[stage] if rule.applies(version)]
 
     for stage in ADDS:
-        blocks = []
+        out[stage] = [block for block in rules[stage] if block.covers(version)]
 
-        for block in rules[stage]:
-            if block.covers(version):
-                copy = rulefile.Block(block.source, block.owner, block.name, block.range, block.where)
-                copy.index = block.index
-                copy.lines = list(block.lines)
-                blocks.append(copy)
-
-        out[stage] = blocks
-
-    restore(out["hand"], sources)
     out["version"] = version
 
     return out

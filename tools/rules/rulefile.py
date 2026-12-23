@@ -155,27 +155,6 @@ class Range:
         return f"Range({self})"
 
 
-def covering(present, versions, within=None):
-    """present(versions の一部)を覆う Range。versions の並びで続いているところごとに区間を作り、端が
-    within(既定は versions)の端なら開いておく。全部なら None。"""
-    within = within or versions
-    runs = []
-
-    for version in versions:
-        if version in present:
-            if runs and versions.index(runs[-1][-1]) == versions.index(version) - 1:
-                runs[-1].append(version)
-            else:
-                runs.append([version])
-
-    parts = [(None if run[0] == within[0] else run[0], None if run[-1] == within[-1] else run[-1]) for run in runs]
-
-    if parts == [(None, None)]:
-        return None
-
-    return Range(parts=parts)
-
-
 class Variant:
     """欄の中身 1 つ。range が None なら全部のバージョン。"""
 
