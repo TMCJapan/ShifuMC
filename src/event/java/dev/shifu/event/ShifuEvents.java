@@ -11900,6 +11900,15 @@ public final class ShifuEvents {
 // ShifuEvents.LoginStage @1.21.3..1.21.6
     private static final class LoginStage {
         private ServerPlayer player;
+        /** PlayerLoginEvent に渡した ServerPlayer。持ち回らないときも入れる。retrieveCookie の応答を渡す相手 */
+        private ServerPlayer eventPlayer;
+    }
+
+// ShifuEvents.loginEventPlayer @1.21.3..1.21.6
+    /** ログインの段の PlayerLoginEvent に渡した ServerPlayer。出していなければ null。 */
+    static ServerPlayer loginEventPlayer(final net.minecraft.network.Connection connection) {
+        final LoginStage stage = LOGIN_STAGE.get(connection);
+        return stage == null ? null : stage.eventPlayer;
     }
 
 // ShifuEvents.playerLoginCheck @26.3..
@@ -12113,6 +12122,7 @@ public final class ShifuEvents {
         if (event.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
             final LoginStage stage = new LoginStage();
             stage.player = online == null ? player : null;
+            stage.eventPlayer = player;
             LOGIN_STAGE.put(connection, stage);
 
             return null;
@@ -12195,6 +12205,7 @@ public final class ShifuEvents {
         if (event.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
             final LoginStage stage = new LoginStage();
             stage.player = online == null ? player : null;
+            stage.eventPlayer = player;
             LOGIN_STAGE.put(connection, stage);
 
             return null;

@@ -7912,9 +7912,23 @@ public final class PlayerEvents {
     private static final java.util.Map<net.minecraft.network.Connection, LoginStage> LOGIN_STAGE =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-// PlayerEvents.LoginStage @..1.21.1
+// PlayerEvents.LoginStage @..1.20.1
     private static final class LoginStage {
         private ServerPlayer player;
+    }
+
+// PlayerEvents.LoginStage @1.20.2..1.21.1
+    private static final class LoginStage {
+        private ServerPlayer player;
+        /** PlayerLoginEvent に渡した ServerPlayer。持ち回らないときも入れる。retrieveCookie の応答を渡す相手 */
+        private ServerPlayer eventPlayer;
+    }
+
+// PlayerEvents.loginEventPlayer @1.20.5..1.21.1
+    /** ログインの段の PlayerLoginEvent に渡した ServerPlayer。出していなければ null。 */
+    static ServerPlayer loginEventPlayer(final net.minecraft.network.Connection connection) {
+        final LoginStage stage = LOGIN_STAGE.get(connection);
+        return stage == null ? null : stage.eventPlayer;
     }
 
 // PlayerEvents.loginConnection @1.20.2..1.20.4
@@ -8006,6 +8020,7 @@ public final class PlayerEvents {
         if (event.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
             final LoginStage stage = new LoginStage();
             stage.player = online == null ? player : null;
+            stage.eventPlayer = player;
             LOGIN_STAGE.put(connection, stage);
 
             return null;

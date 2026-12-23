@@ -8,9 +8,13 @@ anchor:
 insert-after:
     this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, overworld.getScoreboard());
 
-# 毎 tick のスケジューラ実行。1.20.1 からは続けて Entity.getScheduler() に入れた処理も回す。
-# 読んだ位置: Paper 1.20.1 net/minecraft/server/MinecraftServer.java:1478-1494、
-#   1.21.4 patches/sources/net/minecraft/server/MinecraftServer.java.patch:990-1005、26.4.1 同:1080-1102
+# 毎 tick のスケジューラ実行。1.20.1 からは続けて getGlobalRegionScheduler()、Entity.getScheduler() の順に回す。
+# getRegionScheduler() は FallbackRegionScheduler で、どのチャンクの処理も getGlobalRegionScheduler() に入れる。
+# pause-when-empty-seconds で止まっている間は、Paper もこの 2 つを回さない。
+# 読んだ位置: Paper 1.20.1 net/minecraft/server/MinecraftServer.java:1478-1494、1.20.2 同:1473、1.20.4 同:1649、1.20.6 同:1702、
+#   1.21.1 同:1727、1.21.3 同:1806、1.21.4 patches/sources/net/minecraft/server/MinecraftServer.java.patch:906、990-1005、
+#   1.21.6 patches/features/0033-Optimise-EntityScheduler-ticking.patch:41、26.4.1 MinecraftServer.java.patch:1080-1102、
+#   1.21.4 io/papermc/paper/threadedregions/scheduler/FallbackRegionScheduler.java
 file: net/minecraft/server/MinecraftServer.java
 vars: shouldKeepTicking
 anchor @..1.16.5:
@@ -29,9 +33,11 @@ insert-after @..1.20:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
 insert-after @1.20.1..1.21.1:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
+    this.server.getGlobalRegionScheduler().tick();
     dev.shifu.event.EntitySchedulers.tick(this);
 insert-after @1.21.3..:
     this.server.getScheduler().mainThreadHeartbeat();
+    this.server.getGlobalRegionScheduler().tick();
     dev.shifu.event.EntitySchedulers.tick(this);
 
 # pause-when-empty-seconds で止まっている間のスケジューラ実行

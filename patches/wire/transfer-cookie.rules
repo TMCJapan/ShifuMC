@@ -24,3 +24,38 @@ anchor:
     this.enderChestInventory = $oldPlayer.enderChestInventory;
 insert-after:
     this.transferCookieConnection = $oldPlayer.transferCookieConnection;
+
+# Player.retrieveCookie。クライアントの応答を待っている CompletableFuture に渡す。待っていない応答は vanilla の行で切る。
+# 1.21.6 までの待ち行列は CraftPlayer にあり、main thread で渡す。1.21.7 からは PaperCommonConnection にあり、受けた thread で渡す。
+# 読んだ位置: Paper 1.20.5、1.20.6 net/minecraft/server/network/ServerCommonPacketListenerImpl.java:238-246、1.21.1 同:240-248、
+#   1.21.3 同:247-255、1.21.4、1.21.5 patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:200-208、
+#   1.21.6 同:199-207、1.21.7、1.21.11 同:176-178、26.4.1 同:180-182
+versions: 1.20.5..
+file: net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+anchor @1.20.5..1.21.11:
+    public void handleCookieResponse(ServerboundCookieResponsePacket packet) {
+anchor @26.1.1..:
+    public void handleCookieResponse(final ServerboundCookieResponsePacket packet) {
+insert-after @1.20.5..1.21.6:
+    net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server);
+    if (dev.shifu.event.TransferCookies.handleResponse(this, this.connection, packet)) {
+        return;
+    }
+insert-after @1.21.7..:
+    if (this.paperConnection().handleCookieResponse(packet)) {
+        return;
+    }
+
+# ログインの段の PlayerLoginEvent(login-event = paper)で呼んだ retrieveCookie の応答。
+# Paper は応答がそろうまで次の段へ進めない(WAITING_FOR_COOKIES)。Shifu は待たずに進む。
+# 読んだ位置: Paper 1.20.5、1.20.6 net/minecraft/server/network/ServerLoginPacketListenerImpl.java:232、469-477、1.21.1、1.21.3 同:239、477-485、
+#   1.21.4 patches/sources/net/minecraft/server/network/ServerLoginPacketListenerImpl.java.patch:157、360-367、1.21.5、1.21.6 同:155、358-365
+versions: 1.20.5..1.21.6
+file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+anchor:
+    public void handleCookieResponse(ServerboundCookieResponsePacket packet) {
+insert-after:
+    net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server);
+    if (dev.shifu.event.TransferCookies.handleResponse(this, this.connection, packet)) {
+        return;
+    }
