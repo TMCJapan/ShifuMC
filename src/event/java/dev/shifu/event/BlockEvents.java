@@ -1848,7 +1848,7 @@ public final class BlockEvents {
 
     private static BlockPos fireSource;
 
-// BlockEvents.fireSource @..1.21.1,1.21.5..
+// BlockEvents.fireSource @..1.21.1,1.21.5..26.3
     /** 火の tick で、燃やす側の位置を置く(BlockBurnEvent の igniting block)。 */
     public static void fireSource(final BlockPos pos) {
         if (!listening(org.bukkit.event.block.BlockBurnEvent.getHandlerList())) {
@@ -1856,6 +1856,33 @@ public final class BlockEvents {
         }
 
         fireSource = pos;
+    }
+
+// BlockEvents.fireSource @26.4.1..
+    /** 火の tick で、燃やす側の位置を置く(BlockBurnEvent の igniting block と、{@link #burnSpread} の元)。 */
+    public static void fireSource(final BlockPos pos) {
+        if (!listening(org.bukkit.event.block.BlockBurnEvent.getHandlerList()) && !listeningBurnSpread()) {
+            return;
+        }
+
+        fireSource = pos;
+    }
+
+// BlockEvents.listeningBurnSpread @26.4.1..
+    /** {@link #burnSpread} に登録があるか。無ければ vanilla の行がそのまま置く。 */
+    public static boolean listeningBurnSpread() {
+        return listening(org.bukkit.event.block.BlockSpreadEvent.getHandlerList());
+    }
+
+// BlockEvents.burnSpread @26.4.1..
+    /**
+     * BlockSpreadEvent。燃えたブロックが火に変わる。置く前に出し、取り消されなければここで置く。
+     * 元は燃やした火({@link #fireSource})。
+     *
+     * @return 置いたか。false なら呼ぶ側は、燃えたブロックを残して抜ける
+     */
+    public static boolean burnSpread(final Level level, final BlockPos pos, final BlockState fire) {
+        return CraftEventFactory.handleBlockSpreadEvent(level, fireSource, pos, fire, net.minecraft.world.level.block.Block.UPDATE_ALL);
     }
 
 // BlockEvents.fireSource @1.21.3..1.21.4

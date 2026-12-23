@@ -20037,7 +20037,75 @@ public final class PlayerEvents {
         return vanilla;
     }
 
-// PlayerEvents.bucketEmpty @26.1.1..
+// PlayerEvents.mobBucketUser @26.3..
+    /** 流体の無い生き物入りバケツを空けて、手に残る物を替えられた人。{@link #bucketEmpty} が控え、{@link #takeMobBucketLeft} が読む。 */
+    private static net.minecraft.world.entity.player.Player mobBucketUser;
+
+// PlayerEvents.mobBucketLeft @26.3..
+    private static net.minecraft.world.item.ItemStack mobBucketLeft;
+
+// PlayerEvents.bucketEmpty @26.3..
+    /**
+     * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
+     * 流体の無い生き物入りバケツ(スルファーキューブ)は、MobBucketItem の emptyContents で出す。
+     *
+     * <p>効かないもの: 流体のバケツの {@code setItemStack}(手に残る物は vanilla の行が決める)。
+     *
+     * @return 置いてよいか
+     */
+    public static boolean bucketEmpty(final net.minecraft.world.entity.player.Player player,
+                                      final net.minecraft.world.level.Level level,
+                                      final net.minecraft.core.BlockPos pos,
+                                      final net.minecraft.world.phys.BlockHitResult hit,
+                                      final net.minecraft.world.item.ItemStack bucket,
+                                      final net.minecraft.world.InteractionHand hand) {
+        mobBucketUser = null;
+
+        // 26.x の vanilla は空のバケツでも先に emptyContents を通る。Paper と同じく、中身が流体でも生き物でもなければ出さない
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer)
+                || !(bucket.getItem() instanceof net.minecraft.world.item.BucketItem item)
+                || !ShifuEvents.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.getHandlerList())) {
+            return true;
+        }
+
+        final boolean fluid = item.getContent() instanceof net.minecraft.world.level.material.FlowingFluid;
+
+        if (!fluid && !(item instanceof net.minecraft.world.item.MobBucketItem)) {
+            return true;
+        }
+
+        final org.bukkit.event.player.PlayerBucketEmptyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(
+                level, player, pos, hit.getBlockPos(), hit.getDirection(), bucket, hand);
+
+        if (event.isCancelled()) {
+            player.containerMenu.sendAllDataToRemote();
+
+            return false;
+        }
+
+        if (!fluid && !org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET).equals(event.getItemStack())) {
+            mobBucketUser = player;
+            mobBucketLeft = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack());
+        }
+
+        return true;
+    }
+
+// PlayerEvents.hasMobBucketLeft @26.3..
+    /** {@link #bucketEmpty} で、手に残る物を替えられたか。 */
+    public static boolean hasMobBucketLeft(final net.minecraft.world.entity.player.Player player) {
+        return mobBucketUser == player;
+    }
+
+// PlayerEvents.takeMobBucketLeft @26.3..
+    /** 替えられた物を返して、控えを消す。 */
+    public static net.minecraft.world.item.ItemStack takeMobBucketLeft() {
+        mobBucketUser = null;
+
+        return mobBucketLeft;
+    }
+
+// PlayerEvents.bucketEmpty @26.1.1..26.2
     /**
      * PlayerBucketEmptyEvent。バケツの中身を置く直前(1.20.6 の枝と同じ位置)。Paper は emptyContents の中の、置けると分かった所で出す。
      * 差し替えた持ち物は vanilla の行が持つので使っていない。

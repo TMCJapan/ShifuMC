@@ -2723,3 +2723,18 @@ insert:
             && !dev.shifu.event.AnimalEvents.slimeTarget(this.slime, target)) {
         return false;
     }
+
+# ItemTransportingEntitySortEvent。持っている物をその容器に入れるかの判定。DEFAULT なら vanilla の判定。
+#
+# 読んだ位置(Paper 26.3、26.4.1): paper-server patches/sources/net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java.patch
+#   (matchesLeavingItemsRequirement)
+versions: 26.3..
+file: net/minecraft/world/entity/ai/behavior/TransportItemsBetweenContainers.java
+anchor:
+    return container.isEmpty() || hasItemMatchingHandItem(body, container);
+insert:
+    switch (dev.shifu.event.AnimalEvents.transporterSort(body, container)) {
+        case 1 -> { return true; }
+        case 2 -> { return false; }
+        default -> { }
+    }

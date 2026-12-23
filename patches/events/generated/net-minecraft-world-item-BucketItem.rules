@@ -196,3 +196,16 @@ insert:
     if (!dev.shifu.event.PlayerEvents.bucketPickup(user, world, blockPos, playerPovHitResult, itemInHand, hand, blockState)) {
         return InteractionResultHolder.fail(itemInHand);
     }
+
+# PlayerBucketEmptyEvent で、流体の無い生き物入りバケツの手に残る物を替えたとき。
+#
+# 読んだ位置(Paper 26.3、26.4.1): paper-server/patches/sources/net/minecraft/world/item/MobBucketItem.java.patch(emptyContents)、
+#   BucketItem.java.patch(getEmptySuccessItem)
+versions: 26.3..
+file: net/minecraft/world/item/BucketItem.java
+anchor:
+    return !player.hasInfiniteMaterials() ? new ItemStack(Items.BUCKET) : itemStack;
+insert:
+    if (dev.shifu.event.PlayerEvents.hasMobBucketLeft(player)) {
+        return dev.shifu.event.PlayerEvents.takeMobBucketLeft();
+    }

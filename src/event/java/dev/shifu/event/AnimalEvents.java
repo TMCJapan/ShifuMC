@@ -380,6 +380,28 @@ public final class AnimalEvents {
                 (org.bukkit.entity.Villager) villager.getBukkitEntity(), offer.asBukkit()).callEvent();
     }
 
+// AnimalEvents.transporterSort @26.3..
+    /**
+     * ItemTransportingEntitySortEvent。{@code TransportItemsBetweenContainers.matchesLeavingItemsRequirement} の頭。
+     *
+     * @return 1 なら入れる、2 なら入れない、0 なら vanilla の判定へ進む
+     */
+    public static int transporterSort(final PathfinderMob body, final net.minecraft.world.Container container) {
+        if (!listening(io.papermc.paper.event.entity.ItemTransportingEntitySortEvent.getHandlerList())) {
+            return 0;
+        }
+
+        final io.papermc.paper.event.entity.ItemTransportingEntitySortEvent event =
+                CraftEventFactory.createItemTransportingEntitySortEvent(body, container);
+        event.callEvent();
+
+        return switch (event.getResult()) {
+            case ALLOW -> 1;
+            case DENY -> 2;
+            case DEFAULT -> 0;
+        };
+    }
+
 // AnimalEvents.transporterValidateTarget @1.21.9..
     /**
      * ItemTransportingEntityValidateTargetEvent。{@code TransportItemsBetweenContainers.isTargetValidToPick}

@@ -2,7 +2,7 @@
 #
 # 読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/ の world/entity/Entity.java.patch、
 #   world/inventory/MerchantContainer.java.patch、server/PlayerAdvancements.java.patch、
-#   world/level/block/BrittleIceBlock.java.patch、world/level/block/PathBlock.java.patch
+#   world/level/block/BrittleIceBlock.java.patch、world/level/block/PathBlock.java.patch、world/level/block/FireBlock.java.patch
 
 # EntityLandEvent。着地して落下のダメージを決める直前。Paper は落ちた距離を fallOn の引数で差し替えるが、
 # vanilla の行は欄(fallDistance)を渡すので、欄を差し替える(この後で resetFallDistance が 0 に戻す)
@@ -98,4 +98,19 @@ anchor:
 insert-after:
     if (sourceEntity == null && !dev.shifu.event.BlockEvents.fade(level, pos, this.baseBlock.defaultBlockState())) {
         return;
+    }
+
+# 燃えたブロックが火に変わるときの BlockSpreadEvent(checkBurnOut)。Paper と同じく置く前に出し、取り消されたら
+# ブロックを残して抜ける(TNT にも点かない)。登録があるときは handleBlockSpreadEvent が置き、vanilla の行は通らない
+versions: 26.4.1..
+file: net/minecraft/world/level/block/FireBlock.java
+anchor:
+    level.setBlockAndUpdate(pos, this.getStateWithAge(level, pos, newAge));
+insert:
+    if (dev.shifu.event.BlockEvents.listeningBurnSpread()) {
+        if (!dev.shifu.event.BlockEvents.burnSpread(level, pos, this.getStateWithAge(level, pos, newAge))) {
+            return;
+        }
+    } else {
+insert-after:
     }
