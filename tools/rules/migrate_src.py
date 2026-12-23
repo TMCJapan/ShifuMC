@@ -469,7 +469,7 @@ def resolve_unit(run, members, stats, notes):
                 stats["コメント: そのとき 1 つにした variant"] += len(indexes)
                 notes["rephrase"].append((members[run[0]], [texts[k] for k in indexes], done))
             else:
-                stats["コメント: バージョンの名前だけの違いで、言い換えの規則に合わず分けたまま"] += 1
+                stats["コメント: バージョンの名前だけの違いで、言い換えの決まりに合わず分けたまま"] += 1
                 notes["kept-self"].append((members[run[0]], [texts[k] for k in indexes]))
 
         if done is not None:
@@ -520,7 +520,7 @@ def resolve_lines(entries, present, stats, notes):
             text = rephrase(key)
 
             if text is None:
-                stats["コメント: バージョンの名前だけの違いで、言い換えの規則に合わず分けたまま"] += 1
+                stats["コメント: バージョンの名前だけの違いで、言い換えの決まりに合わず分けたまま"] += 1
                 notes["kept-self"].append((None, [[out[k][1][out[k][0][0]].text] for k in merged]))
             else:
                 stats["コメント: バージョンの名前を消して 1 つにした塊"] += 1
@@ -676,7 +676,7 @@ def main():
             print(f"    {line.strip()}")
 
     for key, title in (("rephrase", "バージョンの名前を消して 1 つにしたコメント"),
-                       ("kept-self", "バージョンの名前だけの違いで、言い換えの規則に合わず分けたまま"),
+                       ("kept-self", "バージョンの名前だけの違いで、言い換えの決まりに合わず分けたまま"),
                        ("split", "意味が違う(か空行が違う)ので variant に分けた単位")):
         print(f"{title}: {len(notes[key])}")
 

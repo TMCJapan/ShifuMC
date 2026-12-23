@@ -42,7 +42,7 @@ SKIPS = ("yield", "exists", "no-body", "no-file")
 HEADER = """\
 # Shifu pretree.lock {version}
 # tools/shifu.py resolve {version} が書く。手で直さない。
-# 規則・塊ごとに、照合先のファイル、そのファイルの段を当てる前の中身の sha1(改行を LF にそろえた中身)。
+# rule・塊ごとに、照合先のファイル、そのファイルの段を当てる前の中身の sha1(改行を LF にそろえた中身)。
 # access と narrow は当たった行(1 始まり)と、照合した宣言の行(widen / unfinal)か replace。
 # shim と hand は、入れた閉じ括弧の行(at)か、入れなかった理由(skip: yield は譲った、exists は既にある、
 # no-body は型の本体が無い、no-file はファイルが無い)。
@@ -577,7 +577,7 @@ def run(root, chosen, entries=None, lenient=False):
 
         for id in list(want) + list(got):
             if id not in got:
-                raise LookupError(f"{id}: lock にあって規則に無い(resolve し直す)")
+                raise LookupError(f"{id}: lock にあって rule に無い(resolve し直す)")
 
             if id not in want:
                 raise LookupError(f"{id}: lock に無い(resolve し直す)")

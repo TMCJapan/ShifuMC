@@ -792,7 +792,7 @@ def fix_poms(sp):
 
         if new != text:
             io.open(path, "w", encoding="utf-8", newline="\n").write(new)
-            git(os.path.join(sp, name), "commit", "-q", "-am", "Shifu: BOM の版を依存に書く")
+            git(os.path.join(sp, name), "commit", "-q", "-am", "Shifu: BOM のバージョンを依存に書く")
 
 
 def pre_remap_fixes(pw, sp):

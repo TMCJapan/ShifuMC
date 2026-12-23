@@ -29,11 +29,11 @@ ADAPTER = "adapter"
 HEADER = """\
 # Shifu anchors.lock {version}
 # tools/shifu.py resolve {version} が書く。手で直さない。
-# 規則ごとに、照合先のファイル、anchor(書式 B は replace)の先頭の行番号(1 始まり、count が 2 以上なら全部)、
+# rule ごとに、照合先のファイル、anchor(書式 B は replace)の先頭の行番号(1 始まり、count が 2 以上なら全部)、
 # placeholder に入った名前、名前を入れた anchor / replace、照合先ファイルの sha1(改行を LF にそろえた中身)。
 # 照合した木: adapter は Paper の src/main/java(HEAD)。anon は書式 A の前の段まで当てた木、wire は anon の後、
 # events は wire の後、decompile は events の後、expr は decompile の後。
-# sha1 はその段を当てる前の中身。書式 B の行番号は、同じファイルで前に並ぶ規則を当てた後の中身での位置。
+# sha1 はその段を当てる前の中身。書式 B の行番号は、同じファイルで前に並ぶ rule を当てた後の中身での位置。
 """
 
 
@@ -368,13 +368,13 @@ def check_entry(entries, rule, target, sha1):
         raise LookupError(f"{rule.id}: lock に無い(resolve し直す)")
 
     if entry.target != target:
-        raise LookupError(f"{rule.id}: lock の file は {entry.target}、規則は {target}(resolve し直す)")
+        raise LookupError(f"{rule.id}: lock の file は {entry.target}、rule は {target}(resolve し直す)")
 
     if entry.sha1 != sha1:
         raise LookupError(f"{target}: lock を作ったときと中身が違う(sha1 {entry.sha1[:12]} -> {sha1[:12]})")
 
     if entry.head != rule.head or rulefile.substitute(rule.anchor, entry.bind) != entry.anchor:
-        raise LookupError(f"{rule.id}: 規則の {rule.head} が lock と違う(resolve し直す)")
+        raise LookupError(f"{rule.id}: rule の {rule.head} が lock と違う(resolve し直す)")
 
     return entry
 
@@ -476,7 +476,7 @@ def resolve(root, rules, version, adapter_root=None):
 
         if label is None:
             if selected and tree.root is None:
-                problems.append(f"{stage} の規則を照合するアダプタ層の木が無い")
+                problems.append(f"{stage} の rule を照合するアダプタ層の木が無い")
                 break
 
             _, stopped = apply_replace_stage(tree, selected, found, resolving=True)
@@ -551,7 +551,7 @@ def apply(root, rules, entries, version, adapter_root=None):
     extra = sorted(set(by_id) - wanted)
 
     if extra:
-        raise LookupError(f"lock にあって規則に無いもの {len(extra)} 件(resolve し直す): {extra[0]} ...")
+        raise LookupError(f"lock にあって rule に無いもの {len(extra)} 件(resolve し直す): {extra[0]} ...")
 
     for tree in {id(one): one for one in trees.values()}.values():
         for target in sorted(target for key, target in written if key == id(tree)):
@@ -604,7 +604,7 @@ def parse_lock(text):
         value = value.strip()
 
         if entry is None:
-            raise ValueError(f"anchors.lock:{number}: [規則] の前に欄がある")
+            raise ValueError(f"anchors.lock:{number}: [rule の id] の前に欄がある")
 
         if key == "file":
             entry.target = value

@@ -1119,7 +1119,7 @@ def main():
     for key in sorted(stats):
         print(f"{key}: {stats[key]}")
 
-    print("variant の多い規則:")
+    print("variant の多い rule:")
 
     for total, rule_id in sorted(top, reverse=True)[:10]:
         print(f"  {total} {rule_id}")
@@ -1128,7 +1128,7 @@ def main():
 def count(stats, one, versions, rule_id):
     """統計を数える。"""
     members = one.members
-    stats["規則"] += 1
+    stats["rule"] += 1
     stats["種類 " + one.kind] += 1
 
     if len(members) == len(versions) and one.kind == "same":

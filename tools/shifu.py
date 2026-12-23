@@ -123,7 +123,7 @@ def load():
         for line in problems:
             print(line, file=sys.stderr)
 
-        raise SystemExit(f"規則の誤り {len(problems)} 件")
+        raise SystemExit(f"rule の誤り {len(problems)} 件")
 
     return rules
 
@@ -143,7 +143,7 @@ def load_pre():
         for line in problems:
             print(line, file=sys.stderr)
 
-        raise SystemExit(f"前の段の規則の誤り {len(problems)} 件")
+        raise SystemExit(f"前の段の rule の誤り {len(problems)} 件")
 
     return rules
 
@@ -217,7 +217,7 @@ def cmd_apply(args):
         print(problem, file=sys.stderr)
         return 1
 
-    print(f"当てた規則: {len(entries)} 件 / {files} ファイル")
+    print(f"当てた rule: {len(entries)} 件 / {files} ファイル")
     return 0
 
 
@@ -383,7 +383,7 @@ def cmd_tree(args):
         print(f"anchors.lock: {problem}", file=sys.stderr)
         return 1
 
-    print(f"{version}: 当てた規則 {len(entries)} 件 / {files} ファイル{'(lock で照合)' if locked else ''}")
+    print(f"{version}: 当てた rule {len(entries)} 件 / {files} ファイル{'(lock で照合)' if locked else ''}")
     return 0
 
 

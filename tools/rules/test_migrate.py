@@ -155,7 +155,7 @@ replace:
 with:
             int count = foo();
 
-# 次の規則
+# 次の rule
 replace:
     a(x);
     b(x);
@@ -172,7 +172,7 @@ with:
         # 1 行どうしは前後の空白を落とす。空行のある with は字下げを残す
         self.assertEqual((one.anchor, one.before), (["int var5 = foo();"], ["int count = foo();"]))
         self.assertEqual((two.anchor, two.before, two.lead), (["a(x);", "b(x);"], ["        if (y) {", "", "            z();"],
-                                                              ["# 次の規則"]))
+                                                              ["# 次の rule"]))
         self.assertEqual(tail, ["# 終わりのコメント"])
 
     def test_canonical_with(self):

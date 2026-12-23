@@ -54,7 +54,7 @@ def server_mappings_url(version):
         if entry["id"] == version:
             return json.loads(fetch(entry["url"]))["downloads"]["server_mappings"]["url"]
 
-    raise SystemExit(f"Mojang の版一覧に {version} が無い")
+    raise SystemExit(f"Mojang のバージョン一覧に {version} が無い")
 
 
 def read_intermediary(version):

@@ -23,7 +23,7 @@ class RulesTest(unittest.TestCase):
 # ファイルの説明
 
 
-# 規則の説明
+# rule の説明
 file: a/A.java
 anchor:
 
@@ -35,7 +35,7 @@ insert:
     baz();
 
 
-# 次の規則
+# 次の rule
 
 file: a/B.java
 anchor @..1.20.4:
@@ -48,7 +48,7 @@ anchor @1.21..:
 """, """\
 # ファイルの説明
 
-# 規則の説明
+# rule の説明
 file: a/A.java
 anchor:
     foo();
@@ -57,7 +57,7 @@ insert:
 
     baz();
 
-# 次の規則
+# 次の rule
 
 file: a/B.java
 anchor @..1.20.4:

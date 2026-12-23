@@ -348,7 +348,7 @@ record Namespace(Path mappings, Path remapClassPath) {
 			return Json.string(Json.object(details, "downloads", "server_mappings").get("url"));
 		}
 
-		throw new IOException("Mojang の版一覧に " + minecraftVersion + " が無い");
+		throw new IOException("Mojang のバージョン一覧に " + minecraftVersion + " が無い");
 	}
 
 // Namespace.serverMappings @..1.14.3
@@ -375,7 +375,7 @@ record Namespace(Path mappings, Path remapClassPath) {
 			return Json.string(Json.object(downloads, "server_mappings").get("url"));
 		}
 
-		throw new IOException("Mojang の版一覧に " + minecraftVersion + " が無い");
+		throw new IOException("Mojang のバージョン一覧に " + minecraftVersion + " が無い");
 	}
 
 	/** {@link Bridge} を子 JVM で走らせる。fabric-loader の内部 API を使うので同居できない。 */

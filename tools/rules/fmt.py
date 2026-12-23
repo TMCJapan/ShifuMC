@@ -214,7 +214,7 @@ def format_text(text, source, versions):
     got = view(new, source, versions)
 
     if list(old) != list(got):
-        raise ValueError(f"{source}: 整形すると規則の id が変わる")
+        raise ValueError(f"{source}: 整形すると rule の id が変わる")
 
     for (id_, version), one in old.items():
         if got[id_, version] != one:

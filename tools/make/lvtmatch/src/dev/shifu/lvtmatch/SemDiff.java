@@ -79,7 +79,7 @@ public final class SemDiff {
 
 	public static void main(String[] args) throws Exception {
 		if (args.length < 3) {
-			System.err.println("使い方: SemDiff <class の置き場> <Mojang の jar> <規則>...");
+			System.err.println("使い方: SemDiff <class の置き場> <Mojang の jar> <rule のファイルか置き場>...");
 			System.exit(2);
 		}
 

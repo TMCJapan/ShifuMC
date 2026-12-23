@@ -383,7 +383,7 @@ def parse(text, source="<rules>"):
                 raise ValueError(f"{source}:{number}: anchor か replace が先に要る")
 
             if key != "count" and key not in FORMS[rule.head]:
-                raise ValueError(f"{source}:{number}: {rule.head} の規則に {key} は書けない")
+                raise ValueError(f"{source}:{number}: {rule.head} の rule に {key} は書けない")
 
             check(rule.fields[key], range_, key, number)
 
@@ -397,7 +397,7 @@ def parse(text, source="<rules>"):
         last = key
 
     if pending_versions is not None or pending_vars is not None or methods:
-        raise ValueError(f"{source}: 最後の versions / vars / method の後に規則が無い")
+        raise ValueError(f"{source}: 最後の versions / vars / method の後に rule が無い")
 
     for one in rules:
         for key in BODY_KEYS:
