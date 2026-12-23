@@ -667,6 +667,48 @@ line: 318
 replace:
     file.getParentFile().mkdirs();
 
+[adapter/player-health.rules#1]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 84a956be4af94c093b86315da1d74158a06e4953
+line: 152
+replace:
+    private double health = 20;
+
+[adapter/player-health.rules#2]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 84a956be4af94c093b86315da1d74158a06e4953
+line: 1951
+replace:
+    return this.health;
+
+[adapter/player-health.rules#3]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 84a956be4af94c093b86315da1d74158a06e4953
+line: 1956
+replace:
+    this.health = health;
+
+[adapter/player-health.rules#4]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 84a956be4af94c093b86315da1d74158a06e4953
+line: 1891
+replace:
+    this.health = Math.min(this.health, health);
+
+[adapter/player-health.rules#5]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 84a956be4af94c093b86315da1d74158a06e4953
+line: 1976
+replace:
+    this.getHandle().getEntityData().set(net.minecraft.world.entity.LivingEntity.DATA_HEALTH_ID, (float) this.getScaledHealth());
+
+[adapter/player-health.rules#6]
+file: org/bukkit/craftbukkit/entity/CraftPlayer.java
+sha1: 84a956be4af94c093b86315da1d74158a06e4953
+line: 2478
+replace:
+    server.getServer().getPlayerList().respawn( CraftPlayer.this.getHandle(), false );
+
 [anon/net-minecraft-commands-CommandSource.rules#1]
 file: net/minecraft/commands/CommandSource.java
 sha1: 1e77f9b7f8ee1b2d5d087c1c4ead3d97bdfb1249
@@ -1120,6 +1162,13 @@ line: 684
 anchor:
     return this.server.isPvpAllowed();
 
+[wire/player-health.rules#4]
+file: net/minecraft/server/level/ServerPlayer.java
+sha1: a2a4e251795d3de4cd6cca90e19da829a2f32d48
+line: 466
+anchor:
+    if (this.getHealth() != this.lastSentHealth
+
 [wire/net-minecraft-server-network-ServerCommonPacketListenerImpl.rules#1]
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 sha1: d289f20d2fa6eea747652cfe355a4962b45e534c
@@ -1195,6 +1244,20 @@ bind: profileCache=profileCache
 anchor:
     GameProfile gameProfile = player.getGameProfile();
     GameProfileCache profileCache = this.server.getProfileCache();
+
+[wire/player-health.rules#5]
+file: net/minecraft/server/players/PlayerList.java
+sha1: 5e86848e0a9abdfc0a7a447ea44a20201fd1594d
+line: 711
+anchor:
+    player.resetSentInfo();
+
+[wire/player-health.rules#6]
+file: net/minecraft/server/players/PlayerList.java
+sha1: 5e86848e0a9abdfc0a7a447ea44a20201fd1594d
+line: 514
+anchor:
+    serverPlayer.setHealth(serverPlayer.getHealth());
 
 [wire/net-minecraft-server-players-SleepStatus.rules#1]
 file: net/minecraft/server/players/SleepStatus.java
@@ -1456,6 +1519,32 @@ sha1: 37087d3d2898c98240ff2746060699e053849d89
 line: 90
 anchor:
     this.addDataSlot(this.selectedRecipeIndex);
+
+[wire/player-health.rules#1]
+file: net/minecraft/network/syncher/SynchedEntityData.java
+sha1: 8a5e7f974ba111940e137b6420353ffd40d21b00
+line: 163
+bind: list=list
+anchor:
+    this.isDirty = false;
+    return list;
+
+[wire/player-health.rules#2]
+file: net/minecraft/network/syncher/SynchedEntityData.java
+sha1: 8a5e7f974ba111940e137b6420353ffd40d21b00
+line: 180
+bind: list=list
+anchor:
+    this.lock.readLock().unlock();
+    return list;
+
+[wire/player-health.rules#3]
+file: net/minecraft/server/level/ServerEntity.java
+sha1: a448cb9e61ac5f7eb6f702fd1b44a732242d647c
+line: 271
+bind: attributes=dirtyAttributes
+anchor:
+    this.broadcastAndSend(new ClientboundUpdateAttributesPacket(this.entity.getId(), dirtyAttributes));
 
 [events/block-change.rules#3]
 file: net/minecraft/server/level/ServerLevel.java
@@ -5919,35 +6008,35 @@ anchor:
 
 [events/player-server.rules#13]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
-line: 742
+sha1: 83271f609f368306d01d5d27354012d716aba810
+line: 745
 anchor:
     public void setUsingWhiteList(boolean whitelistEnabled) {
 
 [events/player-server.rules#44]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 408
 anchor:
     return new TranslatableComponent("multiplayer.disconnect.not_whitelisted");
 
 [events/player.rules#1]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 223
 anchor:
     this.broadcastMessage(mutableComponent.withStyle(ChatFormatting.YELLOW), ChatType.SYSTEM, Util.NIL_UUID);
 
 [events/player.rules#11]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 512
 anchor:
     serverPlayer.connection.teleport(serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), serverPlayer.getYRot(), serverPlayer.getXRot());
 
 [events/player.rules#39]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 466
 bind: player=serverPlayer serverPlayer=player keepAllPlayerData=alive
 anchor:
@@ -5955,7 +6044,7 @@ anchor:
 
 [events/player.rules#42]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 490
 bind: blockPos=respawnPosition
 anchor:
@@ -5965,7 +6054,7 @@ anchor:
 
 [events/player.rules#49]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 142
 bind: profileCache=profileCache
 anchor:
@@ -5974,7 +6063,7 @@ anchor:
 
 [events/playerlogin-stage.rules#3]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 442
 anchor:
     for (ServerPlayer serverPlayer2 : list) {
@@ -5983,7 +6072,7 @@ anchor:
 
 [events/playerlogin-stage.rules#5]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 443
 bind: serverPlayer2=serverPlayer2
 anchor:
@@ -5991,7 +6080,7 @@ anchor:
 
 [events/generated/net-minecraft-server-players-PlayerList-jointeleport.rules#1]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 224
 bind: playerConnection=serverGamePacketListenerImpl
 anchor:
@@ -5999,14 +6088,14 @@ anchor:
 
 [events/generated/net-minecraft-server-players-PlayerList-postrespawn.rules#1]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
-line: 525
+sha1: 83271f609f368306d01d5d27354012d716aba810
+line: 527
 anchor:
     serverPlayer.setHealth(serverPlayer.getHealth());
 
 [events/generated/net-minecraft-server-players-PlayerList-spawn.rules#1]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
+sha1: 83271f609f368306d01d5d27354012d716aba810
 line: 160
 bind: serverLevel=serverLevel
 anchor:
@@ -6014,8 +6103,8 @@ anchor:
 
 [events/generated/net-minecraft-server-players-PlayerList-whitelist.rules#1]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 483e0b7c5f9c9125f7049cdc53cdded280494076
-line: 648
+sha1: 83271f609f368306d01d5d27354012d716aba810
+line: 650
 bind: profile=profile
 anchor:
     public boolean isWhiteListed(GameProfile profile) {
@@ -6207,30 +6296,30 @@ anchor:
 
 [events/player-server.rules#49]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1435
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1450
 bind: position=pos forced=forced
 anchor:
     public void setRespawnPosition(ResourceKey<Level> dimension, @Nullable BlockPos pos, float angle, boolean forced, boolean sendMessage) {
 
 [events/player-server.rules#50]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 843
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 858
 anchor:
     this.setRespawnPosition(this.level.dimension(), pos, this.getYRot(), false, true);
 
 [events/player.rules#7]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1383
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1398
 anchor:
     public void teleportTo(ServerLevel targetWorld, double x, double y, double z, float yaw, float pitch) {
 
 [events/player.rules#16]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 768
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 783
 anchor:
     this.connection.send(new ClientboundLevelEventPacket(1032, BlockPos.ZERO, 0, false));
     this.lastSentExp = -1;
@@ -6239,38 +6328,38 @@ anchor:
 
 [events/player.rules#26]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1485
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1500
 anchor:
     this.level.addFreshEntity(itemEntity);
 
 [events/player.rules#34]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 559
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 574
 anchor:
     boolean _boolean = this.level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES);
 
 [events/player.rules#35]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 559
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 574
 anchor:
     boolean _boolean = this.level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES);
     if (_boolean) {
 
 [events/player.rules#36]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 587
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 602
 anchor:
     this.connection.send(new ClientboundPlayerCombatKillPacket(this.getCombatTracker(), TextComponent.EMPTY));
     }
 
 [events/player.rules#37]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 595
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 610
 bind: cause=source
 anchor:
     if (!this.isSpectator()) {
@@ -6279,37 +6368,37 @@ anchor:
 
 [events/player.rules#54]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 862
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 877
 bind: pos=pos result=either
 anchor:
     Either<Player.BedSleepingProblem, Unit> either = super.startSleepInBed(pos).ifRight(unit -> {
 
 [events/generated/net-minecraft-server-level-ServerPlayer-chunk.rules#1]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1455
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1470
 anchor:
         this.connection.send(chunkDataPacket);
 
 [events/generated/net-minecraft-server-level-ServerPlayer-chunkunload.rules#1]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1460
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1475
 anchor:
     this.connection.send(new ClientboundForgetLevelChunkPacket(chunkPos.x, chunkPos.z));
 
 [events/generated/net-minecraft-server-level-ServerPlayer-close.rules#1]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1022
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1037
 anchor:
     this.connection.send(new ClientboundContainerClosePacket(this.containerMenu.containerId));
     this.doCloseContainer();
 
 [events/generated/net-minecraft-server-level-ServerPlayer-close.rules#2]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
 line: 427
 anchor:
     this.closeContainer();
@@ -6317,40 +6406,40 @@ anchor:
 
 [events/generated/net-minecraft-server-level-ServerPlayer-close.rules#3]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 971 998
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 986 1013
 anchor:
     this.closeContainer();
     }
 
 [events/generated/net-minecraft-server-level-ServerPlayer-horse.rules#1]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 996
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1011
 bind: horse=horse
 anchor:
     public void openHorseInventory(AbstractHorse horse, Container inventory) {
 
 [events/generated/net-minecraft-server-level-ServerPlayer-options.rules#1]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 895
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 910
 bind: skipSleepTimer=skipSleepTimer updateSleepingPlayers=updateSleepingPlayers
 anchor:
     public void stopSleepInBed(boolean skipSleepTimer, boolean updateSleepingPlayers) {
 
 [events/generated/net-minecraft-server-level-ServerPlayer-options.rules#2]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1267
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1282
 bind: packet=packet
 anchor:
     public void updateOptions(ServerboundClientInformationPacket packet) {
 
 [events/generated/net-minecraft-server-level-ServerPlayer-options.rules#3]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 1332
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 1347
 anchor:
         Entity camera = this.getCamera();
         this.camera = (Entity)(entity == null ? this : entity);
@@ -6358,60 +6447,60 @@ anchor:
 
 [events/generated/net-minecraft-server-level-ServerPlayer.rules#1]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 517
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 532
 bind: t=var4
 anchor:
     } catch (Throwable var4) {
 
 [events/generated/net-minecraft-server-level-ServerPlayer.rules#3]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 976
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 991
 anchor:
     if (abstractContainerMenu == null) {
 
 [events/generated/net-minecraft-world-entity-portal.rules#1]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 709
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 724
 bind: destination=destination
 anchor:
     public Entity changeDimension(ServerLevel destination) {
 
 [events/generated/net-minecraft-world-entity-portal.rules#3]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 697
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 712
 anchor:
     protected PortalInfo findDimensionEntryPoint(ServerLevel destination) {
 
 [events/generated/net-minecraft-world-entity-portal.rules#7]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 797
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 812
 bind: optional2=optional1 destWorld=destWorld destPos=destPos
 anchor:
     Optional<BlockUtil.FoundRectangle> optional1 = destWorld.getPortalForcer().createPortal(destPos, axis);
 
 [events/generated/net-minecraft-world-entity-portal.rules#8]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 749
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 764
 anchor:
     this.createEndPlatform(destination, new BlockPos(portalInfo.pos));
 
 [events/generated/net-minecraft-world-entity-portal.rules#9]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 779
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 794
 anchor:
     BlockPos.MutableBlockPos mutableBlockPos = centerPos.mutable();
 
 [events/generated/net-minecraft-world-entity-portal.rules#10]
 file: net/minecraft/server/level/ServerPlayer.java
-sha1: cc1127019ff19154369c67d8fb48e966f0c1faca
-line: 785
+sha1: 2d32cea7381167e540fa33a651e688bb2380e251
+line: 800
 bind: j=i1 k=i2
 anchor:
     world.setBlockAndUpdate(mutableBlockPos.set(centerPos).move(i1, i2, i), blockState);
@@ -6956,7 +7045,7 @@ anchor:
 
 [events/generated/net-minecraft-server-level-ServerEntity.rules#1]
 file: net/minecraft/server/level/ServerEntity.java
-sha1: a448cb9e61ac5f7eb6f702fd1b44a732242d647c
+sha1: 2c5ee1b934e96021dba8366563bb0ba24ec18f87
 line: 184
 anchor:
             this.broadcastAndSend(new ClientboundSetEntityMotionPacket(this.entity));
@@ -8987,7 +9076,7 @@ replace:
 
 [decompile/locals.rules#26]
 file: net/minecraft/server/players/PlayerList.java
-sha1: f565b4a5a9d16e7fcd2ba7f62d30ff8b24a8ce82
+sha1: be26ef0695d70224baf0334022efdc9f73cf2ce8
 line: 305
 bind: objective=displayObjective
 replace:
@@ -8995,8 +9084,8 @@ replace:
 
 [decompile/locals.rules#27]
 file: net/minecraft/server/players/PlayerList.java
-sha1: f565b4a5a9d16e7fcd2ba7f62d30ff8b24a8ce82
-line: 605
+sha1: be26ef0695d70224baf0334022efdc9f73cf2ce8
+line: 607
 bind: name=string
 replace:
     for (String string : team.getPlayers()) {
@@ -9214,7 +9303,7 @@ replace:
 
 [expr/shoulder-mount.rules#3]
 file: net/minecraft/server/players/PlayerList.java
-sha1: 0237487d4549bbd44fbcc53238e9a911039b1622
+sha1: 5b3d7d2207c6819fa8c8b7bd237d24a524870248
 line: 260
 bind: serverLevel2=serverLevel
 replace:

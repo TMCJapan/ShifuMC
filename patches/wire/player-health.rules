@@ -1,0 +1,99 @@
+# 体力の拡大表示(Player.setHealthScale / setHealthScaled)。
+#
+# Paper は LivingEntity.setHealth と getHealth を書き換え、プレイヤーの体力を CraftPlayer の欄に、拡大した値を entityData に
+# 入れる。Shifu は entityData を vanilla のまま(拡大しない値)にして、API は vanilla の値を読む
+# (patches/adapter/player-health.rules)。拡大した値は、クライアントへ送るところで作る。
+# どの rule も、拡大表示を使っていないプレイヤーでは vanilla のまま動く。
+#
+# 読んだ位置(1.21.3 までは Paper-Server の src/main/java、1.21.4 からは paper-server/patches/sources):
+#   Paper 1.14 net/minecraft/server/EntityLiving.java:988-1020、EntityPlayer.java:434、466、EntityTrackerEntry.java:361、PlayerList.java:1028
+#   Paper 1.16.5 net/minecraft/world/entity/EntityLiving.java:1179-1186、net/minecraft/server/level/EntityPlayer.java:675、707、
+#     EntityTrackerEntry.java:410、net/minecraft/server/players/PlayerList.java:1320
+#   Paper 26.4.1 net/minecraft/world/entity/LivingEntity.java.patch:488-520、net/minecraft/server/level/ServerPlayer.java.patch:267、276、
+#     ServerEntity.java.patch:128-130、net/minecraft/server/players/PlayerList.java.patch:780
+
+# 自分と周りのクライアントへ送る entityData。変わった値だけを送るとき。
+file: net/minecraft/network/syncher/SynchedEntityData.java
+vars: list
+anchor @..1.20.4:
+    this.isDirty = false;
+    return $list;
+anchor @1.20.5..:
+    dataItem.setDirty(false);
+    $list.add(dataItem.value());
+    }
+    }
+insert @..1.20.4:
+    dev.shifu.event.ScaledHealth.pack(this.entity, $list);
+insert-after @1.20.5..:
+    dev.shifu.event.ScaledHealth.pack(this.entity, $list);
+
+# 同じく、見え始めたクライアントへまとめて送るとき。
+file: net/minecraft/network/syncher/SynchedEntityData.java
+vars: list
+anchor @..1.20.4:
+    this.lock.readLock().unlock();
+    return $list;
+anchor @1.20.5..:
+    $list = new ArrayList<>();
+    }
+
+    $list.add(dataItem.value());
+    }
+    }
+insert @..1.20.4:
+    dev.shifu.event.ScaledHealth.pack(this.entity, $list);
+insert-after @1.20.5..:
+    dev.shifu.event.ScaledHealth.pack(this.entity, $list);
+
+# 変わった属性を送るとき、最大体力を拡大した値にする。
+file: net/minecraft/server/level/ServerEntity.java
+vars: attributes
+anchor @..1.21.8:
+    this.broadcastAndSend(new ClientboundUpdateAttributesPacket(this.entity.getId(), $attributes));
+anchor @1.21.9..:
+    this.synchronizer.sendToTrackingPlayersAndSelf(new ClientboundUpdateAttributesPacket(this.entity.getId(), $attributes));
+insert:
+    if (this.entity instanceof ServerPlayer) {
+        ((ServerPlayer) this.entity).getBukkitEntity().injectScaledMaxHealth($attributes, false);
+    }
+
+# 体力か満腹度が変わったときに自分へ送る体力。拡大した値で送って控えを合わせるので、vanilla の if は通らない。
+# 最大体力だけが変わると拡大した体力も変わるので、そのときも送り直す(Paper は拡大していなくても送り直す)。
+file: net/minecraft/server/level/ServerPlayer.java
+anchor:
+    if (this.getHealth() != this.lastSentHealth
+insert:
+    if (this.getBukkitEntity().isHealthScaled()) {
+        if (this.maxHealthCache != this.getMaxHealth()) {
+            this.getBukkitEntity().updateScaledHealth();
+        }
+
+        if (this.getHealth() != this.lastSentHealth
+            || this.lastSentFood != this.foodData.getFoodLevel()
+            || this.foodData.getSaturationLevel() == 0.0F != this.lastFoodSaturationZero) {
+            this.connection.send(new ClientboundSetHealthPacket(this.getBukkitEntity().getScaledHealth(), this.foodData.getFoodLevel(), this.foodData.getSaturationLevel()));
+            this.lastSentHealth = this.getHealth();
+            this.lastSentFood = this.foodData.getFoodLevel();
+            this.lastFoodSaturationZero = this.foodData.getSaturationLevel() == 0.0F;
+        }
+    }
+
+# 世界の移動
+file: net/minecraft/server/players/PlayerList.java
+anchor:
+    player.resetSentInfo();
+insert-after:
+    dev.shifu.event.ScaledHealth.resend(player);
+
+# リスポーン。Paper は respawn から sendAllPlayerInfo を呼ぶ。vanilla は呼ばない。
+file: net/minecraft/server/players/PlayerList.java
+vars: player
+anchor @..1.21.1:
+    serverPlayer.setHealth(serverPlayer.getHealth());
+anchor @1.21.3..:
+    $player.setHealth($player.getHealth());
+insert @..1.21.1:
+    dev.shifu.event.ScaledHealth.resend(serverPlayer);
+insert @1.21.3..:
+    dev.shifu.event.ScaledHealth.resend($player);
