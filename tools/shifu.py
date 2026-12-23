@@ -3,6 +3,7 @@
     python tools/shifu.py resolve <バージョン> [--tree <木>] [--adapter-tree <木>] [--base-tree <木>] [--check]
     python tools/shifu.py apply <バージョン> <木> [--adapter <木>]
     python tools/shifu.py lint
+    python tools/shifu.py fmt [--check] [<ファイル> ...]
     python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
     python tools/shifu.py src <バージョン> <出力の木>
     python tools/shifu.py javac <バージョン> <出力> [--base-tree <木>] [--adapter-tree <木>]
@@ -43,8 +44,13 @@ methods は patches/decompile/exprs.rules のうちそのバージョンに当�
 (tools/make/postcompile.sh の SemDiff に渡す)。
 port は新しい Minecraft のバージョンへ rule を移すときに使う(tools/rules/port.py)。new は versions/<新> を作り、
 check は当たらない rule などの一覧を build/<新>/port/port.md に書き、split は rule の variant を <新> で分ける。
+fmt は patches の .rules と .java.add の書き方をそろえる(tools/rules/fmt.py)。ファイルを省くと全部。規則の中身が
+変わるファイルは書かずに理由を出して 1 で終わる。--check は書かずに、差のあるファイルを並べて 1 で終わる。
+anchor / replace の字下げが変わると anchors.lock の anchor の字下げも変わるので、当て直す前に resolve する。
 lint は patches の規則の書き方と、src/event などの目印の書き方と、versions/<バージョン>/sources.lock が塊に
-戻せるかを見る。
+戻せるかを見る。続けて、どのバージョンにも当たらない規則と variant、versions/ に無いバージョンを端に書いた range、
+同じ中身の variant、with が一部のバージョンに無い規則、コメントが指すこのリポジトリのファイルが無いものを見る
+(tools/rules/rulelint.py)。誤りがあれば 1 で終わる。書き方のそろい方は fmt --check で見る。
 """
 
 import difflib
@@ -56,11 +62,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "rules"))
 
 import anchors  # noqa: E402
+import fmt  # noqa: E402
 import javacheck  # noqa: E402
 import port  # noqa: E402
 import prestage  # noqa: E402
 import pretree  # noqa: E402
 import rulefile  # noqa: E402
+import rulelint  # noqa: E402
 import srctree  # noqa: E402
 
 PATCHES = os.path.join(ROOT, "patches")
@@ -237,11 +245,66 @@ def load_src():
 
 
 def cmd_lint(args):
-    load()
-    load_pre()
+    rules = load()
+    pre = load_pre()
     load_src()
+    known = versions()
+    problems = rulelint.rules([one for stage in rules.values() for one in stage] + pre["access"] + pre["narrow"], known)
+    problems += rulelint.adds(pre["shim"] + pre["hand"], known)
+    problems += rulelint.sources(srctree.load_sources(ROOT), known)
+    problems += rulelint.paths(ROOT)
+
+    if problems:
+        for line in problems:
+            print(line, file=sys.stderr)
+
+        print(f"誤り {len(problems)} 件", file=sys.stderr)
+        return 1
+
     print("誤りなし")
     return 0
+
+
+def versions():
+    return sorted(os.listdir(os.path.join(ROOT, "versions")), key=rulefile.version_key)
+
+
+def rule_files():
+    return [os.path.join(base, name) for base, _, names in sorted(os.walk(PATCHES)) for name in sorted(names)
+            if name.endswith((".rules", ".java.add"))]
+
+
+def cmd_fmt(args):
+    check = "--check" in args
+    paths = [arg for arg in args if arg != "--check"] or rule_files()
+    known = versions()
+    changed = failed = 0
+
+    for path in paths:
+        source = os.path.abspath(path).removeprefix(PATCHES + os.sep).replace(os.sep, "/")
+
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+
+        try:
+            new = fmt.format_text(text, source, known)
+        except ValueError as problem:
+            print(problem, file=sys.stderr)
+            failed += 1
+            continue
+
+        if new == text:
+            continue
+
+        changed += 1
+        print(source)
+
+        if not check:
+            with open(path, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(new)
+
+    print(f"{len(paths)} ファイルのうち、{'差がある' if check else '書き直した'}もの {changed}、整形できないもの {failed}")
+    return 1 if failed or check and changed else 0
 
 
 def cmd_src(args):
@@ -409,7 +472,7 @@ def cmd_port(args):
 
 
 def main():
-    commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "pretree": pretree.main,
+    commands = {"resolve": cmd_resolve, "apply": cmd_apply, "lint": cmd_lint, "fmt": cmd_fmt, "pretree": pretree.main,
                 "src": cmd_src, "javac": cmd_javac, "tree": cmd_tree, "env": cmd_env, "methods": cmd_methods,
                 "port": cmd_port}
 
