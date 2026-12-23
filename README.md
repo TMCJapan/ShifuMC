@@ -68,6 +68,8 @@ JDK と Paper の clone 元は `tools/env.local.sh`(git 管理外)か環境変�
 規則は `versions/<版>/pretree.lock` と `anchors.lock` と照合して当て、合わなければ止まる。
 `required-members.txt` が変わって合わなくなったときは、`SHIFU_VERSION=<版> sh tools/make/relock.sh` で lock を作り直す。
 
+`patches/` を書き換えたら、`python tools/shifu.py fmt` で書き方をそろえ、`python tools/shifu.py lint` で version range とコメントのパスの間違いを見る。
+
 ## ライセンス
 
 GPLv3。Paper (Bukkit / CraftBukkit / Spigot 由来) のライセンスを継承する。
