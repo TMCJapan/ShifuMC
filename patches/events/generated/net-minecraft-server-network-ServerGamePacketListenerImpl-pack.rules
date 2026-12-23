@@ -1,19 +1,22 @@
 # PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
 # 1.19.4 に ServerCommonPacketListenerImpl は無いので ServerGamePacketListenerImpl に置く。
 # 1.19.4 の packet は要求の id を持たないので、helper も id を取らない。
+# 状態を CraftPlayer に控えるので、登録が無くても呼ぶ。1.16.5 までの vanilla はこの packet で何もしない。
+#
+# 読んだ位置: Paper 1.14 net/minecraft/server/network/ServerGamePacketListenerImpl.java:1602-1609、1.16.5 同:1819
 versions: ..1.16.5
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     public void handleResourcePackResponse(ServerboundResourcePackPacket packet) {
 insert-after:
-    if (dev.shifu.event.ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
-        PacketUtils.ensureRunningOnSameThread(packet, this, this.player.getLevel());
-        dev.shifu.event.PlayerEvents.resourcePackStatus(this.player, packet.action.ordinal());
-    }
+    PacketUtils.ensureRunningOnSameThread(packet, this, this.player.getLevel());
+    dev.shifu.event.PlayerEvents.resourcePackStatus(this.player, packet.action.ordinal());
 
 # PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
 # 1.20.1 に ServerCommonPacketListenerImpl は無いので ServerGamePacketListenerImpl に置く(1.19.4 と同じ)。
 # 1.20.1 の packet は要求の id を持たない(1.20.3 から)。
+#
+# 読んだ位置: Paper 1.17.1 net/minecraft/server/network/ServerGamePacketListenerImpl.java:1925、1.20.1 同:2131-2134
 versions: 1.17..1.20.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor @1.17..1.19.4:

@@ -1,0 +1,26 @@
+# ServerPlayer.transferCookieConnection。Player.isTransferred、storeCookie、transfer と、1.21.1 からは kickPlayer(String) も読む。
+#
+# Paper は ServerCommonPacketListenerImpl に CraftPlayer.TransferCookieConnection を実装させ、その構築子で自分を入れる。
+# Shifu は listener に interface を足さず、同じ中身を返す dev.shifu.event.TransferCookies を入れる。
+# PlayerLoginEvent の間の分は、null-fields-hand.rules(placeNewPlayer の先頭)と PlayerEvents.loginConnection で入れる。
+# 1.21.7 からこの欄は無い。
+#
+# 読んだ位置: Paper 1.20.5、1.20.6 net/minecraft/server/network/ServerCommonPacketListenerImpl.java:90、1.21.1 同:96、1.21.3 同:97、
+#   1.21.4、1.21.5 patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:45、1.21.6 同:43
+versions: 1.20.5..1.21.6
+file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
+anchor:
+    player.connection = this;
+insert-after @1.20.5..1.21.3:
+    player.transferCookieConnection = new dev.shifu.event.TransferCookies(connection, clientData.transferred());
+insert-after @1.21.4..1.21.6:
+    player.transferCookieConnection = new dev.shifu.event.TransferCookies(connection, cookie.transferred());
+
+# 復活。vanilla は新しい ServerPlayer を作り、同じ接続を渡す。
+versions: 1.20.5..1.21.6
+file: net/minecraft/server/level/ServerPlayer.java
+vars: oldPlayer
+anchor:
+    this.enderChestInventory = $oldPlayer.enderChestInventory;
+insert-after:
+    this.transferCookieConnection = $oldPlayer.transferCookieConnection;

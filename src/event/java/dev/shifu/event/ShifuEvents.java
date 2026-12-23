@@ -12092,6 +12092,7 @@ public final class ShifuEvents {
         // vanilla が設定の段の終わりに作るのと同じ形。設定はまだ無いので既定(Paper も同じ)
         final ServerPlayer player = new ServerPlayer(server, server.overworld(), profile,
                 net.minecraft.server.level.ClientInformation.createDefault());
+        PlayerEvents.loginConnection(player, connection);
         final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
                 player.getBukkitEntity(), connection.hostname,
                 inetAddress(connection.getRemoteAddress()), inetAddress(connection.channel.remoteAddress()));
@@ -12173,6 +12174,7 @@ public final class ShifuEvents {
         // 持ち回りの入口(hasLoginPlayer)は、まだ何も控えていないので素通りになる
         final ServerPlayer player = list.getPlayerForLogin(profile,
                 net.minecraft.server.level.ClientInformation.createDefault());
+        PlayerEvents.loginConnection(player, connection);
         final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
                 player.getBukkitEntity(), connection.hostname,
                 inetAddress(connection.getRemoteAddress()), inetAddress(connection.channel.remoteAddress()));

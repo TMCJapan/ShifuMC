@@ -1,0 +1,33 @@
+# hasPlayedBefore、getFirstPlayed、getLastPlayed、getLastSeen。CraftPlayer.readExtraData と setExtraData を呼ぶ。
+# 呼ぶ者がいなかったので、再び入っても初めて来た扱いになり、getFirstPlayed は入るたびに変わっていた。
+# Paper はメソッドの終わりで呼ぶ。読み書きする欄が vanilla と重ならないので、置き場所で結果は変わらない。
+#
+# 読んだ位置: Paper 1.14 net/minecraft/server/level/ServerPlayer.java:332、381、1.16.5 同:421、507、1.20.1 同:533、624、
+#   1.21.3 同:655、733、1.21.4 patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:134、155、1.21.6 同:132、140、
+#   26.4.1 同:124、162
+# ファイルの更新日時: Paper 1.14 net/minecraft/world/level/storage/LevelStorage.java:261、1.16.5 PlayerDataStorage.java:90、
+#   1.21.4 PlayerDataStorage.java.patch:90、26.4.1 net/minecraft/server/network/config/PrepareSpawnTask.java.patch:189
+file: net/minecraft/server/level/ServerPlayer.java
+vars: data
+anchor:
+    super.readAdditionalSaveData($data);
+insert-after:
+    dev.shifu.event.PlayedData.read(this, $data);
+
+file: net/minecraft/server/level/ServerPlayer.java
+vars: data
+anchor:
+    super.addAdditionalSaveData($data);
+insert-after:
+    dev.shifu.event.PlayedData.write(this, $data);
+
+# 復活。Paper は同じ ServerPlayer を使い回すが、vanilla は新しい ServerPlayer に中身を写す。loginTime を写さないと 0 になり、
+# 退出のときに 0 が保存されて getLastLogin が 0 を返した。
+# 読んだ位置: Paper 1.16.5 net/minecraft/server/players/PlayerList.java:854、1.21.3 同:781、
+#   1.21.4 patches/sources/net/minecraft/server/players/PlayerList.java.patch:631、26.4.1 同:490
+file: net/minecraft/server/level/ServerPlayer.java
+vars: oldPlayer
+anchor:
+    this.enderChestInventory = $oldPlayer.enderChestInventory;
+insert-after:
+    this.loginTime = $oldPlayer.loginTime;

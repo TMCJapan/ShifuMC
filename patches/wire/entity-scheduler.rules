@@ -1,0 +1,44 @@
+# Entity.getScheduler()。EntityScheduler を回す所と、実体が消えたときに retire する所。
+# 回すのは net-minecraft-server-MinecraftServer.rules の「毎 tick のスケジューラ実行」。
+#
+# 読んだ位置: Paper 1.20.1 net/minecraft/world/entity/Entity.java:261、4661-4692、net/minecraft/server/players/PlayerList.java:652-656、
+#   1.21.4 patches/sources/net/minecraft/world/entity/Entity.java.patch:104、1744-1757、
+#   patches/sources/net/minecraft/server/players/PlayerList.java.patch:429、
+#   26.4.1 Entity.java.patch:102、1909-1927、PlayerList.java.patch:363
+
+# Paper と同じ名前。CraftEntity を作らずに読む。
+versions: 1.20.1..
+file: net/minecraft/world/entity/Entity.java
+anchor @1.20.1..1.21.3:
+    private CraftEntity bukkitEntity;
+anchor @1.21.4..1.21.5:
+    private @Nullable org.bukkit.craftbukkit.entity.CraftEntity bukkitEntity;
+anchor @1.21.6..1.21.10:
+    private volatile @Nullable org.bukkit.craftbukkit.entity.CraftEntity bukkitEntity; // Paper - Folia schedulers - volatile
+anchor @1.21.11..:
+    private volatile org.bukkit.craftbukkit.entity.@Nullable CraftEntity bukkitEntity; // Paper - Folia schedulers - volatile
+insert-after:
+    public org.bukkit.craftbukkit.entity.CraftEntity getBukkitEntityRaw() {
+        return this.bukkitEntity;
+    }
+
+versions: 1.20.1..
+file: net/minecraft/world/entity/Entity.java
+vars: reason
+anchor @1.20.1..1.21.1:
+    this.getPassengers().forEach(Entity::stopRiding);
+    this.levelCallback.onRemove($reason);
+anchor @1.21.3..:
+    this.levelCallback.onRemove($reason);
+    this.onRemoval($reason);
+insert-after:
+    dev.shifu.event.EntitySchedulers.removed(this, $reason);
+
+# プレイヤーの退出
+versions: 1.20.1..
+file: net/minecraft/server/players/PlayerList.java
+vars: level
+anchor:
+    $level.removePlayerImmediately(player, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+insert-after:
+    dev.shifu.event.EntitySchedulers.retire(player);

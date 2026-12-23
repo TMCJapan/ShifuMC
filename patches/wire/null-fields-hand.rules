@@ -36,6 +36,9 @@ insert-after:
 
 # ServerPlayer.loginTime(placeNewPlayer の先頭。OfflinePlayer#getLastPlayed が読む)
 # 読んだ位置: patches/sources/net/minecraft/server/players/PlayerList.java.patch(Replace OfflinePlayer#getLastPlayed)
+#
+# 1.20.5 から 1.21.6 は、続けて ServerPlayer.transferCookieConnection も入れる(patches/wire/transfer-cookie.rules)。
+# この行のすぐ後で PlayerLoginEvent が出て、プラグインはその中で isTransferred を呼べる。
 file: net/minecraft/server/players/PlayerList.java
 vars: profileCache gameProfile
 anchor @..1.21.8:
@@ -43,8 +46,14 @@ anchor @..1.21.8:
     GameProfileCache $profileCache = this.server.getProfileCache();
 anchor @1.21.9..:
     NameAndId $gameProfile = player.nameAndId();
-insert:
+insert @..1.20.4,1.21.7..:
     player.loginTime = System.currentTimeMillis();
+insert @1.20.5..1.21.3:
+    player.loginTime = System.currentTimeMillis();
+    player.transferCookieConnection = new dev.shifu.event.TransferCookies(connection, clientData.transferred());
+insert @1.21.4..1.21.6:
+    player.loginTime = System.currentTimeMillis();
+    player.transferCookieConnection = new dev.shifu.event.TransferCookies(connection, cookie.transferred());
 
 # ServerPlayer.compassTarget。Paper は send() で既定のスポーン位置の packet を見て入れる。
 # 読んだ位置: patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch(send)
@@ -138,6 +147,7 @@ insert:
 
 # InventoryMenu.player。shim の getBukkitView が読む。繋がないと
 # CraftHumanEntity.getOpenInventory() が NPE になる。
+# 2x2 の格子の持ち主と結果欄は menu-owners.rules。
 versions: ..1.21.1
 file: net/minecraft/world/inventory/InventoryMenu.java
 anchor @..1.15.2:
@@ -147,16 +157,21 @@ anchor @1.16.1..1.21.1:
 insert-after:
     this.player = inventory;
 
-# ChestMenu.player。同じく getBukkitView が読む。
-versions: ..1.21.1
+# ChestMenu.player。同じく getBukkitView が読む。1.21.5 から欄の名前は inventory。
+# 読んだ位置: Paper 1.21.3 net/minecraft/world/inventory/ChestMenu.java:84、
+#   1.21.4、1.21.5、26.4.1 patches/sources/net/minecraft/world/inventory/ChestMenu.java.patch:45
 file: net/minecraft/world/inventory/ChestMenu.java
 vars: rows
 anchor:
     this.containerRows = $rows;
 insert-after @..1.15.2:
     this.player = inventory;
-insert-after @1.16.1..1.21.1:
+insert-after @1.16.1..1.21.4:
     this.player = playerInventory;
+insert-after @1.21.5..1.21.11:
+    this.inventory = playerInventory;
+insert-after @26.1.1..:
+    this.inventory = inventory;
 
 # ShulkerBoxMenu.player。同じく getBukkitView が読む。
 versions: ..1.15.2
@@ -167,14 +182,23 @@ anchor:
 insert-after:
     this.player = inventory;
 
-# ShulkerBoxMenu.player。同じく getBukkitView が読む。
-versions: 1.16.1..1.21.1
+# ShulkerBoxMenu.player。同じく getBukkitView が読む。1.21.5 から欄の名前は inventory。
+# 読んだ位置: Paper 1.21.3 net/minecraft/world/inventory/ShulkerBoxMenu.java:41、
+#   1.21.4、1.21.5、26.4.1 patches/sources/net/minecraft/world/inventory/ShulkerBoxMenu.java.patch:34
+versions: 1.16.1..
 file: net/minecraft/world/inventory/ShulkerBoxMenu.java
-anchor:
+anchor @1.16.1..1.21.3:
     checkContainerSize(inventory, 27);
     this.container = inventory;
-insert-after:
+anchor @1.21.4..:
+    checkContainerSize(container, 27);
+    this.container = container;
+insert-after @1.16.1..1.21.4:
     this.player = playerInventory;
+insert-after @1.21.5..1.21.11:
+    this.inventory = playerInventory;
+insert-after @26.1.1..:
+    this.inventory = inventory;
 
 # SculkSpreader.level。SculkBloomEvent が読む。Paper は updateCursors で入れる。
 versions: 1.19..1.19.4

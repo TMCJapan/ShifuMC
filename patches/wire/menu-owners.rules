@@ -1,0 +1,88 @@
+# 開いた人・持ち主の欄。shim が足した private の欄で、Paper は構築子で受け取る。
+# vanilla の構築子はプレイヤーを受け取らないので、作った後に入れるメソッドを足して、知っている所から呼ぶ。
+
+# LecternMenu.player。getBukkitView と PlayerTakeLecternBookEvent が読む。呼ぶのは patches/expr/menu-owners.rules。
+# 読んだ位置: Paper 1.14 net/minecraft/world/inventory/LecternMenu.java:53、1.16.5 同:56、1.21.3 同:61、
+#   1.21.4、26.4.1 patches/sources/net/minecraft/world/inventory/LecternMenu.java.patch:43
+file: net/minecraft/world/inventory/LecternMenu.java
+anchor:
+    private org.bukkit.entity.Player player;
+insert-after:
+    public LecternMenu shifuPlayer(final net.minecraft.world.entity.player.Player player) {
+        this.player = (org.bukkit.entity.Player) player.getBukkitEntity();
+        return this;
+    }
+
+# 作業台と 2x2 の格子の持ち主。getOwner(Inventory.getHolder)と getLocation が読む。
+# 読んだ位置: Paper 1.16.5 net/minecraft/world/inventory/CraftingContainer.java:54-84、
+#   1.20.1、1.21.3 net/minecraft/world/inventory/TransientCraftingContainer.java:55-86、
+#   1.21.4、26.4.1 patches/sources/net/minecraft/world/inventory/TransientCraftingContainer.java.patch:65-67
+file @..1.19.4: net/minecraft/world/inventory/CraftingContainer.java
+file @1.20..: net/minecraft/world/inventory/TransientCraftingContainer.java
+anchor:
+    private Player owner;
+insert-after:
+    void shifuOwner(final Player player) {
+        this.owner = player;
+    }
+
+# 2x2 の格子。結果欄は Inventory.setMaxStackSize が読む。1.21.3 からは AbstractCraftingMenu で入れている。
+# 読んだ位置: Paper 1.14 net/minecraft/world/inventory/InventoryMenu.java:40、1.16.5 同:45-46、1.20.1 同:58-59
+file: net/minecraft/world/inventory/InventoryMenu.java
+anchor @..1.15.2:
+    this.active = flag;
+    this.owner = player;
+anchor @1.16.1..1.21.3:
+    this.active = onServer;
+    this.owner = owner;
+anchor @1.21.4..:
+    this.active = active;
+    this.owner = owner;
+insert-after @..1.15.2:
+    this.craftSlots.resultInventory = this.resultSlots;
+    this.craftSlots.shifuOwner(player);
+insert-after @1.16.1..1.19.4:
+    this.craftSlots.resultInventory = this.resultSlots;
+    this.craftSlots.shifuOwner(owner);
+insert-after @1.20..1.21.1:
+    ((TransientCraftingContainer) this.craftSlots).resultInventory = this.resultSlots;
+    ((TransientCraftingContainer) this.craftSlots).shifuOwner(owner);
+insert-after @1.21.3..:
+    ((TransientCraftingContainer) this.craftSlots).shifuOwner(owner);
+
+# 作業台。1.20 からの結果欄は null-fields-hand.rules で入れている。
+# 読んだ位置: Paper 1.14 net/minecraft/world/inventory/CraftingMenu.java:41、1.16.5 同:41-42、1.20.1 同:46-47、
+#   1.21.3 net/minecraft/world/inventory/AbstractCraftingMenu.java:24、
+#   1.21.4、26.4.1 patches/sources/net/minecraft/world/inventory/AbstractCraftingMenu.java.patch:18
+file: net/minecraft/world/inventory/CraftingMenu.java
+anchor @..1.15.2,26.1.1..:
+    this.player = inventory.player;
+anchor @1.16.1..1.21.11:
+    this.player = playerInventory.player;
+insert-after @..1.19.4:
+    this.craftSlots.resultInventory = this.resultSlots;
+    this.craftSlots.shifuOwner(this.player);
+insert-after @1.20..:
+    ((TransientCraftingContainer) this.craftSlots).shifuOwner(this.player);
+
+# PlayerEnderChestContainer.owner。1.21.8 から getOwner(Inventory.getHolder)が読む。それより前は null を返す。
+# 作る所は patches/expr/menu-owners.rules。Paper の復活は同じ ServerPlayer を使い回すが、vanilla は新しい ServerPlayer に
+# 入れ物を渡すので、持ち主も替える。
+# 読んだ位置: Paper 1.21.8、26.4.1 patches/sources/net/minecraft/world/inventory/PlayerEnderChestContainer.java.patch
+versions: 1.21.8..
+file: net/minecraft/world/inventory/PlayerEnderChestContainer.java
+anchor:
+    private Player owner;
+insert-after:
+    public PlayerEnderChestContainer shifuOwner(final Player player) {
+        this.owner = player;
+        return this;
+    }
+
+versions: 1.21.8..
+file: net/minecraft/server/level/ServerPlayer.java
+vars: oldPlayer
+anchor:
+    this.enderChestInventory = $oldPlayer.enderChestInventory;
+insert-after:
+    this.enderChestInventory.shifuOwner(this);

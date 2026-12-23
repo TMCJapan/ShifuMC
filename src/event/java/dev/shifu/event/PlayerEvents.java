@@ -5618,14 +5618,18 @@ public final class PlayerEvents {
 
 
 // PlayerEvents.resourcePackStatus @1.20.4..1.21.1
-    /** PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。 */
+    /** PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。状態は登録が無くても控える(getResourcePackStatus が読む)。 */
     public static void resourcePackStatus(final ServerPlayer player, final java.util.UUID id, final int action) {
+        final org.bukkit.event.player.PlayerResourcePackStatusEvent.Status status =
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action];
+        player.getBukkitEntity().resourcePackStatus = status;
+
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
             return;
         }
 
         new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(), id,
-                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action]).callEvent();
+                status).callEvent();
     }
 
 
@@ -5633,64 +5637,83 @@ public final class PlayerEvents {
 // PlayerEvents.resourcePackStatus @..1.15.2
     /**
      * PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
+     * 状態は登録が無くても控える(getResourcePackStatus が読む)。
      *
      * <p>1.19.4 の構築子はパックの id を取らない。受け側も 1.19.4 に
      * {@code ServerCommonPacketListenerImpl} が無いので、{@code ServerPlayer} で受ける。
      */
     public static void resourcePackStatus(final ServerPlayer player, final int action) {
+        final org.bukkit.event.player.PlayerResourcePackStatusEvent.Status status =
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action];
+        player.getBukkitEntity().setResourcePackStatus(status);
+
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
             return;
         }
 
         new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(),
-                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action]).callEvent();
+                status).callEvent();
     }
 
 
 // PlayerEvents.resourcePackStatus @1.16.1..1.19.4
     /**
      * PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
+     * 状態は登録が無くても控える(getResourcePackStatus が読む)。
      *
      * <p>1.19.4 の構築子はパックの id を取らない。受け側も 1.19.4 に
      * {@code ServerCommonPacketListenerImpl} が無いので、{@code ServerPlayer} で受ける。
      */
     public static void resourcePackStatus(final ServerPlayer player, final int action) {
+        final org.bukkit.event.player.PlayerResourcePackStatusEvent.Status status =
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action];
+        player.getBukkitEntity().setResourcePackStatus(status);
+
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
             return;
         }
 
         new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(),
-                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action]).callEvent();
+                status).callEvent();
     }
 
 
 // PlayerEvents.resourcePackStatus @1.20..1.20.1
     /**
      * PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
+     * 状態は登録が無くても控える(getResourcePackStatus が読む)。
      *
      * <p>1.20.1 の packet はパックの id を持たない(1.20.3 から)。受け側も 1.20.1 に
      * {@code ServerCommonPacketListenerImpl} が無いので、{@code ServerPlayer} で受ける。
      */
     public static void resourcePackStatus(final ServerPlayer player, final int action) {
+        final org.bukkit.event.player.PlayerResourcePackStatusEvent.Status status =
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action];
+        player.getBukkitEntity().setResourcePackStatus(status);
+
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
             return;
         }
 
         new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(),
-                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action]).callEvent();
+                status).callEvent();
     }
 
 
 // PlayerEvents.resourcePackStatus @1.20.2
-    /** PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。 */
+    /** PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。状態は登録が無くても控える(getResourcePackStatus が読む)。 */
     public static void resourcePackStatus(final ServerPlayer player, final int action) {
+        final org.bukkit.event.player.PlayerResourcePackStatusEvent.Status status =
+                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action];
+        player.getBukkitEntity().setResourcePackStatus(status);
+
         if (!ShifuEvents.listening(org.bukkit.event.player.PlayerResourcePackStatusEvent.getHandlerList())) {
             return;
         }
 
         // 1.20.2 の構築子はパックの id を取らない(1 つのパックだけを扱う。複数は 1.20.3 から)
         new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(),
-                org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[action]).callEvent();
+                status).callEvent();
     }
 
 // PlayerEvents.advancementCriterion @1.20.2..1.21.1
@@ -7894,6 +7917,18 @@ public final class PlayerEvents {
         private ServerPlayer player;
     }
 
+// PlayerEvents.loginConnection @1.20.2..1.20.4
+    /** ServerPlayer.transferCookieConnection は 1.20.5 から。 */
+    private static void loginConnection(final ServerPlayer player, final net.minecraft.network.Connection connection) {
+    }
+
+// PlayerEvents.loginConnection @1.20.5..1.21.6
+    /** ログインの段の PlayerLoginEvent で isTransferred などを呼べるようにする。Paper も canPlayerLogin で入れる。 */
+    static void loginConnection(final ServerPlayer player, final net.minecraft.network.Connection connection) {
+        player.transferCookieConnection = new TransferCookies(connection,
+                ((net.minecraft.server.network.ServerLoginPacketListenerImpl) connection.getPacketListener()).transferred);
+    }
+
 // PlayerEvents.playerLoginCheck @1.20.2..1.21.1
     /**
      * PlayerLoginEvent(login-event = paper のとき)。ログインの段(verifyLoginAndFinishConnectionSetup)で、
@@ -7943,6 +7978,7 @@ public final class PlayerEvents {
         // 持ち回りの入口(hasLoginPlayer)は、まだ何も控えていないので素通りになる
         final ServerPlayer player = list.getPlayerForLogin(profile,
                 net.minecraft.server.level.ClientInformation.createDefault());
+        loginConnection(player, connection);
         final java.net.InetAddress address =
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null

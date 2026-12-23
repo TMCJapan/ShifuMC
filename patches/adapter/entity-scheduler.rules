@@ -1,0 +1,13 @@
+# EntityScheduler.isRetired()。1.21.6 からの Paper にあるもの。dev.shifu.event.EntitySchedulers が retire を 2 度呼ばないために読む。
+#
+# 読んだ位置: Paper 1.21.6、26.4.1 io/papermc/paper/threadedregions/EntityScheduler.java(26.4.1 は 90-101)
+versions: 1.20.1..1.21.5
+file: io/papermc/paper/threadedregions/EntityScheduler.java
+replace:
+    private final ArrayDeque<ScheduledTask> currentlyExecuting = new ArrayDeque<>();
+with:
+    private final ArrayDeque<ScheduledTask> currentlyExecuting = new ArrayDeque<>();
+
+    public boolean isRetired() {
+        return this.tickCount == RETIRED_TICK_COUNT;
+    }
