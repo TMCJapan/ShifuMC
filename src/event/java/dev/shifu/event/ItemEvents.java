@@ -4740,11 +4740,11 @@ public final class ItemEvents {
     }
 
 // ItemEvents.convert @..1.14
+    // PlayerTakeLecternBookEvent は、
+    // 1.14 の Paper-API に無い
     /** 1.18.2 のビーコンは MobEffect を Optional で持つ。Bukkit の型へ。 */
     private static org.bukkit.potion.PotionEffectType convert(
-            final java.util.Optional<net.minecraft.world.effect.    // PlayerTakeLecternBookEvent は 1.14 の Paper-API に無い
-
-MobEffect> effect) {
+            final java.util.Optional<net.minecraft.world.effect.MobEffect> effect) {
         return effect.map(one -> org.bukkit.potion.PotionEffectType.getById(net.minecraft.world.effect.MobEffect.getId(one)))
                 .orElse(null);
     }

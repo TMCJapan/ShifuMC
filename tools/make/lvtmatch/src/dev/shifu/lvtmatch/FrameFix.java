@@ -96,8 +96,8 @@ public final class FrameFix {
                 urls.add(entry.toUri().toURL());
             } else {
                 // 黙って捨てると、ライブラリが 1 つも載らないまま「class not found」で
-                // 全クラスが失敗する($PW/run-shifu/libraries は bundler を 1 度
-                // 走らせるまで無いので、まっさらな $PW ではここに来る)。
+                // 全クラスが失敗する($BUILD/run/libraries は bundler を 1 度
+                // 走らせるまで無いので、まっさらな $BUILD ではここに来る)。
                 throw new IllegalStateException("クラスパスが無い: " + entry);
             }
         }

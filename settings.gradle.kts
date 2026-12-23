@@ -5,5 +5,5 @@ rootProject.name = "shifu"
 include("shifu-bootstrap")
 
 // 発火層(src/event)の型チェックと IDE 用。組んだサーバーの jar が無ければ飛ばす。
-// 本番のコンパイルは once.sh が Paper のツリーへ写して行う。
+// 本番のコンパイルは tools/make/closure.sh が Paper のツリーへ写して行う。
 include("shifu-events")

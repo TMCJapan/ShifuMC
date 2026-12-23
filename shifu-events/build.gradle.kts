@@ -14,12 +14,9 @@ sourceSets.named("main") {
 
 // 発火層は Paper のサーバー jar に対してコンパイルする。組んだあとにしか無いので、
 // 無ければこのプロジェクトのコンパイルは飛ばす。
-val paperDir = providers.environmentVariable("SHIFU_PAPER")
-    .map { file(it) }
-    .orElse(providers.provider { rootProject.projectDir.parentFile.resolve(".pw") })
-
-val serverJars = paperDir.map { pw ->
-    val run = pw.resolve("run-shifu")
+// 置き場は build/<バージョン>/run。このプロジェクトは build/<バージョン>/src に書き出したものを使う。
+val serverJars = providers.provider {
+    val run = rootProject.projectDir.parentFile.resolve("run")
     val versions = run.resolve("versions")
     val jars = mutableListOf<File>()
 
@@ -58,7 +55,7 @@ tasks.withType<JavaCompile>().configureEach {
         val ok = serverJars.get().isNotEmpty()
 
         if (!ok) {
-            logger.lifecycle("サーバーの jar が無いので飛ばす(sh tools/run-server.sh で組む)")
+            logger.lifecycle("サーバーの jar が無いので飛ばす(sh tools/make/build.sh <バージョン> で組む)")
         }
 
         ok
