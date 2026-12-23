@@ -22,12 +22,12 @@ anchor @..1.20.4:
     this.connection.setListener(new ServerLoginPacketListenerImpl(this.server, this.connection));
 anchor @1.20.5..:
     this.connection.setupInboundProtocol(LoginProtocols.SERVERBOUND, new ServerLoginPacketListenerImpl(this.server, this.connection, $transfer));
-insert-after @1.15..1.15.1:
-    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, clientIntentionPacket.hostName, clientIntentionPacket.port)) {
-        return;
-    }
 insert-after @..1.14.4,1.15.2..1.16.5:
     if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, packet.hostName, packet.port)) {
+        return;
+    }
+insert-after @1.15..1.15.1:
+    if (!dev.shifu.event.ProxyForwarding.handshake(this.connection, clientIntentionPacket.hostName, clientIntentionPacket.port)) {
         return;
     }
 insert-after @1.17..1.19.1:
@@ -64,16 +64,16 @@ anchor @1.20.5..26.3:
 anchor @26.4.1..:
     .send(new ClientboundKeyPacket(commonInfo.salt(), "server", this.sessionKeyExchange.publicKey(), commonInfo.authenticationRequested()));
     } else {
+insert-after @..1.19.2,1.21.3..:
+    if (!dev.shifu.event.ProxyForwarding.offlineLogin(this)) {
+        return;
+    }
 insert-after @1.19.3..1.20.1:
     if (!dev.shifu.event.ProxyForwarding.offlineLogin(this, packet.name())) {
         return;
     }
 insert-after @1.20.2..1.21.1:
     if (!dev.shifu.event.ProxyForwarding.offlineLogin(this, this.requestedUsername)) {
-        return;
-    }
-insert-after @..1.19.2,1.21.3..:
-    if (!dev.shifu.event.ProxyForwarding.offlineLogin(this)) {
         return;
     }
 
@@ -90,12 +90,12 @@ anchor @1.21.9..1.21.10:
     ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameProfile.name(), gameProfile.id());
 anchor @1.21.11..:
     ServerLoginPacketListenerImpl.this.serverActivityMonitor.reportLoginActivity();
-insert-after @1.20.2..1.21.1:
-    if (!dev.shifu.event.ProxyForwarding.onlineLogin(this)) {
-        return;
-    }
 insert-after @..1.20.1,1.21.3..:
     if (!dev.shifu.event.ProxyForwarding.onlineLogin(ServerLoginPacketListenerImpl.this)) {
+        return;
+    }
+insert-after @1.20.2..1.21.1:
+    if (!dev.shifu.event.ProxyForwarding.onlineLogin(this)) {
         return;
     }
 
@@ -142,7 +142,7 @@ insert @26.1.1..:
 versions: 1.20.2..
 file: net/minecraft/server/dedicated/DedicatedServer.java
 vars: properties
-anchor @1.20.2..1.20.2:
+anchor @1.20.2:
     return $properties.enforceSecureProfile && $properties.onlineMode && this.services.profileKeySignatureValidator() != null;
 anchor @1.20.4..:
     return $properties.enforceSecureProfile && $properties.onlineMode && this.services.canValidateProfileKeys();

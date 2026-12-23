@@ -24,7 +24,7 @@ insert @..1.14.2:
     // CraftWorld.getName() が読む。Shifu は 1 つのフォルダに 3 次元を置くため、ここで分けた名前を欄に入れる
     ((net.minecraft.server.level.ServerLevel) this).bukkitName = shifuBukkitName;
     this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, dimensionType == DimensionType.NETHER ? org.bukkit.World.Environment.NETHER : dimensionType == DimensionType.THE_END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.NORMAL);
-insert @1.14.3..1.14.3:
+insert @1.14.3:
     // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
     // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
     final String shifuLevelName = levelData.getLevelName();
@@ -62,12 +62,12 @@ versions: 1.16.1..1.21.1
 file: net/minecraft/world/level/Level.java
 vars: properties
 anchor @1.16.1..1.19.3:
-        this.profiler = profiler;
-        this.levelData = $properties;
+    this.profiler = profiler;
+    this.levelData = $properties;
 anchor @1.19.4..1.21.1:
-        this.registryAccess = registryManager;
-        this.damageSources = new DamageSources(registryManager);
-insert @1.16.1..1.16.1:
+    this.registryAccess = registryManager;
+    this.damageSources = new DamageSources(registryManager);
+insert @1.16.1:
     // Paper は構築子の頭で spigotConfig と paperConfig を作る。CraftWorld の構築子は paperConfig を読むので、
     // CraftWorld より先に作る。世界の名前は CraftBukkit の並べ方(overworld はそのまま、他は _nether / _the_end)。
     final net.minecraft.server.MinecraftServer shifuServer = net.minecraft.server.MinecraftServer.getServer();
@@ -231,13 +231,13 @@ insert-after @1.20.5..1.21.1:
 # Paper は Level の構築子で this.world = new CraftWorld((ServerLevel) this, worldKey, biomeProvide
 versions: 1.21.3..
 file: net/minecraft/world/level/Level.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.damageSources = new DamageSources(registryManager);
 anchor @1.21.4..1.21.8:
-            this.damageSources = new DamageSources(registryAccess);
+    this.damageSources = new DamageSources(registryAccess);
 anchor @1.21.9..:
-            this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
-            this.damageSources = new DamageSources(registryAccess);
+    this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
+    this.damageSources = new DamageSources(registryAccess);
 insert-after @1.21.3..26.1.1:
     this.world = new org.bukkit.craftbukkit.CraftWorld((net.minecraft.server.level.ServerLevel) this, null, null, dimension == Level.OVERWORLD ? org.bukkit.World.Environment.NORMAL : dimension == Level.NETHER ? org.bukkit.World.Environment.NETHER : dimension == Level.END ? org.bukkit.World.Environment.THE_END : org.bukkit.World.Environment.CUSTOM);
 insert-after @26.1.2..:

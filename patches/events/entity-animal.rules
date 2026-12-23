@@ -136,7 +136,7 @@ versions: 1.21..
 file: net/minecraft/world/entity/TamableAnimal.java
 anchor @1.21..1.21.3:
     this.moveTo((double)x + 0.5, (double)y, (double)z + 0.5, this.getYRot(), this.getXRot());
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     this.moveTo(x + 0.5, y, z + 0.5, this.getYRot(), this.getXRot());
 anchor @1.21.5..:
     this.snapTo(x + 0.5, y, z + 0.5, this.getYRot(), this.getXRot());
@@ -166,12 +166,12 @@ insert @1.14.1..1.21.1:
             org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED)) {
         return;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.AnimalEvents.careerChangeGoesOn($villager, $profession,
             org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED, world)) {
         return;
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (!dev.shifu.event.AnimalEvents.careerChangeGoesOn($villager, $profession,
             org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.EMPLOYED, level)) {
         return;
@@ -232,7 +232,7 @@ insert @1.19.3..1.21.3:
             return true;
         }
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.VillagerCareerChangeEvent.class)) {
         final VillagerProfession shifuProfession = dev.shifu.event.AnimalEvents.careerChange(
                 $villager, VillagerProfession.NONE, org.bukkit.event.entity.VillagerCareerChangeEvent.ChangeReason.LOSING_JOB);
@@ -267,14 +267,14 @@ file @..1.21.10: net/minecraft/world/entity/npc/Villager.java
 file @1.21.11..: net/minecraft/world/entity/npc/villager/Villager.java
 vars: playerReputation offer
 anchor @..1.18:
-                merchantOffer.addToSpecialPriceDiff(-Mth.floor($playerReputation * merchantOffer.getPriceMultiplier()));
+    merchantOffer.addToSpecialPriceDiff(-Mth.floor($playerReputation * merchantOffer.getPriceMultiplier()));
 anchor @1.18.1..:
     $offer.resetUses();
 insert @..1.17.1:
     if (dev.shifu.event.AnimalEvents.replenishTradeListening()) {
         dev.shifu.event.AnimalEvents.replenishTrade(this, merchantOffer, -Mth.floor($playerReputation * merchantOffer.getPriceMultiplier()));
     } else {
-insert @1.18..1.18:
+insert @1.18:
     if (dev.shifu.event.AnimalEvents.replenishTrade(this, merchantOffer, $playerReputation)) {
 insert @1.18.1..:
     if (dev.shifu.event.AnimalEvents.replenishTrade(this, $offer)) {
@@ -288,22 +288,22 @@ count @1.18.1..: 2
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java.patch
 file @..1.15.2: net/minecraft/world/entity/ai/behavior/MakeLove.java
 file @1.16.1..: net/minecraft/world/entity/ai/behavior/VillagerMakeLove.java
-anchor @1.15.1..1.16.1:
-    first.setAge(6000);
 anchor @..1.15,1.16.2..1.16.4:
     villager.setAge(6000);
+anchor @1.15.1..1.16.1:
+    first.setAge(6000);
 anchor @1.16.5..1.21.11:
     parent.setAge(6000);
 anchor @26.1.1..:
     source.setAge(6000);
-insert @1.15.1..1.16.1:
-    final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
-    final int shifuSourceAge = shifuBreedListening ? first.getAge() : 0;
-    final int shifuTargetAge = shifuBreedListening ? second.getAge() : 0;
 insert @..1.15,1.16.2..1.16.4:
     final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
     final int shifuSourceAge = shifuBreedListening ? villager.getAge() : 0;
     final int shifuTargetAge = shifuBreedListening ? villager1.getAge() : 0;
+insert @1.15.1..1.16.1:
+    final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
+    final int shifuSourceAge = shifuBreedListening ? first.getAge() : 0;
+    final int shifuTargetAge = shifuBreedListening ? second.getAge() : 0;
 insert @1.16.5..1.21.11:
     final boolean shifuBreedListening = dev.shifu.event.AnimalEvents.breedListening();
     final int shifuSourceAge = shifuBreedListening ? parent.getAge() : 0;
@@ -543,7 +543,7 @@ insert-after @1.21.10..:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/animal/nautilus/AbstractNautilus.java.patch
 versions: 1.21.11..
 file: net/minecraft/world/entity/animal/nautilus/AbstractNautilus.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     private void tryToTame(Player player) {
     if (this.random.nextInt(3) == 0) {
 anchor @26.1.1..:
@@ -783,14 +783,14 @@ insert @1.16.1..1.19.4:
         $partner.resetLove();
         return;
     }
-insert @1.21.3..1.21.3:
-    if (!dev.shifu.event.AnimalEvents.breed(this, $partner, $offspring)) {
-        return;
-    }
 insert @1.20..1.21.1,1.21.4..:
     if (!dev.shifu.event.AnimalEvents.breed(this, $partner, $offspring)) {
         this.resetLove();
         $partner.resetLove();
+        return;
+    }
+insert @1.21.3:
+    if (!dev.shifu.event.AnimalEvents.breed(this, $partner, $offspring)) {
         return;
     }
 
@@ -808,14 +808,14 @@ anchor @26.1.1..:
     if ($loveCause != null) {
         $loveCause.awardStat(Stats.ANIMALS_BRED);
         CriteriaTriggers.BRED_ANIMALS.trigger($loveCause, this.animal, this.partner, offspring);
-insert @1.21.3..1.21.3:
-    if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, fox)) {
-        return;
-    }
 insert @..1.21.1,1.21.4..1.21.11:
     if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, fox)) {
         this.animal.resetLove();
         this.partner.resetLove();
+        return;
+    }
+insert @1.21.3:
+    if (!dev.shifu.event.AnimalEvents.breed(this.animal, this.partner, fox)) {
         return;
     }
 insert @26.1.1..:
@@ -1044,7 +1044,7 @@ insert-after @1.14.1..1.21.1:
     if (!dev.shifu.event.AnimalEvents.silentPickup()) {
         $itemStack = item.getItem();
     }
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     if (!dev.shifu.event.AnimalEvents.pickupItem(this, itemEntity, $itemStack.getCount() - 1)) {
         return;
     }
@@ -1108,7 +1108,7 @@ file @1.21.11..: net/minecraft/world/entity/animal/pig/Pig.java
 vars: level
 anchor @..1.21.1:
     $level.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_SWORD));
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), zombifiedPiglinx -> {
 anchor @1.21.4..1.21.11:
     ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), mob -> {
@@ -1127,7 +1127,7 @@ insert @1.17.1..1.21.1:
     if (!dev.shifu.event.AnimalEvents.pigZap(this, lightning, $level)) {
         return;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.AnimalEvents.pigZap(this, lightning, world)) {
         return;
     }
@@ -1163,7 +1163,7 @@ insert-after @1.21.3..:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/Creeper.java.patch(CreeperIgniteEvent)
 file: net/minecraft/world/entity/monster/Creeper.java
 anchor @..1.21.1:
-        this.entityData.set(DATA_IS_IGNITED, true);
+    this.entityData.set(DATA_IS_IGNITED, true);
 anchor @1.21.3..:
     public void ignite() {
 insert @..1.21.1:
@@ -1239,10 +1239,10 @@ file @1.21.11..: net/minecraft/world/entity/monster/zombie/Zombie.java
 vars: target difficulty
 anchor @..1.20.4:
     $target.setSecondsOnFire(2 * (int)$difficulty);
-anchor @1.21..1.21.3:
-    $target.igniteForSeconds((float)(2 * (int)$difficulty));
 anchor @1.20.5..1.20.6,1.21.4..:
     $target.igniteForSeconds(2 * (int)$difficulty);
+anchor @1.21..1.21.3:
+    $target.igniteForSeconds((float)(2 * (int)$difficulty));
 insert:
     // 秒数が変わったときは発火層が点火する(秒数を局所変数に受けると、公式の doHurtTarget にも
     // float があるので @Local float の候補が増える)
@@ -1423,20 +1423,20 @@ anchor @1.15..1.19.4:
     slime.moveTo(this.getX() + $f1, this.getY() + 0.5, this.getZ() + $f2, this.random.nextFloat() * 360.0F, 0.0F);
 anchor @1.20..1.21.1:
     slime.moveTo(this.getX() + (double)$h, this.getY() + 0.5, this.getZ() + (double)$m, this.random.nextFloat() * 360.0F, 0.0F);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     newSlime.moveTo(this.getX() + (double)$h, this.getY() + 0.5, this.getZ() + (double)$m, this.random.nextFloat() * 360.0F, 0.0F);
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     mob.moveTo(this.getX() + f1, this.getY() + 0.5, this.getZ() + f2, this.random.nextFloat() * 360.0F, 0.0F);
 anchor @1.21.5..1.21.11:
     mob.snapTo(this.getX() + $xd, this.getY() + 0.5, this.getZ() + $zd, this.random.nextFloat() * 360.0F, 0.0F);
 anchor @26.1.1..26.1.2:
     slime.snapTo(this.getX() + $xd, this.getY() + 0.5, this.getZ() + $zd, this.random.nextFloat() * 360.0F, 0.0F);
-insert-after @1.21.3..1.21.3:
+insert-after @..1.21.1,26.1.1..26.1.2:
+    dev.shifu.event.AnimalEvents.splitCube(this, slime);
+insert-after @1.21.3:
     dev.shifu.event.AnimalEvents.splitCube(this, newSlime);
 insert-after @1.21.4..1.21.11:
     dev.shifu.event.AnimalEvents.splitCube(this, mob);
-insert-after @..1.21.1,26.1.1..26.1.2:
-    dev.shifu.event.AnimalEvents.splitCube(this, slime);
 
 # SlimeTargetLivingEntityEvent / SlimeSwimEvent / SlimeWanderEvent。
 # Paper は return の式に && で足している。Shifu は return の前で、登録があるときだけ
@@ -1455,7 +1455,7 @@ insert @..1.15.2:
         this.removed = false;
         return false;
     }
-insert @1.16.1..1.16.1:
+insert @1.16.1:
     if (!dev.shifu.event.EntityEvents.transform(this, cow, org.bukkit.event.entity.EntityTransformEvent.TransformReason.SHEARED)
         || !dev.shifu.event.EntityEvents.transformed(this, cow, com.destroystokyo.paper.event.entity.EntityTransformedEvent.TransformedReason.SHEARED)) {
         this.removed = false;
@@ -1571,11 +1571,11 @@ insert:
 
 versions: 26.2..
 file: net/minecraft/world/entity/monster/cubemob/AbstractCubeMob.java
-anchor @26.2..26.2:
+anchor @26.2:
     return (this.cubeMob.isInWater() || this.cubeMob.isInLava()) && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl;
 anchor @26.3..:
     return this.cubeMob.isInLiquid() && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl;
-insert @26.2..26.2:
+insert @26.2:
     if (dev.shifu.event.AnimalEvents.slimeSwimListening()
             && (this.cubeMob.isInWater() || this.cubeMob.isInLava()) && this.cubeMob.getMoveControl() instanceof AbstractCubeMob.CubeMobMoveControl
             && !dev.shifu.event.AnimalEvents.slimeSwim(this.cubeMob)) {
@@ -1682,10 +1682,10 @@ insert-after @26.4.1..:
 versions: 1.21.3..
 file @1.21.3..1.21.10: net/minecraft/world/entity/animal/MushroomCow.java
 file @1.21.11..: net/minecraft/world/entity/animal/cow/MushroomCow.java
-anchor @1.21.4..1.21.4:
-    this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), mob -> {
 anchor @1.21.3,1.21.5..26.1.2:
     this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), cow -> {
+anchor @1.21.4:
+    this.convertTo(EntityType.COW, ConversionParams.single(this, false, false), mob -> {
 anchor @26.2..:
     this.convertTo(EntityTypes.COW, ConversionParams.single(this, false, false), cow -> {
 insert:
@@ -1694,10 +1694,10 @@ insert:
 # オタマジャクシがカエルになる
 versions: 1.21.3..
 file: net/minecraft/world/entity/animal/frog/Tadpole.java
-anchor @1.21.4..1.21.11:
-    this.convertTo(EntityType.FROG, ConversionParams.single(this, false, false), mob -> {
 anchor @1.21.3,26.1.1..26.1.2:
     this.convertTo(EntityType.FROG, ConversionParams.single(this, false, false), frog -> {
+anchor @1.21.4..1.21.11:
+    this.convertTo(EntityType.FROG, ConversionParams.single(this, false, false), mob -> {
 anchor @26.2..:
     this.convertTo(EntityTypes.FROG, ConversionParams.single(this, false, false), frog -> {
 insert:
@@ -1708,11 +1708,11 @@ versions: 1.16.5..
 file: net/minecraft/world/entity/monster/hoglin/Hoglin.java
 anchor @1.16.5..1.21.1:
     Zoglin zoglin = this.convertTo(EntityType.ZOGLIN, true);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.convertTo(
     EntityType.ZOGLIN, ConversionParams.single(this, true, false), zoglin -> zoglin.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0))
     );
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), mob -> mob.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0)));
 anchor @1.21.5..1.21.11:
     this.convertTo(EntityType.ZOGLIN, ConversionParams.single(this, true, false), mob -> mob.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0)));
@@ -1737,11 +1737,11 @@ file @1.17.1..1.21.10: net/minecraft/world/entity/monster/Skeleton.java
 file @1.21.11..26.2: net/minecraft/world/entity/monster/skeleton/Skeleton.java
 anchor @1.17.1..1.21.1:
     this.convertTo(EntityType.STRAY, true);
-anchor @1.21.4..1.21.11:
-    this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), mob -> {
 anchor @1.21.3,26.1.1..26.1.2:
     this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), stray -> {
-anchor @26.2..26.2:
+anchor @1.21.4..1.21.11:
+    this.convertTo(EntityType.STRAY, ConversionParams.single(this, true, true), mob -> {
+anchor @26.2:
     this.convertTo(EntityTypes.STRAY, ConversionParams.single(this, true, true), stray -> {
 insert:
     dev.shifu.event.EntityEvents.transformReason(org.bukkit.event.entity.EntityTransformEvent.TransformReason.FROZEN);
@@ -1750,7 +1750,7 @@ insert:
 versions: 1.16.1..26.2
 file @1.16.1..1.21.10: net/minecraft/world/entity/monster/Zombie.java
 file @1.21.11..26.2: net/minecraft/world/entity/monster/zombie/Zombie.java
-anchor @1.16.1..1.16.1:
+anchor @1.16.1:
     Zombie zombie = this.convertTo(entityType);
 anchor @1.16.2..1.21.1:
     Zombie zombie = this.convertTo(entityType, true);
@@ -1817,7 +1817,7 @@ file @1.16.2..1.21.10: net/minecraft/world/entity/monster/Zombie.java
 file @1.21.11..: net/minecraft/world/entity/monster/zombie/Zombie.java
 anchor @1.16.2..1.21.1:
     ZombieVillager zombieVillager = villager.convertTo(EntityType.ZOMBIE_VILLAGER, false);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     ZombieVillager zombieVillager = villager.convertTo(
     EntityType.ZOMBIE_VILLAGER,
     ConversionParams.single(villager, true, true),
@@ -1844,9 +1844,9 @@ insert:
 versions: 1.21.3..
 file @1.21.3..1.21.10: net/minecraft/world/entity/npc/Villager.java
 file @1.21.11..: net/minecraft/world/entity/npc/villager/Villager.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), witchx -> {
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), mob -> {
 anchor @1.21.5..1.21.11:
     Witch witch = this.convertTo(EntityType.WITCH, ConversionParams.single(this, false, false), witch1 -> {
@@ -1912,7 +1912,7 @@ vars: livingEntity
 anchor @..1.21.1:
     this.mob.setTarget($livingEntity);
     return true;
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.mob.setTarget(livingEntity);
 anchor @1.21.4..:
     this.mob.setTarget(target);
@@ -1935,7 +1935,7 @@ insert:
 versions: 1.21.11..
 file: net/minecraft/world/entity/animal/bee/Bee.java
 vars: hurtByMob
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     mob.setTarget($hurtByMob);
 anchor @26.1.1..:
     other.setTarget($hurtByMob);
@@ -1966,7 +1966,7 @@ insert:
 versions: 1.21.11..
 file: net/minecraft/world/entity/animal/panda/Panda.java
 vars: hurtByMob
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     mob.setTarget($hurtByMob);
 anchor @26.1.1..:
     other.setTarget($hurtByMob);
@@ -2188,7 +2188,7 @@ anchor @..1.19.4:
 anchor @1.20..1.21.3:
     this.removeEffect(MobEffects.WEAKNESS);
     this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, delay, Math.min(this.level().getDifficulty().getId() - 1, 0)));
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     this.removeEffect(MobEffects.WEAKNESS);
     this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, villagerConversionTime, Math.min(this.level().getDifficulty().getId() - 1, 0)));
 anchor @1.21.5..1.21.11:
@@ -2259,14 +2259,14 @@ insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
 # フグ
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/entity/animal/Pufferfish.java
 anchor:
     target.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/entity/animal/Pufferfish.java
 anchor:
     player.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * i, 0), this);
@@ -2298,7 +2298,7 @@ insert:
 
 versions: 1.21.11..
 file: net/minecraft/world/entity/animal/fish/Pufferfish.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     mob.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
 anchor @26.1.1..:
     player.addEffect(new MobEffectInstance(MobEffects.POISON, 60 * puffState, 0), this);
@@ -2334,70 +2334,70 @@ anchor @1.21.5..:
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.17..1.17
+versions: 1.17
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.17.1..1.17.1
+versions: 1.17.1
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.18..1.18
+versions: 1.18
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.18.1..1.18.1
+versions: 1.18.1
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.18.2..1.18.2
+versions: 1.18.2
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.19..1.19
+versions: 1.19
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.19.1..1.19.1
+versions: 1.19.1
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.19.2..1.19.2
+versions: 1.19.2
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.19.3..1.19.3
+versions: 1.19.3
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
 
-versions: 1.19.4..1.19.4
+versions: 1.19.4
 file: net/minecraft/world/entity/animal/axolotl/Axolotl.java
 anchor:
     player.removeEffect(MobEffects.DIG_SLOWDOWN);
@@ -2423,10 +2423,10 @@ anchor @..1.16.5:
     ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200));
 anchor @1.17..1.19.3:
     ((LivingEntity)entity).addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
-anchor @1.20..1.21.3:
-    $livingTarget.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(entity2, this));
 anchor @1.19.4,1.21.4..:
     $livingTarget.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(owner, this));
+anchor @1.20..1.21.3:
+    $livingTarget.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200), MoreObjects.firstNonNull(entity2, this));
 insert:
     dev.shifu.event.EntityEvents.effectCause(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
 

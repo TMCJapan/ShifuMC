@@ -8,7 +8,7 @@
 
 # 名前の字の検査。Paper はこの版では vanilla の検査のあとに自分の検査を足している
 # (online-mode のとき、英数字と _ と . の 16 字までに収まらない名前を "Failed to verify username!" で切る)
-versions: 1.17.1..1.17.1
+versions: 1.17.1
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 anchor:
     this.gameProfile = packet.getGameProfile();
@@ -18,7 +18,7 @@ insert-after:
     }
 
 # 同じ名前で UUID の違うプレイヤーを切る。vanilla が同じ UUID の人を切る前(getPlayerForLogin の頭)
-versions: 1.17.1..1.17.1
+versions: 1.17.1
 file: net/minecraft/server/players/PlayerList.java
 anchor:
     public ServerPlayer getPlayerForLogin(GameProfile profile) {
@@ -37,14 +37,14 @@ insert-after:
 # (online-mode のとき、英数字と _ と . の 16 字までに収まらない名前を "Failed to verify username!" で切る)
 versions: 1.18.1..1.20.2
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor @1.18.1..1.18.1:
+anchor @1.18.1:
     this.gameProfile = packet.getGameProfile();
-anchor @1.18.2..1.18.2:
+anchor @1.18.2:
     Validate.validState(isValidUsername(this.gameProfile.getName()), "Invalid characters in username");
-anchor @1.19.4..1.19.4:
-    Validate.validState(isValidUsername(packet.name()), "Invalid characters in username", new Object[0]);
 anchor @1.19..1.19.3,1.20..1.20.2:
     Validate.validState(isValidUsername(packet.name()), "Invalid characters in username");
+anchor @1.19.4:
+    Validate.validState(isValidUsername(packet.name()), "Invalid characters in username", new Object[0]);
 insert-after @1.18.1..1.18.2:
     if (!dev.shifu.event.ProxyForwarding.helloName(this, this.gameProfile)) {
         return;
@@ -57,10 +57,10 @@ insert-after @1.19..1.20.2:
 # 同じ名前で UUID の違うプレイヤーを切る。vanilla が同じ UUID の人を切る前(getPlayerForLogin の頭)
 versions: 1.18.1..1.20.1
 file: net/minecraft/server/players/PlayerList.java
-anchor @1.19..1.19.2:
-    public ServerPlayer getPlayerForLogin(GameProfile profile, @Nullable ProfilePublicKey publicKey) {
 anchor @1.18.1..1.18.2,1.19.3..1.20.1:
     public ServerPlayer getPlayerForLogin(GameProfile profile) {
+anchor @1.19..1.19.2:
+    public ServerPlayer getPlayerForLogin(GameProfile profile, @Nullable ProfilePublicKey publicKey) {
 insert-after:
     dev.shifu.event.ProxyForwarding.kickSameName(this, profile);
 
@@ -75,7 +75,7 @@ insert-after:
 # 名前の字の検査。Paper はこの vanilla の検査を online-mode のとき(performUsernameValidation が true)だけにしている
 versions: 1.20.4..
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-anchor @1.20.4..1.20.4:
+anchor @1.20.4:
     Validate.validState(Player.isValidUsername(packet.name()), "Invalid characters in username");
 anchor @1.20.5..:
     Validate.validState(StringUtil.isValidPlayerName(packet.name()), "Invalid characters in username");

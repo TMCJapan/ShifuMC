@@ -7,7 +7,7 @@ replace:
     new DedicatedServerSettings(console.options)
 with @..1.15.2:
     new DedicatedServerSettings(java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の main と同じ場所を読む */
-with @1.16.1..1.16.1:
+with @1.16.1:
     new DedicatedServerSettings(java.nio.file.Paths.get("server.properties")) /* Shifu - vanilla の Main と同じ場所を読む */
 
 # アダプタ層の書き換え。vanilla の行ではない。
@@ -71,9 +71,9 @@ file: org/bukkit/craftbukkit/CraftServer.java
 replace:
     // Refresh commands
 with @1.16.1..1.19.4:
-            if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
+    if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
 
-            // Refresh commands
+    // Refresh commands
 with @1.20..1.20.5:
     if (this.getPluginManager().getPlugins().length == 0) { return; } // Shifu - vanilla は読み直しで送り直さない
 
@@ -102,7 +102,7 @@ replace:
 with:
     used = server.getDimension().shifuType().getId() + 1 == dimension; // Paper - getDimensionID returns the dimension - 1, so we have to add 1
 
-versions: 1.15.2..1.15.2
+versions: 1.15.2
 file: org/bukkit/craftbukkit/CraftServer.java
 replace:
     DimensionType dimensionManager = handle.getDimension().getType();
@@ -171,7 +171,7 @@ with:
 
 # reload の難易度。Paper 1.17 は PrimaryLevelData に狭めた serverLevelData.setDifficulty を呼ぶ。nether / end は
 # DerivedLevelData なので、CraftWorld と同じくサーバーの WorldData に落とす
-versions: 1.17..1.17
+versions: 1.17
 file: org/bukkit/craftbukkit/CraftServer.java
 replace:
     world.serverLevelData.setDifficulty(config.difficulty);
@@ -183,7 +183,7 @@ with:
 # RecipeManager.removeRecipe(patches/hand)を呼ぶ。
 # 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftServer.java:1532-1540、
 # Paper-Server HEAD 同じファイルの 1536
-versions: 1.18..1.18
+versions: 1.18
 file: org/bukkit/craftbukkit/CraftServer.java
 replace:
     for (Object2ObjectLinkedOpenHashMap<ResourceLocation, net.minecraft.world.item.crafting.Recipe<?>> recipes : this.getServer().getRecipeManager().recipes.values()) {

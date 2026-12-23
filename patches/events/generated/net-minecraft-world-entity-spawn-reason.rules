@@ -21,7 +21,7 @@ insert:
 # tryAddFreshEntityWithPassengers・addWithUUID)
 
 # Mob(DROWNED)
-versions: 1.16.1..1.16.1
+versions: 1.16.1
 file: net/minecraft/world/entity/Mob.java
 anchor:
     this.level.addFreshEntity(mob);
@@ -148,7 +148,7 @@ insert:
 versions: 1.16.1..
 file: net/minecraft/world/entity/animal/Animal.java
 vars: offspring level
-anchor @1.16.1..1.16.1:
+anchor @1.16.1:
     world.addFreshEntity($offspring);
 anchor @1.16.2..:
     $level.addFreshEntityWithPassengers($offspring);
@@ -255,11 +255,11 @@ insert:
 # Fox(BREEDING)
 versions: 1.21.11..
 file: net/minecraft/world/entity/animal/fox/Fox.java
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     this.level.addFreshEntityWithPassengers(fox);
 anchor @26.1.1..:
     this.level.addFreshEntityWithPassengers(offspring);
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     dev.shifu.event.EntityEvents.spawnReason(fox, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING);
 insert @26.1.1..:
     dev.shifu.event.EntityEvents.spawnReason(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING);
@@ -366,14 +366,14 @@ vars: reinforcement level
 anchor @..1.15.2:
     this.level.addFreshEntity($reinforcement);
     $reinforcement.setTarget(target);
-anchor @1.16.1..1.16.1:
+anchor @1.16.1:
     this.level.addFreshEntity(zombie);
 anchor @1.16.2..:
     $level.addFreshEntityWithPassengers($reinforcement);
-insert @1.16.1..1.16.1:
-    dev.shifu.event.EntityEvents.spawnReason(zombie, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.REINFORCEMENTS);
 insert @..1.15.2,1.16.2..:
     dev.shifu.event.EntityEvents.spawnReason($reinforcement, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.REINFORCEMENTS);
+insert @1.16.1:
+    dev.shifu.event.EntityEvents.spawnReason(zombie, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.REINFORCEMENTS);
 
 # Zombie(INFECTION)
 versions: ..1.16.1
@@ -443,7 +443,7 @@ insert:
 versions: 1.16.1..
 file: net/minecraft/world/item/SpawnEggItem.java
 vars: offspring level
-anchor @1.16.1..1.16.1:
+anchor @1.16.1:
     level.addFreshEntity($offspring);
 anchor @1.16.2..:
     $level.addFreshEntityWithPassengers($offspring);
@@ -468,7 +468,7 @@ anchor @..1.14.4:
     if (i >= $mob.getMaxSpawnClusterSize()) {
 anchor @1.15..1.15.2:
     serverLevel.addFreshEntity(mob);
-anchor @1.16.1..1.16.1:
+anchor @1.16.1:
     world.addFreshEntity(mobForSpawn);
 anchor @1.16.2..1.16.5:
     world.addFreshEntityWithPassengers($mob);
@@ -484,10 +484,10 @@ anchor @1.21.10..1.21.11:
 anchor @26.1.1..:
     level.addFreshEntityWithPassengers($mob);
     spawnCallback.run($mob, chunk);
-insert @1.15..1.15.2:
-    dev.shifu.event.EntityEvents.spawnReason(mob, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 insert @..1.14.4,1.16.2..1.16.5:
     dev.shifu.event.EntityEvents.spawnReason($mob, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+insert @1.15..1.15.2:
+    dev.shifu.event.EntityEvents.spawnReason(mob, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 insert @1.16.1,1.17..1.19.1:
     dev.shifu.event.EntityEvents.spawnReason(mobForSpawn, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
 insert @1.19.2..1.19.4,1.21.10..1.21.11:
@@ -630,10 +630,10 @@ anchor @..1.16.1:
     serverLevel.addFreshEntity(phantom);
 anchor @1.16.2..:
     $level.addFreshEntityWithPassengers(phantom);
-insert @1.21.5..1.21.7:
-    dev.shifu.event.EntityEvents.spawnReason(phantom, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.PATROL);
 insert @..1.21.4,1.21.8..:
     dev.shifu.event.EntityEvents.spawnReason(phantom, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL);
+insert @1.21.5..1.21.7:
+    dev.shifu.event.EntityEvents.spawnReason(phantom, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.PATROL);
 
 # SwampHutPiece(CHUNK_GEN)
 versions: 1.16.2..
@@ -663,7 +663,7 @@ insert:
 versions: 1.21.3..
 file @1.21.3..1.21.10: net/minecraft/world/entity/animal/Pig.java
 file @1.21.11..: net/minecraft/world/entity/animal/pig/Pig.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), zombifiedPiglinx -> {
 anchor @1.21.4..1.21.11:
     ZombifiedPiglin zombifiedPiglin = this.convertTo(EntityType.ZOMBIFIED_PIGLIN, ConversionParams.single(this, false, true), mob -> {
@@ -677,7 +677,7 @@ insert:
 # Slime(SLIME_SPLIT。EntityTransformEvent は出さない)
 versions: 1.21.3..26.1.2
 file: net/minecraft/world/entity/monster/Slime.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.convertTo(
 anchor @1.21.4..1.21.11:
     this.convertTo(this.getType(), new ConversionParams(ConversionType.SPLIT_ON_DEATH, false, false, team), EntitySpawnReason.TRIGGERED, mob -> {

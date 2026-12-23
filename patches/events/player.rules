@@ -15,7 +15,7 @@ anchor @..1.15.2:
     this.broadcastMessage(component.withStyle(ChatFormatting.YELLOW));
 anchor @1.16.1..1.18.2:
     this.broadcastMessage(mutableComponent.withStyle(ChatFormatting.YELLOW), ChatType.SYSTEM, Util.NIL_UUID);
-anchor @1.19..1.19:
+anchor @1.19:
     this.broadcastSystemMessage(mutableComponent.withStyle(ChatFormatting.YELLOW), ChatType.SYSTEM);
 anchor @1.19.1..:
     this.broadcastSystemMessage($component.withStyle(ChatFormatting.YELLOW), false);
@@ -45,7 +45,7 @@ anchor @1.16.1..1.18.2:
             ChatType.SYSTEM,
             Util.NIL_UUID
         );
-anchor @1.19..1.19:
+anchor @1.19:
     this.server
         .getPlayerList()
         .broadcastSystemMessage(
@@ -101,7 +101,7 @@ insert @1.20..1.21.1:
     if (!dev.shifu.event.ShifuEvents.playerMove(this, i, j, k, d, e, f, g, h)) {
         return;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.ShifuEvents.playerMove(this, i, j, k, $targetX, $targetY, $targetZ, $targetYRot, $targetXRot)) {
         return;
     }
@@ -311,14 +311,14 @@ insert:
 # PlayerChangedWorldEvent
 file: net/minecraft/server/level/ServerPlayer.java
 vars: transition oldLevel
+anchor @..1.16.1,1.21..1.21.5:
+    this.lastSentFood = -1;
+    return this;
 anchor @1.16.2..1.20.6:
     this.connection.send(new ClientboundLevelEventPacket(1032, BlockPos.ZERO, 0, false));
     this.lastSentExp = -1;
     this.lastSentHealth = -1.0F;
     this.lastSentFood = -1;
-anchor @..1.16.1,1.21..1.21.5:
-    this.lastSentFood = -1;
-    return this;
 anchor @1.21.6..:
     this.teleportSpectators($transition, $oldLevel);
 insert @..1.16.1:
@@ -410,12 +410,12 @@ file @1.21.3..: net/minecraft/world/item/consume_effects/TeleportRandomlyConsume
 vars: attempt
 anchor:
     for (int $attempt = 0; $attempt < 16; $attempt++) {
-insert-after @1.21.4..1.21.11:
-    if (dev.shifu.event.ShifuEvents.chorusCancelled(entity, $attempt)) {
-        break;
-    }
 insert-after @1.16.5..1.21.3,26.1.1..:
     if (dev.shifu.event.ShifuEvents.chorusCancelled(user, $attempt)) {
+        break;
+    }
+insert-after @1.21.4..1.21.11:
+    if (dev.shifu.event.ShifuEvents.chorusCancelled(entity, $attempt)) {
         break;
     }
 
@@ -464,7 +464,7 @@ anchor @1.17..1.18.2:
     .broadcastMessage(
     component1, player -> this.player.shouldFilterMessageTo(player) ? component : component1, ChatType.CHAT, this.player.getUUID()
     );
-anchor @1.19..1.19:
+anchor @1.19:
     this.server.getPlayerList().broadcastChatMessage(message, this.player, ChatType.CHAT);
 anchor @1.19.1..:
     this.server.getPlayerList().broadcastChatMessage($message, this.player, ChatType.bind(ChatType.CHAT, this.player));
@@ -477,7 +477,7 @@ insert @1.16.1..1.16.5:
 insert @1.17..1.18.2:
     if (dev.shifu.event.ShifuEvents.silentChat()
             || dev.shifu.event.ShifuEvents.playerChat(this.server, this.player, raw)) {
-insert @1.19..1.19:
+insert @1.19:
     if (dev.shifu.event.ShifuEvents.silentChat()
             || dev.shifu.event.ShifuEvents.playerChat(this.server, this.player, message.raw().signedContent().getString())) {
 insert @1.19.1..:
@@ -496,9 +496,9 @@ insert-after:
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: slotNum
 anchor @..1.16.5:
-                    ItemStack itemStack = this.player.containerMenu.clicked(packet.getSlotNum(), packet.getButtonNum(), packet.getClickType(), this.player);
+    ItemStack itemStack = this.player.containerMenu.clicked(packet.getSlotNum(), packet.getButtonNum(), packet.getClickType(), this.player);
 anchor @1.17..1.18.1:
-                this.player.containerMenu.clicked(packet.getSlotNum(), packet.getButtonNum(), packet.getClickType(), this.player);
+    this.player.containerMenu.clicked(packet.getSlotNum(), packet.getButtonNum(), packet.getClickType(), this.player);
 anchor @1.18.2..1.21.4:
     this.player.containerMenu.clicked($slotNum, packet.getButtonNum(), packet.getClickType(), this.player);
 anchor @1.21.5..1.21.11:
@@ -591,11 +591,11 @@ insert @1.16.1..1.21.1:
     if (!dev.shifu.event.ShifuEvents.playerDropItem(this, itemEntity, !retainOwnership)) {
         return null;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.ShifuEvents.playerDropItem(this, itemEntity, retainOwnership)) {
         return null;
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (!dev.shifu.event.ShifuEvents.playerDropItem(this, itemEntity, traceItem)) {
         return null;
     }
@@ -629,7 +629,7 @@ insert @26.1.1..:
 # (drop(..., false, false, false, null))。そのあいだは playerDropItem を止める。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/commands/GiveCommand.java.patch(1.21.5)
-versions: 1.21.5..1.21.5
+versions: 1.21.5
 file: net/minecraft/server/commands/GiveCommand.java
 anchor:
     ItemEntity itemEntity = serverPlayer.drop(itemStack, false);
@@ -638,7 +638,7 @@ insert:
 insert-after:
     dev.shifu.event.ShifuEvents.giveDropsEnd();
 
-versions: 1.21.5..1.21.5
+versions: 1.21.5
 file: net/minecraft/server/commands/GiveCommand.java
 anchor:
     ItemEntity itemEntity = serverPlayer.drop(itemStack1, false);
@@ -730,7 +730,7 @@ anchor @1.21.3..1.21.5:
 anchor @1.21.6..1.21.10:
     boolean _boolean = this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES);
     if (_boolean) {
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     boolean flag = this.level().getGameRules().get(GameRules.SHOW_DEATH_MESSAGES);
     if (flag) {
 anchor @26.1.1..:
@@ -799,7 +799,7 @@ insert-after @1.21.6..1.21.10:
             this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES))) {
         return;
     }
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.11:
     if (!dev.shifu.event.ShifuEvents.playerDeath(this, $source, shifuDeathDrops,
             this.level().getGameRules().get(GameRules.SHOW_DEATH_MESSAGES))) {
         return;
@@ -904,7 +904,7 @@ insert-after @1.20..1.20.6:
 # プラグインが AsyncTabCompleteEvent で候補を出した経路は、PlayerEvents.asyncTabComplete の中で出す。
 #
 # 読んだ位置(Paper 1.20.5): Paper-Server の net/minecraft/server/network/ServerGamePacketListenerImpl.java(sendServerSuggestions)
-versions: 1.20.5..1.20.5
+versions: 1.20.5
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.send(new ClientboundCommandSuggestionsPacket(packet.getId(), suggestions2));
@@ -929,7 +929,7 @@ anchor @..1.19.2:
 anchor @1.19.3..1.21.1:
     BlockState blockState = world.getBlockState(blockPos);
     if (!blockState.getBlock().isEnabled(world.enabledFeatures())) {
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     BlockState $state = world.getBlockState($pos);
 anchor @1.21.4..:
     BlockState $state = level.getBlockState($pos);
@@ -945,7 +945,7 @@ insert @1.16.1..1.21.1:
     if (shifuInteract != null && shifuInteract.useInteractedBlock() == org.bukkit.event.Event.Result.DENY) {
         return dev.shifu.event.ShifuEvents.interactBlockDenied(shifuInteract, player, world.getBlockState(blockPos));
     }
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     final org.bukkit.event.player.PlayerInteractEvent shifuInteract =
             dev.shifu.event.ShifuEvents.interactBlock(this, player, world, stack, hand, hitResult, $state);
     if (shifuInteract != null && shifuInteract.useInteractedBlock() == org.bukkit.event.Event.Result.DENY) {
@@ -1008,7 +1008,7 @@ insert @1.20.2..1.21.3:
     if (!dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, $pos, direction)) {
         return;
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (!dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, $pos, face)) {
         return;
     }
@@ -1105,7 +1105,7 @@ insert @1.21.4..:
 versions: 1.16.5..
 file: net/minecraft/server/commands/GameModeCommand.java
 vars: player gameType context type
-anchor @1.16.5..1.16.5:
+anchor @1.16.5:
     $player.setGameMode(gameMode);
 anchor @1.17..1.21.5:
     if ($player.setGameMode($gameType)) {
@@ -1180,19 +1180,19 @@ vars: result
 anchor @..1.16.1:
     this.setItemInHand(this.getUsedItemHand(), this.useItem.finishUsingItem(this.level, this));
 anchor @1.16.2..1.19.4:
-                    ItemStack itemStack = this.useItem.finishUsingItem(this.level, this);
+    ItemStack itemStack = this.useItem.finishUsingItem(this.level, this);
 anchor @1.20..:
     ItemStack $result = this.useItem.finishUsingItem(this.level(), this);
 insert @..1.16.1:
     if (!dev.shifu.event.ShifuEvents.itemConsume(this, this.getUsedItemHand())) {
         return;
     }
-insert @1.20..1.21.3:
-    if (!dev.shifu.event.ShifuEvents.itemConsume(this, interactionHand)) {
-        return;
-    }
 insert @1.16.2..1.19.4,1.21.4..1.21.11:
     if (!dev.shifu.event.ShifuEvents.itemConsume(this, usedItemHand)) {
+        return;
+    }
+insert @1.20..1.21.3:
+    if (!dev.shifu.event.ShifuEvents.itemConsume(this, interactionHand)) {
         return;
     }
 insert @26.1.1..:

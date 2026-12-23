@@ -47,7 +47,7 @@ anchor @..1.19.4:
 anchor @1.20..1.21.1:
     this.level().addFreshEntity(itemEntity);
     return itemEntity;
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     world.addFreshEntity(itemEntity);
     return itemEntity;
 anchor @1.21.4..1.21.11:
@@ -181,7 +181,7 @@ insert-after:
 
 versions: 1.21.3..
 file: net/minecraft/world/entity/Entity.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.hurtServer(world, this.damageSources().lightningBolt(), 5.0F);
 anchor @1.21.4..:
     this.hurtServer(level, this.damageSources().lightningBolt(), 5.0F);
@@ -208,18 +208,18 @@ insert-after:
 # EntityRemoveEvent(setRemoved の先頭)
 versions: 1.20.4..
 file: net/minecraft/world/entity/Entity.java
-anchor @1.21.4..1.21.11:
-    if (this.removalReason == null) {
-    this.removalReason = removalReason;
-    }
 anchor @1.20.4..1.21.3,26.1.1..:
     if (this.removalReason == null) {
         this.removalReason = reason;
     }
-insert @1.21.4..1.21.11:
-    dev.shifu.event.EntityEvents.removed(this, removalReason);
+anchor @1.21.4..1.21.11:
+    if (this.removalReason == null) {
+    this.removalReason = removalReason;
+    }
 insert @1.20.4..1.21.3,26.1.1..:
     dev.shifu.event.EntityEvents.removed(this, reason);
+insert @1.21.4..1.21.11:
+    dev.shifu.event.EntityEvents.removed(this, removalReason);
 
 # PlayerUnleashEntityEvent(持ち主が手で外す)
 #
@@ -329,7 +329,7 @@ anchor @1.20..1.21.3:
     this.setDeltaMovement(this.getDeltaMovement().add(vec3.normalize().scale(e * e * 0.1)));
     }
     }
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     if (this.followingPlayer != null) {
     Vec3 vec3 = new Vec3(
     this.followingPlayer.getX() - this.getX(),
@@ -440,7 +440,7 @@ file: net/minecraft/world/entity/Leashable.java
 vars: level
 anchor @1.21..1.21.1:
     dropLeash(entity, true, true);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     dropLeash(entity, true, $level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS));
 anchor @1.21.4..1.21.10:
     if ($level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
@@ -536,7 +536,7 @@ anchor @..1.20.1:
 anchor @1.20.2..1.21.1:
     MobEffectInstance mobEffectInstance = this.activeEffects.get(effect.getEffect());
     boolean bl = false;
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     if ($effect == null) {
     this.activeEffects.put(effect.getEffect(), effect);
 anchor @1.21.4..1.21.11:
@@ -545,7 +545,7 @@ anchor @1.21.4..1.21.11:
 anchor @26.1.1..:
     if ($effect == null) {
         this.activeEffects.put(newEffect.getEffect(), newEffect);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.EntityEvents.addEffect(this, $effect, effect, source)) {
         return false;
     }
@@ -625,7 +625,7 @@ insert @1.16.1..1.21.1:
     if (dev.shifu.event.EntityEvents.pickupListening() && !dev.shifu.event.EntityEvents.mobPickupItem(this, item, this.shifuCanPickup($itemStack))) {
         return;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.EntityEvents.pickupListening() && !dev.shifu.event.EntityEvents.mobPickupItem(this, itemEntity, this.shifuCanPickup($itemStack))) {
         return;
     }
@@ -638,7 +638,7 @@ insert @1.21.4..:
 #
 # 1.20.6 の convertTo は afterConversion を取らない。世界へ入れる直前で出す。
 # 1.16.1 の convertTo は乗り物を移さず、足したあとすぐ remove する
-versions: 1.16.1..1.16.1
+versions: 1.16.1
 file: net/minecraft/world/entity/Mob.java
 anchor:
     this.level.addFreshEntity(mob);
@@ -761,7 +761,7 @@ insert @..1.21.1:
     if (shifuPrime != null && shifuPrime.isCancelled()) {
         return false;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.EntityEvents.damageCancelled(this, source, amount, false, false)) {
         return false;
     }
@@ -875,7 +875,7 @@ anchor @1.21.3..:
     this.remove(Entity.RemovalReason.KILLED);
     this.gameEvent(GameEvent.ENTITY_DIE);
     if (this.dragonFight != null) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.EntityEvents.dragonKill(world, this)) {
         return;
     }
@@ -1025,10 +1025,10 @@ anchor @26.4.1..:
     this.showBreakingParticles();
     this.kill(level, $source);
     return true;
-insert @1.21.4..1.21.11:
-    dev.shifu.event.EntityEvents.armorStandDeathSource(damageSource);
 insert @1.21.3,26.1.1..26.2:
     dev.shifu.event.EntityEvents.armorStandDeathSource(source);
+insert @1.21.4..1.21.11:
+    dev.shifu.event.EntityEvents.armorStandDeathSource(damageSource);
 insert @26.3..:
     dev.shifu.event.EntityEvents.armorStandDeathSource($source);
 
@@ -1061,7 +1061,7 @@ anchor @..1.15.2:
     Block.popResource(this.level, new BlockPos(this), new ItemStack(Items.ARMOR_STAND));
 anchor @1.16.1..1.19.3:
     Block.popResource(this.level, this.blockPosition(), new ItemStack(Items.ARMOR_STAND));
-anchor @1.19.4..1.19.4:
+anchor @1.19.4:
     Block.popResource(this.level, this.blockPosition(), itemStack);
 anchor @1.20..:
     Block.popResource(this.level(), this.blockPosition(), $result);
@@ -1100,7 +1100,7 @@ anchor @1.21.5..:
     }
 insert-after @..1.21.1:
     dev.shifu.event.EntityEvents.armorStandDeath(this, damageSource);
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     dev.shifu.event.EntityEvents.armorStandDeath(world, this, damageSource, shifuDrops);
 insert-after @1.21.4..1.21.11:
     dev.shifu.event.EntityEvents.armorStandDeath(level, this, damageSource, shifuDrops);
@@ -1111,16 +1111,13 @@ insert-after @26.1.1..:
 file: net/minecraft/world/entity/decoration/ArmorStand.java
 anchor @..1.21.1:
     public void kill() {
-anchor @1.21.3..26.2:
+anchor @1.21.3..26.2,26.4.1..:
     this.remove(Entity.RemovalReason.KILLED);
     this.gameEvent(GameEvent.ENTITY_DIE);
 anchor @26.3:
     this.remove(Entity.RemovalReason.KILLED);
     this.gameEvent(GameEvent.ENTITY_DIE, attributedTo != null ? attributedTo : this);
-anchor @26.4.1..:
-    this.remove(Entity.RemovalReason.KILLED);
-    this.gameEvent(GameEvent.ENTITY_DIE);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.EntityEvents.armorStandKill(world, this)) {
         return;
     }
@@ -1193,11 +1190,11 @@ anchor:
     $attachedMob = true;
 insert:
     if (dev.shifu.event.EntityEvents.playerLeash($leashable, this, player, hand)) {
+insert-after @..1.20.4,1.21.6..:
+    }
 insert-after @1.20.5..1.21.5:
     } else {
         $attachedMob = true;
-    }
-insert-after @..1.20.4,1.21.6..:
     }
 
 versions: 1.21.6..
@@ -1242,7 +1239,7 @@ anchor:
     this.resetAttackStrengthTicker();
 insert @..1.19.3:
     dev.shifu.event.EntityEvents.attacking(target, net.minecraft.world.damagesource.DamageSource.playerAttack(this), f);
-insert @1.19.4..1.19.4:
+insert @1.19.4:
     dev.shifu.event.EntityEvents.attacking(target, this.damageSources().playerAttack(this), f);
 
 # PlayerAttackEntityCooldownResetEvent
@@ -1333,7 +1330,7 @@ file: net/minecraft/world/entity/player/Player.java
 vars: entity
 anchor:
     if (!this.deflectProjectile($entity)) {
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     dev.shifu.event.EntityEvents.attacking($entity, damageSource, f1);
 insert @26.1.1..:
     dev.shifu.event.EntityEvents.attacking($entity, damageSource, magicBoost);
@@ -1357,7 +1354,7 @@ insert @1.15.2..1.21.1:
     if (dev.shifu.event.PlayerEvents.attackCooldownReset(this, target))
 insert @1.21.3..1.21.10:
     if (dev.shifu.event.EntityEvents.attackCooldownReset(this, target))
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     if (dev.shifu.event.EntityEvents.attackCooldownReset(this, target)) {
 insert @26.1.1..:
     if (dev.shifu.event.EntityEvents.attackCooldownReset(this, entity)) {
@@ -1394,7 +1391,7 @@ anchor @1.21.4..1.21.10:
     0.1,
     Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * f4 * 0.5F
     );
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     $entity.push(
     -Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)) * strength, 0.1, Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)) * strength
     );
@@ -1424,7 +1421,7 @@ file: net/minecraft/world/entity/player/Player.java
 vars: dealsKnockback
 anchor:
     if ($dealsKnockback && this.deflectProjectile(target)) {
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     dev.shifu.event.EntityEvents.attacking(target, damageSource, f);
 insert @26.1.1..:
     dev.shifu.event.EntityEvents.attacking(target, damageSource, magicBoost);
@@ -1457,7 +1454,7 @@ insert @1.20.5..1.21.1:
         && target instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
         return;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.EntityEvents.deflectListening() && target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
         && target instanceof Projectile) {
         dev.shifu.event.EntityEvents.attacking(target, damageSource, g);
@@ -1473,7 +1470,7 @@ insert @1.21.4..1.21.10:
             return;
         }
     }
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     if (dev.shifu.event.EntityEvents.deflectListening() && target.getType().is(EntityTypeTags.REDIRECTABLE_PROJECTILE)
         && target instanceof Projectile && !dev.shifu.event.EntityEvents.deflectAllowed(this, target)) {
         return false;
@@ -1501,7 +1498,7 @@ insert-after:
 file: net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 vars: level
 anchor @..1.21.1:
-            this.explode();
+    this.explode();
 anchor @1.21.3..:
     this.explode($level);
 insert:
@@ -1531,13 +1528,13 @@ anchor @1.16.1..1.19.4:
     ItemEntity $entity = new ItemEntity(this.level, this.getX(), this.getY(), this.getZ(), itemStack);
 anchor @1.20..:
     ItemEntity $entity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), itemStack);
-insert-after @1.20..1.21.3:
-    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, player, $entity);
+insert-after @1.16.1..1.19.4,1.21.4..1.21.11:
+    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, playerOwner, $entity);
     if (shifuFish != null && shifuFish.isCancelled()) {
         return 0;
     }
-insert-after @1.16.1..1.19.4,1.21.4..1.21.11:
-    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, playerOwner, $entity);
+insert-after @1.20..1.21.3:
+    final org.bukkit.event.player.PlayerFishEvent shifuFish = dev.shifu.event.EntityEvents.fishCaught(this, player, $entity);
     if (shifuFish != null && shifuFish.isCancelled()) {
         return 0;
     }
@@ -1610,7 +1607,7 @@ vars: dmg
 anchor:
     if (this.onGround()) {
         $dmg = 2;
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     if (!dev.shifu.event.EntityEvents.fishState(this, player, org.bukkit.event.player.PlayerFishEvent.State.IN_GROUND)) {
         return 0;
     }
@@ -1631,7 +1628,7 @@ anchor @1.21.3..1.21.11:
 anchor @26.1.1..:
     this.discard();
     return dmg;
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (i == 0 && !dev.shifu.event.EntityEvents.fishState(this, player, org.bukkit.event.player.PlayerFishEvent.State.REEL_IN)) {
         return 0;
     }
@@ -1854,7 +1851,7 @@ anchor @1.21.3..1.21.4:
     this.applyWater(serverLevel);
 insert @1.20.2..1.21.3:
     dev.shifu.event.EntityEvents.splashHit(hitResult);
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     dev.shifu.event.EntityEvents.splashHit(result);
 
 # ============================================================ ポーション
@@ -1867,7 +1864,7 @@ versions: 1.21.5..
 file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
 vars: hitResult
-anchor @1.21.5..1.21.5:
+anchor @1.21.5:
     PotionContents potionContents = item.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
     if (potionContents.is(Potions.WATER)) {
     this.onHitAsWater(serverLevel);
@@ -1885,7 +1882,7 @@ anchor @26.3..:
     this.affectEntitiesAround(level, potion);
     if (potion.hasEffects()) {
     this.onHitAsPotion(level, potionItemStack, hitResult);
-insert @1.21.5..1.21.5:
+insert @1.21.5:
     dev.shifu.event.EntityEvents.splashHit($hitResult);
 insert @1.21.6..1.21.11:
     dev.shifu.event.EntityEvents.splashHit(result);
@@ -1899,7 +1896,7 @@ file @1.16.5..1.21.4: net/minecraft/world/entity/projectile/ThrownPotion.java
 file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/AbstractThrownPotion.java
 file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java
 vars: aabb entity dist level
-anchor @1.16.5..1.16.5:
+anchor @1.16.5:
     AABB aabb = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
     List<LivingEntity> entitiesOfClass = this.level.getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE);
     if (!entitiesOfClass.isEmpty()) {
@@ -1940,7 +1937,7 @@ anchor @1.18..1.19.2:
     for (Axolotl axolotl : this.level.getEntitiesOfClass(Axolotl.class, aabb)) {
     axolotl.rehydrate();
     }
-anchor @1.19.3..1.19.3:
+anchor @1.19.3:
     AABB aabb = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
 
     for (LivingEntity livingEntity : this.level.getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
@@ -1959,7 +1956,7 @@ anchor @1.19.3..1.19.3:
     for (Axolotl axolotl : this.level.getEntitiesOfClass(Axolotl.class, aabb)) {
     axolotl.rehydrate();
     }
-anchor @1.19.4..1.19.4:
+anchor @1.19.4:
     AABB aabb = this.getBoundingBox().inflate(4.0, 2.0, 4.0);
 
     for (LivingEntity livingEntity : this.level.getEntitiesOfClass(LivingEntity.class, aabb, WATER_SENSITIVE_OR_ON_FIRE)) {
@@ -2037,12 +2034,12 @@ anchor @..1.16.5:
     if (!entitiesOfClass.isEmpty()) {
     for (LivingEntity livingEntity : entitiesOfClass) {
     if (livingEntity.isAffectedByPotions()) {
-anchor @1.20.2..1.21.3:
-    if (!list.isEmpty()) {
-    Entity entity2 = this.getEffectSource();
 anchor @1.17..1.20.1,1.21.4:
     if (!$entitiesOfClass.isEmpty()) {
     Entity $effectSource = this.getEffectSource();
+anchor @1.20.2..1.21.3:
+    if (!list.isEmpty()) {
+    Entity entity2 = this.getEffectSource();
 insert @..1.15.2:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
         || dev.shifu.event.EntityEvents.potionSplash(this, list, entitiesOfClass, entity, null)) {
@@ -2061,10 +2058,10 @@ insert @1.20.5..1.20.6:
 insert @1.21..1.21.1:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
         || dev.shifu.event.EntityEvents.potionSplash(this, effects, list, entity, this.getEffectSource())) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
         || dev.shifu.event.EntityEvents.potionSplash(this, world, effects, list, entity, this.getEffectSource())) {
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
         || dev.shifu.event.EntityEvents.potionSplash(this, level, effects, $entitiesOfClass, entity, this.getEffectSource())) {
 
@@ -2076,7 +2073,7 @@ vars: entities
 anchor:
     if (!$entities.isEmpty()) {
         Entity effectSource = this.getEffectSource();
-insert @1.21.5..1.21.5:
+insert @1.21.5:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
         || dev.shifu.event.EntityEvents.potionSplash(this, level, allEffects, orDefault, $entities, entity, this.getEffectSource())) {
 insert @1.21.6..1.21.11:
@@ -2246,10 +2243,10 @@ versions: 1.21.3..
 file: net/minecraft/world/entity/vehicle/VehicleEntity.java
 anchor:
     this.discard();
-insert @1.21.4..1.21.11:
-    if (dev.shifu.event.EntityEvents.vehicleDestroy(this, damageSource)) {
 insert @1.21.3,26.1.1..:
     if (dev.shifu.event.EntityEvents.vehicleDestroy(this, source)) {
+insert @1.21.4..1.21.11:
+    if (dev.shifu.event.EntityEvents.vehicleDestroy(this, damageSource)) {
 insert-after:
     } else {
         this.setDamage(40.0F);

@@ -16,11 +16,11 @@ replace:
 with:
     world.serverLevelData.
 count @1.16.1..1.16.3: 8
-count @1.16.4..1.16.4: 10
-count @1.16.5..1.16.5: 11
+count @1.16.4: 10
+count @1.16.5: 11
 
 # Paper 1.16.5 の setStorm は理由つきの setRaining の別名(1.17.1 から setRaining)
-versions: 1.16.5..1.16.5
+versions: 1.16.5
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     world.serverLevelData.setStorm(hasStorm, org.bukkit.event.weather.WeatherChangeEvent.Cause.PLUGIN); // Paper
@@ -57,7 +57,7 @@ with:
     ((this.getHandle().serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.getHandle().getServer().getWorldData()).setDifficulty(
 
 # 同上
-versions: 1.18.2..1.18.2
+versions: 1.18.2
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     this.getHandle().serverLevelData.worldGenSettings()
@@ -85,11 +85,11 @@ with:
 # 同上。1.21.11 の vanilla は LevelSettings.hardcore が public な欄なので、そのまま書ける
 versions: 1.16.1..1.20.1
 file: org/bukkit/craftbukkit/CraftWorld.java
-replace @1.16.1..1.16.1:
+replace @1.16.1:
     world.serverLevelData.settings.hardcore = true;
 replace @1.16.2..1.20.1:
     world.serverLevelData.settings.hardcore = hardcore;
-with @1.16.1..1.16.1:
+with @1.16.1:
     ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).settings.hardcore = true;
 with @1.16.2..1.20.1:
     ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).settings.hardcore = hardcore;
@@ -516,10 +516,10 @@ with:
 # 主世界のものへ通る。主世界以外は ServerLevel の次元別ファイルに保存して読む。
 versions: ..1.21.8
 file: org/bukkit/craftbukkit/CraftWorld.java
-replace @1.16.1..1.16.5:
-    BlockPos spawn = this.world.getSpawn();
 replace @..1.15.2,1.17..1.21.8:
     BlockPos spawn = this.world.getSharedSpawnPos();
+replace @1.16.1..1.16.5:
+    BlockPos spawn = this.world.getSpawn();
 with:
     BlockPos spawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
 
@@ -533,7 +533,7 @@ replace:
     world.levelData.setSpawn(new BlockPos(x, y, z));
 with @..1.15.2:
     if (world.levelData instanceof net.minecraft.world.level.storage.DerivedLevelData) { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } else { world.levelData.setSpawn(new BlockPos(x, y, z)); } // Shifu - 主世界以外は次元フォルダへ永続化
-with @1.16.1..1.16.1:
+with @1.16.1:
     if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.levelData.setSpawn(new BlockPos(x, y, z)); } else { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } // Shifu - 主世界以外は次元フォルダへ永続化
 
 # Paper 1.18.1 は向きを levelData から読む(getSharedSpawnAngle は 1.18.2 から)
@@ -761,7 +761,7 @@ replace:
     chunkMap.updatingChunks.getVisibleMap()
 with:
     chunkMap.visibleChunkMap
-count @1.17.1..1.17.1: 4
+count @1.17.1: 4
 count @1.18..1.18.2: 5
 
 # World.setPVP を呼んだ世界に印を付ける(hand の Level.shifuPvpSet)。印のある世界だけ ServerPlayer.isPvpAllowed が
@@ -833,7 +833,7 @@ with:
     );
     if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(shifuRespawn); } else { this.world.shifuSetSpawn(shifuRespawn); } // Shifu - 主世界以外は次元フォルダへ永続化
 
-versions: 1.21.11..1.21.11
+versions: 1.21.11
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
@@ -858,7 +858,7 @@ with:
 # 26.1.1 の Paper は ServerLevel.setRespawnData を呼び、それを世界ごとに書く形へ書き換えている。vanilla の
 # ServerLevel.setRespawnData は主世界の欄(worldData.overworldData())を書くので、主世界だけそちらへ通し
 # (SpawnChangeEvent はそこに差し込んである)、ほかは 26.2 と同じく世界ごとの欄へ書く
-versions: 26.1.1..26.1.1
+versions: 26.1.1
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));

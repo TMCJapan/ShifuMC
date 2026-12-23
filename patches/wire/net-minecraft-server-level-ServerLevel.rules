@@ -12,19 +12,19 @@ anchor @1.16.1..1.16.5:
 anchor @1.17..1.20.1:
     this.sleepStatus = new SleepStatus();
 anchor @1.20.2..1.21.1:
-        this.randomSequences = Objects.requireNonNullElseGet(
-            randomSequencesState, () -> this.getDataStorage().computeIfAbsent(RandomSequences.factory(l), "random_sequences")
-        );
+    this.randomSequences = Objects.requireNonNullElseGet(
+        randomSequencesState, () -> this.getDataStorage().computeIfAbsent(RandomSequences.factory(l), "random_sequences")
+    );
 anchor @1.21.3..1.21.10:
-            this.portalForcer = new PortalForcer(this);
-            this.updateSkyBrightness();
+    this.portalForcer = new PortalForcer(this);
+    this.updateSkyBrightness();
 anchor @1.21.11..26.2:
-            this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
-            this.updateSkyBrightness();
+    this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
+    this.updateSkyBrightness();
 anchor @26.3:
-            this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
-            this.uncachedBiomeResolver = this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState());
-            this.updateSkyBrightness();
+    this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
+    this.uncachedBiomeResolver = this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState());
+    this.updateSkyBrightness();
 anchor @26.4.1..:
     this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
     this.uncachedBiomeResolver = new BiomeManager(
@@ -62,7 +62,7 @@ insert-after @1.18..1.21.1:
     this.uuid = dev.shifu.event.ShifuBootstrap.worldUuid(session, worldKey);
     dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, session);
     this.getCraftServer().addWorld(this.getWorld());
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     this.levelStorageAccess = session;
     this.bukkitName = worldKey == Level.OVERWORLD ? session.getLevelId()
             : session.getLevelId() + "_" + (worldKey == Level.NETHER ? "nether"
@@ -83,7 +83,7 @@ insert-after @1.21.4..1.21.8:
     this.shifuCreateConfigs();
     dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, levelStorageAccess);
     this.getCraftServer().addWorld(this.getWorld());
-insert-after @1.21.9..1.21.9:
+insert-after @1.21.9:
     this.levelStorageAccess = storageSource;
     this.bukkitName = dimension == Level.OVERWORLD ? storageSource.getLevelId()
             : storageSource.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
@@ -95,7 +95,7 @@ insert-after @1.21.9..1.21.9:
     this.shifuCreateConfigs();
     dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, storageSource);
     this.getCraftServer().addWorld(this.getWorld());
-insert-after @1.21.10..1.21.10:
+insert-after @1.21.10:
     this.levelStorageAccess = levelStorageAccess;
     this.bukkitName = dimension == Level.OVERWORLD ? levelStorageAccess.getLevelId()
             : levelStorageAccess.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
@@ -107,7 +107,7 @@ insert-after @1.21.10..1.21.10:
     this.shifuCreateConfigs();
     dev.shifu.event.ShifuBootstrap.nameCreatedWorld(this, levelStorageAccess);
     this.getCraftServer().addWorld(this.getWorld());
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.11:
     this.levelStorageAccess = levelStorageAccess;
     this.bukkitName = dimension == Level.OVERWORLD ? levelStorageAccess.getLevelId()
             : levelStorageAccess.getLevelId() + "_" + (dimension == Level.NETHER ? "nether"
@@ -137,17 +137,17 @@ anchor @..1.16.5:
     this.entitiesByUuid.put(entity.getUUID(), entity);
     this.getChunkSource().addEntity(entity);
 anchor @1.17..1.18:
-            if (entity instanceof EnderDragon) {
-                for (EnderDragonPart enderDragonPart : ((EnderDragon)entity).getSubEntities()) {
-                    ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
-                }
-            }
+    if (entity instanceof EnderDragon) {
+        for (EnderDragonPart enderDragonPart : ((EnderDragon)entity).getSubEntities()) {
+            ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
+        }
+    }
 anchor @1.18.1..1.18.2:
-            if (entity instanceof EnderDragon enderDragon) {
-                for (EnderDragonPart enderDragonPart : enderDragon.getSubEntities()) {
-                    ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
-                }
-            }
+    if (entity instanceof EnderDragon enderDragon) {
+        for (EnderDragonPart enderDragonPart : enderDragon.getSubEntities()) {
+            ServerLevel.this.dragonParts.put(enderDragonPart.getId(), enderDragonPart);
+        }
+    }
 anchor @1.19..:
     entity.updateDynamicGameEventListener(DynamicGameEventListener::add);
 insert @..1.19.4:
@@ -165,9 +165,9 @@ anchor @..1.16.5:
     this.navigations.remove(((Mob)entity).getNavigation());
     }
 anchor @1.17..1.18.2:
-            if (gameEventListenerRegistrar != null) {
-                gameEventListenerRegistrar.onListenerRemoved(entity.level);
-            }
+    if (gameEventListenerRegistrar != null) {
+        gameEventListenerRegistrar.onListenerRemoved(entity.level);
+    }
 anchor @1.19..:
     entity.updateDynamicGameEventListener(DynamicGameEventListener::remove);
 insert-after:
@@ -191,8 +191,8 @@ file: net/minecraft/server/level/ServerLevel.java
 anchor @..1.15.2:
     this.getWorldBorder().setAbsoluteMaxSize(minecraftServer.getAbsoluteMaxWorldSize());
 anchor @1.16.1..1.19.2:
-        this.getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
+    this.getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
 anchor @1.19.3..1.21.1:
-        this.gameEventDispatcher = new GameEventDispatcher(this);
+    this.gameEventDispatcher = new GameEventDispatcher(this);
 insert-after:
     this.getWorldBorder().world = this;

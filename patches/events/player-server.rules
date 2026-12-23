@@ -86,7 +86,7 @@ insert-after @1.20.4..1.21.11:
     } else {
         dev.shifu.event.PlayerEvents.unknownCommand($sender, command, var7, $context);
     }
-insert-after @26.1.1..26.1.1:
+insert-after @26.1.1:
     } else {
         dev.shifu.event.PlayerEvents.unknownCommand($sender, commandString, var7, $context);
     }
@@ -120,21 +120,21 @@ insert:
 versions: 1.21.3..
 file: net/minecraft/server/commands/GameRuleCommand.java
 vars: source gameRule value
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     value.setFromArgument(context, "value");
 anchor @1.21.4..1.21.9:
     rule.setFromArgument(source, "value");
-anchor @1.21.10..1.21.10:
+anchor @1.21.10:
     rule.setFromArgument(context, "value");
 anchor @1.21.11..26.2:
     $source.getLevel().getGameRules().set($gameRule, $value, context.getSource().getServer());
 anchor @26.3..:
     gameRules.set($gameRule, $value, context.getSource().getServer());
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.PlayerEvents.gameRuleSet(key, value, context)) {
 insert @1.21.4..1.21.9:
     if (dev.shifu.event.PlayerEvents.gameRuleSet(gameRule, rule, source)) {
-insert @1.21.10..1.21.10:
+insert @1.21.10:
     if (dev.shifu.event.PlayerEvents.gameRuleSet(gameRule, rule, context)) {
 insert @1.21.11..26.2:
     if (dev.shifu.event.PlayerEvents.gameRuleSet($gameRule, $value, $source)) {
@@ -148,10 +148,10 @@ insert-after:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/commands/TimeCommand.java.patch
 versions: 1.15.1..
 file: net/minecraft/server/commands/TimeCommand.java
-anchor @1.20..1.21.3:
-    serverLevel.setDayTime((long)time);
 anchor @1.15.1..1.19.4,1.21.4..1.21.11:
     serverLevel.setDayTime(time);
+anchor @1.20..1.21.3:
+    serverLevel.setDayTime((long)time);
 anchor @26.1.1..:
     clockManager.setTotalTicks(clock, totalTicks);
 insert @1.15.1..1.21.11:
@@ -165,10 +165,10 @@ insert-after:
 versions: 1.15.1..
 file: net/minecraft/server/commands/TimeCommand.java
 vars: amount
-anchor @1.20..1.21.3:
-    serverLevel.setDayTime(serverLevel.getDayTime() + (long)$amount);
 anchor @1.15.1..1.19.4,1.21.4..1.21.11:
     serverLevel.setDayTime(serverLevel.getDayTime() + $amount);
+anchor @1.20..1.21.3:
+    serverLevel.setDayTime(serverLevel.getDayTime() + (long)$amount);
 anchor @26.1.1..:
     clockManager.addTicks(clock, time);
 insert @1.15.1..1.21.11:
@@ -188,7 +188,7 @@ insert:
 
 versions: 26.1.1..26.2
 file: net/minecraft/server/commands/TimeCommand.java
-anchor @26.1.1..26.1.1:
+anchor @26.1.1:
     throw ERROR_NO_TIME_MARKER_FOUND.create(clock.getRegisteredName(), timeMarkerId);
     } else {
 anchor @26.1.2..26.2:
@@ -290,14 +290,14 @@ anchor:
     $dos.writeString(this.hostIp);
 insert:
     if (dev.shifu.event.PlayerEvents.silentQuery()) {
-insert-after @1.21.4..1.21.11:
-    } else {
-        dev.shifu.event.PlayerEvents.queryBasic($dos, requestPacket, this.serverName, this.worldName, this.serverInterface.getPlayerCount(),
-                this.maxPlayers, this.serverPort, this.hostIp, this.serverInterface.getServerVersion());
-    }
 insert-after @1.21.3,26.1.1..:
     } else {
         dev.shifu.event.PlayerEvents.queryBasic($dos, packet, this.serverName, this.worldName, this.serverInterface.getPlayerCount(),
+                this.maxPlayers, this.serverPort, this.hostIp, this.serverInterface.getServerVersion());
+    }
+insert-after @1.21.4..1.21.11:
+    } else {
+        dev.shifu.event.PlayerEvents.queryBasic($dos, requestPacket, this.serverName, this.worldName, this.serverInterface.getPlayerCount(),
                 this.maxPlayers, this.serverPort, this.hostIp, this.serverInterface.getServerVersion());
     }
 
@@ -327,15 +327,15 @@ anchor:
     this.rulesResponse.writeString(this.hostIp);
 insert:
     if (dev.shifu.event.PlayerEvents.silentQuery()) {
-insert-after @1.21.4..1.21.11:
-    } else {
-        dev.shifu.event.PlayerEvents.queryFull(this.rulesResponse, requestPacket, this.serverName, this.serverInterface.getServerVersion(),
-                this.worldName, this.serverInterface.getPlayerCount(), this.maxPlayers, this.serverPort, this.hostIp,
-                this.serverInterface.getPlayerNames());
-    }
 insert-after @1.21.3,26.1.1..:
     } else {
         dev.shifu.event.PlayerEvents.queryFull(this.rulesResponse, packet, this.serverName, this.serverInterface.getServerVersion(),
+                this.worldName, this.serverInterface.getPlayerCount(), this.maxPlayers, this.serverPort, this.hostIp,
+                this.serverInterface.getPlayerNames());
+    }
+insert-after @1.21.4..1.21.11:
+    } else {
+        dev.shifu.event.PlayerEvents.queryFull(this.rulesResponse, requestPacket, this.serverName, this.serverInterface.getServerVersion(),
                 this.worldName, this.serverInterface.getPlayerCount(), this.maxPlayers, this.serverPort, this.hostIp,
                 this.serverInterface.getPlayerNames());
     }
@@ -351,10 +351,10 @@ anchor @..1.18.2:
 anchor @1.19..:
     if ($progressListener != null) {
     $progressListener.progressStartNoAbort(Component.translatable("menu.savingLevel"));
-insert @1.14.2..1.16.4:
-    dev.shifu.event.PlayerEvents.worldSave(this, flush);
 insert @..1.14.1,1.16.5..:
     dev.shifu.event.PlayerEvents.worldSave(this);
+insert @1.14.2..1.16.4:
+    dev.shifu.event.PlayerEvents.worldSave(this, flush);
 
 # TimeSkipEvent(NIGHT_SKIP)。vanilla が朝へ動かしたあとに発火し、取り消されたら戻して起こさない
 #
@@ -591,13 +591,13 @@ insert @1.21.4..:
 versions: 1.21.3..
 file: net/minecraft/world/level/BaseSpawner.java
 vars: valueInput level
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Entity entity = EntityType.loadEntityRecursive(compoundTag, world, EntitySpawnReason.SPAWNER, entityx -> {
 anchor @1.21.4..1.21.11:
     Entity entity = EntityType.loadEntityRecursive($valueInput, $level, EntitySpawnReason.SPAWNER, entity1 -> {
 anchor @26.1.1..:
     Entity entity = EntityType.loadEntityRecursive(input, level, EntitySpawnReason.SPAWNER, e -> {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.PlayerEvents.preSpawnerSpawn(world, d, e, f, optional.get(), pos)) {
         bl = true;
         if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
@@ -605,7 +605,7 @@ insert @1.21.3..1.21.3:
         }
         continue;
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (!dev.shifu.event.PlayerEvents.preSpawnerSpawn($level, d, d1, d2, optional.get(), pos)) {
         flag = true;
         if (!dev.shifu.event.PlayerEvents.takeSpawnGoesOn()) {
@@ -636,7 +636,7 @@ file: net/minecraft/world/level/BaseSpawner.java
 vars: level
 anchor:
     if (!$level.tryAddFreshEntityWithPassengers(entity)) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.PlayerEvents.spawnerSpawn(entity, pos)) {
         bl = true;
         continue;
@@ -729,7 +729,7 @@ file: net/minecraft/world/level/border/WorldBorder.java
 vars: oldSize newSize ticks gameTime
 anchor @1.21.3..1.21.10:
     public void lerpSizeBetween(double $oldSize, double $newSize, long time) {
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     public void lerpSizeBetween(double oldSize, double newSize, long $ticks, long $gameTime) {
 anchor @26.1.1..:
     public void lerpSizeBetween(final double from, final double to, final long $ticks, final long $gameTime) {
@@ -737,7 +737,7 @@ insert-after @1.21.3..1.21.10:
     if (!dev.shifu.event.PlayerEvents.borderLerp(this, $oldSize, $newSize, time)) {
         return;
     }
-insert-after @1.21.11..1.21.11:
+insert-after @1.21.11:
     if (!dev.shifu.event.PlayerEvents.borderLerp(this, oldSize, newSize, $ticks, $gameTime)) {
         return;
     }
@@ -962,7 +962,7 @@ versions: ..1.20.1
 file: net/minecraft/world/effect/MobEffect.java
 vars: amplifier
 anchor:
-                ((Player)entity).getFoodData().eat($amplifier + 1, 1.0F);
+    ((Player)entity).getFoodData().eat($amplifier + 1, 1.0F);
 insert @..1.19.4:
     if (dev.shifu.event.PlayerEvents.saturation((net.minecraft.world.entity.player.Player) entity, $amplifier)) {
 insert @1.20..1.20.1:
@@ -981,18 +981,18 @@ insert:
 # PlayerInteractEvent(左クリック、触れない場所)。Paper と同じく結果は見ない
 versions: 1.14.4..
 file: net/minecraft/server/level/ServerPlayerGameMode.java
-anchor @1.14.4..1.14.4:
+anchor @1.14.4:
     if (!this.level.mayInteract(this.player, blockPos)) {
 anchor @1.15..1.18.2:
     this.player.connection.send(new ClientboundBlockBreakAckPacket(pos, this.level.getBlockState(pos), action, false, "may not interact"));
 anchor @1.19..:
     this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
     this.debugLogging(pos, false, sequence, "may not interact");
-insert @1.21.4..1.21.11:
-    dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, pos, face);
 insert @1.15..1.21.3,26.1.1..:
     dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, pos, direction);
-insert-after @1.14.4..1.14.4:
+insert @1.21.4..1.21.11:
+    dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, pos, face);
+insert-after @1.14.4:
     dev.shifu.event.ShifuEvents.interactBlockLeft(this.player, blockPos, direction);
 
 # BlockDamageEvent。壊し始め(即時破壊でないとき)
@@ -1026,8 +1026,8 @@ insert @1.15..1.21.1:
             $progress = 2.0F;
         }
     }
-insert @1.21.4..1.21.11:
-    final org.bukkit.event.block.BlockDamageEvent shifuDamage = dev.shifu.event.PlayerEvents.blockDamage(this.player, pos, face, $progress >= 1.0F);
+insert @1.21.3,26.1.1..:
+    final org.bukkit.event.block.BlockDamageEvent shifuDamage = dev.shifu.event.PlayerEvents.blockDamage(this.player, pos, direction, $progress >= 1.0F);
     if (shifuDamage != null) {
         if (shifuDamage.isCancelled()) {
             return;
@@ -1036,8 +1036,8 @@ insert @1.21.4..1.21.11:
             $progress = 2.0F;
         }
     }
-insert @1.21.3,26.1.1..:
-    final org.bukkit.event.block.BlockDamageEvent shifuDamage = dev.shifu.event.PlayerEvents.blockDamage(this.player, pos, direction, $progress >= 1.0F);
+insert @1.21.4..1.21.11:
+    final org.bukkit.event.block.BlockDamageEvent shifuDamage = dev.shifu.event.PlayerEvents.blockDamage(this.player, pos, face, $progress >= 1.0F);
     if (shifuDamage != null) {
         if (shifuDamage.isCancelled()) {
             return;
@@ -1051,7 +1051,7 @@ insert @1.21.3,26.1.1..:
 versions: 1.18.1..
 file: net/minecraft/server/level/ServerPlayerGameMode.java
 anchor @1.18.1..1.18.2:
-                this.player.connection.send(new ClientboundBlockBreakAckPacket(pos, this.level.getBlockState(pos), action, true, "aborted destroying"));
+    this.player.connection.send(new ClientboundBlockBreakAckPacket(pos, this.level.getBlockState(pos), action, true, "aborted destroying"));
 anchor @1.19..:
     this.debugLogging(pos, true, sequence, "aborted destroying");
 insert-after:
@@ -1096,12 +1096,12 @@ insert @1.15..1.16.5:
     if (!dev.shifu.event.PlayerEvents.jump(this, x, y, z, x1, y2, z1, yRot, xRot)) {
         return;
     }
-insert @1.20..1.21.3:
-    if (!dev.shifu.event.PlayerEvents.jump(this, i, j, k, d, e, f, g, h)) {
-        return;
-    }
 insert @1.17..1.19.4,1.21.4..1.21.11:
     if (!dev.shifu.event.PlayerEvents.jump(this, x, y, z, d, d1, d2, f, f1)) {
+        return;
+    }
+insert @1.20..1.21.3:
+    if (!dev.shifu.event.PlayerEvents.jump(this, i, j, k, d, e, f, g, h)) {
         return;
     }
 insert @26.1.1..26.3:
@@ -1118,15 +1118,15 @@ insert @26.4.1..:
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch(handleMoveVehicle)
 versions: 1.21.3..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     entity.absMoveTo(g, h, i, j, k);
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     rootVehicle.absMoveTo(d, d1, d2, f, f1);
 anchor @1.21.5..1.21.11:
     rootVehicle.absSnapTo(d, d1, d2, f, f1);
 anchor @26.1.1..:
     vehicle.absSnapTo(targetX, targetY, targetZ, targetYRot, targetXRot);
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     if (!dev.shifu.event.PlayerEvents.vehicleMove(this, g, h, i, j, k)) {
         return;
     }
@@ -1159,7 +1159,7 @@ anchor @..1.15.2:
     this.server.getCommands().performCommand(this.player.createCommandSourceStack(), string);
 anchor @1.16.1..1.18.2:
     this.server.getCommands().performCommand(this.player.createCommandSourceStack(), input);
-anchor @1.19..1.19:
+anchor @1.19:
     CommandSourceStack commandSourceStack = this.player.createCommandSourceStack().withSigningContext(packet.signingContext(this.player.getUUID()));
 anchor @1.19.1..1.20.4:
     ParseResults<CommandSourceStack> parseResults = this.parseCommand(packet.command());
@@ -1228,7 +1228,7 @@ anchor:
     $carried.set(DataComponents.WRITABLE_BOOK_CONTENT, new WritableBookContent($pages));
 insert:
     dev.shifu.event.PlayerEvents.bookBefore($carried);
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     dev.shifu.event.PlayerEvents.bookEdited(this.player, slotId, $carried, false);
 insert-after @1.21.4..1.21.11:
     dev.shifu.event.PlayerEvents.bookEdited(this.player, index, $carried, false);
@@ -1245,7 +1245,7 @@ insert @1.17..1.19.4:
     org.bukkit.inventory.meta.BookMeta shifuSignedBook = dev.shifu.event.PlayerEvents.bookMeta(item);
 insert @1.20..1.21.1:
     org.bukkit.inventory.meta.BookMeta shifuSignedBook = dev.shifu.event.PlayerEvents.bookMeta(itemStack);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     dev.shifu.event.PlayerEvents.bookBefore(itemStack);
 insert @1.21.4..1.21.11:
     dev.shifu.event.PlayerEvents.bookBefore(item);
@@ -1316,7 +1316,7 @@ insert-after:
 # (1.20.5 からは Player.disableShield へまとまる)。攻撃者はその Mob。冷却を付ける 1 行を囲む
 #
 # 読んだ位置(Paper 1.20.4): Paper-Server の net/minecraft/world/entity/Mob.java(maybeDisableShield)
-versions: 1.20.4..1.20.4
+versions: 1.20.4
 file: net/minecraft/world/entity/Mob.java
 anchor:
     player.getCooldowns().addCooldown(Items.SHIELD, 100);
@@ -1423,7 +1423,7 @@ insert-after:
 versions: 1.20.4..
 file: net/minecraft/world/entity/player/Player.java
 vars: attacker itemBlockingWith
-anchor @1.20.4..1.20.4:
+anchor @1.20.4:
     if ($attacker.canDisableShield()) {
     this.disableShield(true);
 anchor @1.20.5..1.21.1:
@@ -1432,13 +1432,13 @@ anchor @1.20.5..1.21.1:
 anchor @1.21.3..1.21.4:
     this.disableShield($itemBlockingWith);
 anchor @1.21.5..:
-            blocksAttacks.disable(level, this, secondsToDisableBlocking, itemBlockingWith);
+    blocksAttacks.disable(level, this, secondsToDisableBlocking, itemBlockingWith);
 insert @1.20.4..1.21.1:
     dev.shifu.event.PlayerEvents.shieldAttacker($attacker);
-insert @1.21.4..1.21.11:
-    dev.shifu.event.PlayerEvents.shieldAttacker(entity);
 insert @1.21.3,26.1.1..:
     dev.shifu.event.PlayerEvents.shieldAttacker(attacker);
+insert @1.21.4..1.21.11:
+    dev.shifu.event.PlayerEvents.shieldAttacker(entity);
 
 # Connection.hostname(PlayerLoginEvent.getHostname() と、それを読む forced host・BungeeCord 判定の
 # プラグインが使う)。CraftBukkit は handleIntention の先頭で、登録の有無に関係なく入れる。
@@ -1455,13 +1455,13 @@ anchor @1.19.2..1.21.11:
     public void handleIntention(ClientIntentionPacket packet) {
 anchor @26.1.1..:
     public void handleIntention(final ClientIntentionPacket packet) {
-insert-after @1.15..1.15.1:
-    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)) {
-        ((ServerLoginPacketListenerImpl) this.connection.getPacketListener()).hostname = clientIntentionPacket.hostName + ":" + clientIntentionPacket.port;
-    }
 insert-after @..1.14.4,1.15.2..1.16.5:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)) {
         ((ServerLoginPacketListenerImpl) this.connection.getPacketListener()).hostname = packet.hostName + ":" + packet.port;
+    }
+insert-after @1.15..1.15.1:
+    if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)) {
+        ((ServerLoginPacketListenerImpl) this.connection.getPacketListener()).hostname = clientIntentionPacket.hostName + ":" + clientIntentionPacket.port;
     }
 insert-after @1.17..1.18:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerLoginEvent.class)) {

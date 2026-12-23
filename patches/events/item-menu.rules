@@ -373,7 +373,7 @@ anchor @1.19.3..1.21.1:
     this.resultSlots.setItem(0, itemStack);
     }
     }
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.hasRecipeError.set(bl ? 1 : 0);
 anchor @1.21.4..1.21.11:
     this.hasRecipeError.set(flag ? 1 : 0);
@@ -389,7 +389,7 @@ versions: 1.15.2..
 file: net/minecraft/world/inventory/GrindstoneMenu.java
 anchor:
     this.createResult();
-insert-after @1.15.2..1.15.2:
+insert-after @1.15.2:
     dev.shifu.event.ItemEvents.prepareGrindstone(this, this.resultSlots);
 insert-after @1.16.1..1.21.1:
     dev.shifu.event.ItemEvents.prepareResult(this, 2);
@@ -403,7 +403,7 @@ vars: itemStack
 anchor @1.16.1..1.21.1:
     this.setupRecipeList(inventory, $itemStack);
     }
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.setupRecipeList(itemStack);
     }
 anchor @1.21.4..1.21.11:
@@ -463,7 +463,7 @@ anchor @26.1.1..26.1.2:
     this.beaconData.set(2, encodeEffect(secondary.orElse(null)));
 anchor @26.2..:
     this.beaconData.set(1, encodeEffect(primaryEffect));
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     final io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent shifuBeacon =
             dev.shifu.event.ItemEvents.changeBeaconEffect(this.player.player, this.access,
                     $primaryEffect.orElse(null), secondary.orElse(null));
@@ -474,7 +474,7 @@ insert @1.21.3..1.21.3:
         $primaryEffect = java.util.Optional.ofNullable(dev.shifu.event.ItemEvents.effect(shifuBeacon.getPrimary()));
         secondary = java.util.Optional.ofNullable(dev.shifu.event.ItemEvents.effect(shifuBeacon.getSecondary()));
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     final io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent shifuBeacon =
             dev.shifu.event.ItemEvents.changeBeaconEffect(this.player.player, this.access,
                     $primaryEffect.orElse(null), secondaryEffect.orElse(null));
@@ -543,7 +543,7 @@ anchor @1.21.3..1.21.11:
     player.onEnchantmentPerformed($itemStack, i);
 anchor @26.1.1..:
     if (!newEnchantment.isEmpty()) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     $newEnchantment = dev.shifu.event.ItemEvents.enchantItem(this, world, pos, player, itemStack3, $newEnchantment, id,
             this.costs, this.enchantClue, this.levelClue);
     if ($newEnchantment == null) {
@@ -614,8 +614,8 @@ versions: 1.16.4..
 file: net/minecraft/world/inventory/LoomMenu.java
 vars: buttonId
 anchor @1.16.4..1.18.2:
-            this.selectedBannerPatternIndex.set(id);
-            this.setupResultSlot();
+    this.selectedBannerPatternIndex.set(id);
+    this.setupResultSlot();
 anchor @1.19..:
     this.selectedBannerPatternIndex.set($buttonId);
     this.setupResultSlot(this.selectablePatterns.get($buttonId));
@@ -739,7 +739,7 @@ insert @..1.14.4:
             return new InteractionResultHolder<>(InteractionResult.PASS, itemInHand);
         }
     } else {
-insert @1.15..1.15:
+insert @1.15:
     if (dev.shifu.event.ItemEvents.spawnCancelListening()) {
         if (!$level.addFreshEntity($boat)) {
             return InteractionResultHolder.pass(itemInHand);
@@ -764,7 +764,7 @@ insert @1.20..1.21.1:
             return InteractionResultHolder.pass(itemStack);
         }
     } else {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.ItemEvents.entityPlace($level, ((net.minecraft.world.phys.BlockHitResult) hitResult).getBlockPos(),
             user.getDirection(), user, $boat, hand)) {
         return InteractionResult.FAIL;
@@ -835,7 +835,7 @@ insert @1.20.4..1.21.1:
             return InteractionResult.PASS;
         }
     } else {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.ItemEvents.entityPlace(level, blockPos, context.getClickedFace(), context.getPlayer(), $cart, context.getHand())) {
         if (context.getPlayer() != null) {
             context.getPlayer().containerMenu.sendAllDataToRemote();
@@ -918,8 +918,8 @@ insert @1.21.5..:
 file @..26.3: net/minecraft/world/item/DyeItem.java
 file @26.4.1..: net/minecraft/world/entity/animal/sheep/Sheep.java
 anchor @..1.21.1:
-                sheep.setColor(this.dyeColor);
-                stack.shrink(1);
+    sheep.setColor(this.dyeColor);
+    stack.shrink(1);
 anchor @1.21.3..1.21.11:
     sheep.setColor(this.dyeColor);
 anchor @26.1.1..26.3:
@@ -956,7 +956,7 @@ insert @1.20..1.21.1:
         stack.shrink(1);
         return InteractionResult.sidedSuccess(user.level().isClientSide);
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     final net.minecraft.world.item.DyeColor shifuDye = dev.shifu.event.ItemEvents.dyeWool(sheep, user, this.dyeColor);
     if (shifuDye == null) {
         return InteractionResult.PASS;
@@ -1012,7 +1012,7 @@ insert-after:
 file: net/minecraft/world/item/SnowballItem.java
 anchor @..1.21.1:
     world.addFreshEntity(snowball);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Projectile.spawnProjectileFromRotation(Snowball::new, serverLevel, itemStack, user, 0.0F, 1.5F, 1.0F);
 anchor @1.21.4..1.21.11:
     Projectile.spawnProjectileFromRotation(Snowball::new, serverLevel, itemInHand, player, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F);
@@ -1039,7 +1039,7 @@ insert @1.20..1.21.1:
             return InteractionResultHolder.fail(itemStack);
         }
     } else {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(Snowball::new, serverLevel, itemStack, user, hand, 0.0F, 1.5F, 1.0F,
                 SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, this)) {
@@ -1105,9 +1105,9 @@ file: net/minecraft/world/item/EggItem.java
 vars: itemStack
 anchor @..1.21.1:
     world.addFreshEntity(thrownEgg);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Projectile.spawnProjectileFromRotation(ThrownEgg::new, serverLevel, itemStack, user, 0.0F, 1.5F, 1.0F);
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     Projectile.spawnProjectileFromRotation(ThrownEgg::new, serverLevel, itemInHand, player, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F);
 anchor @1.21.5..:
     Projectile.spawnProjectileFromRotation(ThrownEgg::new, serverLevel, $itemStack, player, 0.0F, 1.5F, 1.0F);
@@ -1132,14 +1132,14 @@ insert @1.20..1.21.1:
             return InteractionResultHolder.fail(itemStack);
         }
     } else {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(ThrownEgg::new, serverLevel, itemStack, user, hand, 0.0F, 1.5F, 1.0F,
                 SoundEvents.EGG_THROW, SoundSource.PLAYERS, this)) {
             return InteractionResult.FAIL;
         }
     } else {
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(ThrownEgg::new, serverLevel, itemInHand, player, hand, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F,
                 SoundEvents.EGG_THROW, SoundSource.PLAYERS, this)) {
@@ -1206,7 +1206,7 @@ insert-after:
 file: net/minecraft/world/item/EnderpearlItem.java
 anchor @..1.21.1:
     world.addFreshEntity(thrownEnderpearl);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Projectile.spawnProjectileFromRotation(ThrownEnderpearl::new, serverLevel, itemStack, user, 0.0F, 1.5F, 1.0F);
 anchor @1.21.4..1.21.11:
     Projectile.spawnProjectileFromRotation(ThrownEnderpearl::new, serverLevel, itemInHand, player, 0.0F, PROJECTILE_SHOOT_POWER, 1.0F);
@@ -1233,7 +1233,7 @@ insert @1.20..1.21.1:
             return InteractionResultHolder.fail(itemStack);
         }
     } else {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(ThrownEnderpearl::new, serverLevel, itemStack, user, hand, 0.0F, 1.5F, 1.0F,
                 SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL, this)) {
@@ -1378,9 +1378,9 @@ versions: 1.15..
 file: net/minecraft/world/item/ThrowablePotionItem.java
 anchor @1.15..1.21.1:
     world.addFreshEntity(thrownPotion);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Projectile.spawnProjectileFromRotation(ThrownPotion::new, serverLevel, itemStack, user, -20.0F, 0.5F, 1.0F);
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     Projectile.spawnProjectileFromRotation(ThrownPotion::new, serverLevel, itemInHand, player, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F);
 anchor @1.21.5..1.21.11:
     Projectile.spawnProjectileFromRotation(this::createPotion, serverLevel, itemInHand, player, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F);
@@ -1400,14 +1400,14 @@ insert @1.20..1.21.1:
             return InteractionResultHolder.fail(itemStack);
         }
     } else {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(ThrownPotion::new, serverLevel, itemStack, user, hand, -20.0F, 0.5F, 1.0F,
                 null, null, this)) {
             return InteractionResult.FAIL;
         }
     } else {
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (dev.shifu.event.ItemEvents.launchListening()) {
         if (!dev.shifu.event.ItemEvents.launch(ThrownPotion::new, serverLevel, itemInHand, player, hand, -20.0F, PROJECTILE_SHOOT_POWER, 1.0F,
                 null, null, this)) {
@@ -1486,12 +1486,12 @@ insert-after:
 versions: 1.16.1..
 file: net/minecraft/world/item/FireworkRocketItem.java
 vars: direction itemStack
+anchor @1.16.1..1.19.4,1.20.5..1.21.1:
+    level.addFreshEntity(fireworkRocketEntity);
 anchor @1.20..1.20.4:
     level.addFreshEntity(fireworkRocketEntity);
     itemStack.shrink(1);
-anchor @1.16.1..1.19.4,1.20.5..1.21.1:
-    level.addFreshEntity(fireworkRocketEntity);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Projectile.spawnProjectile(
     new FireworkRocketEntity(
     level,
@@ -1576,7 +1576,7 @@ insert @1.20.5..1.21.1:
         shifuFireworkConsume = shifuLaunched;
     } else {
         shifuFireworkConsume = true;
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     final boolean shifuFireworkConsume;
     if (dev.shifu.event.ItemEvents.launchListening()) {
         final Boolean shifuLaunched = dev.shifu.event.ItemEvents.launchFirework(serverLevel, context.getPlayer(), context.getHand(),
@@ -1692,11 +1692,11 @@ insert-after:
 versions: 1.21.3..
 file: net/minecraft/world/item/FishingRodItem.java
 vars: luck lureSpeed itemStack
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     Projectile.spawnProjectile(new FishingHook(user, world, k, j, itemStack), serverLevel, itemStack);
 anchor @1.21.4..:
     Projectile.spawnProjectile(new FishingHook(player, level, $luck, $lureSpeed), serverLevel, $itemStack);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.ItemEvents.fishListening()) {
         if (!dev.shifu.event.ItemEvents.fish(world, serverLevel, user, hand, itemStack, k, j)) {
             return InteractionResult.PASS;
@@ -1837,7 +1837,7 @@ vars: level
 anchor:
     if (canSmashAttack(attacker)) {
         ServerLevel $level = (ServerLevel)attacker.level();
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (dev.shifu.event.ItemEvents.smashListening()
             && !dev.shifu.event.ItemEvents.smashAttack(stack, target, attacker, canSmashAttack(attacker))) {
         return true;
@@ -1865,7 +1865,7 @@ anchor:
     if ($target instanceof Mob mob) {
         mob.setPersistenceRequired();
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     final io.papermc.paper.event.player.PlayerNameEntityEvent shifuName = dev.shifu.event.ItemEvents.nameEntity(user, $target, $customName);
     if (shifuName != null) {
         if (shifuName.isCancelled()) {
@@ -1903,16 +1903,16 @@ file: net/minecraft/world/item/ItemStack.java
 vars: newDamage newAmount
 anchor:
     int $newDamage = Math.min(this.getDamageValue() + $newAmount, this.getMaxDamage() - 1);
-insert-after @1.21.4..1.21.11:
+insert-after @1.21.3,26.1.1..:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemDamageEvent.class) && $newDamage - this.getDamageValue() > 0) {
-        $newDamage = dev.shifu.event.ItemEvents.itemDamageTo(this, serverPlayer, $newDamage, damage);
+        $newDamage = dev.shifu.event.ItemEvents.itemDamageTo(this, serverPlayer, $newDamage, amount);
         if ($newDamage == dev.shifu.event.ItemEvents.CANCELLED) {
             return;
         }
     }
-insert-after @1.21.3,26.1.1..:
+insert-after @1.21.4..1.21.11:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerItemDamageEvent.class) && $newDamage - this.getDamageValue() > 0) {
-        $newDamage = dev.shifu.event.ItemEvents.itemDamageTo(this, serverPlayer, $newDamage, amount);
+        $newDamage = dev.shifu.event.ItemEvents.itemDamageTo(this, serverPlayer, $newDamage, damage);
         if ($newDamage == dev.shifu.event.ItemEvents.CANCELLED) {
             return;
         }

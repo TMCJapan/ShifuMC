@@ -8,7 +8,7 @@
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/effect/MobEffectInstance.java.patch(EntityEffectTickEvent)
 versions: 1.21.4..
 file: net/minecraft/world/effect/MobEffectInstance.java
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     if (entity.level() instanceof ServerLevel serverLevel
     && this.effect.value().shouldApplyEffectTickThisTick(i, this.amplifier)
     && !this.effect.value().applyEffectTick(serverLevel, entity, this.amplifier)) {
@@ -16,7 +16,7 @@ anchor @1.21.4..1.21.4:
     }
 anchor @1.21.5..1.21.11:
     int i = this.isInfiniteDuration() ? entity.tickCount : this.duration;
-anchor @26.1.1..26.1.1:
+anchor @26.1.1:
     if (this.effect.value().shouldApplyEffectTickThisTick(tickCount, this.amplifier)
         && !this.effect.value().applyEffectTick(serverLevel, target, this.amplifier)) {
 anchor @26.1.2..:
@@ -24,9 +24,9 @@ anchor @26.1.2..:
         && !this.effect.value().applyEffectTick(serverLevel, target, this.amplifier)) {
         return false;
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if (dev.shifu.event.EntityEvents.effectTick(this, entity, i)) {
-insert @26.1.1..26.1.1:
+insert @26.1.1:
     if (!dev.shifu.event.EntityEvents.effectTick(this, target, tickCount)) {
         this.tickDownDuration();
         if (this.downgradeToHiddenEffect()) {
@@ -37,6 +37,8 @@ insert @26.1.1..26.1.1:
     }
 insert @26.1.2..:
     if (dev.shifu.event.EntityEvents.effectTick(this, target, tickCount)) {
+insert-after @1.21.4,26.1.2..:
+    }
 insert-after @1.21.5..1.21.11:
     if (!dev.shifu.event.EntityEvents.effectTick(this, entity, i)) {
         this.tickDownDuration();
@@ -45,6 +47,4 @@ insert-after @1.21.5..1.21.11:
         }
 
         return this.hasRemainingDuration();
-    }
-insert-after @1.21.4,26.1.2..:
     }

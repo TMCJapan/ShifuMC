@@ -12,7 +12,7 @@ replace:
 with:
     ca.spottedleaf.moonrise.common.PlatformHooks.get().getVisibleChunkHolders(this.world)
 count @1.21..1.21.1: 3
-count @1.21.3..1.21.3: 2
+count @1.21.3: 2
 
 versions: 1.21..1.21.3
 file: org/bukkit/craftbukkit/CraftWorld.java
@@ -28,7 +28,7 @@ replace @1.21..1.21.1:
     DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
 
     return chunkDistanceManager.getChunkHolderManager().getPluginChunkTickets(x, z); // Paper - rewrite chunk system
-replace @1.21.3..1.21.3:
+replace @1.21.3:
     DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
 
     return chunkDistanceManager.moonrise$getChunkHolderManager().getPluginChunkTickets(x, z); // Paper - rewrite chunk system
@@ -62,7 +62,7 @@ replace @1.21..1.21.1:
 
         return ret.entrySet().stream().collect(ImmutableMap.toImmutableMap(Map.Entry::getKey, (entry) -> entry.getValue().build()));
     }
-replace @1.21.3..1.21.3:
+replace @1.21.3:
     public Map<Plugin, Collection<Chunk>> getPluginChunkTickets() {
         Map<Plugin, ImmutableList.Builder<Chunk>> ret = new HashMap<>();
         DistanceManager chunkDistanceManager = this.world.getChunkSource().chunkMap.distanceManager;
@@ -156,11 +156,11 @@ versions: 1.21..1.21.3
 file: io/papermc/paper/configuration/GlobalConfiguration.java
 replace @1.21..1.21.1:
     ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.init(this);
-replace @1.21.3..1.21.3:
+replace @1.21.3:
     ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.init(useParallelGen);
 with @1.21..1.21.1:
     // Shifu - moonrise のチャンクの仕組みは使わない(1.21.4 の機能パッチ前の FeatureHooks.initChunkTaskScheduler と同じく何もしない)
-with @1.21.3..1.21.3:
+with @1.21.3:
     io.papermc.paper.FeatureHooks.initChunkTaskScheduler(useParallelGen); // Shifu - 1.21.4 の機能パッチ前と同じ
 
 versions: 1.21..1.21.3
@@ -221,7 +221,7 @@ versions: 1.21..1.21.3
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 replace @1.21..1.21.1:
     return ca.spottedleaf.moonrise.common.util.ChunkSystem.getLoadViewDistance(this.getHandle()) - 1;
-replace @1.21.3..1.21.3:
+replace @1.21.3:
     return ca.spottedleaf.moonrise.common.util.ChunkSystem.getViewDistance(this.getHandle());
 with:
     return ca.spottedleaf.moonrise.common.PlatformHooks.get().getViewDistance(this.getHandle());
@@ -274,14 +274,14 @@ replace:
 with:
     return io.papermc.paper.FeatureHooks.getChunkEntities(this.worldServer, this.x, this.z); // Paper - chunk system
 
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: org/bukkit/craftbukkit/CraftChunk.java
 replace:
     private static final PalettedContainer<net.minecraft.world.level.block.state.BlockState> emptyBlockIDs = new PalettedContainer<>(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES, null); // Paper - Anti-Xray - Add preset block states
 with:
     private static final PalettedContainer<net.minecraft.world.level.block.state.BlockState> emptyBlockIDs = io.papermc.paper.FeatureHooks.emptyPalettedBlockContainer(); // Shifu - 1.21.4 の機能パッチ前と同じ
 
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: org/bukkit/craftbukkit/generator/OldCraftChunkData.java
 replace:
     this.sections[offset] = section = new LevelChunkSection(this.biomes, this.world instanceof org.bukkit.craftbukkit.CraftWorld ? ((org.bukkit.craftbukkit.CraftWorld) this.world).getHandle() : null, null, offset + (this.minHeight >> 4)); // Paper - Anti-Xray - Add parameters

@@ -102,7 +102,7 @@ insert @..1.21.1:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, new net.minecraft.world.phys.Vec3($e, $f + $h, $g))) {
         return stack;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, new net.minecraft.world.phys.Vec3(e, f + h, g))) {
         return stack;
     }
@@ -153,7 +153,7 @@ anchor @1.21.3..26.3:
     AbstractMinecart $minecart = AbstractMinecart.createMinecart(
 anchor @26.4.1..:
     AbstractMinecart minecart = AbstractMinecart.createMinecart(level, spawnPos.x, spawnPos.y, spawnPos.z, EntitySpawnReason.DISPENSER, dispensed, null);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack, vec32)) {
         return stack;
     }
@@ -264,7 +264,7 @@ file @26.4.1..: net/minecraft/core/dispenser/EquipDispenseBehavior.java
 vars: equip dispensed
 anchor:
     ItemStack $equip = $dispensed.split(1);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.dispenseArmor(pointer, $dispensed, livingEntity)) {
         return false;
     }
@@ -296,7 +296,7 @@ insert @1.16.1..1.21.1:
         return stack;
     }
     dev.shifu.event.BlockEvents.shearing(pointer, stack);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.dispense(pointer, stack)) {
         this.setSuccess(false);
         return stack;
@@ -351,13 +351,13 @@ file @26.4.1..: net/minecraft/core/dispenser/PlaceArmorStandDispenseBehavior.jav
 vars: postSpawnConfig
 anchor @1.15..1.19.3:
     ArmorStand armorStand = new ArmorStand(level, blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5);
-anchor @1.19.4..1.19.4:
+anchor @1.19.4:
     Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(armorStand1 -> armorStand1.setYRot(direction.toYRot()), level, stack, null);
 anchor @1.20..1.20.2:
     Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(
     armorStandx -> armorStandx.setYRot(direction.toYRot()), serverLevel, stack, null
     );
-anchor @1.20.4..1.20.4:
+anchor @1.20.4:
     Consumer<ArmorStand> consumer = EntityType.appendDefaultStackConfig(entity -> entity.setYRot(direction.toYRot()), serverLevel, stack, null);
 anchor @1.20.5..26.1.2:
     Consumer<ArmorStand> $postSpawnConfig = EntityType.appendDefaultStackConfig(
@@ -386,7 +386,7 @@ file: net/minecraft/core/dispenser/DispenseItemBehavior.java
 vars: item
 anchor:
     if (abstractChestedHorse.isTamed() && abstractChestedHorse.getSlot(499).set($item)) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.dispenseChest(pointer, $item, abstractChestedHorse)) {
         this.setSuccess(false);
         return $item;
@@ -416,7 +416,7 @@ file @26.4.1..: net/minecraft/core/dispenser/EquipChestBehavior.java
 vars: dispensed
 anchor:
     if (slot != null && slot.set($dispensed)) {
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     if (slot != null && !dev.shifu.event.BlockEvents.dispenseArmor(blockSource, $dispensed, abstractChestedHorse)) {
         this.setSuccess(false);
         return $dispensed;
@@ -637,7 +637,7 @@ anchor @1.21.3..26.3:
     for (Armadillo armadillo : $armadillos) {
 anchor @26.4.1..:
     if (armadillo.brushOffScute(null, dispensed)) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.dispenseArmor(pointer, stack, $armadillos.get(0))) {
         this.setSuccess(false);
         return stack;
@@ -824,7 +824,7 @@ insert @26.4.1..:
 # InventoryMoveItemEvent(ホッパーが出す)
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/HopperBlockEntity.java.patch
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
 anchor:
     ItemStack itemStack2 = addItem(blockEntity, container, blockEntity.removeItem(i, 1), direction);
@@ -834,7 +834,7 @@ insert:
     }
 
 # InventoryMoveItemEvent(ホッパーが取る)
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/level/block/entity/HopperBlockEntity.java
 anchor:
     ItemStack itemStack2 = addItem(inventory, hopper, inventory.removeItem(slot, 1), null);
@@ -899,7 +899,7 @@ insert @..1.21.1:
     if (!dev.shifu.event.BlockEvents.inventoryPickup(inventory, $entity)) {
         return false;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.pickupItem(inventory, $entity)) {
         return false;
     }
@@ -946,7 +946,7 @@ anchor @1.21.5..1.21.8:
     effectApplier.apply(InsideBlockEffectType.FIRE_IGNITE);
 anchor @1.21.9..:
     effectApplier.apply(InsideBlockEffectType.CLEAR_FREEZE);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.insideBlock(entity, world, pos)) {
         return;
     }
@@ -1007,7 +1007,7 @@ versions: 1.21..
 file: net/minecraft/world/level/block/NetherPortalBlock.java
 anchor:
     if (entity.canUsePortal(false)) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.insideBlock(entity, world, pos)) {
         return;
     }
@@ -1176,10 +1176,10 @@ insert-after @26.1.1..:
 
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 vars: level
-anchor @1.20..1.21.4:
-    $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(true)), 3);
 anchor @..1.19.4,1.21.5..1.21.9:
     $level.setBlock(pos, state.setValue(LIT, true), 3);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(true)), 3);
 anchor @1.21.10..26.2:
     $level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL);
 anchor @26.3..:
@@ -1192,10 +1192,10 @@ insert:
 # BlockFadeEvent(光っていたレッドストーン鉱石が戻る)
 file: net/minecraft/world/level/block/RedStoneOreBlock.java
 vars: level
-anchor @1.20..1.21.4:
-    $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(false)), 3);
 anchor @..1.19.4,1.21.5..1.21.9:
     $level.setBlock(pos, state.setValue(LIT, false), 3);
+anchor @1.20..1.21.4:
+    $level.setBlock(pos, state.setValue(LIT, Boolean.valueOf(false)), 3);
 anchor @1.21.10..26.2:
     $level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL);
 anchor @26.3..:
@@ -1365,7 +1365,7 @@ insert @1.20.4..1.21.1:
             && !dev.shifu.event.BlockEvents.formReturn(world, pos, this.concrete.defaultBlockState())) {
         return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.BlockEvents.listeningForm() && touchesLiquid($level, pos)
             && $level instanceof net.minecraft.world.level.LevelAccessor shifuLevel
             && !dev.shifu.event.BlockEvents.formReturn(shifuLevel, pos, this.concrete.defaultBlockState())) {
@@ -1396,7 +1396,7 @@ insert @..1.21.1:
     if (!dev.shifu.event.BlockEvents.vegetationPhysics(state, world, pos)) {
         return super.updateShape(state, $direction, $neighborState, world, pos, $neighborPos);
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.vegetationPhysics(state, $level, pos)) {
         return super.updateShape(state, $level, tickView, pos, direction, neighborPos, neighborState, random);
     }
@@ -1481,7 +1481,7 @@ versions: 1.21.3..
 file: net/minecraft/world/level/block/CakeBlock.java
 anchor:
     player.awardStat(Stats.EAT_CAKE_SLICE);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.cakeEat(world, pos, state, player)) {
         return InteractionResult.PASS;
     }
@@ -1491,14 +1491,14 @@ insert @1.21.4..:
     }
 
 # CompostItemEvent / EntityCompostItemEvent / EntityChangeBlockEvent(コンポスター)
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
     if ((i != 0 || !(f > 0.0F)) && !(world.getRandom().nextDouble() < (double)f)) {
 insert-after:
     dev.shifu.event.BlockEvents.compostItem(user, world, pos, stack, state, false);
 
-versions: 1.21.3..1.21.3
+versions: 1.21.3
 file: net/minecraft/world/level/block/ComposterBlock.java
 anchor:
     int j = i + 1;
@@ -1558,7 +1558,7 @@ insert-after @26.1.1..26.2:
 versions: 1.21.4..26.2
 file: net/minecraft/world/level/block/ComposterBlock.java
 vars: newLevel fillLevel newState
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     int i = levelValue + 1;
     BlockState blockState = state.setValue(LEVEL, Integer.valueOf(i));
     level.setBlock(pos, blockState, 3);
@@ -1582,10 +1582,10 @@ insert @26.1.1..26.2:
 versions: ..26.2
 file: net/minecraft/world/level/block/ComposterBlock.java
 vars: itemStack
-anchor @1.16.1..1.20.4:
-    stack.shrink(1);
 anchor @..1.15.2,1.20.5..26.2:
     $itemStack.shrink(1);
+anchor @1.16.1..1.20.4:
+    stack.shrink(1);
 insert:
     if (dev.shifu.event.BlockEvents.compostConsumes()) {
 insert-after:
@@ -1597,7 +1597,7 @@ insert-after:
 versions: 1.19..1.19.3
 file: net/minecraft/world/entity/ai/behavior/WorkAtComposter.java
 anchor:
-            composterState = ComposterBlock.extractProduce(composterState, world, blockPos);
+    composterState = ComposterBlock.extractProduce(composterState, world, blockPos);
 insert:
     if (dev.shifu.event.BlockEvents.entityChangeBlock(entity, blockPos, composterState.setValue(ComposterBlock.LEVEL, 0)))
 
@@ -1680,9 +1680,9 @@ versions: 1.16.4..
 file: net/minecraft/world/level/block/BeehiveBlock.java
 vars: level itemStack
 anchor @1.16.4..1.19.4:
-                dropHoneycomb(world, pos);
+    dropHoneycomb(world, pos);
 anchor @1.20..1.20.4:
-                world.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BEEHIVE_SHEAR, SoundSource.BLOCKS, 1.0F, 1.0F);
+    world.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BEEHIVE_SHEAR, SoundSource.BLOCKS, 1.0F, 1.0F);
 anchor @1.20.5..1.21.8:
     dropHoneycomb($level, pos);
 anchor @1.21.9..:
@@ -1864,7 +1864,7 @@ anchor @1.21.3..26.2:
     if (state.getValue(RedStoneWireBlock.POWER) != $targetStrength) {
 anchor @26.3..:
     if (state.getValue(RedstoneWireBlock.POWER) != $targetStrength) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     $targetStrength = dev.shifu.event.BlockEvents.redstoneWire(world, pos, state, $targetStrength);
 insert @1.21.4..:
     $targetStrength = dev.shifu.event.BlockEvents.redstoneWire(level, pos, state, $targetStrength);
@@ -1875,7 +1875,7 @@ file: net/minecraft/world/level/block/TargetBlock.java
 vars: level hitResult
 anchor:
     if (!$level.getBlockTicks().hasScheduledTick($hitResult.getBlockPos(), state.getBlock())) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.targetHit($level, $hitResult, entity, i)) {
         if (dev.shifu.event.BlockEvents.targetHitStrength() < 0) {
             return i;
@@ -1905,13 +1905,13 @@ file: net/minecraft/world/level/material/FlowingFluid.java
 vars: blockState2 fluidState3
 anchor:
     this.spreadTo(world, blockPos, $blockState2, Direction.DOWN, $fluidState3);
-insert @1.15..1.15:
-    // 1.15 の木は spread の引数を pos と呼ぶ
-    if (!dev.shifu.event.BlockEvents.fromTo(world, pos, Direction.DOWN)) {
-        return;
-    }
 insert @..1.14.4,1.15.1..1.21.3:
     if (!dev.shifu.event.BlockEvents.fromTo(world, fluidPos, Direction.DOWN)) {
+        return;
+    }
+insert @1.15:
+    // 1.15 の木は spread の引数を pos と呼ぶ
+    if (!dev.shifu.event.BlockEvents.fromTo(world, pos, Direction.DOWN)) {
         return;
     }
 
@@ -1921,7 +1921,7 @@ file: net/minecraft/world/level/material/FlowingFluid.java
 vars: world blockPos blockState2 fluidState2
 anchor @..1.21.1:
     this.spreadTo($world, $blockPos, $blockState2, direction, $fluidState2);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     this.spreadTo($world, blockPos, $world.getBlockState(blockPos), direction, fluidState2);
 insert @..1.15.2:
     if (!dev.shifu.event.BlockEvents.fromTo($world, blockPos, direction)) {
@@ -1932,7 +1932,7 @@ insert @1.16.1..1.21.3:
         continue;
     }
 
-versions: 1.21.11..1.21.11
+versions: 1.21.11
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
     level.setBlock(pos, state.setValue(OUTPUT_POWER, power), Block.UPDATE_ALL);
@@ -1941,7 +1941,7 @@ insert:
         return;
     }
 
-versions: 1.21.11..1.21.11
+versions: 1.21.11
 file: net/minecraft/world/level/block/TargetBlock.java
 anchor:
     level.setBlock(pos, state.setValue(OUTPUT_POWER, 0), Block.UPDATE_ALL);
@@ -2007,7 +2007,7 @@ file: net/minecraft/world/level/material/FlowingFluid.java
 vars: blockState
 anchor @..1.21.1:
     world.setBlock(pos, $blockState, 2);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     world.setBlock(pos, $blockState, 3);
 anchor @1.21.4..1.21.9:
     level.setBlock(pos, $blockState, 3);
@@ -2069,7 +2069,7 @@ insert @26.1.1..:
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java.patch
 versions: 1.21.3..
 file: net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     blockEntity.litTime = blockEntity.getBurnDuration(world.fuelValues(), itemStack);
 anchor @1.21.4..1.21.11:
     furnace.litTimeRemaining = furnace.getBurnDuration(level.fuelValues(), itemStack);
@@ -2077,7 +2077,7 @@ anchor @26.1.1..26.2:
     int newLitTime = entity.getBurnDuration(level.fuelValues(), fuel);
 anchor @26.3..:
     int newLitTime = entity.getBurnDuration(level, fuel);
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.FurnaceBurnEvent.class)) {
         blockEntity.litTime = dev.shifu.event.BlockEvents.furnaceBurn(world, pos, itemStack, blockEntity.litTime);
         if (blockEntity.litTime < 0) {
@@ -2252,7 +2252,7 @@ insert @1.20.2..1.21.1:
         blockEntity.cookingTotalTime = event.getTotalCookTime();
     }
     // CraftBukkit end
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.BlockEvents.listeningFurnaceStart() && recipeHolder != null && blockEntity.cookingProgress == 0) {
         blockEntity.cookingTotalTime = dev.shifu.event.BlockEvents.furnaceStartSmelt(world, pos, itemStack2, recipeHolder);
     }
@@ -2273,7 +2273,7 @@ anchor @1.17..1.19.3:
     if (burn(recipe, blockEntity.items, maxStackSize)) {
 anchor @1.19.4..1.21.1:
     if (burn(world.registryAccess(), $recipeHolder, blockEntity.items, $i)) {
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     if (burn(world.registryAccess(), recipeHolder, singleRecipeInput, $furnace.items, $maxStackSize)) {
 anchor @1.21.4..1.21.11:
     if (burn(level.registryAccess(), recipeHolder, singleRecipeInput, $furnace.items, $maxStackSize)) {
@@ -2300,7 +2300,7 @@ anchor @1.20.5..1.21.1:
     } else if (ItemStack.isSameItemSameComponents($itemStack2, $itemStack1)) {
     $itemStack2.grow(1);
     }
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     ItemStack $itemStack2 = inventory.get(2);
     if ($itemStack2.isEmpty()) {
     inventory.set(2, $itemStack1.copy());
@@ -2320,7 +2320,7 @@ insert @1.17..1.21.1:
         return false;
     }
     if (!$itemStack1.isEmpty()) {
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     $itemStack1 = dev.shifu.event.BlockEvents.furnaceSmelt(inventory, itemStack, $itemStack1, recipe);
     if ($itemStack1 == null) {
         return false;
@@ -2360,7 +2360,7 @@ anchor @1.17..1.20.1:
     createExperience(world, $pos, entry.getIntValue(), ((AbstractCookingRecipe)recipe).getExperience());
 anchor @1.20.2..1.21.1:
     createExperience(world, pos, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).getExperience());
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     createExperience(world, $position, entry.getIntValue(), ((AbstractCookingRecipe)$recipe.value()).experience());
 anchor @1.21.4..26.3:
     createExperience(level, $position, entry.getIntValue(), ((AbstractCookingRecipe)$recipe.value()).experience());
@@ -2483,7 +2483,7 @@ insert-after @1.20..1.21.1:
     if (dev.shifu.event.BlockEvents.brewingStartListening()) {
         $entity.brewTime = dev.shifu.event.BlockEvents.brewingStart(world, pos, itemStack2, $entity.brewTime);
     }
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     $entity.brewTime = dev.shifu.event.BlockEvents.brewingStart(world, pos, itemStack2, $entity.brewTime);
 insert-after @1.21.4..1.21.11:
     $entity.brewTime = dev.shifu.event.BlockEvents.brewingStart(level, pos, itemStack1, $entity.brewTime);
@@ -2494,7 +2494,7 @@ insert-after @26.1.1..:
 versions: 1.21.3..26.2
 file: net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 vars: dest
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     for (int $dest = 0; $dest < 3; $dest++) {
     slots.set($dest, potionBrewing.mix(itemStack, slots.get($dest)));
     }
@@ -2506,7 +2506,7 @@ anchor @26.1.1..26.2:
     for (int $dest = 0; $dest < 3; $dest++) {
         items.set($dest, potionBrewing.mix(ingredient, items.get($dest)));
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     final java.util.List<ItemStack> shifuBrew = dev.shifu.event.BlockEvents.brew(world, pos, slots, itemStack, potionBrewing);
     if (shifuBrew == null) {
         return;
@@ -2521,7 +2521,7 @@ insert @26.1.1..26.2:
     if (shifuBrew == null) {
         return;
     }
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     dev.shifu.event.BlockEvents.brewApply(slots, shifuBrew);
 insert-after @1.21.4..26.2:
     dev.shifu.event.BlockEvents.brewApply(items, shifuBrew);
@@ -2613,7 +2613,7 @@ insert @1.21..1.21.1:
         }
         itemStack2 = dev.shifu.event.BlockEvents.cookedResult();
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.BlockEvents.listeningCook()) {
         if (!dev.shifu.event.BlockEvents.cook(world, pos, itemStack, itemStack2,
                 (org.bukkit.inventory.CookingRecipe<?>) recipeMatchGetter.getRecipeFor(singleRecipeInput, world)
@@ -2654,7 +2654,7 @@ anchor @1.16.4..1.16.5:
 anchor @1.17..1.18.2:
     for (int i = 0; i < signText.size(); i++) {
     TextFilter.FilteredText filteredText = signText.get(i);
-anchor @1.19..1.19:
+anchor @1.19:
     for (int i = 0; i < signText.size(); i++) {
     FilteredText<Component> filteredText = signText.get(i).map(Component::literal);
 anchor @1.19.1..1.19.4:
@@ -2715,11 +2715,11 @@ versions: 1.20..26.2
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 vars: isFrontText
 anchor @1.20..1.21.1:
-                text = text.setMessage(
-                    i, Component.literal(filteredText.raw()).setStyle(style), Component.literal(filteredText.filteredOrEmpty()).setStyle(style)
-                );
-            }
+            text = text.setMessage(
+                i, Component.literal(filteredText.raw()).setStyle(style), Component.literal(filteredText.filteredOrEmpty()).setStyle(style)
+            );
         }
+    }
 anchor @1.21.3..1.21.11:
     return text;
     }
@@ -2727,7 +2727,7 @@ anchor @1.21.3..1.21.11:
     public boolean setText(SignText text, boolean $isFrontText) {
 anchor @26.1.1..26.2:
     return text;
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     // 元の文は発火層が看板から読む(局所変数に取ると、公式にもある SignText の @Local の候補が増える)
     if (dev.shifu.event.BlockEvents.signListening()) {
         text = dev.shifu.event.BlockEvents.signChange(this, player, text, messages);
@@ -2770,14 +2770,14 @@ versions: 1.17.1..
 file: net/minecraft/world/level/block/entity/SignBlockEntity.java
 vars: var14 command
 anchor @1.17.1..1.18.2:
-                player.getServer().getCommands().performCommand(this.createCommandSourceStack(player), clickEvent.getValue());
+    player.getServer().getCommands().performCommand(this.createCommandSourceStack(player), clickEvent.getValue());
 anchor @1.19..1.19.4:
-                player.getServer().getCommands().performPrefixedCommand(this.createCommandSourceStack(player), clickEvent.getValue());
+    player.getServer().getCommands().performPrefixedCommand(this.createCommandSourceStack(player), clickEvent.getValue());
 anchor @1.20..1.21.3:
     player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, world, pos), $var14.getValue());
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), $var14.getValue());
-anchor @1.21.5..1.21.5:
+anchor @1.21.5:
     player.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), $var14);
 anchor @1.21.6..:
     level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(player, level, pos), $command.command());
@@ -2789,7 +2789,7 @@ insert @1.20..1.21.1:
     if (!dev.shifu.event.PlayerEvents.signCommand(player, this, $var14.getValue(), front)) {
         return false;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (!dev.shifu.event.BlockEvents.signCommand(this, world, player, $var14, front)) {
         return false;
     }
@@ -2809,7 +2809,7 @@ insert @26.3..:
 # BellResonateEvent と BellRevealRaiderEvent
 versions: 1.16.5..
 file: net/minecraft/world/level/block/entity/BellBlockEntity.java
-anchor @1.16.5..1.16.5:
+anchor @1.16.5:
     this.nearbyEntities.stream().filter(this::isRaiderWithinRange).forEach(this::glow);
 anchor @1.17..1.17.1:
     hearingEntities.stream().filter(livingEntity -> isRaiderWithinRange(pos, livingEntity)).forEach(BellBlockEntity::glow);
@@ -2819,7 +2819,7 @@ anchor @1.21.4..1.21.11:
     raiders.stream().filter(raider -> isRaiderWithinRange(pos, raider)).forEach(BellBlockEntity::glow);
 anchor @26.1.1..:
     nearbyEntities.stream().filter(e -> isRaiderWithinRange(blockPos, e)).forEach(BellBlockEntity::glow);
-insert @1.16.5..1.16.5:
+insert @1.16.5:
     if (dev.shifu.event.BlockEvents.bellResonateListening()) {
         dev.shifu.event.BlockEvents.bellResonate(world, this.worldPosition, this.nearbyEntities);
         return;
@@ -2829,7 +2829,7 @@ insert @1.17..1.21.1:
         dev.shifu.event.BlockEvents.bellResonate(world, pos, hearingEntities);
         return;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     dev.shifu.event.BlockEvents.bellResonate(world, pos, hearingEntities, entity -> isRaiderWithinRange(pos, entity));
 insert @1.21.4..1.21.11:
     dev.shifu.event.BlockEvents.bellResonate(level, pos, raiders, raider -> isRaiderWithinRange(pos, raider));
@@ -2850,19 +2850,19 @@ insert:
 versions: 1.16.5..
 file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
 vars: entity
-anchor @1.16.5..1.16.5:
+anchor @1.16.5:
     if (this.lastCheckY >= height) {
-anchor @1.20..1.21.3:
-    if ($entity.lastCheckY >= l) {
 anchor @1.17..1.19.4,1.21.4..1.21.11:
     if ($entity.lastCheckY >= height) {
+anchor @1.20..1.21.3:
+    if ($entity.lastCheckY >= l) {
 anchor @26.1.1..:
     if ($entity.lastCheckY >= lastSetBlock) {
-insert @1.16.5..1.16.5:
+insert @1.16.5:
     dev.shifu.event.BlockEvents.beaconLevels(this.level, this.worldPosition, i, this.levels);
 insert @1.17..1.21.1:
     dev.shifu.event.BlockEvents.beaconLevels(world, pos, i, $entity.levels);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     dev.shifu.event.BlockEvents.beaconLevels(world, pos, o, $entity.levels);
 insert @1.21.4..1.21.11:
     dev.shifu.event.BlockEvents.beaconLevels(level, pos, i, $entity.levels);
@@ -2871,7 +2871,7 @@ insert @26.1.1..:
 
 versions: 1.16.5..
 file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-anchor @1.16.5..1.16.5:
+anchor @1.16.5:
     this.playSound(SoundEvents.BEACON_DEACTIVATE);
     super.setRemoved();
 anchor @1.17..:
@@ -2889,7 +2889,7 @@ insert @1.17..1.21.1:
     if (!dev.shifu.event.BlockEvents.beaconEffect(world, pos, player, primaryEffect, $i1, i, true)) {
         continue;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.BlockEvents.beaconEffect(world, pos, player, primaryEffect, $i1, i, true)) {
 insert @1.21.4..1.21.11:
     if (dev.shifu.event.BlockEvents.beaconEffect(level, pos, player, primaryEffect, $i1, i, true)) {
@@ -2905,7 +2905,7 @@ insert @1.17..1.21.1:
     if (!dev.shifu.event.BlockEvents.beaconEffect(world, pos, $player, secondaryEffect, $i1, 0, false)) {
         continue;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.BlockEvents.beaconEffect(world, pos, $player, secondaryEffect, $i1, 0, false)) {
 insert @1.21.4..1.21.11:
     if (dev.shifu.event.BlockEvents.beaconEffect(level, pos, $player, secondaryEffect, $i1, 0, false)) {
@@ -2930,7 +2930,7 @@ anchor:
     return BaseContainerBlockEntity.canUnlock(player, this.lockKey, this.getDisplayName())
 insert @1.19.3..1.21.1:
     dev.shifu.event.BlockEvents.lockCheck(this, player, this.lockKey, this.getDisplayName());
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.BlockEvents.listeningLockCheck()) {
         return dev.shifu.event.BlockEvents.lockCheck(player, this.lockKey, this.getDisplayName(), this)
             ? new BeaconMenu(syncId, playerInventory, this.dataAccess, ContainerLevelAccess.create(this.level, this.getBlockPos()))
@@ -2986,7 +2986,7 @@ versions: 1.21.11..
 file: net/minecraft/world/level/block/entity/BeaconBlockEntity.java
 anchor:
     if (this.lockKey.canUnlock(player)) {
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     if (dev.shifu.event.BlockEvents.listeningLockCheck()) {
         if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockLockCheckEvent(this, this.lockKey, this.getDisplayName(), player)) {
             return new BeaconMenu(containerId, playerInventory, this.dataAccess, ContainerLevelAccess.create(this.level, this.getBlockPos()));
@@ -3387,22 +3387,22 @@ insert @26.1.1..:
 versions: 1.19..
 file: net/minecraft/world/level/block/SculkVeinBlock.java
 vars: level supportPos
-anchor @1.20..1.21.3:
-    $level.setBlock($supportPos, blockState3, 3);
 anchor @1.19..1.19.4,1.21.4..1.21.9:
     $level.setBlock($supportPos, blockState2, 3);
+anchor @1.20..1.21.3:
+    $level.setBlock($supportPos, blockState3, 3);
 anchor @1.21.10..1.21.11:
     $level.setBlock($supportPos, blockState2, Block.UPDATE_ALL);
 anchor @26.1.1..26.2:
     $level.setBlock($supportPos, defaultSculk, Block.UPDATE_ALL);
 anchor @26.3..:
     $level.setBlockAndUpdate($supportPos, defaultSculk);
-insert @1.21.3..1.21.3:
-    if (!dev.shifu.event.BlockEvents.spreadFromSource($level, $supportPos, blockState3)) {
-        return false;
-    }
 insert @1.19..1.21.1,1.21.4..1.21.11:
     if (!dev.shifu.event.BlockEvents.spreadFromSource($level, $supportPos, blockState2)) {
+        return false;
+    }
+insert @1.21.3:
+    if (!dev.shifu.event.BlockEvents.spreadFromSource($level, $supportPos, blockState3)) {
         return false;
     }
 insert @26.1.1..:
@@ -3631,7 +3631,7 @@ count: 2
 # ------------------------------------------------------------ ウサギが畑を荒らす
 versions: ..1.21.11
 file @..1.21.10: net/minecraft/world/entity/animal/Rabbit.java
-file @1.21.11..1.21.11: net/minecraft/world/entity/animal/rabbit/Rabbit.java
+file @1.21.11: net/minecraft/world/entity/animal/rabbit/Rabbit.java
 anchor @..1.21.9:
     level.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 2);
 anchor @1.21.10..1.21.11:
@@ -3643,12 +3643,12 @@ insert:
 
 versions: ..1.21.11
 file @..1.21.10: net/minecraft/world/entity/animal/Rabbit.java
-file @1.21.11..1.21.11: net/minecraft/world/entity/animal/rabbit/Rabbit.java
+file @1.21.11: net/minecraft/world/entity/animal/rabbit/Rabbit.java
 vars: ageValue
-anchor @1.20..1.21.4:
-    level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, Integer.valueOf($ageValue - 1)), 2);
 anchor @..1.19.4,1.21.5..1.21.9:
     level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, $ageValue - 1), 2);
+anchor @1.20..1.21.4:
+    level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, Integer.valueOf($ageValue - 1)), 2);
 anchor @1.21.10..1.21.11:
     level.setBlock(blockPos, blockState.setValue(CarrotBlock.AGE, $ageValue - 1), Block.UPDATE_CLIENTS);
 insert:
@@ -3774,9 +3774,9 @@ anchor @1.19.2..1.20.4:
 anchor @1.20.5..1.21.1:
     return !world.isClientSide() ? LeadItem.bindPlayerMobs(player, world, pos) : InteractionResult.PASS;
 anchor @1.21.3..26.1.1:
-        return (InteractionResult)(!$level.isClientSide() ? LeadItem.bindPlayerMobs(player, $level, pos) : InteractionResult.PASS);
+    return (InteractionResult)(!$level.isClientSide() ? LeadItem.bindPlayerMobs(player, $level, pos) : InteractionResult.PASS);
 anchor @26.1.2..:
-        return !level.isClientSide() ? LeadItem.bindPlayerMobs(player, level, pos) : InteractionResult.PASS;
+    return !level.isClientSide() ? LeadItem.bindPlayerMobs(player, level, pos) : InteractionResult.PASS;
 insert:
     dev.shifu.event.ItemEvents.leashHand(player, null);
 
@@ -3794,7 +3794,7 @@ vars: availableSlots container random randomItems
 anchor @1.15.2..1.21.1:
     List<Integer> $availableSlots = this.getAvailableSlots($container, $random);
     this.shuffleAndSplitItems($randomItems, $availableSlots.size(), $random);
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     List<Integer> list = this.getAvailableSlots(inventory, randomSource);
     this.shuffleAndSplitItems(objectArrayList, list.size(), randomSource);
 anchor @1.21.4..1.21.11:
@@ -3830,7 +3830,7 @@ insert @1.20..1.21.1:
 
         $randomItems = shifuLoot.getLoot().stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asNMSCopy).collect(ObjectArrayList.toList());
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     final org.bukkit.event.world.LootGenerateEvent shifuLoot =
             dev.shifu.event.BlockEvents.lootGenerate(inventory, this, lootContext, objectArrayList, false);
     if (shifuLoot != null) {

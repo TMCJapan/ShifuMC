@@ -52,7 +52,7 @@ vars: resourceKey1 holder1 worldGenerationProgressListener isDebugWorld isDebugW
 anchor @..1.15.2:
     this.levels
         .put($resourceKey1, new DerivedServerLevel(level, this, this.executor, levelStorage, $resourceKey1, this.profiler, chunkProgressListener));
-anchor @1.16.1..1.16.1:
+anchor @1.16.1:
     DerivedLevelData derivedLevelData = new DerivedLevelData(this.worldData, serverLevelData);
     ServerLevel serverLevel1 = new ServerLevel(
         this,
@@ -131,14 +131,9 @@ insert-after @..1.15.2:
         this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel(levelStorage, $resourceKey1, chunkProgressListener));
         this.shifuInitOwnDataLevel($resourceKey1);
     }
-insert-after @1.16.1..1.16.1:
+insert-after @1.16.1:
     } else {
         this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, chunkProgressListener));
-        this.shifuInitOwnDataLevel($resourceKey1);
-    }
-insert-after @1.16.5..1.17:
-    } else {
-        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $holder1, $worldGenerationProgressListener, chunkGenerator1));
         this.shifuInitOwnDataLevel($resourceKey1);
     }
 insert-after @1.16.2..1.16.4,1.17.1..1.18.1:
@@ -146,7 +141,12 @@ insert-after @1.16.2..1.16.4,1.17.1..1.18.1:
         this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $worldGenerationProgressListener));
         this.shifuInitOwnDataLevel($resourceKey1);
     }
-insert-after @1.18.2..1.18.2:
+insert-after @1.16.5..1.17:
+    } else {
+        this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $holder1, $worldGenerationProgressListener, chunkGenerator1));
+        this.shifuInitOwnDataLevel($resourceKey1);
+    }
+insert-after @1.18.2:
     } else {
         this.levels.put($resourceKey1, this.shifuCreateOwnDataLevel($resourceKey1, $worldGenerationProgressListener));
     }
@@ -256,7 +256,7 @@ insert-after:
 #   net/fabricmc/fabric/mixin/gamerule/MinecraftServerMixin.class(javap)
 #     @Inject(method = "method_74058(Lnet/minecraft/class_12279;Ljava/lang/Object;)V", at = @At("RETURN"))  handleGameRuleUpdate
 #   method_74058 は onGameRuleChanged(Paper run-mix/.shifu/namespace/mappings.tiny:19254)
-versions: 1.21.11..1.21.11
+versions: 1.21.11
 file: net/minecraft/server/MinecraftServer.java
 anchor:
     public <T> void onGameRuleChanged(GameRule<T> rule, T value) {

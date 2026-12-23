@@ -4,13 +4,13 @@
 versions: 1.18.2..1.21.11
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 vars: generatorState level
-anchor @1.18.2..1.18.2:
+anchor @1.18.2:
     Set<Holder<Biome>> set = holderSet.stream().flatMap(holder1 -> holder1.value().biomes().stream()).collect(Collectors.toSet());
 anchor @1.19..1.19.2:
     Map<StructurePlacement, Set<Holder<Structure>>> map = new Object2ObjectArrayMap<>();
 anchor @1.19.3..1.21.11:
     ChunkGeneratorStructureState $generatorState = $level.getChunkSource().getGeneratorState();
-insert @1.18.2..1.18.2:
+insert @1.18.2:
     final dev.shifu.event.BlockEvents.StructureSearch shifuSearch = dev.shifu.event.BlockEvents.structuresLocate(serverLevel, holderSet, center, radius, skipExistingChunks);
     if (shifuSearch != null) {
         if (shifuSearch.cancelled()) {
@@ -52,7 +52,7 @@ insert @1.19.3..1.21.1:
         skipReferencedStructures = shifuSearch.unexplored();
         structures = shifuSearch.structures();
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - StructuresLocateEvent
         // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
@@ -98,7 +98,7 @@ insert @1.21.4..1.21.9:
         }
         // Paper end
     }
-insert @1.21.10..1.21.10:
+insert @1.21.10:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - StructuresLocateEvent
         // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
@@ -121,7 +121,7 @@ insert @1.21.10..1.21.10:
         }
         // Paper end
     }
-insert @1.21.11..1.21.11:
+insert @1.21.11:
     if (dev.shifu.event.EventGuard.listening(io.papermc.paper.event.world.StructuresLocateEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // Paper start - StructuresLocateEvent
         // Paper は Stream.map と HolderSet.direct(Function, ...) にメソッド参照を渡している。
@@ -161,7 +161,7 @@ insert @1.19.4..1.21.1:
     if (!dev.shifu.event.BlockEvents.structureSpawn($structureManager, structure, $start, pos)) {
         return true;
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.world.AsyncStructureSpawnEvent.class)) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         BoundingBox box = $start.getBoundingBox();

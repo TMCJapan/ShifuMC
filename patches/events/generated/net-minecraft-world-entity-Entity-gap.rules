@@ -8,24 +8,24 @@ anchor @..1.15.2:
     this.vehicle = entity;
     this.vehicle.addPassenger(this);
 anchor @1.16.1..1.21.1:
-                this.setPose(Pose.STANDING);
-                this.vehicle = entity;
-anchor @1.21.4..1.21.9:
-    if (force || this.canRide(vehicle) && vehicle.canAddPassenger(this)) {
+    this.setPose(Pose.STANDING);
+    this.vehicle = entity;
 anchor @1.21.3,1.21.10..1.21.11:
     if (force || this.canRide(entity) && entity.canAddPassenger(this)) {
+anchor @1.21.4..1.21.9:
+    if (force || this.canRide(vehicle) && vehicle.canAddPassenger(this)) {
 anchor @26.1.1..:
     if (force || this.canRide(entityToRide) && entityToRide.canAddPassenger(this)) {
 insert @..1.21.1:
     if (!dev.shifu.event.EntityEvents.mount(this, entity)) {
         return false;
     }
-insert-after @1.21.4..1.21.9:
-    if (!dev.shifu.event.EntityEvents.mount(this, vehicle)) {
-        return false;
-    }
 insert-after @1.21.3,1.21.10..1.21.11:
     if (!dev.shifu.event.EntityEvents.mount(this, entity)) {
+        return false;
+    }
+insert-after @1.21.4..1.21.9:
+    if (!dev.shifu.event.EntityEvents.mount(this, vehicle)) {
         return false;
     }
 insert-after @26.1.1..:
@@ -59,16 +59,16 @@ vars: onBlock effectState delta movement
 anchor @..1.14.4:
     if (this.makeStepSound() && (!this.onGround || !this.isSneaking() || !(this instanceof Player)) && !this.isPassenger()) {
 anchor @1.15..1.16.5:
-                if (this.onGround && !this.isSteppingCarefully()) {
-                    block.stepOn(this.level, onPos, this);
+    if (this.onGround && !this.isSteppingCarefully()) {
+        block.stepOn(this.level, onPos, this);
 anchor @1.17..1.18.2:
-                if (this.onGround && !this.isSteppingCarefully()) {
-                    block.stepOn(this.level, onPos, blockState, this);
+    if (this.onGround && !this.isSteppingCarefully()) {
+        block.stepOn(this.level, onPos, blockState, this);
 anchor @1.19..1.19.4:
-                if (this.onGround) {
-                    block.stepOn(this.level, onPosLegacy, blockState, this);
+    if (this.onGround) {
+        block.stepOn(this.level, onPosLegacy, blockState, this);
 anchor @1.20..1.20.6:
-            this.setOnGroundWithKnownMovement(this.verticalCollisionBelow, vec3);
+    this.setOnGroundWithKnownMovement(this.verticalCollisionBelow, vec3);
 anchor @1.21..1.21.1:
     this.setOnGroundWithMovement(this.verticalCollisionBelow, vec3);
 anchor @1.21.3..1.21.4:
@@ -113,10 +113,10 @@ file: net/minecraft/world/entity/Entity.java
 anchor @1.21..1.21.1:
     public Entity changeDimension(DimensionTransition teleportTarget) {
     if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     ServerLevel serverLevel3 = teleportTarget.newLevel();
     boolean bl = serverLevel3.dimension() != serverLevel.dimension();
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     teleportTarget = dev.shifu.event.EntityEvents.entityTeleport(this, teleportTarget);
     if (teleportTarget == null) {
         return null;

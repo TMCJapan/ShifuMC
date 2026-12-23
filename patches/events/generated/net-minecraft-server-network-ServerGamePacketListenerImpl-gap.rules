@@ -10,7 +10,7 @@ vars: validSlot validData
 anchor:
     if ($validSlot && $validData) {
         this.player.inventoryMenu.getSlot(packet.slotNum()).setByPlayer(itemStack);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if (dev.shifu.event.EventGuard.listening(org.bukkit.event.inventory.InventoryCreativeEvent.class)
             && (bl || $validSlot && !ItemStack.matches(this.player.inventoryMenu.getSlot(packet.slotNum()).getItem(), packet.itemStack()))) {
         final org.bukkit.event.inventory.InventoryCreativeEvent shifuCreative =
@@ -173,12 +173,12 @@ versions: 1.17..1.21.11
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor:
     this.performInteraction(hand, Player::interactOn);
-insert @1.20..1.21.3:
-    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, entity, hand, null)) {
-        return;
-    }
 insert @1.17..1.19.4,1.21.4..1.21.11:
     if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, null)) {
+        return;
+    }
+insert @1.20..1.21.3:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, entity, hand, null)) {
         return;
     }
 
@@ -186,19 +186,19 @@ versions: 1.17..1.21.11
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: interactionLocation
 anchor @1.17..1.19.4:
-                            this.performInteraction(hand, (player, entity, hand1) -> entity.interactAt(player, $interactionLocation, hand1));
+    this.performInteraction(hand, (player, entity, hand1) -> entity.interactAt(player, $interactionLocation, hand1));
 anchor @1.20..1.21.3:
     this.performInteraction(hand, (player, entityxx, handx) -> entityxx.interactAt(player, $interactionLocation, handx));
 anchor @1.21.4..1.21.11:
     this.performInteraction(
         hand, (player, entity, interactionHand) -> entity.interactAt(player, $interactionLocation, interactionHand)
     );
-insert @1.20..1.21.3:
-    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, entity, hand, $interactionLocation)) {
-        return;
-    }
 insert @1.17..1.19.4,1.21.4..1.21.11:
     if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, target, hand, $interactionLocation)) {
+        return;
+    }
+insert @1.20..1.21.3:
+    if (!dev.shifu.event.PlayerEvents.interactEntity(ServerGamePacketListenerImpl.this.player, entity, hand, $interactionLocation)) {
         return;
     }
 
@@ -223,7 +223,7 @@ insert-after @1.20..1.21.1:
     if (entity == null) {
         dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet, net.minecraft.world.InteractionHand.MAIN_HAND);
     }
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     if (entity == null) {
         dev.shifu.event.PlayerEvents.useUnknownEntity(this.player, packet);
     }
@@ -238,15 +238,15 @@ insert-after @1.21.4..1.21.11:
 versions: 1.20.1..1.21.3
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 anchor @1.20.1..1.21.1:
-        this.player.getInventory().pickSlot(packet.getSlot());
-anchor @1.21.3..1.21.3:
+    this.player.getInventory().pickSlot(packet.getSlot());
+anchor @1.21.3:
     public void handlePickItem(ServerboundPickItemPacket packet) {
     PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
 insert @1.20.1..1.21.1:
     if (!dev.shifu.event.PlayerEvents.pickItem(this.player, packet.getSlot())) {
         return;
     }
-insert-after @1.21.3..1.21.3:
+insert-after @1.21.3:
     if (!dev.shifu.event.PlayerEvents.pickItem(this.player, packet.getSlot())) {
         return;
     }
@@ -274,7 +274,7 @@ insert-after:
 
 versions: 26.1.1..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor @26.1.1..26.1.1:
+anchor @26.1.1:
     public void handleAttack(final ServerboundAttackPacket packet) {
         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
         if (this.hasClientLoaded()) {
@@ -308,7 +308,7 @@ insert-after @26.1.1..:
 versions: 1.21.4..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
 vars: entity level
-anchor @1.21.4..1.21.4:
+anchor @1.21.4:
     Entity $entity = $level.getEntity(packet.id());
 anchor @1.21.5..:
     Entity $entity = $level.getEntityOrPart(packet.id());
@@ -329,7 +329,7 @@ insert-after:
 # PlayerToggleSprintEvent。走り始め・やめの合図を受けた直後。
 versions: 1.21.3..
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
-anchor @1.21.3..1.21.3:
+anchor @1.21.3:
     public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
     PacketUtils.ensureRunningOnSameThread(packet, this, this.player.serverLevel());
     this.player.resetLastActionTime();
@@ -341,7 +341,7 @@ anchor @1.21.6..1.21.10:
     public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
     PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
     if (this.player.hasClientLoaded()) {
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     public void handlePlayerCommand(ServerboundPlayerCommandPacket packet) {
     PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
     if (this.hasClientLoaded()) {

@@ -86,14 +86,6 @@ insert @1.17..1.19.4:
     if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_REPLACE) {
         this.setDeltaMovement(deltaMovement.add(dev.shifu.event.EntityEvents.knockbackReplacement()));
     } else if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_VANILLA) {
-insert @1.20.4..1.20.5:
-    final int shifuKnock = dev.shifu.event.EntityEvents.knockback(this, strength, vec32,
-            vec3.x / 2.0 - vec32.x,
-            this.onGround() ? Math.min(0.4, vec3.y / 2.0 + strength) : vec3.y,
-            vec3.z / 2.0 - vec32.z);
-    if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_REPLACE) {
-        this.setDeltaMovement(dev.shifu.event.EntityEvents.knockbackReplacement());
-    } else if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_VANILLA) {
 insert @1.20..1.20.2,1.20.6..1.21.3:
     final int shifuKnock = dev.shifu.event.EntityEvents.knockback(this, strength,
             (vec3.x / 2.0 - vec32.x) - vec3.x,
@@ -101,6 +93,14 @@ insert @1.20..1.20.2,1.20.6..1.21.3:
             (vec3.z / 2.0 - vec32.z) - vec3.z);
     if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_REPLACE) {
         this.setDeltaMovement(vec3.add(dev.shifu.event.EntityEvents.knockbackReplacement()));
+    } else if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_VANILLA) {
+insert @1.20.4..1.20.5:
+    final int shifuKnock = dev.shifu.event.EntityEvents.knockback(this, strength, vec32,
+            vec3.x / 2.0 - vec32.x,
+            this.onGround() ? Math.min(0.4, vec3.y / 2.0 + strength) : vec3.y,
+            vec3.z / 2.0 - vec32.z);
+    if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_REPLACE) {
+        this.setDeltaMovement(dev.shifu.event.EntityEvents.knockbackReplacement());
     } else if (shifuKnock == dev.shifu.event.EntityEvents.KNOCK_VANILLA) {
 insert @1.21.4..26.2:
     final int shifuKnock = dev.shifu.event.EntityEvents.knockback(this, $power,
@@ -175,7 +175,7 @@ insert @1.16.1..1.20.2:
     dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this);
 insert @1.20.4..1.20.5:
     dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK);
-insert @1.20.6..1.20.6:
+insert @1.20.6:
     dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
 insert @1.21..1.21.3:
     dev.shifu.event.EntityEvents.knockbackBy(livingEntity2, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
@@ -224,11 +224,11 @@ insert:
 versions: 1.21.11..
 file: net/minecraft/world/entity/LivingEntity.java
 vars: livingTarget
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     $livingTarget.knockback(strength, Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)), -Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)));
 anchor @26.1.1..26.1.2:
     $livingTarget.knockback(knockback, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD));
-anchor @26.2..26.2:
+anchor @26.2:
     $livingTarget.knockback(
     knockback, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD), damageSource, damage, comesFromEffect
     );
@@ -239,7 +239,7 @@ insert:
     dev.shifu.event.EntityEvents.knockbackBy($livingTarget, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
 
 # 攻撃・突進(ENTITY_ATTACK)
-versions: 1.21.11..1.21.11
+versions: 1.21.11
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     livingEntity.knockback(strength, Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)), -Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)));
@@ -247,7 +247,7 @@ insert:
     dev.shifu.event.EntityEvents.knockbackBy(livingEntity, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
 
 # なぎ払い(SWEEP_ATTACK)
-versions: 1.21.11..1.21.11
+versions: 1.21.11
 file: net/minecraft/world/entity/player/Player.java
 anchor:
     livingEntity.knockback(0.4F, Mth.sin(this.getYRot() * (float) (Math.PI / 180.0)), -Mth.cos(this.getYRot() * (float) (Math.PI / 180.0)));
@@ -259,7 +259,7 @@ versions: 26.1.1..
 file: net/minecraft/world/entity/player/Player.java
 anchor @26.1.1..26.1.2:
     livingTarget.knockback(knockbackAmount, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD));
-anchor @26.2..26.2:
+anchor @26.2:
     livingTarget.knockback(
     knockbackAmount, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD), damageSource, damage, comesFromEffect
     );
@@ -274,7 +274,7 @@ versions: 26.1.1..
 file: net/minecraft/world/entity/player/Player.java
 anchor @26.1.1..26.1.2:
     nearby.knockback(0.4F, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD));
-anchor @26.2..26.2:
+anchor @26.2:
     nearby.knockback(
     0.4F, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD), damageSource, enchantedDamage
     );
@@ -294,7 +294,7 @@ anchor @1.20..1.21.3:
     $ramTarget.knockback((double)(h * g) * this.getKnockbackForce.applyAsDouble($body), this.ramDirection.x(), this.ramDirection.z());
 anchor @1.21.4..26.1.2:
     $ramTarget.knockback($blockingFactor * $speedFactor * this.getKnockbackForce.applyAsDouble($body), this.ramDirection.x(), this.ramDirection.z());
-anchor @26.2..26.2:
+anchor @26.2:
     $ramTarget.knockback(
     blockingFactor * speedFactor * this.getKnockbackForce.applyAsDouble($body), this.ramDirection.x(), this.ramDirection.z(), source, damage
     );
@@ -326,7 +326,7 @@ insert @1.16.1..1.20.2:
     dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this);
 insert @1.20.4..1.20.5:
     dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK);
-insert @1.20.6..1.20.6:
+insert @1.20.6:
     dev.shifu.event.EntityEvents.knockbackBy((net.minecraft.world.entity.LivingEntity) target, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
 insert @1.21..1.21.10:
     dev.shifu.event.EntityEvents.knockbackBy(livingEntity, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);

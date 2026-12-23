@@ -4,7 +4,7 @@
 versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-            this.stopwatches = this.savedDataStorage.computeIfAbsent(Stopwatches.TYPE);
+    this.stopwatches = this.savedDataStorage.computeIfAbsent(Stopwatches.TYPE);
 insert-after:
     this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, overworld.getScoreboard());
 
@@ -15,14 +15,14 @@ anchor @..1.16.5:
     protected void tickChildren(BooleanSupplier $shouldKeepTicking) {
 anchor @1.17..1.20.1:
     public void tickChildren(BooleanSupplier shouldKeepTicking) {
-anchor @1.20.2..1.20.2:
+anchor @1.20.2:
     this.getPlayerList().getPlayers().forEach(serverPlayerx -> serverPlayerx.connection.suspendFlushing());
 anchor @1.20.4..1.21.3:
     this.getPlayerList().getPlayers().forEach(player -> player.connection.suspendFlushing());
 anchor @1.21.4..1.21.11:
     this.getPlayerList().getPlayers().forEach(serverPlayer1 -> serverPlayer1.connection.suspendFlushing());
 anchor @26.1.1..:
-            this.getPlayerList().getPlayers().forEach(playerx -> playerx.connection.suspendFlushing());
+    this.getPlayerList().getPlayers().forEach(playerx -> playerx.connection.suspendFlushing());
 insert-after @..1.21.1:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
 insert-after @1.21.3..:
@@ -32,8 +32,8 @@ insert-after @1.21.3..:
 versions: 1.21.3..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-                    this.tickConnection();
-                    return;
+    this.tickConnection();
+    return;
 insert:
     this.server.getScheduler().mainThreadHeartbeat();
 
@@ -41,18 +41,18 @@ insert:
 versions: 1.21.3..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-                    this.tickConnection();
-                    return;
+    this.tickConnection();
+    return;
 insert:
     while (!this.processQueue.isEmpty()) { this.processQueue.remove().run(); }
 
 # 起動中に積まれた 1 tick 遅延のタスクを、最初の tick の前に 1 回流す
 file: net/minecraft/server/MinecraftServer.java
 anchor @..1.19.3:
-                this.updateStatusIcon(this.status);
+    this.updateStatusIcon(this.status);
 anchor @1.19.4..:
-                this.statusIcon = this.loadStatusIcon().orElse(null);
-                this.status = this.buildServerStatus();
+    this.statusIcon = this.loadStatusIcon().orElse(null);
+    this.status = this.buildServerStatus();
 insert-after @..1.21.1:
     this.server.getScheduler().mainThreadHeartbeat(this.tickCount);
 insert-after @1.21.3..:
@@ -61,7 +61,7 @@ insert-after @1.21.3..:
 # 停止時のプラグイン無効化。Paper と同じく、非同期タスクの終わりを最大 5 秒待つ
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-            LOGGER.info("Stopping server");
+    LOGGER.info("Stopping server");
 insert-after @..1.14.4:
     if (this.server != null) {
         this.server.disablePlugins(); // 1.14.4 の CraftServer に waitForAsyncTasksShutdown は無い
@@ -95,7 +95,7 @@ insert-after:
 versions: 1.21.9..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-            this.packetProcessor.close();
+    this.packetProcessor.close();
 insert:
     synchronized (this.stopLock) { this.hasStopped = true; }
 
@@ -103,7 +103,7 @@ insert:
 versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-            profiler.push("levels");
+    profiler.push("levels");
 insert:
     while (!this.processQueue.isEmpty()) { this.processQueue.remove().run(); }
 
@@ -113,7 +113,7 @@ vars: sprinting thisTickNanos
 anchor @..1.20.2:
     this.tickCount++;
 anchor @1.20.4..:
-                    boolean $sprinting = $thisTickNanos == 0L;
+    boolean $sprinting = $thisTickNanos == 0L;
 insert:
     ++MinecraftServer.currentTick;
 
@@ -122,7 +122,7 @@ file: net/minecraft/server/MinecraftServer.java
 anchor @..1.21.11:
     super("Server");
 anchor @26.1.1..:
-            super("Server", propagatesCrashes);
+    super("Server", propagatesCrashes);
 insert-after:
     SERVER = this;
 
@@ -136,7 +136,7 @@ anchor @1.15..1.21.1:
     this.readScoreboard($dimensionDataStorage);
 anchor @1.21.3..1.21.10:
     this.commandStorage = new CommandStorage($dataStorage);
-anchor @1.21.11..1.21.11:
+anchor @1.21.11:
     this.stopwatches = dataStorage.computeIfAbsent(Stopwatches.TYPE);
 insert-after:
     this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
@@ -253,8 +253,8 @@ insert @1.17..1.17.1:
 versions: 1.18..1.18.1
 file: net/minecraft/server/MinecraftServer.java
 anchor:
-                this.resources.close();
-                this.resources = serverResourceManager;
+    this.resources.close();
+    this.resources = serverResourceManager;
 insert-after:
     this.vanillaCommandDispatcher = serverResourceManager.getCommands(); // CraftBukkit
 
@@ -342,7 +342,7 @@ insert-after:
 versions: ..1.21.11
 file: net/minecraft/server/MinecraftServer.java
 anchor @..1.21.1:
-        this.profiler.popPush("levels");
+    this.profiler.popPush("levels");
 anchor @1.21.3..1.21.8:
     profilerFiller.popPush("levels");
 anchor @1.21.9..1.21.11:

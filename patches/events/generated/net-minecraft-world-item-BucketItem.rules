@@ -34,7 +34,7 @@ insert @1.20.2..1.21.1:
         }
         // CraftBukkit end
     }
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFillEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         ItemStack dummyFluid = $bucketPickupBlock.pickupBlock($player, org.bukkit.craftbukkit.util.DummyGeneratorAccess.INSTANCE, $pos, blockState);
@@ -47,7 +47,7 @@ insert @1.21.3..1.21.3:
         }
         // CraftBukkit end
     }
-insert @1.21.4..1.21.4:
+insert @1.21.4:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketEmptyEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerBucketFillEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start
         ItemStack dummyFluid = $bucketPickupBlock.pickupBlock($player, org.bukkit.craftbukkit.util.DummyGeneratorAccess.INSTANCE, $pos, blockState);
@@ -108,23 +108,13 @@ insert @1.20..1.21.1:
     if (!dev.shifu.event.PlayerEvents.bucketEmpty($player, $level, $placePos, $hitResult, itemStack, hand)) {
         return InteractionResultHolder.fail(itemStack);
     }
-insert @1.21.4..1.21.11:
-    if (!dev.shifu.event.PlayerEvents.bucketEmpty($player, $level, $placePos, $hitResult, itemInHand, hand)) {
-        return InteractionResult.FAIL;
-    }
 insert @1.21.3,26.1.1..:
     if (!dev.shifu.event.PlayerEvents.bucketEmpty($player, $level, $placePos, $hitResult, itemStack, hand)) {
         return InteractionResult.FAIL;
     }
-
-# PlayerBucketFillEvent。バケツで汲む直前(Paper 1.14.4 の BucketItem.use)。
-versions: ..1.14.4
-file: net/minecraft/world/item/BucketItem.java
-anchor:
-    Fluid fluid = ((BucketPickup)blockState.getBlock()).takeLiquid(world, blockPos, blockState);
-insert:
-    if (!dev.shifu.event.PlayerEvents.bucketPickup(user, world, blockPos, blockHitResult, itemInHand, hand, blockState)) {
-        return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
+insert @1.21.4..1.21.11:
+    if (!dev.shifu.event.PlayerEvents.bucketEmpty($player, $level, $placePos, $hitResult, itemInHand, hand)) {
+        return InteractionResult.FAIL;
     }
 
 # PlayerBucketFillEvent。バケツで汲む直前(Paper 1.14.4 の BucketItem.use)。
@@ -138,7 +128,17 @@ insert:
     }
 
 # PlayerBucketFillEvent。バケツで汲む直前(Paper 1.14.4 の BucketItem.use)。
-versions: 1.14.4..1.14.4
+versions: ..1.14.4
+file: net/minecraft/world/item/BucketItem.java
+anchor:
+    Fluid fluid = ((BucketPickup)blockState.getBlock()).takeLiquid(world, blockPos, blockState);
+insert:
+    if (!dev.shifu.event.PlayerEvents.bucketPickup(user, world, blockPos, blockHitResult, itemInHand, hand, blockState)) {
+        return new InteractionResultHolder<>(InteractionResult.FAIL, itemInHand);
+    }
+
+# PlayerBucketFillEvent。バケツで汲む直前(Paper 1.14.4 の BucketItem.use)。
+versions: 1.14.4
 file: net/minecraft/world/item/BucketItem.java
 anchor:
     Fluid fluid = ((BucketPickup)blockState.getBlock()).takeLiquid(world, blockPos, blockState);

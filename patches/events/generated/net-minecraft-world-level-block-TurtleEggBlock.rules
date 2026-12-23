@@ -5,7 +5,7 @@ versions: 1.21.3..
 file: net/minecraft/world/level/block/TurtleEggBlock.java
 anchor:
     this.decreaseEggs(serverLevel, pos, state);
-insert @1.21.3..1.21.3:
+insert @1.21.3:
     if ((dev.shifu.event.EventGuard.listening(org.bukkit.event.entity.EntityInteractEvent.class) || dev.shifu.event.EventGuard.listening(org.bukkit.event.player.PlayerInteractEvent.class))) { // Shifu - 登録が無ければ組み立てない
         // CraftBukkit start - Step on eggs
         org.bukkit.event.Cancellable cancellable;
@@ -71,11 +71,11 @@ anchor @1.16.1..1.16.5:
     if (blockState.is(Blocks.TURTLE_EGG)) {
 anchor @1.17..1.21.1:
     if (!world.isClientSide && world.random.nextInt(inverseChance) == 0 && state.is(Blocks.TURTLE_EGG)) {
-insert-after @1.16.1..1.16.5:
-    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, blockPos)) {
-        return;
-    }
 insert-after @..1.15.2,1.17..1.21.1:
     if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, pos)) {
+        return;
+    }
+insert-after @1.16.1..1.16.5:
+    if (!dev.shifu.event.BlockEvents.physicalInteract(entity, world, blockPos)) {
         return;
     }
