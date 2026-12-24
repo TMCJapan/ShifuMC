@@ -1,0 +1,65 @@
+name: リリース
+
+# 手で始める。versions/ の全バージョンを組んで起動し、すべて通ったら下書きのリリースに jar を置く。
+# 本文を書いて公開するのは人がする。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "タグの名前(例: v0.3.0)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    name: バージョンの一覧
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: list
+        run: echo "versions=$(ls versions | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: サーバー
+    needs: versions
+    uses: ./.github/workflows/build.yml
+    with:
+      versions: ${{ needs.versions.outputs.versions }}
+      upload: true
+
+  draft:
+    name: 下書き
+    needs: [versions, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: jars-*
+          path: jars
+          merge-multiple: true
+
+      - name: 下書きのリリースを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          VERSIONS: ${{ needs.versions.outputs.versions }}
+        run: |
+          want=$(( $(jq length <<< "$VERSIONS") * 2 ))
+          have=$(ls jars/*.jar | wc -l)
+          if [ "$have" != "$want" ]; then
+              echo "::error::jar が $want 個のはずが $have 個"
+              exit 1
+          fi
+          gh release create "$TAG" jars/*.jar --draft --target "$GITHUB_SHA" --title "Shifu ${TAG#v}" \
+              --notes "全 $(jq length <<< "$VERSIONS") バージョンを ${GITHUB_SHA} から組んだ。"

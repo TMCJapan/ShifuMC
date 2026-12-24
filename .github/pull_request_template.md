@@ -16,12 +16,9 @@
 
 ## 通したもの
 
-- [ ] `sh tools/test-all.sh`
-- [ ] `python tools/check_events.py`
-- [ ] `sh tools/once.sh`(エラー 0)
-- [ ] `python tools/verify_additive.py`
-- [ ] 発火を足した場合: `sh tools/player-events.sh` で届くことを確認
-- [ ] 局所変数やラムダを増やしていない(`check_extra_locals.py` / `check_lambdas.py`)
+- [ ] `python -m pytest -q tools`
+- [ ] `python tools/shifu.py lint` と `python tools/shifu.py fmt --check`
+- [ ] 変えたバージョンの `sh tools/make/build.sh <バージョン>`(バージョンを書く: )
 
 ## 他の実装を読んだ場合
 

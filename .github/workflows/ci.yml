@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main, unify]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tools:
+    name: 道具の試験と構文
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - run: pip install pytest
+
+      - name: pytest
+        run: python -m pytest -q tools
+
+      - name: rule の lint
+        if: ${{ !cancelled() }}
+        run: python tools/shifu.py lint
+
+      - name: rule の整形
+        if: ${{ !cancelled() }}
+        run: python tools/shifu.py fmt --check
+
+      - name: シェルの構文
+        if: ${{ !cancelled() }}
+        run: |
+          bad=0
+          for file in $(git ls-files '*.sh') gradlew; do
+              bash -n "$file" || bad=1
+          done
+          exit $bad
+
+      - name: PowerShell の構文
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $bad = 0
+          foreach ($file in git ls-files '*.ps1') {
+              $errors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$errors) | Out-Null
+              if ($errors) {
+                  $bad = 1
+                  $file
+                  $errors | ForEach-Object { "  " + $_.ToString() }
+              }
+          }
+          exit $bad
+
+  bootstrap:
+    name: 起動側の jar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # 起動側は Paper にも Minecraft にも依存しないので、全バージョンを単体で組める。
+      # 中身はバージョンごとに切り出したもの(tools/make/dist.sh の「起動側」の段と同じ手順)。
+      - name: 全バージョンの :shifu-bootstrap:jar
+        run: |
+          bad=
+          for version in $(ls versions); do
+              src=build/$version/src
+              if python tools/shifu.py src "$version" "$src" > /dev/null \
+                  && cp -r settings.gradle.kts gradle.properties gradlew gradle "$src/" \
+                  && (cd "$src" && ./gradlew -q :shifu-bootstrap:jar); then
+                  echo "$version OK"
+              else
+                  echo "::error::$version の起動側が組めない"
+                  bad=1
+              fi
+          done
+          [ -z "$bad" ]
+
+  # 作業場の作り方が違うものから 1 つずつ選んだ 7 本。全バージョンはリリースのときに組む。
+  server:
+    name: サーバー
+    # unify への push でも組むのは、main に入れる前に runner で動くかを見るため。main に入れたら外す
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/unify'
+    uses: ./.github/workflows/build.yml
+    with:
+      versions: '["1.14", "1.16.5", "1.18.2", "1.20.1", "1.20.6", "1.21.4", "26.4.1"]'
