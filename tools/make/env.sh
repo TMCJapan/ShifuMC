@@ -336,7 +336,7 @@ shifu_fetch_commit() {
         git -C "$1" fetch -q --upload-pack="git -c uploadpack.allowAnySHA1InWant=true upload-pack" "$2" "$3"
     fi
 
-    # 手元の .pw は shallow で、commit の親が無いことがある(1.21.1)。親が無ければ shallow の印を付ける
+    # 取り元の作業場は shallow で、commit の親が無いことがある(1.21.1)。親が無ければ shallow の印を付ける
     # (無いと git log が「Failed to traverse parents」で落ちる)。
     if ! git -C "$1" log -1 --format=%H "$3" >/dev/null 2>&1; then
         echo "$3" >> "$(git -C "$1" rev-parse --absolute-git-dir)/shallow"

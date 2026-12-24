@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
-"""ツールが使うパス。tools/make/env.sh と同じ既定値を返す。
+"""ツールが使うパス。tools/make/env.sh が決めた値を読む。
 
-環境変数で上書きできる。env.sh を通して呼べば、シェル側の設定がそのまま届く。
-
-    SHIFU_PAPER  Paper のクローン        既定: リポジトリの親ディレクトリの .pw
+    SHIFU_PAPER  Paper の作業場。必須
     SHIFU_TREE   vanilla のソースの木    既定: クローンの paper-server/src/minecraft/java
     SHIFU_SOURCES  Paper のファイルごとの差分  既定: クローンの paper-server/patches/sources
     SHIFU_BASE   vanilla の基点コミット  既定: クローンの履歴から探す
@@ -17,7 +15,7 @@ import os
 import subprocess
 
 SHIFU = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PAPER = os.environ.get("SHIFU_PAPER") or os.path.join(os.path.dirname(SHIFU), ".pw")
+PAPER = os.environ["SHIFU_PAPER"]
 
 TREE = os.environ.get("SHIFU_TREE") or os.path.join(PAPER, "paper-server", "src", "minecraft", "java")
 SOURCES = os.environ.get("SHIFU_SOURCES") or os.path.join(PAPER, "paper-server", "patches", "sources")
