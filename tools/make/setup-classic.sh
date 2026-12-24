@@ -71,20 +71,21 @@ patch_repo() {
         return
     fi
 
-    # PAPER_APPLY = am(version.toml の paper_apply)のバージョンは、paperweight の git am が通ったところまでを使い、
-    # 止まったパッチから後ろだけをファイルごとに当てる。paper の作業場がそう作ってあった
-    # (1.17 と 1.18 は全部が通り、1.17.1 は 848 件中 847 件が通った)。この 3 つのバージョンをファイルごとに
-    # 当て直すと、1.17 と 1.17.1 では Entity.java と Level.java で hunk が別の場所に入った。
-    # それ以外のバージョンは素の状態(Initial)からファイルごとに当てる。
-    _done=0
+    # git am が最後まで通ったら、その結果をそのまま使う。素の状態からファイルごとに当て直すと、hunk が別の場所に
+    # 入ることがある(1.18.1、1.19、1.19.1 の Level.java、1.20、1.20.1、1.20.2 の ServerLevel.java)。入る場所は git の
+    # バージョンでも変わり、2.56 では 1.20.1 の WatchdogThread.java が組めない形になった。
+    # 途中で止まったバージョンは、素の状態(Initial)からファイルごとに当てる。1.18.2、1.19.4、1.20.6 はパッチに番号が
+    # 無く、1 件目で止まる。
+    # PAPER_APPLY = am(version.toml の paper_apply)のバージョンは、通ったところまでを使い、止まったパッチから後ろだけを
+    # ファイルごとに当てる(1.17.1 は 848 件中 847 件が通った)。
+    _done=$(git -C "$_repo" rev-list --count "$_init..HEAD")
     _all=$(ls "$_patches" | grep -c '[.]patch$')
 
-    if [ "$PAPER_APPLY" = am ]; then
-        _done=$(git -C "$_repo" rev-list --count "$_init..HEAD")
-        git -C "$_repo" am --quit 2>/dev/null || true
+    git -C "$_repo" am --quit 2>/dev/null || true
+    if [ "$PAPER_APPLY" = am ] || [ "$_done" -eq "$_all" ]; then
         git -C "$_repo" reset --hard -q HEAD
     else
-        git -C "$_repo" am --abort 2>/dev/null || true
+        _done=0
         git -C "$_repo" reset --hard -q "$_init"
     fi
     git -C "$_repo" clean -fdq
