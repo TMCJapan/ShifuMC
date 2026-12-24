@@ -143,7 +143,7 @@ fi
 
 if [ ! -d "$TREE/.git" ]; then
     mkdir -p "$TREE"
-    unzip -qo "$PW/.gradle/caches/paperweight/taskCache/decompileJar.jar" -d "$TREE"
+    python -m zipfile -e "$PW/.gradle/caches/paperweight/taskCache/decompileJar.jar" "$TREE"
     (cd "$TREE" && rm -rf assets data flightrecorder-config.jfc version.json \
         && git init -q && git config core.autocrlf false && git add -A \
         && git -c user.name=shifu -c user.email=shifu@local commit -qm "paper Imports")

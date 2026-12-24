@@ -41,7 +41,8 @@ CLASSES=$PW/paper-server/build/classes/java/main
 # バージョンの表を持たずに済むように、bundler の jar に net/minecraft の名前が入っているかで見分ける。
 BUNDLED=$PW/paper-server/.gradle/caches/paperweight/data/bundler/server.jar
 
-if unzip -l "$BUNDLED" net/minecraft/world/entity/Entity.class >/dev/null 2>&1; then
+if [ -f "$BUNDLED" ] && python -c 'import sys, zipfile; sys.exit(sys.argv[2] not in zipfile.ZipFile(sys.argv[1]).namelist())' \
+        "$BUNDLED" net/minecraft/world/entity/Entity.class; then
     MOJANG=$BUNDLED
 elif [ -f "$PW/paper-server/.gradle/caches/paperweight/taskCache/codebook-minecraft.jar" ]; then
     MOJANG=$PW/paper-server/.gradle/caches/paperweight/taskCache/codebook-minecraft.jar
