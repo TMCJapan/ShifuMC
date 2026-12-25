@@ -1,17 +1,17 @@
 #!/bin/sh
-# 要求されるメンバーを不動点まで広げて、Paper の作業場でコンパイルが通る木にする。
+# 要求されるメンバーを不動点まで広げて、Paper の作業ディレクトリでコンパイルが通るツリーにする。
 #
 #     SHIFU_VERSION=<バージョン> sh tools/make/closure.sh
 #
 # 足したメンバー自身が別の追加メンバーを参照するので、1 回では閉じない。
 # コンパイル -> 足りないものを要求に足す -> やり直す、を繰り返す。
 #
-# rule は python tools/shifu.py tree 1 回で当てる(書式 A の前の段まで当てた木を作り、patches/anon 以降を当てる。
-# patches/adapter は作業場の src/main/java にその場で当てる)。要求(required-members.txt)が揃うまでの回は
+# rule は python tools/shifu.py tree 1 回で当てる(書式 A の前の段まで当てたツリーを作り、patches/anon 以降を当てる。
+# patches/adapter は作業ディレクトリの src/main/java にその場で当てる)。要求(required-members.txt)が揃うまでの回は
 # lock と照合せずに当て、不動点まで回したあとに --locked で当て直す。lock と違えばそこで止まる。
 #
 # 出るもの(build/<バージョン>/): required-members.txt、vanilla-gap.txt(コンパイルの出力)、
-# vanilla(当てた vanilla の木)、src(tools/shifu.py src の出力)
+# vanilla(当てた vanilla のツリー)、src(tools/shifu.py src の出力)
 set -e
 set -o pipefail
 
@@ -29,14 +29,14 @@ if [ -z "$SHIFU_BASE" ]; then
     exit 1
 fi
 
-# 要求リストが無い状態から始めると、不動点まで回して組み直す。
+# 要求リストが無い状態から始めると、不動点まで回してコンパイルし直す。
 touch "$REQ"
 
 # そのバージョンの Java のソース(src/event、src/paper、shifu-bootstrap、shifu-events)
 rm -rf "$BUILD/src"
 python "$SHIFU/tools/shifu.py" src "$SHIFU_VERSION" "$BUILD/src"
 
-# 1 回分。作業場を素に戻して、rule を当てた木を置く。$1 が --locked なら lock で当てる。
+# 1 回分。作業ディレクトリを素に戻して、rule を当てたツリーを置く。$1 が --locked なら lock で当てる。
 shifu_patch() {
     cd "$TREE"
     git reset --hard "$SHIFU_BASE" -q
@@ -68,7 +68,7 @@ shifu_patch() {
             "$PW/Paper-Server/src/main/resources/META-INF/mappings/shifu-plugin-remap.txt" | tail -1
     fi
 
-    # classic は NMS もアダプタ層と同じソースセットなので、当て終わった木を写す。
+    # classic は NMS もアダプタ層と同じソースセットなので、当て終わったツリーを写す。
     shifu_stage_tree
     cd "$SHIFU"
 }
@@ -110,7 +110,7 @@ for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
     if [ "$count" = "0" ]; then
         echo "COMPILED"
 
-        # Shifu が触ったファイルだけを組むバージョン(tools/shifu.py env の TOUCHED_ONLY)は、触っていない
+        # Shifu が触ったファイルだけをコンパイルするバージョン(tools/shifu.py env の TOUCHED_ONLY)は、触っていない
         # クラスを公式のバイトコードに戻す。Paper がそこに足したメンバーを別のクラスが参照していると、
         # compile は通っても実行時に NoSuchFieldError になる(1.16.5 で 152 件)。LinkCheck で数えて要求に足し、
         # 足したものがあればもう 1 周回す。
@@ -162,7 +162,7 @@ if [ "$count" != "0" ]; then
     exit 1
 fi
 
-# 要求が揃った木を、lock と照合しながら当て直す。lock を作った木と違えば止まる。
+# 要求が揃ったツリーを、lock と照合しながら当て直す。lock を作ったツリーと違えば止まる。
 # required-members.txt が変わって shim が足す宣言が変わったときは、tools/make/relock.sh で lock を作り直す。
 shifu_patch --locked
 echo "LOCKED"

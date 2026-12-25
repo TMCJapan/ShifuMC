@@ -51,10 +51,10 @@ import org.objectweb.asm.tree.analysis.SourceInterpreter;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
 /**
- * {@code patches/decompile/exprs.rules} の rule が名指ししたメソッドが、公式と同じ命令列に
+ * {@code patches/decompile/exprs.rules} の rule が名指ししたメソッドが、公式と同じバイトコードに
  * コンパイルされたことを確かめる。1 つでも違えば exit 1。
  *
- * <pre>java dev.shifu.lvtmatch.SemDiff &lt;組んだ class の置き場&gt; &lt;Mojang の jar&gt; &lt;rule のファイルか置き場&gt;...</pre>
+ * <pre>java dev.shifu.lvtmatch.SemDiff &lt;コンパイルした class の置き場&gt; &lt;Mojang の jar&gt; &lt;rule のファイルか置き場&gt;...</pre>
  *
  * <p>exprs.rules は vanilla の式を書き換える(逆コンパイラが落とした cast を戻す、do-while の条件の
  * 向きを戻す、など)。ソースの形では安全かどうか言えないので、rule ごとに {@code method: <クラス> <名前><記述子>}
@@ -175,7 +175,7 @@ public final class SemDiff {
 		String method = key.substring(space + 1);
 
 		if (node(owner, true) == null || find(node(owner, true), method) == null) {
-			return List.of("組んだ class にメソッドが無い");
+			return List.of("コンパイルした class にメソッドが無い");
 		}
 
 		if (node(owner, false) == null || find(node(owner, false), method) == null) {
@@ -403,7 +403,7 @@ public final class SemDiff {
 
 	// ---------------------------------------------------------------- 比べる
 
-	/** メソッドの中で作った無名クラス。欄の数と、全部のメソッドを比べる。 */
+	/** メソッドの中で作った無名クラス。フィールドの数と、全部のメソッドを比べる。 */
 	private void compareClass(String a, String b) {
 		if (!doneClasses.add(a)) {
 			return;
@@ -515,8 +515,8 @@ public final class SemDiff {
 
 	/**
 	 * Java 8 の javac は、値を捨てる式のラムダ({@code pack -> map.put(pack.getId(), pack)})の戻り値に
-	 * checkcast を付けてから pop する。JDK 17 の javac は pop だけにする(2026-10-26 に同じソースを両方で組んで確かめた)。
-	 * ソースの書き方では同じにできないので、Java 8 で組まれた公式(1.16.5 以前)の側だけ、pop の直前の checkcast を比べない。
+	 * checkcast を付けてから pop する。JDK 17 の javac は pop だけにする(2026-10-26 に同じソースを両方でコンパイルして確かめた)。
+	 * ソースの書き方では同じにできないので、Java 8 でビルドされた公式(1.16.5 以前)の側だけ、pop の直前の checkcast を比べない。
 	 * 1.16.5 の {@code PackRepository.discoverAvailable} のラムダで踏んだ。
 	 */
 	private static boolean castBeforePop(AbstractInsnNode insn, boolean java8) {

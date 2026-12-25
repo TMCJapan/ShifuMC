@@ -1,4 +1,4 @@
-# Bukkit 層の配線。Paper は構築子で表示名などを入れる
+# Bukkit 層の配線。Paper はコンストラクタで表示名などを入れる
 # (patches/sources/net/minecraft/server/level/ServerPlayer.java.patch:112)。
 # CraftPlayer.displayName() と ChatProcessor がここを読む。null のままだと
 # チャットを送った瞬間に落ちる。vanilla の行は 1 文字も変えていない。
@@ -33,9 +33,9 @@ file: net/minecraft/server/level/ServerPlayer.java
 anchor:
     this.chatVisibility = packet.getChatVisibility();
 insert-after @1.16.1..1.16.4:
-    this.locale = packet.language; // 1.16.4 の packet は getter を持たない(Paper 1.16.4 と同じく欄を読む)
+    this.locale = packet.language; // 1.16.4 の packet は getter を持たない(Paper 1.16.4 と同じくフィールドを読む)
 insert-after @1.16.5:
-    this.locale = packet.language; // 1.16.5 の packet は getter を持たない(Paper 1.16.5 と同じく欄を読む)
+    this.locale = packet.language; // 1.16.5 の packet は getter を持たない(Paper 1.16.5 と同じくフィールドを読む)
     this.adventure$locale = java.util.Objects.requireNonNullElse(net.kyori.adventure.translation.Translator.parseLocale(this.locale), java.util.Locale.US);
 insert-after @1.17..1.17.1:
     this.locale = packet.getLanguage(); // 1.17.1 の packet は record でなく getter
@@ -43,7 +43,7 @@ insert-after @1.17..1.17.1:
 
 # クライアントの言語。Player.locale() がここを読む。
 # 入れないと、誰がどの言語で繋いでも常に既定の en_US になる。
-# 1.20.1 の vanilla は言語を持たない(language の欄は 1.20.2 から)。CraftBukkit の locale の欄に入れる(1.19.4 と同じ)。
+# 1.20.1 の vanilla は言語を持たない(language のフィールドは 1.20.2 から)。CraftBukkit の locale のフィールドに入れる(1.19.4 と同じ)。
 versions: 1.18..1.20.1
 file: net/minecraft/server/level/ServerPlayer.java
 anchor:

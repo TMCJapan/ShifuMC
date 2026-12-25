@@ -1,17 +1,17 @@
-"""anchor をバージョンごとの木で照合して lock に書き(resolve)、lock を使って rule を当てる(apply)。
+"""anchor をバージョンごとのツリーで照合して lock に書き(resolve)、lock を使って rule を当てる(apply)。
 
 当てる段は closure.sh と同じ順で adapter -> anon -> wire -> events -> decompile -> expr。
-adapter は Paper の src/main/java(アダプタ層の木)に、ほかは vanilla の木に当てる。各段の anchor は、
-前の段を当てた後の木で照合する。resolve も apply も同じ関数で段を当てるので、lock の sha1 と行番号は
+adapter は Paper の src/main/java(アダプタ層のツリー)に、ほかは vanilla のツリーに当てる。各段の anchor は、
+前の段を当てた後のツリーで照合する。resolve も apply も同じ関数で段を当てるので、lock の sha1 と行番号は
 apply がその段で見るファイルの中身と一致する。
 
 書式 A(anon、wire、events)の照合は、行の前後の空白を落として比べ、
-count 個(既定 1)に定まらなければ止める。差し込む行には anchor の字下げと `// Shifu - <label>` の行を付ける。
+count 個(既定 1)に定まらなければ止める。差し込む行には anchor のインデントと `// Shifu - <label>` の行を付ける。
 
 書式 B(adapter、decompile、expr)は、replace が 1 行なら
 行の一部として照合し(当たった行の数を count と比べる)、with も 1 行以下なら行の中の文字を置き換える。
-それ以外は行の並びで照合し、行ごと差し替える。差し替える行は、with の共通の字下げを落として、照合した先頭の行の
-字下げを足す。同じファイルの rule は並び順に
+それ以外は行の並びで照合し、行ごと差し替える。差し替える行は、with の共通のインデントを落として、照合した先頭の行の
+インデントを足す。同じファイルの rule は並び順に
 1 つずつ当てるので、後の rule は前の rule を当てた後の中身で照合する。
 """
 
@@ -24,14 +24,14 @@ import rulefile
 # (段, 差し込みの印の言葉)。印の言葉は書式 A だけ。書式 B の段は None
 STAGES = (("adapter", None), ("anon", "無名クラスへの追加"), ("wire", "配線"), ("events", "イベント発火"),
           ("decompile", None), ("expr", None))
-# アダプタ層の木に当てる段
+# アダプタ層のツリーに当てる段
 ADAPTER = "adapter"
 HEADER = """\
 # Shifu anchors.lock {version}
 # tools/shifu.py resolve {version} が書く。手で直さない。
 # rule ごとに、照合先のファイル、anchor(書式 B は replace)の先頭の行番号(1 始まり、count が 2 以上なら全部)、
 # placeholder に入った名前、名前を入れた anchor / replace、照合先ファイルの sha1(改行を LF にそろえた中身)。
-# 照合した木: adapter は Paper の src/main/java(HEAD)。anon は書式 A の前の段まで当てた木、wire は anon の後、
+# 照合したツリー: adapter は Paper の src/main/java(HEAD)。anon は書式 A の前の段まで当てたツリー、wire は anon の後、
 # events は wire の後、decompile は events の後、expr は decompile の後。
 # sha1 はその段を当てる前の中身。書式 B の行番号は、同じファイルで前に並ぶ rule を当てた後の中身での位置。
 """
@@ -203,7 +203,7 @@ def pad_of(line):
 
 
 class Tree:
-    """木のファイルを読み、書き換えた中身を持つ。"""
+    """ツリーのファイルを読み、書き換えた中身を持つ。"""
 
     def __init__(self, root):
         self.root = root
@@ -361,7 +361,7 @@ def apply_replace_stage(tree, selected, entries, resolving=False):
 
 
 def check_entry(entries, rule, target, sha1):
-    """lock の 1 件が rule と木に合うか。合わなければ LookupError。"""
+    """lock の 1 件が rule とツリーに合うか。合わなければ LookupError。"""
     entry = entries.get(rule.id)
 
     if entry is None:
@@ -457,7 +457,7 @@ def trees_of(root, adapter_root):
 def resolve(root, rules, version, adapter_root=None):
     """lock の Entry の並びと、止まった理由の並び。止まった段より後は照合しない。
 
-    adapter_root はアダプタ層の木。そのバージョンに adapter の rule があれば要る。
+    adapter_root はアダプタ層のツリー。そのバージョンに adapter の rule があれば要る。
     """
     trees = trees_of(root, adapter_root)
     entries = []
@@ -476,7 +476,7 @@ def resolve(root, rules, version, adapter_root=None):
 
         if label is None:
             if selected and tree.root is None:
-                problems.append(f"{stage} の rule を照合するアダプタ層の木が無い")
+                problems.append(f"{stage} の rule を照合するアダプタ層のツリーが無い")
                 break
 
             _, stopped = apply_replace_stage(tree, selected, found, resolving=True)
@@ -524,7 +524,7 @@ def resolve(root, rules, version, adapter_root=None):
 
 
 def apply(root, rules, entries, version, adapter_root=None):
-    """lock を使って段を当て、木に書く。書いたファイルの数。
+    """lock を使って段を当て、ツリーに書く。書いたファイルの数。
 
     adapter_root を省くと adapter の段は当てない(lock の adapter の分は確かめない)。
     """
@@ -604,7 +604,7 @@ def parse_lock(text):
         value = value.strip()
 
         if entry is None:
-            raise ValueError(f"anchors.lock:{number}: [rule の id] の前に欄がある")
+            raise ValueError(f"anchors.lock:{number}: [rule の id] の前にフィールドがある")
 
         if key == "file":
             entry.target = value
@@ -618,7 +618,7 @@ def parse_lock(text):
             entry.head = key
             body = entry.anchor
         else:
-            raise ValueError(f"anchors.lock:{number}: 知らない欄 {key!r}")
+            raise ValueError(f"anchors.lock:{number}: 知らないフィールド {key!r}")
 
     for entry in entries:
         rulefile.trim(entry.anchor)

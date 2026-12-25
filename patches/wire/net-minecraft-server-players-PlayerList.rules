@@ -1,9 +1,9 @@
-# Bukkit 層の起動。Paper は PlayerList の構築子の先頭でこの 2 行を実行する
+# Bukkit 層の起動。Paper は PlayerList のコンストラクタの先頭でこの 2 行を実行する
 # (patches/sources/net/minecraft/server/players/PlayerList.java.patch の @@ -128)。
 #
-# CraftServer の構築子が Bukkit.setServer(this) を呼ぶので、ここを通らないと
+# CraftServer のコンストラクタが Bukkit.setServer(this) を呼ぶので、ここを通らないと
 # Bukkit 層は一度も起動しない。プラグインの読み込みも走らない。
-# 欄の初期化子では代われない(構築子の本体より先に走るので server がまだ入っていない)。
+# フィールドの初期化子では代われない(コンストラクタの本体より先に走るので server がまだ入っていない)。
 #
 # vanilla の行は 1 文字も変えていない。間に 2 行入れているだけ。
 versions: ..1.15.2
@@ -15,12 +15,12 @@ insert:
     this.cserver = minecraftServer.server = new org.bukkit.craftbukkit.CraftServer((net.minecraft.server.dedicated.DedicatedServer) minecraftServer, this);
     minecraftServer.console = new com.destroystokyo.paper.console.TerminalConsoleCommandSender();
 
-# Bukkit 層の起動。Paper は PlayerList の構築子の先頭でこの 2 行を実行する
+# Bukkit 層の起動。Paper は PlayerList のコンストラクタの先頭でこの 2 行を実行する
 # (patches/sources/net/minecraft/server/players/PlayerList.java.patch の @@ -128)。
 #
-# CraftServer の構築子が Bukkit.setServer(this) を呼ぶので、ここを通らないと
+# CraftServer のコンストラクタが Bukkit.setServer(this) を呼ぶので、ここを通らないと
 # Bukkit 層は一度も起動しない。プラグインの読み込みも走らない。
-# 欄の初期化子では代われない(構築子の本体より先に走るので server がまだ入っていない)。
+# フィールドの初期化子では代われない(コンストラクタの本体より先に走るので server がまだ入っていない)。
 #
 # vanilla の行は 1 文字も変えていない。間に 2 行入れているだけ。
 versions: 1.16.1..
@@ -39,7 +39,7 @@ insert:
     this.cserver = server.server = new org.bukkit.craftbukkit.CraftServer((net.minecraft.server.dedicated.DedicatedServer) server, this);
     server.console = new com.destroystokyo.paper.console.TerminalConsoleCommandSender();
 
-# OptionSet を構築子の欄へ移す。Paper は構築子の引数で受けるが、vanilla の宣言は
+# OptionSet をコンストラクタのフィールドへ移す。Paper はコンストラクタの引数で受けるが、vanilla の宣言は
 # 変えられないので、アダプタ層が置いた static から取る。
 versions: ..1.21.11
 file: net/minecraft/server/MinecraftServer.java
@@ -55,7 +55,7 @@ anchor @1.17..1.21.11:
 insert:
     this.options = dev.shifu.event.ShifuBootstrap.options;
 
-# OptionSet を構築子の欄へ移す。Paper は構築子の引数で受けるが、vanilla の宣言は
+# OptionSet をコンストラクタのフィールドへ移す。Paper はコンストラクタの引数で受けるが、vanilla の宣言は
 # 変えられないので、アダプタ層が置いた static から取る。
 versions: 26.1.1..
 file: net/minecraft/server/MinecraftServer.java
@@ -68,7 +68,7 @@ insert:
 # 隠された sender のチャット。Paper は broadcastChatMessage の本体で、sender が見えない viewer には署名の無い文を送る。
 # vanilla の本体(AsyncChatEvent の既定の送り方、/say・/me も通る)にはその分岐が無いので、プラグインが一度でも
 # 誰かを隠したとき(hand の PlayerList.shifuVisibilityChanged、立てるのは patches/adapter の CraftPlayer / CraftEntity)
-# だけ Paper の本体(hand の shifuBroadcastChat)へ回す。プラグインが無ければ旗は立たず、vanilla の本体が走る。
+# だけ Paper の本体(hand の shifuBroadcastChat)へ回す。プラグインが無ければフラグは立たず、vanilla の本体が走る。
 versions: 1.19.3..
 file: net/minecraft/server/players/PlayerList.java
 vars: trusted

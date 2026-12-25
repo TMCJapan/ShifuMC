@@ -28,15 +28,15 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
- * 公式のバイトコードに戻したクラスに、残りのクラスが参照している欄やメソッドがあるかを確かめる。
+ * 公式のバイトコードに戻したクラスに、残りのクラスが参照しているフィールドやメソッドがあるかを確かめる。
  *
  * <pre>
  * java -cp build/&lt;バージョン&gt;/lvtmatch dev.shifu.lvtmatch.LinkCheck &lt;クラスの置き場&gt; &lt;戻したクラスの一覧&gt; &lt;出力先&gt; [公式の jar] [ライブラリ]...
  * </pre>
  *
- * <p>Shifu が触ったファイルだけを組むバージョンでは、Shifu が触っていない vanilla のクラスは Paper のソースで compile され、
+ * <p>Shifu が触ったファイルだけをコンパイルするバージョンでは、Shifu が触っていない vanilla のクラスは Paper のソースで compile され、
  * postcompile で公式のバイトコードに戻る({@code keep_vanilla_classes.py})。Paper がそのクラスに足した
- * 欄やメソッド(1.19.4 の {@code TicketType.PLUGIN})を別のクラスが参照していると、compile は通るのに
+ * フィールドやメソッド(1.19.4 の {@code TicketType.PLUGIN})を別のクラスが参照していると、compile は通るのに
  * 起動時に {@code NoSuchFieldError} / {@code NoSuchMethodError} になる。ここで、戻したクラスを
  * 持ち主とする参照を全部集め、置き場にあるクラス(= 実行時に載るもの)で解決できるかを見る。
  * 持ち主が戻していないクラスでも、宣言が戻した親や interface にしか無いこと
@@ -46,7 +46,7 @@ import org.objectweb.asm.tree.MethodNode;
  * <p>クラスは置き場 → 公式の jar → JDK → 渡されたライブラリの順に読む。
  * 参照の持ち主そのものがどこにも無ければ、それはライブラリの型なので実行時のクラスパスに居るとみなす。
  * <b>親や interface を辿る途中で読めない型に当たったときは「ある」と答えない。</b>
- * {@code java/lang/Record} を経由する record の欄が全部素通りしていて、1.19.4 で 26 件、
+ * {@code java/lang/Record} を経由する record のフィールドが全部素通りしていて、1.19.4 で 26 件、
  * 1.18.2 で 16 件の未解決の参照が 0 件と出ていた。読めなかったものは判定不能として
  * 出力先と同じディレクトリの {@code link-unknown.txt} に書く。
  *
@@ -117,7 +117,7 @@ public final class LinkCheck {
                     } else if (insn instanceof InvokeDynamicInsnNode indy) {
                         for (final Object arg : indy.bsmArgs) {
                             if (arg instanceof Handle h) {
-                                // H_GETFIELD=1 .. H_PUTSTATIC=4 が欄、それ以外はメソッド
+                                // H_GETFIELD=1 .. H_PUTSTATIC=4 がフィールド、それ以外はメソッド
                                 check(missing, unknown, internal, method.name, h.getOwner(), h.getName(), h.getDesc(),
                                         h.getTag() >= 1 && h.getTag() <= 4);
                             }
@@ -298,7 +298,7 @@ public final class LinkCheck {
     }
 
     /**
-     * 欄の修飾子。無ければ -1、読めない型まで辿ったら UNKNOWN。
+     * フィールドの修飾子。無ければ -1、読めない型まで辿ったら UNKNOWN。
      * 参照の持ち主そのものが読めないときだけ、ライブラリの型として Integer.MAX_VALUE(あるものとみなす)。
      */
     private static int fieldAccess(final String owner, final String name, final String desc, final boolean origin)

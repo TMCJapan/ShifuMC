@@ -1,24 +1,24 @@
 """バージョンを指定して、Shifu のソースが javac でコンパイルできるかを確かめる。
 
-    python tools/shifu.py javac <バージョン> <出力> [--base-tree <木>] [--adapter-tree <木>]
+    python tools/shifu.py javac <バージョン> <出力> [--base-tree <ツリー>] [--adapter-tree <ツリー>]
 
 コンパイルするもの。
   - src/event の全部のファイル(tools/shifu.py src で書き出すもの)
-  - vanilla の木のうち、dev.shifu を参照するファイルと、hand か書式 A・B の rule(anon、wire、events、decompile、
-    expr)で書き換えたファイル。木は --base-tree(省くと local.toml の base_tree。pretree --base で作る木)に
+  - vanilla のツリーのうち、dev.shifu を参照するファイルと、hand か書式 A・B の rule(anon、wire、events、decompile、
+    expr)で書き換えたファイル。ツリーは --base-tree(省くと local.toml の base_tree。pretree --base で作るツリー)に
     pretree.lock で前の段を、anchors.lock で rule を当てたもの。どちらも lock と照合し、違えば止まる
-  - アダプタ層の木(--adapter-tree、省くと local.toml の adapter_tree)のうち、patches/adapter で書き換えたファイル。
+  - アダプタ層のツリー(--adapter-tree、省くと local.toml の adapter_tree)のうち、patches/adapter で書き換えたファイル。
     classic のアダプタ層には net/minecraft のファイルもある。vanilla の側にも同じパスがあれば vanilla の側だけを
     コンパイルし(同じクラスが 2 つあると javac が止まる)、外したものを <出力>/skipped.txt に書く
 
-木は書き換えない。書き換えた中身を <出力> の vanilla、adapter、src に書き、javac の出力は <出力>/classes に書く。
+ツリーは書き換えない。書き換えた中身を <出力> の vanilla、adapter、src に書き、javac の出力は <出力>/classes に書く。
 
 classpath は tools/make/dist.sh が起動して確かめた build/<バージョン>/run の versions/<mc>/paper-<mc>.jar と、同じ場所の
 libraries の jar と、Gradle のキャッシュ(GRADLE_USER_HOME、無ければ ~/.gradle)の注釈の jar(ANNOTATIONS)。
 1.20.5 より前の paper-<mc>.jar は CraftBukkit が org.bukkit.craftbukkit.v1_19_R3 などへ移してあるので、移す前の
-クラス(Paper の作業場の Paper-Server/build/classes/java/main)を前に置く。
+クラス(Paper の作業ディレクトリの Paper-Server/build/classes/java/main)を前に置く。
 1.19.4 以前のこのクラスは、tools/make/postcompile.sh が触っていないものを公式のバイトコードに戻した後なので、Paper が
-可視性を広げた型などが見えず、組めるソースでもエラーが出る(1.19.4 で 1 件、1.16.5 で 4 件)。
+可視性を広げた型などが見えず、コンパイルできるソースでもエラーが出る(1.19.4 で 1 件、1.16.5 で 4 件)。
 
 JDK は 1.14〜1.20.4 が 17、1.20.5〜1.21.11 が 21、26.x が 25 以上。置き場は
 local.toml の jdk、環境変数 SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25、JAVA_HOME の順に探し、release ファイルの

@@ -1,9 +1,9 @@
-"""tools/shifu.py tree が作った vanilla の木を、Paper の作業場の vanilla の木(素に戻したもの)へ写す。
+"""tools/shifu.py tree が作った vanilla のツリーを、Paper の作業ディレクトリの vanilla のツリー(素に戻したもの)へ写す。
 
-    python tools/make/sync_tree.py <作った木> <作業場の木>
+    python tools/make/sync_tree.py <作ったツリー> <作業ディレクトリのツリー>
 
-中身が違うファイルと、作業場に無いファイルを写す。作った木に無いファイルは作業場から消す(.git は見ない)。
-作業場の木は closure.sh が基点へ reset と clean をしてから渡すので、写すのは Shifu が書き換えたファイルと
+中身が違うファイルと、作業ディレクトリに無いファイルを写す。作ったツリーに無いファイルは作業ディレクトリから消す(.git は見ない)。
+作業ディレクトリのツリーは closure.sh が基点へ reset と clean をしてから渡すので、写すのは Shifu が書き換えたファイルと
 Paper が丸ごと足すファイルになる。
 """
 

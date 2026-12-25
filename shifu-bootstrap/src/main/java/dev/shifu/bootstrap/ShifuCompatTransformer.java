@@ -405,10 +405,10 @@ final class ShifuCompatTransformer extends GameTransformer {
 
 // ShifuCompatTransformer.WrapPluginParent @1.18..
 	/**
-	 * クラス中の {@code URLClassLoader} の構築子呼び出し(親を取る形)すべてで、
+	 * クラス中の {@code URLClassLoader} のコンストラクタ呼び出し(親を取る形)すべてで、
 	 * 親を {@code ShifuHooks.pluginParent} に通す。
 	 *
-	 * <p>親は構築子の最後の引数なので、呼び出しの直前ではスタックの一番上にある。
+	 * <p>親はコンストラクタの最後の引数なので、呼び出しの直前ではスタックの一番上にある。
 	 * {@code new URLClassLoader(urls, parent)} と {@code super(name, urls, parent)} の両方に当たる。
 	 * 1 つも見つからなければ、プラグインから MOD のクラスが見えたままになるのでエラーを出す。
 	 */
@@ -447,10 +447,10 @@ final class ShifuCompatTransformer extends GameTransformer {
 
 // ShifuCompatTransformer.WrapPluginParent @..1.17.1
 	/**
-	 * クラス中の {@code URLClassLoader} の構築子呼び出し(親を取る形)すべてで、
+	 * クラス中の {@code URLClassLoader} のコンストラクタ呼び出し(親を取る形)すべてで、
 	 * 親を {@code ShifuHooks.pluginParent} に通す。
 	 *
-	 * <p>親は構築子の最後の引数なので、呼び出しの直前ではスタックの一番上にある。
+	 * <p>親はコンストラクタの最後の引数なので、呼び出しの直前ではスタックの一番上にある。
 	 * {@code new URLClassLoader(urls, parent)} と {@code super(name, urls, parent)} の両方に当たる。
 	 * 1 つも見つからなければ、プラグインから MOD のクラスが見えたままになるのでエラーを出す。
 	 */

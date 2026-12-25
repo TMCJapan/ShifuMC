@@ -25,8 +25,8 @@ import dev.shifu.bootstrap.ShifuCompatTransformer.WrapPluginParent;
  *   <tr><td>PlayerList.respawn に引数が増えた</td><td>3 引数のメソッドがある</td></tr>
  *   <tr><td>LevelChunk.level が ServerLevel に狭まった</td><td>{@code Level level}</td></tr>
  *   <tr><td>ChunkHolder.oldTicketLevel が消えた</td><td>ある</td></tr>
- *   <tr><td>MinecraftServer の構築子に 2 引数が前置された</td><td>11 引数のまま</td></tr>
- *   <tr><td>PackRepository の構築子に DirectoryValidator が前置された</td><td>可変長引数のまま</td></tr>
+ *   <tr><td>MinecraftServer のコンストラクタに 2 引数が前置された</td><td>11 引数のまま</td></tr>
+ *   <tr><td>PackRepository のコンストラクタに DirectoryValidator が前置された</td><td>可変長引数のまま</td></tr>
  * </table>
  *
  * <p>対応を足すと壊れる。{@code reloadResources -> reloadTagData} の書き換えは
@@ -65,14 +65,14 @@ final class PaperCompatRules {
 
 		// --- プラグインから MOD のクラスを隠す ---
 		// プラグインのクラスローダは親の Knot を先に見るので、MOD とプラグインが同じパッケージを
-		// 持つと MOD 側が返る(ModHidingClassLoader)。親を渡す URLClassLoader の構築子はこの 5 か所。
+		// 持つと MOD 側が返る(ModHidingClassLoader)。親を渡す URLClassLoader のコンストラクタはこの 5 か所。
 		// バージョンによって無いクラスは読まれないので、rule も当たらない。
 		// 読んだ位置(各バージョンの Paper-API / Paper-Server):
-		//   PluginClassLoader の構築子 super(file.getName(), urls, parent)
+		//   PluginClassLoader のコンストラクタ super(file.getName(), urls, parent)
 		//   LibraryLoader.createLoader の new URLClassLoader(urls, getClass().getClassLoader())
-		//   PaperSimplePluginClassLoader の構築子 super(name, urls, parentLoader)(1.19.4 以降。PaperPluginClassLoader もここを通る)
+		//   PaperSimplePluginClassLoader のコンストラクタ super(name, urls, parentLoader)(1.19.4 以降。PaperPluginClassLoader もここを通る)
 		//   PaperClasspathBuilder.buildClassLoader の new URLClassLoader(urls, getClass().getClassLoader())(1.19.4 以降)
-		//   BytecodeModifyingURLClassLoader の構築子 super(urls, parent)(1.20.6 以降)
+		//   BytecodeModifyingURLClassLoader のコンストラクタ super(urls, parent)(1.20.6 以降)
 		for (String loader : List.of(
 				"org.bukkit.plugin.java.PluginClassLoader",
 				"org.bukkit.plugin.java.LibraryLoader",

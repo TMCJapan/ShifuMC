@@ -9,12 +9,12 @@ Fabric の intermediary はバージョンをまたいで同じ要素に同じ�
     そのバージョンの難読化名 -> intermediary -> 1.14.4 の難読化名 -> 1.14.4 の Mojang の名前
 
 1.14.4 に無い要素(1.14.3 のサーバーの jar でクラス 1、メンバー 62)は intermediary の名前のままにする。
-起動側(shifu-bootstrap の Namespace)も同じ入力から同じ決め方で組むので、名前が食い違わない。
+起動側(shifu-bootstrap の Namespace)も同じ入力から同じ決め方で作るので、名前が食い違わない。
 
 出力は手元の写し(paperweight の downloadMappings の代わり)にだけ使い、配らない。
 Mojang の対応表は「完全なまま再配布してはならない」とされている。
 
-記述子はそのバージョンの intermediary の記述子から組む。1.14.4 で引数の型が変わったメソッドでも、
+記述子はそのバージョンの intermediary の記述子から作る。1.14.4 で引数の型が変わったメソッドでも、
 そのバージョンの jar のメソッドに当たる。
 
 intermediary は上書きしたメソッドを宣言したクラスにしか書かない(tiny-remapper が継承をたどる前提)。
@@ -152,7 +152,7 @@ def read_hierarchy(jar):
 # 総称の上書き(Comparable.compareTo など)の本体は難読化名になり、元の名前は synthetic の橋渡し(compareTo(Object))に
 # だけ残る。intermediary はその本体を 1.14.4 で別のものになった要素と結ぶことがある(1.14.1 の TickNextTickData の
 # compareTo の本体 a は、1.14.4 の lambda$createTimeComparator$0 と同じ intermediary)。借りた名前のままだと
-# 逆コンパイルした木で compareTo が無くなり、Comparable を実装していないことになる
+# 逆コンパイルしたツリーで compareTo が無くなり、Comparable を実装していないことになる
 WORD = re.compile(r"^[a-z][a-zA-Z]{3,}$")
 
 

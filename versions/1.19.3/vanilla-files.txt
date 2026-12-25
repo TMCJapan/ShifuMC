@@ -1,12 +1,12 @@
 # Paper が書き換えているが、Shifu では vanilla のまま使うファイル。
 #
 # rule が触らないファイルは Paper のファイルがそのまま compile に載る(tools/shifu.py env の TOUCHED_ONLY)。
-# ここに書いたものは、触っていなくても vanilla の木から写す(tools/make/env.sh の shifu_stage_tree)。
+# ここに書いたものは、触っていなくても vanilla のツリーから写す(tools/make/env.sh の shifu_stage_tree)。
 # Paper の書き換えが vanilla の宣言の型や返り値を替えていて、そのままでは Shifu の
 # vanilla のクラスと噛み合わないもの。tick の経路(湧き・AI・レッドストーン)は
 # 挙動の一致のためにも vanilla のまま。
 #
-#     <vanilla の木の相対パス>
+#     <vanilla のツリーの相対パス>
 
 net/minecraft/network/CipherDecoder.java
 net/minecraft/network/CipherEncoder.java
@@ -14,7 +14,7 @@ net/minecraft/server/Services.java
 net/minecraft/server/dedicated/DedicatedPlayerList.java
 net/minecraft/server/dedicated/DedicatedServerSettings.java
 net/minecraft/world/entity/Marker.java
-# Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のまま組む WrappedGoal と噛み合わない。
+# Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のままコンパイルする WrappedGoal と噛み合わない。
 # ファイルごとに当てていたころは Goal の hunk が外れて vanilla のままだった。git am では当たる
 net/minecraft/world/entity/ai/goal/Goal.java
 net/minecraft/world/entity/ai/goal/GoalSelector.java
@@ -28,7 +28,7 @@ net/minecraft/world/level/block/RedStoneWireBlock.java
 net/minecraft/world/level/block/SculkCatalystBlock.java
 net/minecraft/world/level/block/SculkSensorBlock.java
 net/minecraft/world/level/block/SculkShriekerBlock.java
-# Paper の SpawnerBlock は経験値を spawnAfterBreak から getExpDrop へ移している。1.19 では Block.getExpDrop が要求に上がらず上書きが組めない。
+# Paper の SpawnerBlock は経験値を spawnAfterBreak から getExpDrop へ移している。1.19 では Block.getExpDrop が要求に上がらず上書きがコンパイルできない。
 # vanilla の ServerPlayerGameMode は getExpDrop を呼ばない。1.18 と同じく vanilla のまま使う
 net/minecraft/world/level/block/SpawnerBlock.java
 net/minecraft/world/level/levelgen/structure/LegacyStructureDataHandler.java
@@ -40,7 +40,7 @@ net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
 net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
 net/minecraft/world/entity/ai/navigation/WallClimberNavigation.java
 # Paper の ChunkGenerator と ChunkGeneratorStructureState は、Paper が足した 4 引数の StructurePlacement.isStructureChunk を呼ぶ。
-# どちらも最後は shim で触って vanilla のファイルになるが、触る前の周に Paper のファイルが組まれると 4 引数のメソッドが要求に上がる。
+# どちらも最後は shim で触って vanilla のファイルになるが、触る前の周に Paper のファイルがコンパイルされると 4 引数のメソッドが要求に上がる。
 # その shim が FrequencyReducer に 6 引数の shouldGenerate を足し、FrequencyReducer が関数型でなくなって止まった。
 net/minecraft/world/level/chunk/ChunkGenerator.java
 net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java

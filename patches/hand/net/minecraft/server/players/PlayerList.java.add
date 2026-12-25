@@ -1,7 +1,7 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // PlayerList.sendPlayerPermissionLevel @1.21.11..
-    // recalculatePermissions は Bukkit の権限を計算し直すかどうかの旗。
+    // recalculatePermissions は Bukkit の権限を計算し直すかどうかのフラグ。
     // vanilla に計算の経路が無いので渡さない。
     public void sendPlayerPermissionLevel(final ServerPlayer player, final boolean recalculatePermissions) {
         this.sendPlayerPermissionLevel(player);
@@ -100,7 +100,7 @@
     // Paper の broadcastChatMessage(5 引数)の本体。vanilla の本体との違いは 2 つ。
     // sender が見えない viewer(CraftPlayer.canSee が false)には署名付きの文を送らず、署名の無い文
     // (ClientboundDisguisedChatPacket)で本文だけを送る。unsignedFunction があれば、コンソールへの記録と
-    // 各 viewer への本文をその結果にする。vanilla の本体は触らない。ここへ来るのは上の旗が立っているとき
+    // 各 viewer への本文をその結果にする。vanilla の本体は触らない。ここへ来るのは上のフラグが立っているとき
     // (patches/wire の差し込み)か、unsignedFunction があるとき(下の 4 引数のメソッド)だけ。
     public void shifuBroadcastChat(final PlayerChatMessage message, final Predicate<ServerPlayer> shouldSendFiltered,
                                    final @Nullable ServerPlayer sender, final ChatType.Bound chatType,
@@ -243,7 +243,7 @@
 // PlayerList.getPlayerStats @..1.21.1
     // Paper のメソッドは `entityhuman.getStats()` を見て、無ければ下の UUID を取るメソッドへ渡す。
     // そのメソッドは CraftBukkit が `stats` の表への put を消しているので、表が空のままになる。
-    // vanilla の `ServerPlayer` の構築子はこの引数のメソッドに結び付く(より特殊な方が選ばれる)ので、
+    // vanilla の `ServerPlayer` のコンストラクタはこの引数のメソッドに結び付く(より特殊な方が選ばれる)ので、
     // そのまま足すと vanilla の `save(ServerPlayer)` が `ServerStatsCounter.save()` を呼べず、
     // 統計が 1 度も保存されない。vanilla の `getPlayerStats(Player)` へ渡す。
     public ServerStatsCounter getPlayerStats(ServerPlayer player) {
@@ -452,13 +452,13 @@
 // PlayerList.shifuAddLevelBorderListener @1.17..1.21.8
     // per-world のときの、世界の境界の listener。境界が変わったことを、その境界に従う世界にいるプレイヤーにだけ送る
     // (PlayerList.shifuBroadcastBorder)。送るものは vanilla の addWorldborderListener と同じ 5 つで、送り先だけが違う。
-    // 1.21.8 の vanilla は地獄と果ての境界を主世界の境界に従わせ(DelegateBorderChangeListener)、listener は主世界にだけ付けて、
-    // 全てのプレイヤーへ送る。per-world の地獄と果ては自分の境界を持つので、そのままだと主世界の境界が変わったときに
-    // 地獄と果てのプレイヤーにも送り、画面の境界がその世界のものとずれる。
-    // Paper は Level の構築子で、境界の世界(border.world)のプレイヤーにだけ送る listener を全ての世界に付ける
+    // 1.21.8 の vanilla はネザーとエンドの境界をオーバーワールドの境界に従わせ(DelegateBorderChangeListener)、listener はオーバーワールドにだけ付けて、
+    // 全てのプレイヤーへ送る。per-world のネザーとエンドは自分の境界を持つので、そのままだとオーバーワールドの境界が変わったときに
+    // ネザーとエンドのプレイヤーにも送り、画面の境界がその世界のものとずれる。
+    // Paper は Level のコンストラクタで、境界の世界(border.world)のプレイヤーにだけ送る listener を全ての世界に付ける
     // (PlayerList.addWorldborderListener は頭の `if (this.playerIo != null) return;` で何もしない)。
     // per-world のときは vanilla の addWorldborderListener の頭から呼ぶ(patches/wire/net-minecraft-server-players-PlayerList-perworld.rules)。
-    // vanilla が呼ぶのは主世界だけで、ほかに hand の MinecraftServer.shifuInitOwnDataLevel(per-world の地獄と果て)と
+    // vanilla が呼ぶのはオーバーワールドだけで、ほかに hand の MinecraftServer.shifuInitOwnDataLevel(per-world のネザーとエンド)と
     // MinecraftServer.initWorld(createWorld の世界)が呼ぶ。vanilla(既定)のときは呼ばれない。
     public void shifuAddLevelBorderListener(final ServerLevel level) {
         level.getWorldBorder().addListener(new BorderChangeListener() {
@@ -499,9 +499,9 @@
 
 // PlayerList.shifuAddLevelBorderListener @..1.16.5
     // 1.16.5 の境界のパケットは ClientboundSetBorderPacket の 1 つで、種類(Type)を渡す。
-    // 1.16.5 の vanilla は地獄と果ての境界を主世界の境界に従わせ(DelegateBorderChangeListener)、listener は主世界にだけ付けて、
-    // 全てのプレイヤーへ送る。per-world の地獄と果ては自分の境界を持つので、そのままだと主世界の境界が変わったときに
-    // 地獄と果てのプレイヤーにも送り、画面の境界がその世界のものとずれる。
+    // 1.16.5 の vanilla はネザーとエンドの境界をオーバーワールドの境界に従わせ(DelegateBorderChangeListener)、listener はオーバーワールドにだけ付けて、
+    // 全てのプレイヤーへ送る。per-world のネザーとエンドは自分の境界を持つので、そのままだとオーバーワールドの境界が変わったときに
+    // ネザーとエンドのプレイヤーにも送り、画面の境界がその世界のものとずれる。
     public void shifuAddLevelBorderListener(final ServerLevel level) {
         level.getWorldBorder().addListener(new BorderChangeListener() {
             @Override
@@ -540,9 +540,9 @@
     }
 
 // PlayerList.shifuBroadcastBorder @1.21.6..1.21.8
-    // level の境界のパケットを、その境界に従う世界にいるプレイヤーへ送る。level が自分の世界データを持つ世界(per-world の地獄・果てと
-    // createWorld の世界。ServerLevel.shifuOwnWorldData)なら、その世界にいるプレイヤーだけ。主世界なら、自分の世界データを持たない
-    // 世界(主世界とデータパックの次元。データパックの次元の境界は vanilla のまま主世界の境界に従う)にいるプレイヤー。
+    // level の境界のパケットを、その境界に従う世界にいるプレイヤーへ送る。level が自分の世界データを持つ世界(per-world のネザー・エンドと
+    // createWorld の世界。ServerLevel.shifuOwnWorldData)なら、その世界にいるプレイヤーだけ。オーバーワールドなら、自分の世界データを持たない
+    // 世界(オーバーワールドとデータパックの次元。データパックの次元の境界は vanilla のままオーバーワールドの境界に従う)にいるプレイヤー。
     // Paper は境界の世界のプレイヤーだけに送る(データパックの次元も自分の境界を持つ)。
     // 呼ぶ所は PlayerList.shifuAddLevelBorderListener の listener。
     private void shifuBroadcastBorder(final Packet<?> packet, final ServerLevel level) {

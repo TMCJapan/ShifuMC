@@ -6,24 +6,24 @@
 # 値(python tools/shifu.py env が sh の代入にして渡す)で分ける。
 # 変えたいときは環境変数か tools/env.local.sh(git 管理外)で上書きする。
 #
-#   SHIFU_VERSION  組むバージョン(versions/ の下の名前)。必須
-#   SHIFU_PAPER    Paper の作業場        既定: リポジトリの親の shifu-pw/<バージョン>
+#   SHIFU_VERSION  ビルドするバージョン(versions/ の下の名前)。必須
+#   SHIFU_PAPER    Paper の作業ディレクトリ        既定: リポジトリの親の shifu-pw/<バージョン>
 #   SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25
 #                  そのバージョンの JDK。無ければ JAVA_HOME
 #   SHIFU_JDK8 / SHIFU_JDK22
-#                  1.16.5 以前の作業場を作るときだけ使う(setup-spigot.sh)
+#                  1.16.5 以前の作業ディレクトリを作るときだけ使う(setup-spigot.sh)
 #   SHIFU_PAPER_ORIGIN
 #                  Paper の clone 元        既定: GitHub の PaperMC/Paper
 #   SHIFU_SUBMODULES_FROM
-#                  classic の work/ の submodule の取り元(既存の作業場)。既定: .gitmodules の URL
-#   SHIFU_BASE     vanilla の基点コミット  既定: 作業場の履歴の「paper Imports」
+#                  classic の work/ の submodule の取り元(既存の作業ディレクトリ)。既定: .gitmodules の URL
+#   SHIFU_BASE     vanilla の基点コミット  既定: 作業ディレクトリの履歴の「paper Imports」
 #
 # 読める変数: SHIFU PW BUILD TREE SOURCES ADAPTER RESOURCES LAYOUT JAVA GRADLEW MC_VERSION
 #             PAPER_COMMIT MOONRISE SETUP JDK_MIN JDK_MAX PLUGIN_MAPPINGS TOUCHED_ONLY BUNDLER_JAR SERVER_JAR
 #             GRADLE_SKIP
 
 # 呼び出し元の位置からリポジトリのルートを探す。tools/make/ の直下でも
-# tools/make/<道具>/ の下でも同じように効くように、目印が見つかるまで上へ辿る。
+# tools/make/<ツール>/ の下でも同じように効くように、目印が見つかるまで上へ辿る。
 SHIFU=$(cd "$(dirname "$0")" && pwd)
 
 while [ "$SHIFU" != "/" ] && { [ ! -f "$SHIFU/settings.gradle.kts" ] || [ ! -d "$SHIFU/patches" ]; }; do
@@ -31,7 +31,7 @@ while [ "$SHIFU" != "/" ] && { [ ! -f "$SHIFU/settings.gradle.kts" ] || [ ! -d "
 done
 
 # $0 は呼び出し側のスクリプトなので、tools/make/*.sh 以外から読むと別の場所を指す。
-# 黙って進むと Paper の作業場を別の場所に作りにいくので、ここで止める。
+# 黙って進むと Paper の作業ディレクトリを別の場所に作りにいくので、ここで止める。
 if [ ! -f "$SHIFU/settings.gradle.kts" ] || [ ! -d "$SHIFU/patches" ]; then
     echo "リポジトリのルートを決められなかった: $(dirname "$0")" >&2
     echo "  tools/make の中のスクリプトとして呼ぶ(sh tools/make/<名前>.sh)。" >&2
@@ -54,7 +54,7 @@ mkdir -p "$BUILD"
 export SHIFU_BUILD
 export SHIFU_EXTRA_LOCALS="$SHIFU/versions/$SHIFU_VERSION/extra-locals-allowed.txt"
 
-# 個人の設定。JDK の置き場や作業場の場所を書く。
+# 個人の設定。JDK の置き場や作業ディレクトリの場所を書く。
 if [ -f "$SHIFU/tools/env.local.sh" ]; then
     . "$SHIFU/tools/env.local.sh"
 fi
@@ -73,20 +73,20 @@ shifu_mc_version() {
     sed -n 's/^mcVersion *= *//p' "$PW/gradle.properties" 2>/dev/null | tr -d '\r' | head -1
 }
 
-# 作業場と組むバージョンが合っているか。別のバージョンの作業場に rule を当てないように止める。
-# 作業場を作る前(setup を回す前)は gradle.properties がまだ無い。そのときは見ない。
+# 作業ディレクトリとビルドするバージョンが合っているか。別のバージョンの作業ディレクトリに rule を当てないように止める。
+# 作業ディレクトリを作る前(setup を回す前)は gradle.properties がまだ無い。そのときは見ない。
 # 1.16.5 以前の Paper の gradle.properties には mcVersion が無い。
 _have=$(shifu_mc_version)
 
 if [ -n "$_have" ] && [ "$_have" != "$MC_VERSION" ]; then
-    echo "$PW は Minecraft $_have の作業場だが、$SHIFU_VERSION は $MC_VERSION で組む。" >&2
+    echo "$PW は Minecraft $_have の作業ディレクトリだが、$SHIFU_VERSION は $MC_VERSION でビルドする。" >&2
     exit 1
 fi
 
 unset _have
 
 # 要る JDK(shifu.py env の JDK_MIN / JDK_MAX)。mache は逆コンパイルしたソースが class file 69 になるので 25。
-# classic の gradle ラッパーは 8.7 で、動くのは Java 21 まで。1.20.5 より前の Paper は Java 17 で組む。
+# classic の gradle ラッパーは 8.7 で、動くのは Java 21 まで。1.20.5 より前の Paper は Java 17 でビルドする。
 eval "_jdk=\${SHIFU_JDK$JDK_MIN:-}"
 
 if [ -n "$_jdk" ]; then
@@ -116,7 +116,7 @@ JAVA="$JAVA_HOME/bin/java"
 export JAVA_HOME
 
 # JDK 21 以上の置き場を返す。:shifu-bootstrap は options.release = 21 なので、
-# JDK 17 を使うバージョンでは「release version 21 not supported」で組めない。
+# JDK 17 を使うバージョンでは「release version 21 not supported」でビルドできない。
 # $JAVA_HOME(そのバージョンの JDK。26.x のサーバーは 25 でないと起動しない)、SHIFU_JDK21、その隣に入っている JDK の順に探す。
 shifu_jdk21() {
     for _home in "$JAVA_HOME" "${SHIFU_JDK21:-}" "$(dirname "$JAVA_HOME")"/*; do
@@ -142,7 +142,7 @@ case "$(uname -s)" in
     *)                    GRADLEW=./gradlew ;;
 esac
 
-# tools/make/setup-spigot.ps1 で作った 1.16.5 以前の作業場(spigot/Paper-Server がある)は、Spigot の段と
+# tools/make/setup-spigot.ps1 で作った 1.16.5 以前の作業ディレクトリ(spigot/Paper-Server がある)は、Spigot の段と
 # 写しの段がもう済んでいる。gradle はそれを自分の出力ではないので古いとみなし、compileJava の依存を
 # たどって回し直そうとする(submodule の initSubmodules が exit 127 で落ちた。1.16.5)ので、まとめて飛ばす。
 # tools/make/fix_spigot_fields.py が書き直した対応表を、generateSpigotMappings が作り直さないようにもする。
@@ -172,7 +172,7 @@ fi
 export SHIFU_TREE=$TREE
 export SHIFU_SOURCES=$SOURCES
 
-# vanilla の基点。作業場の履歴から拾う。
+# vanilla の基点。作業ディレクトリの履歴から拾う。
 if [ -z "${SHIFU_BASE:-}" ] && [ -d "$TREE" ]; then
     SHIFU_BASE=$(git -C "$TREE" log --format='%H %s' 2>/dev/null | awk '$0 ~ /paper Imports$/ { print $1; exit }' || true)
 fi
@@ -212,14 +212,14 @@ shifu_reset_paper() {
         # Paper が同梱している Alternate Current(別のレッドストーン実装)を外す。
         # vanilla の挙動を変えるものなので Shifu は使わず、NMS からの参照も無い。
         # 残すと、同じパッケージ名の Fabric MOD(alternate-current)がサーバー側の
-        # クラスに隠され、WireHandler の構築子が見つからずに世界の読み込みで落ちる。
+        # クラスに隠され、WireHandler のコンストラクタが見つからずに世界の読み込みで落ちる。
         rm -rf "$PW/Paper-Server/src/main/java/alternate"
         # Paper が完全一致の材料(ExactChoice)を数えるための部品。Paper は vanilla の
-        # StackedItemContents の中でこれを使い、Shifu は vanilla のまま組むので誰も使わない。
-        # 1.21.3 の vanilla の StackedContents には Paper が足した IngredientInfo.isExact が無く、組めない
+        # StackedItemContents の中でこれを使い、Shifu は vanilla のままコンパイルするので誰も使わない。
+        # 1.21.3 の vanilla の StackedContents には Paper が足した IngredientInfo.isExact が無く、コンパイルできない
         rm -f "$PW/Paper-Server/src/main/java/io/papermc/paper/inventory/recipe/StackedContentsExtrasMap.java"
         # moonrise(Paper のチャンクの仕組み。version.toml の moonrise)。1.21.4 の Paper は NMS に interface を
-        # 足す部分を機能パッチに分けていて、Shifu はそれを当てずに組む(機能パッチ前の PaperHooks と
+        # 足す部分を機能パッチに分けていて、Shifu はそれを当てずにコンパイルする(機能パッチ前の PaperHooks と
         # FeatureHooks が vanilla のチャンクの仕組みに繋ぐ)。classic の 1.21.x は全部が本体に
         # あるので消し、1.21.4 の機能パッチ前のもの(src/paper/java)を置く。チャンクの仕組みに
         # だけ使うファイル(PoiAccess と、/paper chunkinfo・fixlight の命令)も消す。
@@ -237,7 +237,7 @@ shifu_reset_paper() {
     fi
 }
 
-# 当て終わった vanilla の木を、コンパイルするソースセットに置く。
+# 当て終わった vanilla のツリーを、コンパイルするソースセットに置く。
 # mache は src/minecraft/java が別のソースセットなのでそのままでよい。
 # classic はソースセットが 1 つしかないので、写さないと Paper の NMS が使われる。
 shifu_stage_tree() {
@@ -256,10 +256,10 @@ shifu_stage_tree() {
     # このマシンでは子が 0xC0000005 で落ちて「cp: Permission denied」で止まる(1.21 で 2 回続けて止まった)。
     #
     # 1.19.4 までは Shifu が触ったファイルだけを写す(tools/shifu.py env の TOUCHED_ONLY)。
-    # Paper が持つだけのファイルは Paper のファイルのまま組む。逆コンパイルした木は
+    # Paper が持つだけのファイルは Paper のファイルのままコンパイルする。逆コンパイルしたツリーは
     # そのままでは通らないファイルが多い(1.16.5 の MenuType.MenuSupplier は中身の無い interface)。
     # 触っていないクラスは postcompile で公式のバイトコードに戻る。versions/<バージョン>/vanilla-files.txt に
-    # 書いたものは、触っていなくても vanilla の木から写す。
+    # 書いたものは、触っていなくても vanilla のツリーから写す。
     (
         if [ -z "$TOUCHED_ONLY" ]; then
             git -C "$PW/Paper-Server" ls-files -- src/main/java/net src/main/java/com \
@@ -284,7 +284,7 @@ for rel in sorted({line.strip() for line in sys.stdin if line.strip()}):
 # Paper を $PW に clone して、version.toml の paper_commit を checkout する。setup.sh、setup-classic.sh、
 # setup-spigot.sh が最初に呼ぶ。clone 元は SHIFU_PAPER_ORIGIN(既定は GitHub の PaperMC/Paper)。
 # classic の work/ の submodule(BuildData、Bukkit、CraftBukkit、Spigot など)も、記録された commit で取る。
-# 取り元は SHIFU_SUBMODULES_FROM/<パス>(既存の作業場など。無ければ .gitmodules の url)。
+# 取り元は SHIFU_SUBMODULES_FROM/<パス>(既存の作業ディレクトリなど。無ければ .gitmodules の url)。
 # shallow で取ると paperweight の fetch が「shallow roots are not allowed to be updated」で upstream を作れず、
 # patchSpigotApi が reset --hard upstream/upstream で落ちる(1.17.1)ので、履歴ごと取る。
 shifu_clone_paper() {
@@ -301,7 +301,7 @@ shifu_clone_paper() {
     shifu_fetch_commit "$PW" "$_origin" "$PAPER_COMMIT"
 
     # --no-checkout で clone した直後は、元の HEAD が PAPER_COMMIT と同じでもファイルが無い
-    # (1.21.4、作業場の HEAD から clone した)ので、checkout では戻らない。reset で置く。
+    # (1.21.4、作業ディレクトリの HEAD から clone した)ので、checkout では戻らない。reset で置く。
     if [ -n "${_fresh:-}" ]; then
         git -C "$PW" reset -q --hard "$PAPER_COMMIT"
     elif [ "$(git -C "$PW" rev-parse HEAD 2>/dev/null)" != "$PAPER_COMMIT" ]; then
@@ -329,14 +329,14 @@ shifu_clone_paper() {
     unset _origin _fresh _mode _type _sha _path _url _from
 }
 
-# 手元の作業場は commit を detached HEAD で持っていて、ref が無いと clone に入らない。
+# 手元の作業ディレクトリは commit を detached HEAD で持っていて、ref が無いと clone に入らない。
 # sha を名指しして取る(取り元の設定は変えず、upload-pack の側にだけ許可を渡す)。
 shifu_fetch_commit() {
     if ! git -C "$1" cat-file -e "$3^{commit}" 2>/dev/null; then
         git -C "$1" fetch -q --upload-pack="git -c uploadpack.allowAnySHA1InWant=true upload-pack" "$2" "$3"
     fi
 
-    # 取り元の作業場は shallow で、commit の親が無いことがある(1.21.1)。親が無ければ shallow の印を付ける
+    # 取り元の作業ディレクトリは shallow で、commit の親が無いことがある(1.21.1)。親が無ければ shallow の印を付ける
     # (無いと git log が「Failed to traverse parents」で落ちる)。
     if ! git -C "$1" log -1 --format=%H "$3" >/dev/null 2>&1; then
         echo "$3" >> "$(git -C "$1" rev-parse --absolute-git-dir)/shallow"
@@ -348,15 +348,15 @@ shifu_fetch_commit() {
 FABRIC_LOADER=${SHIFU_FABRIC_LOADER:-0.19.5}
 export FABRIC_LOADER
 
-# 組んだ bundler の jar。名前にバージョンが入り、1.21.x は mojmap と reobf に分かれる。
+# ビルドした bundler の jar。名前にバージョンが入り、1.21.x は mojmap と reobf に分かれる。
 # classic はタスクが根のプロジェクトにあるので出力先も根の build/libs。
-# まだ組んでいなければ空。set -e で止まらないように受ける。
+# まだコンパイルしていなければ空。set -e で止まらないように受ける。
 if [ "$LAYOUT" = classic ]; then
     BUNDLER_JAR=$(ls "$PW"/build/libs/*bundler*.jar 2>/dev/null | grep -v reobf | head -1 || true)
 else
     BUNDLER_JAR=$(ls "$PW"/paper-server/build/libs/*bundler*.jar 2>/dev/null | grep -v reobf | head -1 || true)
 fi
 
-# bundler が起動時に展開するサーバー本体。プラグインを組むときのクラスパス。
+# bundler が起動時に展開するサーバー本体。プラグインをビルドするときのクラスパス。
 SERVER_JAR=$BUILD/run/versions/$MC_VERSION/paper-$MC_VERSION.jar
 export MC_VERSION SERVER_JAR BUNDLER_JAR

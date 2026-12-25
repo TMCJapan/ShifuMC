@@ -2,16 +2,16 @@
 
 // Commands.shifuPerWorldGameRule @1.21
     // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを読み書きする。
-    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(主世界のもの)を引く。
+    // vanilla の GameRuleCommand.setRule と queryRule は、サーバーのゲームルール(オーバーワールドのもの)を引く。
     // GameRuleCommand.java に rule を当てると、無名クラス GameRuleCommand$1 が Shifu の組み立てたものになり、捕まえた局所変数の
-    // 合成の欄の名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はその欄を @Shadow するので外れる。
-    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule の木を、実行するものを包んだ同じ形の木で足し直す。
+    // 合成のフィールドの名前が公式と変わる。fabric-game-rule-api の GameRuleCommandVisitorMixin はそのフィールドを @Shadow するので外れる。
+    // そのため GameRuleCommand.java には触らず、vanilla が作った gamerule のツリーを、実行するものを包んだ同じ形のツリーで足し直す。
     // brigadier の CommandNode.addChild は、同じ名前の節があると実行するものだけを入れ替え、子を同じ形でまとめる。
     // 包んだものは、実行した世界を MinecraftServer.shifuGameRuleLevel に置いてから vanilla のものを呼ぶ。setRule と queryRule が
     // 最初に呼ぶ getServer().getGameRules() が、その世界のゲームルールを 1 度だけ返す(MinecraftServer.shifuTakeGameRules)。
-    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じく主世界のものを読む。
+    // そのあとの getGameRules()(sendSuccess が見る sendCommandFeedback など)は、Paper と同じくオーバーワールドのものを読む。
     // Fabric API の EnumRuleCommand の節も、最初に getServer().getGameRules() を引くので同じく通る。
-    // データパックの次元の getGameRules() は主世界のもの(DerivedLevelData)。
+    // データパックの次元の getGameRules() はオーバーワールドのもの(DerivedLevelData)。
     // 呼ぶ所は patches/wire/net-minecraft-commands-Commands-perworld.rules(vanilla の GameRuleCommand.register の直後)。
     // 読んだ位置(Paper 1.21): Paper-Server@15d8c54da src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34
     //           Paper-Server@15d8c54da src/main/java/net/minecraft/server/commands/GameRuleCommand.java:44
@@ -360,7 +360,7 @@
 // Commands.shifuPerWorldGameRule @1.15
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.15): Paper-Server@a6b110ba0 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32
@@ -377,7 +377,7 @@
 // Commands.shifuPerWorldGameRule @1.15.2
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.15.2): Paper-Server@4409c673f src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32
@@ -394,7 +394,7 @@
 // Commands.shifuPerWorldGameRule @1.15.1
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.15.1): Paper-Server@90de801e5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32
@@ -411,7 +411,7 @@
 // Commands.shifuPerWorldGameRule @..1.14
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.14): Paper-Server@0a81a414b src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34
@@ -428,7 +428,7 @@
 // Commands.shifuPerWorldGameRule @1.14.4
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.14.4): Paper-Server@6953e0031 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32
@@ -445,7 +445,7 @@
 // Commands.shifuPerWorldGameRule @1.14.3
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.14.3): Paper-Server@aebb49a09 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:32
@@ -462,7 +462,7 @@
 // Commands.shifuPerWorldGameRule @1.14.2
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.14.2): Paper-Server@85437d8ee src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34
@@ -479,7 +479,7 @@
 // Commands.shifuPerWorldGameRule @1.14.1
     // GameRuleCommand.java には触らない。1.16.1 からと同じ形にした。1.14.3 からの GameRuleCommand は
     // 無名クラス(GameRuleCommand$1)を持ち、rule を当てるとそれも Shifu が組み立てたものになって、
-    // 捕まえた局所変数の合成の欄の名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla の木から組む
+    // 捕まえた局所変数の合成のフィールドの名前が公式と変わる。1.14〜1.14.2 の GameRuleCommand は vanilla のツリーからコンパイルする
     // (versions/<バージョン>/vanilla-files.txt)。
     // 1.14〜1.15.2 向けの Fabric API の jar は手元に無く、読んでいない。
     // 読んだ位置(Paper 1.14.1): Paper-Server@603035ab5 src/main/java/net/minecraft/server/commands/GameRuleCommand.java:34
@@ -536,7 +536,7 @@
     }
 
 // Commands.performCommand @1.19.1..1.21.1,1.21.6..26.3
-    // throwCommandError は失敗を例外で返すための旗。vanilla のメソッドは返さないので渡さない。
+    // throwCommandError は失敗を例外で返すためのフラグ。vanilla のメソッドは返さないので渡さない。
     public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString,
                                final boolean throwCommandError) {
         this.performCommand(command, commandString);
@@ -575,7 +575,7 @@
 
 // Commands.performCommand @..1.18.2
     // label は Paper がイベントに渡す元の文字列、stripSlash は先頭の「/」を飛ばすかどうか。
-    // vanilla の performCommand は先頭が「/」のときだけ飛ばすので、どちらの旗でも同じに読む。
+    // vanilla の performCommand は先頭が「/」のときだけ飛ばすので、どちらのフラグでも同じに読む。
     // 呼ぶのは org.bukkit.craftbukkit.command.VanillaCommandWrapper。
     public int performCommand(final CommandSourceStack source, final String command,
                               final String label, final boolean stripSlash) {
@@ -603,12 +603,12 @@
     }
 
 // Commands.performCommand @26.4.1..
-    // throwCommandError は失敗を例外で返すための旗。vanilla のメソッドは返さないので渡さない。
+    // throwCommandError は失敗を例外で返すためのフラグ。vanilla のメソッドは返さないので渡さない。
     public static void performCommand(final CommandSourceStack executionContext, final ParseBox.Result command, final String commandString,
                                       final boolean throwCommandError) {
         performCommand(executionContext, command, commandString);
     }
 
 // Commands.upstreamDispatcher @26.4.1..
-    // 登録用の dispatcher。足したノードは解析用と補完用の木にも入る。構築子で作る(patches/wire/net-minecraft-commands-boxes.rules)。
+    // 登録用の dispatcher。足したノードは解析用と補完用のツリーにも入る。コンストラクタで作る(patches/wire/net-minecraft-commands-boxes.rules)。
     public CommandDispatcher<CommandSourceStack> upstreamDispatcher;

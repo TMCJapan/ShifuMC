@@ -3,7 +3,7 @@
 // LivingEntity.heal
     // Paper のパッチは EntityRegainHealthEvent を略名で書いていて、その import は
     // vanilla に無い。型を完全修飾にした形をここで書く。
-    // 理由と旗を発火層に置いてから vanilla へ渡す。EntityRegainHealthEvent は vanilla の中で出る。
+    // 理由とフラグを発火層に置いてから vanilla へ渡す。EntityRegainHealthEvent は vanilla の中で出る。
     public void heal(final float heal,
                      final org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason regainReason) {
         this.heal(heal, regainReason, false);
@@ -48,7 +48,7 @@
     }
 
 // LivingEntity.setItemSlot
-    // silent は装備音を出さないための旗。vanilla の setItemSlot は音を出さないので渡さない。
+    // silent は装備音を出さないためのフラグ。vanilla の setItemSlot は音を出さないので渡さない。
     public void setItemSlot(final EquipmentSlot slot, final ItemStack itemStack, final boolean silent) {
         this.setItemSlot(slot, itemStack);
     }
@@ -96,19 +96,19 @@
     }
 
 // LivingEntity.drop @26.3..
-    // Paper の Extend dropItem API。callEvent は PlayerDropItemEvent を出すための旗で、
+    // Paper の Extend dropItem API。callEvent は PlayerDropItemEvent を出すためのフラグで、
     // vanilla の drop はイベントを持たないので使わない。
     // entityOperation は落ちた ItemEntity に対する手続き。Paper は addFreshEntity の前に呼ぶが、
     // vanilla の drop を二重に書かないため、こちらは vanilla の drop が返した後に呼ぶ。
-    // 26.3 の vanilla の drop はばらまく旗を取らず(常に false で作る)、投げたかの次に Prediction を取る。
+    // 26.3 の vanilla の drop はばらまくフラグを取らず(常に false で作る)、投げたかの次に Prediction を取る。
     public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean thrownFromHand, final Prediction prediction,
                                      final boolean callEvent,
                                      final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
         return this.drop(itemStack, thrownFromHand, prediction, false, callEvent, entityOperation);
     }
 
-    // 同上。randomly はばらまくかの旗。立っていないときは vanilla の drop をそのまま呼び、
-    // 立っているときは vanilla の drop と同じ手順で、作るところだけ旗を立てる(Paper 26.3 と同じ)。
+    // 同上。randomly はばらまくかのフラグ。立っていないときは vanilla の drop をそのまま呼び、
+    // 立っているときは vanilla の drop と同じ手順で、作るところだけフラグを立てる(Paper 26.3 と同じ)。
     public @Nullable ItemEntity drop(final ItemStack itemStack, final boolean thrownFromHand, final Prediction prediction,
                                      final boolean randomly, final boolean callEvent,
                                      final @Nullable Consumer<org.bukkit.entity.Item> entityOperation) {
@@ -173,8 +173,8 @@
     }
 
 // LivingEntity.craftAttributes
-    // Paper は構築子の中で this.attributes の次にこれを作るが、vanilla の構築子は触らない。
-    // 欄の初期化子は構築子の本体より先に走るので、そこで作ると this.attributes がまだ null。
+    // Paper はコンストラクタの中で this.attributes の次にこれを作るが、vanilla のコンストラクタは触らない。
+    // フィールドの初期化子はコンストラクタの本体より先に走るので、そこで作ると this.attributes がまだ null。
     // 空のままにして、初めて読まれたときに作る。読むのはアダプタ層の 2 箇所だけで、
     // どちらもエンティティが出来上がった後に呼ばれる。
     public org.bukkit.craftbukkit.attribute.CraftAttributeMap craftAttributes;

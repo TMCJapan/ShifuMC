@@ -4,6 +4,6 @@ rootProject.name = "shifu"
 // 成果物は shifu-<version>.jar。
 include("shifu-bootstrap")
 
-// 発火層(src/event)の型チェックと IDE 用。組んだサーバーの jar が無ければ飛ばす。
+// 発火層(src/event)の型チェックと IDE 用。ビルドしたサーバーの jar が無ければ飛ばす。
 // 本番のコンパイルは tools/make/closure.sh が Paper のツリーへ写して行う。
 include("shifu-events")

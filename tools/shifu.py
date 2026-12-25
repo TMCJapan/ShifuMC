@@ -1,41 +1,41 @@
 """全バージョン共通の rule をバージョンごとに当てる。
 
-    python tools/shifu.py resolve <バージョン> [--tree <木>] [--adapter-tree <木>] [--base-tree <木>] [--check]
-    python tools/shifu.py apply <バージョン> <木> [--adapter <木>]
+    python tools/shifu.py resolve <バージョン> [--tree <ツリー>] [--adapter-tree <ツリー>] [--base-tree <ツリー>] [--check]
+    python tools/shifu.py apply <バージョン> <ツリー> [--adapter <ツリー>]
     python tools/shifu.py lint
     python tools/shifu.py fmt [--check] [<ファイル> ...]
-    python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>]
-    python tools/shifu.py src <バージョン> <出力の木>
-    python tools/shifu.py javac <バージョン> <出力> [--base-tree <木>] [--adapter-tree <木>]
-    python tools/shifu.py tree <バージョン> <出力の木> --paper <作業場> --adapter <木> --required <ファイル>
+    python tools/shifu.py pretree <バージョン> <出力のツリー> [--base] [--work <作業場所>]
+    python tools/shifu.py src <バージョン> <出力のツリー>
+    python tools/shifu.py javac <バージョン> <出力> [--base-tree <ツリー>] [--adapter-tree <ツリー>]
+    python tools/shifu.py tree <バージョン> <出力のツリー> --paper <作業ディレクトリ> --adapter <ツリー> --required <ファイル>
         --work <作業場所> [--locked]
     python tools/shifu.py env <バージョン>
     python tools/shifu.py methods <バージョン> <出力>
     python tools/shifu.py port new <新> --from <旧> [--commit <sha>]
     python tools/shifu.py port check <新> --from <旧>
-    python tools/shifu.py port split <rule の id> <新> [<欄> ...]
+    python tools/shifu.py port split <rule の id> <新> [<フィールド> ...]
 
-resolve は <木> で anchor を照合して versions/<バージョン>/anchors.lock を書き、--base-tree の木で前の段
+resolve は <ツリー> で anchor を照合して versions/<バージョン>/anchors.lock を書き、--base-tree のツリーで前の段
 (patches/access、narrow、shim、hand)を照合して versions/<バージョン>/pretree.lock を書く。--check は書かずに
-差だけ出し、違えば 1 で終わる。<木> は書式 A の前の段(access、narrow、shim、hand)まで当てた木。
+差だけ出し、違えば 1 で終わる。<ツリー> は書式 A の前の段(access、narrow、shim、hand)まで当てたツリー。
 --tree を省くと versions/<バージョン>/local.toml(git 管理外)の input_tree を使う。
---base-tree は pretree --base で作る木で、省くと local.toml の base_tree を使う。
+--base-tree は pretree --base で作るツリーで、省くと local.toml の base_tree を使う。
 patches/adapter の replace は --adapter-tree(省くと local.toml の adapter_tree)で照合する。
-アダプタ層の木は Paper の src/main/java(HEAD。classic は alternate を除く)。
+アダプタ層のツリーは Paper の src/main/java(HEAD。classic は alternate を除く)。
 
-apply は lock の anchor で rule を当てる。<木> には patches/anon、wire、events、decompile、expr を、
---adapter の木には patches/adapter を当てる。--adapter を省くと patches/adapter は当てない。
-<木> は resolve に渡したのと同じ段の木。
+apply は lock の anchor で rule を当てる。<ツリー> には patches/anon、wire、events、decompile、expr を、
+--adapter のツリーには patches/adapter を当てる。--adapter を省くと patches/adapter は当てない。
+<ツリー> は resolve に渡したのと同じ段のツリー。
 
-pretree は書式 A の前の段まで当てた木を作る(tools/rules/pretree.py)。
-src は src/event、src/paper、shifu-bootstrap、shifu-events から、そのバージョンのソースの木を <出力の木> に書く
+pretree は書式 A の前の段まで当てたツリーを作る(tools/rules/pretree.py)。
+src は src/event、src/paper、shifu-bootstrap、shifu-events から、そのバージョンのソースツリーを <出力のツリー> に書く
 (tools/rules/srctree.py)。
-javac は src/event と、rule と hand を当てた vanilla の木のうち dev.shifu を参照するか書き換えたファイルと、
+javac は src/event と、rule と hand を当てた vanilla のツリーのうち dev.shifu を参照するか書き換えたファイルと、
 patches/adapter で書き換えたアダプタ層のファイルを javac でコンパイルし、エラーを <出力>/errors.txt に書く
 (tools/rules/javacheck.py)。--base-tree と --adapter-tree は resolve と同じく local.toml で省ける。
 JDK は local.toml の jdk か環境変数 SHIFU_JDK17 / SHIFU_JDK21 / SHIFU_JDK25 で渡す。
-tree は tools/make/closure.sh が 1 周ごとに呼ぶ。pretree で書式 A の前の段まで当てた木を <出力の木> に作り、
-patches/anon、wire、events、decompile、expr を当てる。patches/adapter は --adapter の木(Paper の作業場の
+tree は tools/make/closure.sh が 1 周ごとに呼ぶ。pretree で書式 A の前の段まで当てたツリーを <出力のツリー> に作り、
+patches/anon、wire、events、decompile、expr を当てる。patches/adapter は --adapter のツリー(Paper の作業ディレクトリの
 src/main/java。closure.sh が素に戻してから渡す)にその場で当てる。--required は closure が育てている
 required-members.txt。--locked が無ければ lock と照合せずに照合し直して当てる(要求が揃う前の回は make_shim の
 出力が lock を作ったときと違う)。--locked なら pretree.lock と anchors.lock で当て、違えば止まる。
@@ -46,7 +46,7 @@ port は新しい Minecraft のバージョンへ rule を移すときに使う(
 check は当たらない rule などの一覧を build/<新>/port/port.md に書き、split は rule の variant を <新> で分ける。
 fmt は patches の .rules と .java.add の書き方をそろえる(tools/rules/fmt.py)。ファイルを省くと全部。rule の中身が
 変わるファイルは書かずに理由を出して 1 で終わる。--check は書かずに、差のあるファイルを並べて 1 で終わる。
-anchor / replace の字下げが変わると anchors.lock の anchor の字下げも変わるので、当て直す前に resolve する。
+anchor / replace のインデントが変わると anchors.lock の anchor のインデントも変わるので、当て直す前に resolve する。
 lint は patches の rule の書き方と、src/event などの目印の書き方を見る。続けて、どのバージョンにも当たらない rule と
 variant、versions/ に無いバージョンを端に書いた range、同じ中身の variant、with が一部のバージョンに無い rule、
 コメントが指すこのリポジトリのファイルが無いものを見る
@@ -100,7 +100,7 @@ def input_tree(version, given, key="input_tree", option="--tree"):
         if tree:
             return tree
 
-    raise SystemExit(f"照合する木が決まらない。{option} か versions/{version}/local.toml の {key} で渡す")
+    raise SystemExit(f"照合するツリーが決まらない。{option} か versions/{version}/local.toml の {key} で渡す")
 
 
 def take(args, option):
@@ -388,13 +388,13 @@ def cmd_env(args):
         # paperweight のバージョンを Paper の build.gradle.kts の書いたものから差し替える(tools/make/setup.sh)。
         # 空なら差し替えない
         "PAPERWEIGHT": conf.get("paperweight", ""),
-        # classic の vanilla の木の作り方。空なら paperweight の decompileJar.jar、codebook なら
+        # classic の vanilla のツリーの作り方。空なら paperweight の decompileJar.jar、codebook なら
         # tools/make/vanilla-tree.ps1(tools/make/setup-classic.sh)
         "VANILLA_TREE": conf.get("vanilla_tree", ""),
         # classic の Paper のパッチの当て方(tools/make/setup-classic.sh)。空ならファイルごと、am なら
         # paperweight の git am が通ったところまで使う
         "PAPER_APPLY": conf.get("paper_apply", ""),
-        # 1.16.5 以前の Paper は ./paper の bash と maven で組むバージョンで、tools/make/setup-spigot.sh で作業場を作る
+        # 1.16.5 以前の Paper は ./paper の bash と maven でビルドするバージョンで、tools/make/setup-spigot.sh で作業ディレクトリを作る
         "SETUP": "setup.sh" if conf["layout"] != "classic" else (
             "setup-spigot.sh" if key < (1, 17) else "setup-classic.sh"),
         "JDK_MIN": str(low),

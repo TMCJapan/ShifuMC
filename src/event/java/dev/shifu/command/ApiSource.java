@@ -28,7 +28,7 @@ import io.papermc.paper.command.brigadier.PaperCommandSourceStack;
  * ({@code fabric-permission-api-v1} が「名前が with で始まり戻り値の型名が
  * CommandSourceStack で終わるメソッド」を全部拾う)。
  *
- * <p>代わりに、API に渡すときだけ包む。プラグインが組んだノード(述語・実行・補完・
+ * <p>代わりに、API に渡すときだけ包む。プラグインが作ったノード(述語・実行・補完・
  * リダイレクト)は API の型で書かれているので、vanilla の dispatcher に入れる前に
  * ここで包み直す。API から NMS に戻すときは {@link #unwrap} で外す。
  *
@@ -144,7 +144,7 @@ public record ApiSource(net.minecraft.commands.CommandSourceStack handle) implem
     }
 
     /**
-     * API のノードを、vanilla の dispatcher に入れられるノードに組み直す。
+     * API のノードを、vanilla の dispatcher に入れられるノードに作り直す。
      *
      * <p>述語・実行・補完・リダイレクトを NMS の source を受ける形に包む。子は呼ぶ側が足す。
      *
@@ -166,7 +166,7 @@ public record ApiSource(net.minecraft.commands.CommandSourceStack handle) implem
                     redirect, toNms(argument.getRedirectModifier()), argument.isFork(), toNms(argument.getCustomSuggestions()));
         }
 
-        throw new IllegalArgumentException("組み直せないノード: " + node.getClass());
+        throw new IllegalArgumentException("作り直せないノード: " + node.getClass());
     }
 
     /** 補完の CompletableFuture をそのまま返すだけのメソッド(型合わせ)。 */

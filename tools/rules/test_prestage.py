@@ -177,7 +177,7 @@ class RunTest(Workspace):
             prestage.run(self.tree, self.chosen("1.20.6"), entries)
 
     def test_lenient_skips_narrow_that_misses(self):
-        # 2 つ目は shim が写す本体(paperThing)の中を狭める。本体が木にまだ無ければ当たらない
+        # 2 つ目は shim が写す本体(paperThing)の中を狭める。本体がツリーにまだ無ければ当たらない
         self.put(self.patches, "narrow/foo.rules", """file: a/Foo.java
 replace:
     final String name = "x";
@@ -208,7 +208,7 @@ with:
             prestage.run(self.tree, self.chosen("1.20.6"))
 
     def test_old_adds_look_at_whole_file(self):
-        # 26.1.1 から 26.3 は、塊の宣言の行がファイルのどこか(入れ子の型の中でも)にあれば足さない
+        # 26.1.1 から 26.3 は、ブロックの宣言の行がファイルのどこか(入れ子の型の中でも)にあれば足さない
         lines = FOO.replace("    static class Inner {\n", "    static class Inner {\n        public void paperThing() {\n").split("\n")
         block = rulefile.parse_add("// Foo.paperThing\n    public void paperThing() {\n    }\n", "shim/a/Foo.java.add")
 

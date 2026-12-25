@@ -1,9 +1,9 @@
 #!/bin/sh
-# 1.21.4 より前(classic)の Paper から、Shifu が使う木を用意する。
+# 1.21.4 より前(classic)の Paper から、Shifu が使うツリーを用意する。
 #
 #     SHIFU_VERSION=<バージョン> sh tools/make/setup-classic.sh
 #
-# 作業場($PW)が無ければ、version.toml の paper_commit で clone する(env.sh の shifu_clone_paper)。
+# 作業ディレクトリ($PW)が無ければ、version.toml の paper_commit で clone する(env.sh の shifu_clone_paper)。
 # JDK はそのバージョンの gradle が動くもの(1.20.5 以降は 21、それより前は 17)。
 #
 # paperweight の applyPatches は classic のパッチを当てられない(積み順が無い)。
@@ -33,7 +33,7 @@ export GIT_CONFIG_KEY_1=core.eol GIT_CONFIG_VALUE_1=lf
 
 shifu_clone_paper
 
-# そのバージョンの Paper の作業場で手で直してあった組み立ての設定(versions/<バージョン>/<名前>)を $1 に当てる。
+# そのバージョンの Paper の作業ディレクトリで手で直してあった組み立ての設定(versions/<バージョン>/<名前>)を $1 に当てる。
 # 当て終わっていれば何もしない。
 shifu_apply_version_patch() {
     _patch=$SHIFU/versions/$SHIFU_VERSION/$2
@@ -43,7 +43,7 @@ shifu_apply_version_patch() {
     fi
 }
 
-# papermc.io/repo は 403、1.17 の quilt の yarn は 404 で、commit のままでは組めない(paper.patch)。
+# papermc.io/repo は 403、1.17 の quilt の yarn は 404 で、commit のままではコンパイルできない(paper.patch)。
 # 1.18.2 の Paper-Server は build.gradle.kts の hunk がファイルごとの当て方で外れる(paper-server.patch)。
 # 1.20.5 の Paper-API は adventure 4.17.0-SNAPSHOT がもう取れない(paper-api.patch)。
 shifu_apply_version_patch "$PW" paper.patch
@@ -73,7 +73,7 @@ patch_repo() {
 
     # git am が最後まで通ったら、その結果をそのまま使う。素の状態からファイルごとに当て直すと、hunk が別の場所に
     # 入ることがある(1.18.1、1.19、1.19.1 の Level.java、1.20、1.20.1、1.20.2 の ServerLevel.java)。入る場所は git の
-    # バージョンでも変わり、2.56 では 1.20.1 の WatchdogThread.java が組めない形になった。
+    # バージョンでも変わり、2.56 では 1.20.1 の WatchdogThread.java がコンパイルできない形になった。
     # 途中で止まったバージョンは、素の状態(Initial)からファイルごとに当てる。1.18.2、1.19.4、1.20.6 はパッチに番号が
     # 無く、1 件目で止まる。
     # PAPER_APPLY = am(version.toml の paper_apply)のバージョンは、通ったところまでを使い、止まったパッチから後ろだけを
@@ -132,9 +132,9 @@ fi
 patch_repo "$PW/Paper-Server" "$PW/patches/server"
 shifu_apply_version_patch "$PW/Paper-Server" paper-server.patch
 
-# 3. vanilla の木。decompileJar.jar の Java だけを取り出して 1 コミットにする。
+# 3. vanilla のツリー。decompileJar.jar の Java だけを取り出して 1 コミットにする。
 #    VANILLA_TREE(version.toml の vanilla_tree)があるバージョンは tools/make/vanilla-tree.ps1 で作る。
-#    paper の作業場の木がその作り方で作ってあり、rule のアンカーと lock はその木に合わせてある。
+#    paper の作業ディレクトリのツリーがその作り方で作ってあり、rule のアンカーと lock はそのツリーに合わせてある。
 if [ ! -d "$TREE/.git" ] && [ -n "$VANILLA_TREE" ]; then
     CODEBOOK_JDK=${SHIFU_JDK22:-${SHIFU_JDK21:?codebook を走らせる JDK 21 以上を SHIFU_JDK22 か SHIFU_JDK21 で渡す}}
     powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$SHIFU/tools/make/vanilla-tree.ps1")" \

@@ -1,7 +1,7 @@
 # CraftBukkit が vanilla の宣言の**型を狭める**もの。
 #
 # 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
-# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 入る値は同じ。バイトコードも変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
 # 可視性を広げる patches/access と同じ扱いにする。
 #
 # 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
@@ -13,7 +13,7 @@
 # 代わりに、Paper から写した本体の側で絞る。入る値は同じ(サーバー側の世界)で、
 # vanilla の行は 1 行も触らない。
 # 1.19 と 1.19.1 は要求に loadCallback / unloadCallback が上がらず(呼ぶのは Paper の ChunkHolder だけで、
-# Shifu はそれを vanilla のもので組む)、写した本体が無い。chunkProvider、addLoadedChunk、removeLoadedChunk、getSeed の rule は 1.19.2 から
+# Shifu はそれを vanilla のものでコンパイルする)、写した本体が無い。chunkProvider、addLoadedChunk、removeLoadedChunk、getSeed の rule は 1.19.2 から
 versions: 1.19.2..1.19.4
 file: net/minecraft/world/level/chunk/LevelChunk.java
 replace:
@@ -25,7 +25,7 @@ count: 2
 # CraftBukkit が vanilla の宣言の**型を狭める**もの。
 #
 # 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
-# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 入る値は同じ。バイトコードも変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
 # 可視性を広げる patches/access と同じ扱いにする。
 #
 # 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
@@ -76,7 +76,7 @@ count: 2
 # CraftBukkit が vanilla の宣言の**型を狭める**もの。
 #
 # 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
-# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 入る値は同じ。バイトコードも変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
 # 可視性を広げる patches/access と同じ扱いにする。
 #
 # 1.20.6 では CraftBukkit が「// CraftBukkit - type」の注記を付けている。
@@ -135,7 +135,7 @@ with:
 # recipeBook.copyOverData(自分) で states を clear してから読んで NPE になる(CraftBukkit は
 # ServerPlayer.restoreFrom のその 1 行をコメントアウトしている。Shifu の ServerPlayer は vanilla)。
 # 別の世界へのテレポート(CraftPlayer.teleport → respawn)が "Failed to teleport entity" で止まっていた。
-# 同じオブジェクトなら欄の写しは no-op なので、効果のある分だけ ShifuEvents.restoreSelf で行う。
+# 同じオブジェクトならフィールドの写しは no-op なので、効果のある分だけ ShifuEvents.restoreSelf で行う。
 versions: ..1.21.1
 file: net/minecraft/server/players/PlayerList.java
 replace:
@@ -144,8 +144,8 @@ with:
     if (entityplayer1 != entityplayer) { entityplayer1.restoreFrom(entityplayer, flag); } else { dev.shifu.event.ShifuEvents.restoreSelf(entityplayer); } // Shifu
 
 # 同じ PlayerList.respawn(Paper から写した本体)。クライアントへ送る既定スポーン。
-# vanilla の nether / end の getSharedSpawnPos は主世界のものを返すので、
-# プラグインが地獄のスポーンを動かしても、地獄で死に戻ったときに送る位置は主世界のままになる。
+# vanilla の nether / end の getSharedSpawnPos はオーバーワールドのものを返すので、
+# プラグインがネザーのスポーンを動かしても、ネザーで死に戻ったときに送る位置はオーバーワールドのままになる。
 # CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
 # プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
 # 1.15.2 の Paper は送る位置を局所変数に置いてから ClientboundSetSpawnPositionPacket(向きを持たない)で送る
@@ -157,8 +157,8 @@ with:
     BlockPos blockposition1 = worldserver.shifuGetSpawn() != null ? worldserver.shifuGetSpawn() : worldserver.getSharedSpawnPos(); // Shifu
 
 # 同じ PlayerList.respawn(Paper から写した本体)。クライアントへ送る既定スポーン。
-# vanilla の nether / end の getSharedSpawnPos は主世界のものを返すので、
-# プラグインが地獄のスポーンを動かしても、地獄で死に戻ったときに送る位置は主世界のままになる。
+# vanilla の nether / end の getSharedSpawnPos はオーバーワールドのものを返すので、
+# プラグインがネザーのスポーンを動かしても、ネザーで死に戻ったときに送る位置はオーバーワールドのままになる。
 # CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
 # プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
 # 1.16.5 の Paper は OBFHELPER の getSpawn(vanilla の getSharedSpawnPos)を呼ぶ。1.16.1 の packet は向きを取らない
@@ -170,8 +170,8 @@ with:
     entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(worldserver1.shifuGetSpawn() != null ? worldserver1.shifuGetSpawn() : worldserver1.getSharedSpawnPos())); // Shifu
 
 # 同じ PlayerList.respawn(Paper から写した本体)。クライアントへ送る既定スポーン。
-# vanilla の nether / end の getSharedSpawnPos は主世界のものを返すので、
-# プラグインが地獄のスポーンを動かしても、地獄で死に戻ったときに送る位置は主世界のままになる。
+# vanilla の nether / end の getSharedSpawnPos はオーバーワールドのものを返すので、
+# プラグインがネザーのスポーンを動かしても、ネザーで死に戻ったときに送る位置はオーバーワールドのままになる。
 # CraftWorld.getSpawnLocation と同じ落とし方で ServerLevel の次元別のスポーンを先に見る。
 # プラグインが置いていない間は shifuGetSpawn() が null で、vanilla と同じ値を送る。
 # 1.21.1 の Paper は行き先の世界を worldserver(dimensiontransition.newLevel())に持つ
@@ -186,8 +186,8 @@ replace @1.17..1.21.1:
 with:
     entityplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket($worldserver.shifuGetSpawn() != null ? $worldserver.shifuGetSpawn() : $worldserver.getSharedSpawnPos(), $worldserver.shifuGetSpawn() != null ? $worldserver.shifuGetSpawnAngle() : $worldserver.getSharedSpawnAngle())); // Shifu
 
-# 試練のスポナーの設定の欄。CraftTrialSpawner と CraftTrialSpawnerConfiguration が直に書く。
-# 1.21.1 の Paper は AT で広げる(1.21.1 の classic の木は当てたあと)が、1.21 の Paper はソースで public にして final を外す。
+# 試練のスポナーの設定のフィールド。CraftTrialSpawner と CraftTrialSpawnerConfiguration が直に書く。
+# 1.21.1 の Paper は AT で広げる(1.21.1 の classic のツリーは当てたあと)が、1.21 の Paper はソースで public にして final を外す。
 # 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java:60-69
 versions: 1.21
 file: net/minecraft/world/level/block/entity/trialspawner/TrialSpawner.java
@@ -227,10 +227,10 @@ with:
 # CraftBukkit が vanilla の宣言の**型を狭める**もの。
 #
 # 追加では表せないので、宣言の行そのものを置き換える。狭めるだけなので、
-# 入る値は同じ。命令列も変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
+# 入る値は同じ。バイトコードも変わらない(ジェネリクスと同じでコンパイル時の検査だけ)。
 # 可視性を広げる patches/access と同じ扱いにする。
 
-# final を外す欄。CraftServer.setPauseWhenEmptyTime がこの欄に書く。1.21.4 以降の Paper は AT(public-f)で final を外し、
+# final を外すフィールド。CraftServer.setPauseWhenEmptyTime がこのフィールドに書く。1.21.4 以降の Paper は AT(public-f)で final を外し、
 # 1.21.3 の Paper はソースで外している(既定値も -1 に替えているが、Shifu は vanilla の 60 のまま)。
 # 読んだ位置: Paper-Server HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServerProperties.java:108
 versions: 1.21.3

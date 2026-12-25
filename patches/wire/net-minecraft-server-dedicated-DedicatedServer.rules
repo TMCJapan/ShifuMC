@@ -15,7 +15,7 @@ anchor @1.18.2..1.19.2:
 anchor @1.19.3..:
     this.setPlayerList(new DedicatedPlayerList(this, this.registries(), this.playerDataStorage));
 insert @26.4.1..:
-    // CraftServer の構築子が GlobalConfiguration.get() を読むので、作る前に読む(spigot.yml は 26.4.1 の Paper で無くなった)
+    // CraftServer のコンストラクタが GlobalConfiguration.get() を読むので、作る前に読む(spigot.yml は 26.4.1 の Paper で無くなった)
     dev.shifu.event.ShifuBootstrap.initializeConfigurations(this);
 insert-after @..1.18.2:
     org.spigotmc.SpigotConfig.init((java.io.File) this.options.valueOf("spigot-settings"));
@@ -156,7 +156,7 @@ insert:
 # mojang API の brigadier の provider を初期化する。Paper と同じく setPvpAllowed の前。
 # Paper はその直前で PaperCommands.registerCommands(/paper など)も呼ぶ。ここで呼ぶと CraftServer を作る前
 # (Shifu は vanilla の位置で setPlayerList する)に PaperCommand が Bukkit.getServer() を読んで起動が落ちるので、
-# Shifu は setPlayerList の次の塊で、プラグインを読む前に呼ぶ。
+# Shifu は setPlayerList の次のコードブロックで、プラグインを読む前に呼ぶ。
 # 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServer.java:219-225
 versions: 1.19..1.19.3
 file: net/minecraft/server/dedicated/DedicatedServer.java
@@ -168,7 +168,7 @@ insert:
 # mojang API の brigadier の provider を初期化する(1.20.5 は brigadier の命令の API の前)。Paper と同じく setPvpAllowed の前。
 # Paper はその直前で PaperCommands.registerCommands(/paper など)も呼ぶ。ここで呼ぶと CraftServer を作る前
 # (Shifu は vanilla の位置で setPlayerList する)に PaperCommand が Bukkit.getServer() を読んで起動が落ちるので、
-# Shifu は setPlayerList の次の塊で、プラグインを読む前に呼ぶ。
+# Shifu は setPlayerList の次のコードブロックで、プラグインを読む前に呼ぶ。
 # 読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/server/dedicated/DedicatedServer.java:233-236
 versions: 1.20..1.20.5
 file: net/minecraft/server/dedicated/DedicatedServer.java

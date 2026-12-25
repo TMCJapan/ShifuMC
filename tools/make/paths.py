@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """ツールが使うパス。tools/make/env.sh が決めた値を読む。
 
-    SHIFU_PAPER  Paper の作業場。必須
-    SHIFU_TREE   vanilla のソースの木    既定: クローンの paper-server/src/minecraft/java
+    SHIFU_PAPER  Paper の作業ディレクトリ。必須
+    SHIFU_TREE   vanilla のソースツリー    既定: クローンの paper-server/src/minecraft/java
     SHIFU_SOURCES  Paper のファイルごとの差分  既定: クローンの paper-server/patches/sources
     SHIFU_BASE   vanilla の基点コミット  既定: クローンの履歴から探す
 

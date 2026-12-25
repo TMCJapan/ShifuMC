@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""1.16.5 以前の Paper(`./paper` の bash と maven で組むバージョン)から、spigot 名の
+"""1.16.5 以前の Paper(`./paper` の bash と maven でビルドするバージョン)から、spigot 名の
 Paper-API と Paper-Server を作る。
 
     python tools/make/setup_spigot.py <Paper のクローン> [tools/make/paperweight-spigot]
@@ -17,10 +17,10 @@ Paper のスクリプトと同じ順で回す。
 
 bash では回さない。MSYS の fork が落ちる環境で、init.sh が途中の `mkdir` で止まって
 次の `cp` が「No such file or directory」になった(2026-10-25、1.16.5)。
-mvn も使わない。remap.sh で mvn を使うのは、組んだ jar を手元の maven に入れるところだけ。
+mvn も使わない。remap.sh で mvn を使うのは、ビルドした jar を手元の maven に入れるところだけ。
 
-Paper-Server を `spigot/` の下に置くのは、spigot 名のままでは Shifu の木と名前が合わないため。
-2 つ目の引数に雛形(tools/make/paperweight-spigot)を渡すと、spigot 名の木を Spigot の段の出力の場所に置き、
+Paper-Server を `spigot/` の下に置くのは、spigot 名のままでは Shifu のツリーと名前が合わないため。
+2 つ目の引数に雛形(tools/make/paperweight-spigot)を渡すと、spigot 名のツリーを Spigot の段の出力の場所に置き、
 paperweight 1.2.0(1.17.1 の Paper の gradle)で mojang の名前に写せる並べ方にする。
 写すのは tools/make/setup-spigot.ps1。
 """
@@ -160,7 +160,7 @@ def remap(work, info):
 
 # 2. decompile.sh
 def library_sources(work, version):
-    """decompile.sh の downloadLibraries。importmcdev がこの木から写す。"""
+    """decompile.sh の downloadLibraries。importmcdev がこのツリーから写す。"""
     dec = os.path.join(work, "Minecraft", version)
     manifest = os.path.join(dec, version + ".json")
 
@@ -332,7 +332,7 @@ def apply_patches(repo, patch_dir):
     commit(repo, f"{len(names) - applied} patches by file")
 
     if result.returncode != 0:
-        raise SystemExit(f"{repo}: 当たらない塊がある(上の一覧)")
+        raise SystemExit(f"{repo}: 当たらないブロックがある(上の一覧)")
 
 
 def clone(src, dst, ref):
@@ -388,7 +388,7 @@ def importmcdev(pw, server, nms, version):
         imported.append(rel)
 
     if missing:
-        raise SystemExit("逆コンパイルの木に無い NMS: " + ", ".join(missing))
+        raise SystemExit("逆コンパイルのツリーに無い NMS: " + ", ".join(missing))
 
     # importLibrary <group> <lib> <prefix> <file>... は手で書いた一覧なので、スクリプトから読む
     script = io.open(os.path.join(pw, "scripts", "importmcdev.sh"), encoding="utf-8").read()
@@ -430,7 +430,7 @@ def paper(pw, nms, version):
 
 # 7. paperweight 1.2.0 の並べ方にする
 #
-# Paper 1.17.1 の paperweight は、Spigot の段(CraftBukkit と Spigot のパッチ)を当てた木を
+# Paper 1.17.1 の paperweight は、Spigot の段(CraftBukkit と Spigot のパッチ)を当てたツリーを
 # work/Spigot/Spigot-API と Spigot-Server に置き、それを mojang の名前に写して(remapSpigotSources)、
 # Paper のパッチ(patches/)を当てる。ここまでで Paper のパッチまで spigot 名で当てたものを
 # Spigot の段の出力の場所に置き、paperweight には Spigot の段を飛ばして写すところから先をさせる。
@@ -616,7 +616,7 @@ def paperweight_layout(pw, version, template):
     info.setdefault("spigotVersion", f"{version}-R0.1-SNAPSHOT")
     io.open(info_path, "w", encoding="utf-8", newline="\n").write(json.dumps(info, indent=2) + "\n")
 
-    # Spigot の段の出力の場所に、Paper まで当てた spigot 名の木を置く
+    # Spigot の段の出力の場所に、Paper まで当てた spigot 名のツリーを置く
     sp = os.path.join(work, "Spigot")
     clone(os.path.join(pw, "spigot", "Paper-API"), os.path.join(sp, "Spigot-API"), "master")
     clone(os.path.join(pw, "spigot", "Paper-Server"), os.path.join(sp, "Spigot-Server"), "master")
@@ -853,7 +853,7 @@ def package_mappings(pw, version, info, info_path):
     1.15.2 と 1.14.4 の cl.csrg と members.csrg はクラスを package 無しで書き(`aa CriterionProgress`)、
     package.srg(`./ net/minecraft/server/`)で net/minecraft/server に移す。paperweight 1.2.0 は
     package.srg を SpigotRemapJar(飛ばす段)でしか読まず、GenerateSpigotMappings は cl と members を
-    そのまま読む。spigot 名の木は net.minecraft.server にあるので、表の側に package を書く。
+    そのまま読む。spigot 名のツリーは net.minecraft.server にあるので、表の側に package を書く。
     cl.csrg に無い最上位のクラス(除外の表の hb など)も、spigot の jar では net/minecraft/server/hb に
     なっているので、同じ名前で並べる。入れ子のクラスは外側の名前から決まるので並べない。
     """

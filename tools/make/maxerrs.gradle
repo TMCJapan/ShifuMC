@@ -3,16 +3,16 @@ allprojects {
         // -Xdiags:verbose は、候補が 1 つのメソッドの引数違いを「incompatible types」に縮めずに
         // 「method X in class Y cannot be applied」で出させる(tools/make/required_members.py が読む形)。
         // 1.16.5 の ChunkStatus.getStatus(String) は vanilla の getStatus(int) と同じ名前なので、
-        // 縮めた形では要求に入らず、shim が写した ChunkSerializer.getStatus(CompoundTag) が組めなかった。
+        // 縮めた形では要求に入らず、shim が写した ChunkSerializer.getStatus(CompoundTag) がコンパイルできなかった。
         options.compilerArgs.addAll(['-Xmaxerrs', '5000', '-Xdiags:verbose'])
         // 差分コンパイルだと、前の回に通ったファイルを見直さないので
-        // エラーの数が「今の木の状態」ではなく「前の回との差」になる。
+        // エラーの数が「今のツリーの状態」ではなく「前の回との差」になる。
         // 同じ入力で 496 と 617 を行き来したのはこれが原因。
         options.incremental = false
 
         // サーバーの compileJava が使う依存を書き出す(tools/make/postcompile.sh の LinkCheck が読む)。
         // gradle のキャッシュ全体を渡すと、別のバージョンの paper-api や authlib のクラスを読んで
-        // 作りたての作業場で missing が 590〜941 件出た(1.21〜26.2)。
+        // 作りたての作業ディレクトリで missing が 590〜941 件出た(1.21〜26.2)。
         // 回によってはコンパイルが落ちるので、doLast ではなく doFirst で書く。
         def out = System.getenv("SHIFU_BUILD")
         if (out != null && project.name.toLowerCase() == "paper-server" && name == "compileJava") {

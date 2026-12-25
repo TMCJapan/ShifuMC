@@ -460,8 +460,8 @@ public final class LvtMatch {
 
         // 公式の番号を引く。同じ名前が複数あるときは出てくる順に対応させる。
         //
-        // **同じ名前・型・元の番号の欄はまとめて 1 つの変数として扱う。**逆コンパイルした
-        // ソースを組み直すと、1 つの変数が if / else の合流で 2 つの LVT の欄に割れることが
+        // **同じ名前・型・元の番号のフィールドはまとめて 1 つの変数として扱う。**逆コンパイルした
+        // ソースをコンパイルし直すと、1 つの変数が if / else の合流で 2 つの LVT のフィールドに割れることが
         // ある(`crashReport` が start=39 と start=73 の 2 つ)。片方だけ動かすと、
         // 分岐の先で slot が食い違って `Inconsistent stackmap frames` になる。
         List<Local> wanted = new ArrayList<>(locals);

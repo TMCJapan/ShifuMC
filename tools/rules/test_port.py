@@ -103,7 +103,7 @@ insert:
 """, text)
 
     def test_versions_of_the_rule(self):
-        # 範囲の無い欄は versions: の範囲を使う
+        # 範囲の無いフィールドは versions: の範囲を使う
         self.assertIn("insert @1.20..26.3:\n    before($x);\ninsert @26.4.1..:\n    before($x);\n",
                       self.check(1, "insert"))
 
@@ -220,7 +220,7 @@ class CandidatesTest(unittest.TestCase):
 
 
 class RunTest(unittest.TestCase):
-    """当たらない rule を飛ばして最後まで回し、当たった行を前の段まで当てた木の行で返す。"""
+    """当たらない rule を飛ばして最後まで回し、当たった行を前の段まで当てたツリーの行で返す。"""
 
     def test_run(self):
         rules = rulefile.parse("""\

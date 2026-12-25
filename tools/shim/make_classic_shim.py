@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Paper が NMS に足したメンバーを、宣言だけ取り出して `.add` に書き出す。
 
-tools/rules/pretree.py が run(<Paper のソース>, <vanilla の木>, <出力先>, <required-members.txt>, <shim-skip>, <バージョン>,
+tools/rules/pretree.py が run(<Paper のソース>, <vanilla のツリー>, <出力先>, <required-members.txt>, <shim-skip>, <バージョン>,
 <moonrise>) を呼ぶ。
 
 `make_shim.py` は `patches/sources` の hunk を読む。1.21.4 より前(classic)には
@@ -12,7 +12,7 @@ tools/rules/pretree.py が run(<Paper のソース>, <vanilla の木>, <出力�
 宣言だけを並べ、Paper にしか無いものを取る**。方言の差は本体と局所変数の名前に
 出るので、宣言の並びには効かない。
 
-鍵は「名前 + 引数の型」。引数の名前と `final` は落とす(バージョンで変わるため)。
+キーは「名前 + 引数の型」。引数の名前と `final` は落とす(バージョンで変わるため)。
 
 `make_shim.py` と同じく、**要求されているメンバーだけを足す**。
 Paper が持っている宣言は 2614 件あるが、アダプタ層が要るのはその一部。
@@ -21,7 +21,7 @@ Paper が持っている宣言は 2614 件あるが、アダプタ層が要る�
 **元の行は 1 行も取らない。** 取るのは宣言と、その宣言に属する本体だけ。
 
 宣言は Paper が書いたままなので、**Paper の側にしか無い import も要る**
-(`CraftInventoryView`、`HumanEntity` など)。塊の中に出てくる名前に絞って、
+(`CraftInventoryView`、`HumanEntity` など)。ブロックの中に出てくる名前に絞って、
 vanilla のファイルの import の並びに足す。import を足しても既にある行の意味は
 変わらない。同じ名前が二重に入れば javac が弾くので、黙って挙動が変わることはない。
 """
@@ -54,11 +54,11 @@ ARG = re.compile(r"^(.*?[\w\]>])\s+\w+$")
 
 
 def tail(line):
-    """1 行に並んだ 2 つめ以降の宣言。字下げを揃えて返す。
+    """1 行に並んだ 2 つめ以降の宣言。インデントを揃えて返す。
 
     区切りは波括弧の外の `;` だけ。中まで切ると
     `... byType = Maps.newHashMap(); public Map<...> getData() { return this.byType; }`
-    のような「欄と読み出しを 1 行に並べた」書き方が壊れる。
+    のような「フィールドと読み出しを 1 行に並べた」書き方が壊れる。
 
     1.16.5 までは文字列の長さを保ったまま中身を空ける。`""` に縮めると、そこより後ろの `;` の位置が
     元の行とずれて、1.16.5 の Registry の `createRegistryKey("dimension"); public static ... getWorldRegistry() {`
@@ -144,7 +144,7 @@ def blank_block_comments(text):
 
 
 def members(lines):
-    """(所有する型の名前, 鍵) -> 宣言の塊。型の直下にあるものだけ。
+    """(所有する型の名前, キー) -> 宣言のブロック。型の直下にあるものだけ。
 
     3 つめに、そのファイルにある型の名前を返す。
     """
@@ -243,7 +243,7 @@ WORD = re.compile(r"[A-Za-z_$][\w$]*")
 
 
 def qualify(blocks, name, full):
-    """塊の中の単純名を完全修飾に置き換える。直前が `.` の語は触らない。"""
+    """ブロックの中の単純名を完全修飾に置き換える。直前が `.` の語は触らない。"""
     where = re.compile(r"(?<![\w$.])" + re.escape(name) + r"(?![\w$])")
 
     return [(owner, member, [where.sub(full, line) for line in block])
@@ -251,7 +251,7 @@ def qualify(blocks, name, full):
 
 
 def imports_for(old, new, blocks):
-    """足す塊が使っていて、vanilla のファイルに無い import。
+    """足すブロックが使っていて、vanilla のファイルに無い import。
 
     宣言は Paper が書いたままなので、Paper の側にしか無い型がそのまま出てくる
     (`CraftInventoryView`、`HumanEntity` など)。
@@ -260,9 +260,9 @@ def imports_for(old, new, blocks):
     `Player` は Paper のファイルでは `org.bukkit.entity.Player`、vanilla では
     `net.minecraft.world.entity.player.Player` を指す。import を足すと
     **既にある行の意味が変わる**(`reference to Player is ambiguous`)。
-    そこは塊の側を完全修飾に直す。
+    そこはブロックの側を完全修飾に直す。
 
-    返すのは (足す import, 直した塊)。
+    返すのは (足す import, 直したブロック)。
     """
     have = {line.strip() for line in old if ms.IMPORT.match(line.strip())}
     body = "\n".join(line for line in old if not ms.IMPORT.match(line.strip()))
@@ -418,17 +418,17 @@ MOONRISE_GONE = re.compile(r"ca\.spottedleaf\.moonrise\.(?:patches|paper)\.|moon
 
 
 ASSIGN = re.compile(r"^\s*this\.([\w$]+)\s*=[^=]")
-# **final で初期化子が付いた欄**だけ。構築子で代入し直せないのはこれだけで、
-# メソッドの中の局所変数を数えると足せる構築子まで弾く
+# **final で初期化子が付いたフィールド**だけ。コンストラクタで代入し直せないのはこれだけで、
+# メソッドの中の局所変数を数えると足せるコンストラクタまで弾く
 INITIALISED = re.compile(r"^\s+(?:@[\w.]+\s+)*(?:(?:public|protected|private|static|transient|volatile)\s+)*final\s+[\w$<>\[\],.?@]+\s+([\w$]+)\s*=")
 
 
 def buildable(block, old):
-    """その構築子を足せるか。
+    """そのコンストラクタを足せるか。
 
     `AABB(double, ..., boolean)` のように多重定義を足すだけなら足せる。
-    **vanilla が宣言のところで値を入れている欄に代入する構築子は足せない。**
-    Paper が引数を足して中身を書き直した構築子がそれで、そのまま足すと
+    **vanilla が宣言のところで値を入れているフィールドに代入するコンストラクタは足せない。**
+    Paper が引数を足して中身を書き直したコンストラクタがそれで、そのまま足すと
     `cannot assign a value to final variable` になる(1.20.6 の ServerLevel で 15 件)。
     そこは patches/hand の担当。
     """
@@ -471,7 +471,7 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
     dropped = []
 
     def paper_keys(at):
-        """Paper がその相対パスのファイルに宣言しているものの鍵。"""
+        """Paper がその相対パスのファイルに宣言しているもののキー。"""
         return {mark for _, mark in ms.declared_in(paper, at)}
 
     for base, _, names in os.walk(tree):
@@ -501,7 +501,7 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
             # スタックを広げた別スレッドで読み直す。
             #
             # **読めなかったファイルを飛ばしてはいけない。** 2026-09-09、MinecraftServer が
-            # 飛ばされたまま先へ進み、shim が 21 メンバー足りない木で 204 件の
+            # 飛ばされたまま先へ進み、shim が 21 メンバー足りないツリーで 204 件の
             # 「cannot find symbol」になった。原因が rule 側に見えるので追いにくい。
             have, _, mine = deep(members, old, rel)
             theirs, order, _ = deep(members, new, rel)
@@ -532,8 +532,8 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
                 #
                 # ただし**要求元が NMS の型でないときは絞りに使えない**。
                 # `CraftBlock` が `AABB` を要求していても、AABB は CraftBlock の
-                # 上にはいない。木にある型だけを手掛かりにする。
-                # 構築子は必ず自分の型に属するので、名前が型と同じなら通す。
+                # 上にはいない。ツリーにある型だけを手掛かりにする。
+                # コンストラクタは必ず自分の型に属するので、名前が型と同じなら通す。
                 #
                 # 照合は**両向き**。`CommandSource.getBukkitSender` が足りないという
                 # エラーは、実装している `Entity` の側に足して直る。要求元が上にいる
@@ -541,14 +541,14 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
                 who = set() if member in everywhere else {
                     one for one in asked.get(member, set()) if one in above}
 
-                # 入れ子の型(BlockStateBase など)は木の索引に無い。
+                # 入れ子の型(BlockStateBase など)はツリーの索引に無い。
                 # 継承をたどれないので、そこは絞らない
                 if (member != owner and who and owner in above and not any(
                         owner in above[one] or one in above.get(owner, {owner}) for one in who)):
                     skipped += 1
                     continue
 
-                # 中に文脈が要るもの(内部クラスなど)は塊で取れない。
+                # 中に文脈が要るもの(内部クラスなど)はブロックで取れない。
                 # 宣言だけを足しても意味が無いので飛ばす
                 if not ms.sound(block):
                     continue
@@ -559,9 +559,9 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
                 if (rel, owner, member) in skip:
                     continue
 
-                # paperweight 1.3(1.18.2)の Paper の木は record の中に、写し損ねた
-                # 難読化名の欄と構築子(`private final SoundEffect small; public a(SoundEffect ...)`)を
-                # 残している。record に欄は足せないし、そこの 1 文字の名前は本物ではない。
+                # paperweight 1.3(1.18.2)の Paper のツリーは record の中に、写し損ねた
+                # 難読化名のフィールドとコンストラクタ(`private final SoundEffect small; public a(SoundEffect ...)`)を
+                # 残している。record にフィールドは足せないし、そこの 1 文字の名前は本物ではない。
                 # 1.16.5 までは record の外の 1 文字の名前は飛ばさない。1.16.5 の CraftBukkit は vanilla の
                 # メソッドの多重定義を spigot の名前(難読化名)で足していて(Commands.a(CommandSourceStack, String,
                 # String, boolean))、mojang の名前に写したあとも 1 文字のまま残る。
@@ -576,9 +576,9 @@ def run(paper, tree, dest, required, skip, version, moonrise=False):
                     if _in_record and "{" not in "".join(block):
                         continue
 
-                # moonrise を 1.21.4 の機能パッチ前のものに入れ替えた木(version.toml の moonrise)では、
+                # moonrise を 1.21.4 の機能パッチ前のものに入れ替えたツリー(version.toml の moonrise)では、
                 # 消した部分(patches 以下と starlight / moonrise$ の interface の実装)を使う宣言は足さない。
-                # 1.21.4 の Paper はこれらを機能パッチに持ち、Shifu は当てずに組む
+                # 1.21.4 の Paper はこれらを機能パッチに持ち、Shifu は当てずにコンパイルする
                 if MODE["moonrise"] and MOONRISE_GONE.search(chr(10).join(block)):
                     continue
 

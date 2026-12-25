@@ -32,7 +32,7 @@ Paper の無い 1.16、1.20.3、1.21.2、26.1 は対象にしていない。
 java -jar shifu-<バージョン>.jar nogui
 ```
 
-起動側(`shifu.jar`)は Java 21 向けに組んでいる。サーバーは `shifu.jar` を動かした Java で
+起動側(`shifu.jar`)は Java 21 向けにビルドしている。サーバーは `shifu.jar` を動かした Java で
 動くので、古いバージョンも Java 21 以上で動かす。
 
 Minecraft のサーバー本体は入っていない。初回の起動時に Mojang の公式 server.jar を
@@ -45,18 +45,18 @@ Minecraft のサーバー本体は入っていない。初回の起動時に Moj
 | `patches/` | vanilla と Paper に当てる rule。全バージョンで 1 つにまとめ、違うところは version range で分ける |
 | `src/`、`shifu-bootstrap/`、`shifu-events/` | イベントの発火層、起動側などの Java のソース。違うところは同じく version range で分ける |
 | `versions/<バージョン>/` | Paper の commit などの設定(`version.toml`)と、rule を当てる場所を記録した lock |
-| `tools/shifu.py`、`tools/rules/` | rule を当てる道具と、その試験 |
-| `tools/make/` | 作業場の用意から jar までの台本 |
+| `tools/shifu.py`、`tools/rules/` | rule を当てるツールと、その試験 |
+| `tools/make/` | 作業ディレクトリの用意から jar までのスクリプト |
 
-## 組む
+## コンパイルする
 
-Windows の Git Bash で組む。Python 3.11 以上と、JDK 17、21、25 が要る。1.16.5 以前は JDK 8 も要る。
+Windows の Git Bash でビルドする。Python 3.11 以上と、JDK 17、21、25 が要る。1.16.5 以前は JDK 8 も要る。
 
 ```
 sh tools/make/build.sh <バージョン>
 ```
 
-Paper の作業場を作り(既定はリポジトリの親の `shifu-pw/<バージョン>`)、rule を当ててコンパイルし、jar を
+Paper の作業ディレクトリを作り(既定はリポジトリの親の `shifu-pw/<バージョン>`)、rule を当ててコンパイルし、jar を
 `build/<バージョン>/dist` に置いて、空の場所で起動して Done まで見る。中間物も `build/<バージョン>/` に置く(git 管理外)。
 JDK と Paper の clone 元は `tools/env.local.sh`(git 管理外)か環境変数で渡す。名前は `tools/make/env.sh` の頭にある。
 段ごとの中身は `tools/make/build.sh` の頭に書いてある。
@@ -68,10 +68,10 @@ rule は `versions/<バージョン>/pretree.lock` と `anchors.lock` と照合�
 
 ## CI とリリース
 
-push と PR では、道具の試験、rule の lint と整形、台本の構文、全バージョンの起動側の jar を見る。
-PR では、作業場の作り方が違う 7 バージョンのサーバーも組んで起動する。
+push と PR では、ツールの試験、rule の lint と整形、スクリプトの構文、全バージョンの起動側の jar を見る。
+PR では、作業ディレクトリの作り方が違う 7 バージョンのサーバーもビルドして起動する。
 
-リリースは Actions の「リリース」を手で始める。全バージョンを組んで起動し、すべて通ると下書きのリリースに jar が載る。
+リリースは Actions の「リリース」を手で始める。全バージョンをビルドして起動し、すべて通ると下書きのリリースに jar が載る。
 本文を書いて公開するのは人がする。
 
 ## ライセンス

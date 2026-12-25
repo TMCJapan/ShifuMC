@@ -12,7 +12,7 @@ sourceSets.named("main") {
     resources.setSrcDirs(emptyList<String>())
 }
 
-// 発火層は Paper のサーバー jar に対してコンパイルする。組んだあとにしか無いので、
+// 発火層は Paper のサーバー jar に対してコンパイルする。ビルドしたあとにしか無いので、
 // 無ければこのプロジェクトのコンパイルは飛ばす。
 // 置き場は build/<バージョン>/run。このプロジェクトは build/<バージョン>/src に書き出したものを使う。
 val serverJars = providers.provider {
@@ -41,12 +41,12 @@ tasks.withType<JavaCompile>().configureEach {
     options.release = 21
     options.encoding = "UTF-8"
 
-    // 見ているのは前に組んだ jar なので、そのあとに patches/hand で
+    // 見ているのは前にビルドした jar なので、そのあとに patches/hand で
     // 足したメンバーはまだ無い。そのぶんのエラーが必ず出るので、既定では走らせない。
     //
     //     ./gradlew :shifu-events:compileJava -PeventsCheck
     //
-    // 同じことを rule を当てた木に対してやるなら python tools/shifu.py javac。
+    // 同じことを rule を当てたツリーに対してやるなら python tools/shifu.py javac。
     onlyIf {
         if (!project.hasProperty("eventsCheck")) {
             return@onlyIf false
@@ -55,7 +55,7 @@ tasks.withType<JavaCompile>().configureEach {
         val ok = serverJars.get().isNotEmpty()
 
         if (!ok) {
-            logger.lifecycle("サーバーの jar が無いので飛ばす(sh tools/make/build.sh <バージョン> で組む)")
+            logger.lifecycle("サーバーの jar が無いので飛ばす(sh tools/make/build.sh <バージョン> でビルドする)")
         }
 
         ok

@@ -342,7 +342,7 @@ def introduced(root):
 
 def git(repo, *args):
     # Windows で git の起動が WinError 5(アクセス拒否)で落ちることがある。
-    # 1.19.4 の API パッチで 993 塊のうち 1 回だけ出た。少し待って掛け直す。
+    # 1.19.4 の API パッチで 993 ブロックのうち 1 回だけ出た。少し待って掛け直す。
     for attempt in range(5):
         try:
             return subprocess.run(["git", "-C", repo] + list(args), env=ENV,

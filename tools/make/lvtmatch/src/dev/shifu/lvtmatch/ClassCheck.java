@@ -28,7 +28,7 @@ import org.objectweb.asm.tree.analysis.BasicValue;
  * (1.21.11 の {@code BundlerInfo$1$1})。{@code keep_vanilla_classes.py} が公式の
  * バイトコードへ戻したあと、そのクラスを 1 つずつ読ませて落ちるものを並べる。
  *
- * <p>読み込み(parse)のほかに、各メソッドの命令列を ASM で解析して、宣言した max_stack /
+ * <p>読み込み(parse)のほかに、各メソッドのバイトコードを ASM で解析して、宣言した max_stack /
  * max_locals に収まるかを見る。1.21.10 の codebook(paperweight 2.0.0-beta.19)は定数を
  * {@code getstatic} で読む形に戻したのに max_stack を公式のまま残したクラスを出し
  * ({@code DoubleHighBlockItem.placeBlock})、それは読み込みでは通って、使うときの検証で
@@ -78,7 +78,7 @@ public final class ClassCheck {
         System.out.println("failed " + failed);
     }
 
-    /** 命令列が宣言した max_stack / max_locals に収まらないメソッドがあれば、その理由。無ければ null。 */
+    /** バイトコードが宣言した max_stack / max_locals に収まらないメソッドがあれば、その理由。無ければ null。 */
     private static String frames(final Path file) throws IOException {
         final ClassNode node = new ClassNode();
         new ClassReader(Files.readAllBytes(file)).accept(node, 0);

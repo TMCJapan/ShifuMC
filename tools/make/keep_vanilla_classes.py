@@ -45,7 +45,7 @@ def git(args, cwd=TREE):
 def _at(subject, required=True):
     """paperweight が積むコミットを題名で引く。ハッシュはバージョンごとに変わる。
 
-    classic(1.21.3 以前)の木は「paper Imports」1 つしか積まないので、
+    classic(1.21.3 以前)のツリーは「paper Imports」1 つしか積まないので、
     Mache や paper ATs は無い。無いときは None を返す。
     classic で AT が触ったファイルを残さなくてよいのは、戻す先の minecraft.jar が AT を当てたあとの
     jar だから(9-16 の 1.20.6 / 1.19.4 / 1.18.2 で、net/minecraft の全クラスの修飾子が
@@ -137,7 +137,7 @@ def restore_unreadable(classes_dir, swapped):
     同じ jar を使う bot(クライアント側)が bundle を受けた瞬間に切れる。
     1.21.10 の codebook(paperweight 2.0.0-beta.19)は、定数を getstatic で読む形に戻したのに
     max_stack を公式のまま残したクラスを出す(DoubleHighBlockItem.placeBlock、起動で VerifyError)。
-    ClassCheck はそれも命令列の解析で拾う。
+    ClassCheck はそれもバイトコードの解析で拾う。
     """
     if not swapped:
         return set()
@@ -147,7 +147,7 @@ def restore_unreadable(classes_dir, swapped):
     listing = os.path.join(os.environ["SHIFU_BUILD"], "kept-classes.txt")
     io.open(listing, "w", encoding="utf-8", newline="\n").write("\n".join(sorted(swapped)) + "\n")
     java = os.path.join(os.environ.get("JAVA_HOME", ""), "bin", "java")
-    # 命令列の検査(ClassCheck の後半)に ASM が要る。lvtmatch/build.sh が置いた asm.cp を足す
+    # バイトコードの検査(ClassCheck の後半)に ASM が要る。lvtmatch/build.sh が置いた asm.cp を足す
     asm = io.open(os.path.join(lvtmatch, "asm.cp"), encoding="utf-8").read().strip(";")
     done = subprocess.run([java, "-cp", lvtmatch + ";" + asm, "dev.shifu.lvtmatch.ClassCheck", classes_dir, listing],
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -163,8 +163,8 @@ def restore_unreadable(classes_dir, swapped):
 
         rel = line.split(" ", 2)[1]
         print("  公式が読めない: %s" % line[len("FAIL "):])
-        # 内部クラスは外側と合成の欄(val$...)で結び付いている。1 つだけ Shifu のものに
-        # 戻すと、公式の外側に無い欄を探しに行って NoSuchFieldError になる
+        # 内部クラスは外側と合成のフィールド(val$...)で結び付いている。1 つだけ Shifu のものに
+        # 戻すと、公式の外側に無いフィールドを探しに行って NoSuchFieldError になる
         # (BundlerInfo$1$1 が val$bundler を、公式の $1 は val$constructor を持つ)。
         # 同じソースから出たクラスはまとめて戻す。
         owner = owner_of(rel)
@@ -214,7 +214,7 @@ def main():
             if data is None:
                 # 外側を公式に戻すクラスの無名クラスで、公式に無いもの。公式の外側からは参照されない。
                 # 1.19.4 までは Shifu が触っていない Paper の NMS ファイルを Paper の中身のまま
-                # 組むので、Paper だけが持つ無名クラスが残って jar に入っていた
+                # コンパイルするので、Paper だけが持つ無名クラスが残って jar に入っていた
                 # (1.18.2 の ServerConnectionListener$1$1 = Paper の HAProxy の handler)。
                 # 名前の付いた入れ子(ChestBlock$DoubleInventory など)はアダプタ層が使うので残す。
                 if owner_of(rel) + ".class" in official and anonymous(rel):

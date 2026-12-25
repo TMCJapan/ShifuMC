@@ -35,7 +35,7 @@ import java.util.UUID;
  * Paper の PaperGameProfileRepository を、vanilla の照会({@code createProfileRepository} が返したもの)に委ねる形に写した。
  * Paper は認証サービスごと子クラスに替えるが、vanilla の構築を包むと公開鍵の取得が 2 回走るので、照会だけを包む。
  * イベントの中身は Paper のクラスのままで、組み立てるのは登録があるときだけ。登録が無いときと、Bukkit のサーバーができる前
- * (online-mode で旧形式の ops.txt などを変換する DedicatedServer.convertOldUsers。PreLookupProfileEvent の構築子が
+ * (online-mode で旧形式の ops.txt などを変換する DedicatedServer.convertOldUsers。PreLookupProfileEvent のコンストラクタが
  * Bukkit.isPrimaryThread を呼ぶ)は、vanilla の照会へそのまま委ねる。
  *
  */

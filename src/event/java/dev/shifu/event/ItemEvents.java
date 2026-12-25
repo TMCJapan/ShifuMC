@@ -103,7 +103,7 @@ import org.bukkit.inventory.InventoryView;
  *
  * <p>Paper が vanilla のメソッドを作り変えているものは、vanilla の行を残したまま
  * {@code if (listening) { Paper と同じ手順 } else { vanilla の行 }} の形で囲む
- * (投擲物・花火・釣り竿・弓)。登録が無いときに実行される命令列は vanilla と同一。
+ * (投擲物・花火・釣り竿・弓)。登録が無いときに実行されるバイトコードは vanilla と同一。
  * 登録があるときも、通る経路の順番は vanilla に合わせてある。
  */
 public final class ItemEvents {
@@ -569,7 +569,7 @@ public final class ItemEvents {
      * プレイヤーは持ち物のマスか、その画面を開いている人から引く。どちらも無ければ null。
      *
      * <p>プレイヤーを渡さずに呼ぶのは prepareResult(ItemCombinerMenu と vanilla の結果の枠を持つ
-     * メニュー)だけ。ItemCombinerMenu は構築子で必ず持ち物のマスを足すので、null にはならない。
+     * メニュー)だけ。ItemCombinerMenu はコンストラクタで必ず持ち物のマスを足すので、null にはならない。
      * ほかの呼び手は、その呼び出しの対象のプレイヤーを {@link #view(AbstractContainerMenu, Player)} に渡す。
      *
      * <p>shim の抽象メソッドに既定の本体を付ける形にしないのは、closure が vanilla のメニューに
@@ -1673,7 +1673,7 @@ public final class ItemEvents {
             return true;
         }
 
-        // CraftEventFactory.callEntityPlaceEvent は UseOnContext を取る。同じ形で組む
+        // CraftEventFactory.callEntityPlaceEvent は UseOnContext を取る。同じ形で作る
         // (読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java:335)
         final org.bukkit.entity.Player who = player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity();
 
@@ -2612,7 +2612,7 @@ public final class ItemEvents {
 // ItemEvents.fish @1.21.4..
     /**
      * PlayerFishEvent(FISHING)。登録があるとき、浮きを作ってから発火し、通れば vanilla と同じく
-     * 音を鳴らして世界に足す。取り消されたら {@code player.fishing} を外す(浮きの構築子が付けている)。
+     * 音を鳴らして世界に足す。取り消されたら {@code player.fishing} を外す(浮きのコンストラクタが付けている)。
      */
     public static boolean fish(final Level level, final ServerLevel serverLevel, final Player player, final InteractionHand hand,
                                final ItemStack stack, final int luck, final int lureSpeed) {
@@ -2637,11 +2637,11 @@ public final class ItemEvents {
 // ItemEvents.fish @1.21.3
     /**
      * PlayerFishEvent(FISHING)。登録があるとき、浮きを作ってから発火し、通れば vanilla と同じく
-     * 音を鳴らして世界に足す。取り消されたら {@code player.fishing} を外す(浮きの構築子が付けている)。
+     * 音を鳴らして世界に足す。取り消されたら {@code player.fishing} を外す(浮きのコンストラクタが付けている)。
      */
     public static boolean fish(final Level level, final ServerLevel serverLevel, final Player player, final InteractionHand hand,
                                final ItemStack stack, final int luck, final int lureSpeed) {
-        final FishingHook hook = new FishingHook(player, level, luck, lureSpeed, stack); // 1.21.3 の構築子は竿を受け取る
+        final FishingHook hook = new FishingHook(player, level, luck, lureSpeed, stack); // 1.21.3 のコンストラクタは竿を受け取る
         final org.bukkit.event.player.PlayerFishEvent event = new org.bukkit.event.player.PlayerFishEvent(
                 (org.bukkit.entity.Player) player.getBukkitEntity(), null, (org.bukkit.entity.FishHook) hook.getBukkitEntity(),
                 CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.FISHING);
@@ -2730,7 +2730,7 @@ public final class ItemEvents {
      * (Paper は引数を足している)。柵を素手で右クリックした経路は context が null で、MAIN_HAND を置く。
      *
      * <p>手は登録があるときだけ引いて置く。差し込み側で {@code context.getHand()} を引数にしていたときは、
-     * 登録が無くても手の読み出しと欄への書き込みが毎回あった。
+     * 登録が無くても手の読み出しとフィールドへの書き込みが毎回あった。
      */
     public static void leashHand(final Player player, final net.minecraft.world.item.context.UseOnContext context) {
         if (!ShifuEvents.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.getHandlerList())
@@ -2748,7 +2748,7 @@ public final class ItemEvents {
      * (Paper は引数を足している)。柵を素手で右クリックした経路は context が null で、MAIN_HAND を置く。
      *
      * <p>手は登録があるときだけ引いて置く。差し込み側で {@code context.getHand()} を引数にしていたときは、
-     * 登録が無くても手の読み出しと欄への書き込みが毎回あった。
+     * 登録が無くても手の読み出しとフィールドへの書き込みが毎回あった。
      */
     public static void leashHand(final Player player, final net.minecraft.world.item.context.UseOnContext context) {
         if (!ShifuEvents.listening(org.bukkit.event.entity.PlayerLeashEntityEvent.getHandlerList())) {
@@ -4189,7 +4189,7 @@ public final class ItemEvents {
      * ({@link #repairBegin} から {@link #repairEnd})に、その作業台の容器で来たときだけ出す。
      * このあと作業台の側の {@link #prepareCraft}(isRepair=false)が、ここで決まった結果で続く(Paper と同じく 2 回)。
      *
-     * <p>Paper は CraftBukkit が容器に足した欄(結果の容器と menu)で上の段を作り、出す前に修理の仮のレシピ
+     * <p>Paper は CraftBukkit が容器に足したフィールド(結果の容器と menu)で上の段を作り、出す前に修理の仮のレシピ
      * (minecraft:repairitem の ShapelessRecipe)を容器に置く。Shifu は {@link #prepareCraft} と同じく画面の上の段
      * (作業台の容器と結果の容器の CraftInventoryCrafting)を使い、容器にレシピは置かない。
      *
@@ -4460,7 +4460,7 @@ public final class ItemEvents {
 // ItemEvents.convert @1.20..1.20.1
     private static org.bukkit.potion.PotionEffectType convert(
             final java.util.Optional<net.minecraft.world.effect.MobEffect> effect) {
-        // 1.20.1 の Paper の BeaconMenu.convert と同じく鍵で引く
+        // 1.20.1 の Paper の BeaconMenu.convert と同じくキーで引く
         return effect.flatMap(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT::getResourceKey)
                 .map(key -> org.bukkit.potion.PotionEffectType.getByKey(
                         org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(key.location())))
@@ -4670,7 +4670,7 @@ public final class ItemEvents {
     }
 
 // ItemEvents.bukkitEnchantment @1.20..1.20.2
-    /** 1.20.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じく鍵で引く(1.19.4 と同じ)。 */
+    /** 1.20.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じくキーで引く(1.19.4 と同じ)。 */
     private static org.bukkit.enchantments.Enchantment bukkitEnchantment(
             final net.minecraft.world.item.enchantment.Enchantment enchantment) {
         return org.bukkit.enchantments.Enchantment.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(
@@ -4679,7 +4679,7 @@ public final class ItemEvents {
 
 
 // ItemEvents.bukkitEnchantment @..1.14
-    /** 1.18.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じく鍵で引く。 */
+    /** 1.18.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じくキーで引く。 */
     private static org.bukkit.enchantments.Enchantment bukkitEnchantment(
             final net.minecraft.world.item.enchantment.Enchantment enchantment) {
         return org.bukkit.enchantments.Enchantment.getByKey(CraftNamespacedKey.fromMinecraft(
@@ -4687,7 +4687,7 @@ public final class ItemEvents {
     }
 
 // ItemEvents.bukkitEnchantment @1.14.1..1.18.2
-    /** 1.18.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じく鍵で引く。 */
+    /** 1.18.2 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じくキーで引く。 */
     private static org.bukkit.enchantments.Enchantment bukkitEnchantment(
             final net.minecraft.world.item.enchantment.Enchantment enchantment) {
         return org.bukkit.enchantments.Enchantment.getByKey(CraftNamespacedKey.fromMinecraft(
@@ -4695,7 +4695,7 @@ public final class ItemEvents {
     }
 
 // ItemEvents.bukkitEnchantment @1.19..1.19.2
-    /** 1.19.4 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じく鍵で引く。 */
+    /** 1.19.4 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じくキーで引く。 */
     private static org.bukkit.enchantments.Enchantment bukkitEnchantment(
             final net.minecraft.world.item.enchantment.Enchantment enchantment) {
         return org.bukkit.enchantments.Enchantment.getByKey(CraftNamespacedKey.fromMinecraft(
@@ -4703,7 +4703,7 @@ public final class ItemEvents {
     }
 
 // ItemEvents.bukkitEnchantment @1.19.3..1.19.4
-    /** 1.19.4 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じく鍵で引く。 */
+    /** 1.19.4 の CraftEnchantment に nms から引く口は無い。CraftBukkit と同じくキーで引く。 */
     private static org.bukkit.enchantments.Enchantment bukkitEnchantment(
             final net.minecraft.world.item.enchantment.Enchantment enchantment) {
         return org.bukkit.enchantments.Enchantment.getByKey(CraftNamespacedKey.fromMinecraft(

@@ -1,12 +1,12 @@
 # Paper が書き換えているが、Shifu では vanilla のまま使うファイル。
 #
 # rule が触らないファイルは Paper のファイルがそのまま compile に載る(tools/shifu.py env の TOUCHED_ONLY)。
-# ここに書いたものは、触っていなくても vanilla の木から写す(tools/make/env.sh の shifu_stage_tree)。
+# ここに書いたものは、触っていなくても vanilla のツリーから写す(tools/make/env.sh の shifu_stage_tree)。
 # Paper の書き換えが vanilla の宣言の型や返り値を替えていて、そのままでは Shifu の
 # vanilla のクラスと噛み合わないもの。tick の経路(湧き・AI・レッドストーン)は
 # 挙動の一致のためにも vanilla のまま。
 #
-#     <vanilla の木の相対パス>
+#     <vanilla のツリーの相対パス>
 #
 # 1.19.4 からの差:
 #   Services.java は 1.18.2 に無い(1.19.1 から)。
@@ -19,10 +19,10 @@ net/minecraft/network/CipherDecoder.java
 net/minecraft/network/CipherEncoder.java
 net/minecraft/server/dedicated/DedicatedPlayerList.java
 net/minecraft/server/dedicated/DedicatedServerSettings.java
-# CraftBukkit は WorldUpgrader に次元の型の鍵を渡す形に替えている。vanilla の Main.forceUpgrade は Level の鍵を渡す
+# CraftBukkit は WorldUpgrader に次元の型のキーを渡す形に替えている。vanilla の Main.forceUpgrade は Level のキーを渡す
 net/minecraft/util/worldupdate/WorldUpgrader.java
 net/minecraft/world/entity/Marker.java
-# 1.17.1 は rule が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のまま組む
+# 1.17.1 は rule が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のままコンパイルする
 # WrappedGoal(EnumSet を返す上書き)と噛み合わない
 net/minecraft/world/entity/ai/goal/Goal.java
 net/minecraft/world/entity/ai/goal/GoalSelector.java
@@ -33,7 +33,7 @@ net/minecraft/world/entity/ai/sensing/PlayerSensor.java
 net/minecraft/world/entity/ai/behavior/WorkAtComposter.java
 net/minecraft/world/entity/animal/Fox.java
 net/minecraft/world/level/NaturalSpawner.java
-# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数のメソッドが無い)。vanilla のまま組む
+# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数のメソッドが無い)。vanilla のままコンパイルする
 # Fox / CaveVinesBlock / CaveVinesPlantBlock は vanilla の 3 引数のメソッドを呼ぶ
 net/minecraft/world/level/block/CaveVines.java
 net/minecraft/world/level/block/OreBlock.java
@@ -50,44 +50,44 @@ net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
 net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
 net/minecraft/world/entity/ai/navigation/WallClimberNavigation.java
 # 1.16.5: Paper のファイルは、mojang の名前に写したときの重なり(局所変数とラムダの引数が同じ名前になる SummonCommand)や、
-# Paper が足した別名の上書き(EndPodiumFeature / SpikeFeature の place、LootPoolEntryContainer)で組めない。触らないので vanilla のまま組む
+# Paper が足した別名の上書き(EndPodiumFeature / SpikeFeature の place、LootPoolEntryContainer)でコンパイルできない。触らないので vanilla のままコンパイルする
 net/minecraft/server/commands/SummonCommand.java
 net/minecraft/world/level/levelgen/feature/EndPodiumFeature.java
 net/minecraft/world/level/levelgen/feature/SpikeFeature.java
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
 # 1.16.5: CraftBukkit は PortalShape の createPortalInfo に引数を足し、createPortalBlocks を createPortal(UseOnContext) に替えている。
-# vanilla の Entity と BaseFireBlock は vanilla のメソッドを呼ぶので、vanilla のまま組む
+# vanilla の Entity と BaseFireBlock は vanilla のメソッドを呼ぶので、vanilla のままコンパイルする
 net/minecraft/world/level/portal/PortalShape.java
 
 # 1.14.4 の Paper は Vec3i.getX を final にしている。vanilla の BlockPos.MutableBlockPos が上書きするので vanilla のまま
 net/minecraft/core/Vec3i.java
 
-# 1.14.4 の Paper の AbstractProperty は、vanilla の欄 hashCode(Integer)を残したまま同じ名前の final int の欄を足していて、
-# mojang の名前に写すと 2 つが重なってコンパイルが通らない(spigot の名前では vanilla の欄が難読化名なので重ならない)
+# 1.14.4 の Paper の AbstractProperty は、vanilla のフィールド hashCode(Integer)を残したまま同じ名前の final int のフィールドを足していて、
+# mojang の名前に写すと 2 つが重なってコンパイルが通らない(spigot の名前では vanilla のフィールドが難読化名なので重ならない)
 net/minecraft/world/level/block/state/properties/AbstractProperty.java
 
-# rule が触らないので Paper のファイルで組まれ、後処理で公式に戻る。そのとき Paper が足した宣言が消え、
-# Shifu の組んだクラスからの参照が残る(LinkCheck の欠け)。vanilla の木から組めば、閉包が要る宣言だけを足す。
+# rule が触らないので Paper のファイルでコンパイルされ、後処理で公式に戻る。そのとき Paper が足した宣言が消え、
+# Shifu のコンパイルしたクラスからの参照が残る(LinkCheck の欠け)。vanilla のツリーからコンパイルすれば、閉包が要る宣言だけを足す。
 #   SharedConstants.getGameVersion — ChunkSerializer の CURRENT_DATA_VERSION の初期化が呼ぶ
 #   LevelWriter.addEntity(Entity, SpawnReason) — EntityType.spawnCreature が呼ぶ(CraftBukkit は default で足している)
 net/minecraft/SharedConstants.java
 net/minecraft/world/level/LevelWriter.java
 
-# Paper の PacketEncoder は入れ子の PacketTooLargeException を足し、その構築子が Paper の欄 MAX_PACKET_SIZE を読む。
-# rule が触らないので PacketEncoder は後処理で公式に戻り、入れ子だけが残って欄の参照が欠ける(LinkCheck)。
-# 投げるのは Paper の PacketEncoder だけで、Shifu の Connection は入れ子を読まない。vanilla の木から組んで入れ子を作らない
+# Paper の PacketEncoder は入れ子の PacketTooLargeException を足し、そのコンストラクタが Paper のフィールド MAX_PACKET_SIZE を読む。
+# rule が触らないので PacketEncoder は後処理で公式に戻り、入れ子だけが残ってフィールドの参照が欠ける(LinkCheck)。
+# 投げるのは Paper の PacketEncoder だけで、Shifu の Connection は入れ子を読まない。vanilla のツリーからコンパイルして入れ子を作らない
 net/minecraft/network/PacketEncoder.java
 
 # 1.14.2 の Paper は GameRules の型の表を LinkedHashMap に替え(Optimize GameRules)、vanilla の method_8354 を
-# getGameRules() にしている。後処理で公式に戻ると Paper の宣言が消えるので、vanilla の木から組む
-# (CraftWorld は patches/adapter で vanilla の method_8354 を読む)。Paper の GameRuleCommand も getGameRules() を呼ぶので vanilla から組む
+# getGameRules() にしている。後処理で公式に戻ると Paper の宣言が消えるので、vanilla のツリーからコンパイルする
+# (CraftWorld は patches/adapter で vanilla の method_8354 を読む)。Paper の GameRuleCommand も getGameRules() を呼ぶので vanilla からコンパイルする
 net/minecraft/world/level/GameRules.java
 net/minecraft/server/commands/GameRuleCommand.java
-# createWorld が Dimension を触る(shifuType)。Paper の子クラスは getType を消しているので、組むときも vanilla の形にする
+# createWorld が Dimension を触る(shifuType)。Paper の子クラスは getType を消しているので、コンパイルするときも vanilla の形にする
 net/minecraft/world/level/dimension/NormalDimension.java
 net/minecraft/world/level/dimension/NetherDimension.java
 net/minecraft/world/level/dimension/end/TheEndDimension.java
-# Paper のファイルは mojang の名前に写すと 1 つのファイルの中で名前が重なり、Paper のファイルのままでは組めない
+# Paper のファイルは mojang の名前に写すと 1 つのファイルの中で名前が重なり、Paper のファイルのままではコンパイルできない
 # (Advancement.Builder.addCriterion の引数 criterion が 2 つ、StoredUserList.setEnabled が 2 つ)。
 net/minecraft/advancements/Advancement.java
 net/minecraft/server/players/StoredUserList.java

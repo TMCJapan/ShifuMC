@@ -1,18 +1,18 @@
 """前の段(access、narrow、shim、hand)を lock で当てる。
 
-当てる順は closure.sh と同じで access -> narrow -> shim -> hand。照合する木は、vanilla の基点に
-add_new_files と make_shim(classic は make_classic_shim と、その出力を当てたもの)まで済ませた木
-(tools/rules/pretree.py の base)。各段は前の段を当てた後の木で照合する。lock は versions/<バージョン>/pretree.lock。
+当てる順は closure.sh と同じで access -> narrow -> shim -> hand。照合するツリーは、vanilla の基点に
+add_new_files と make_shim(classic は make_classic_shim と、その出力を当てたもの)まで済ませたツリー
+(tools/rules/pretree.py の base)。各段は前の段を当てた後のツリーで照合する。lock は versions/<バージョン>/pretree.lock。
 
-access(書式 C)は宣言の行をまず字下げ込みで探し、
+access(書式 C)は宣言の行をまずインデント込みで探し、
 無ければ前後の空白と final を落として探す。見つかった数が count(既定 1)と違えば止める。
 narrow(書式 B)は anchors.apply_replace_stage で当てる。
 
-shim と hand(書式 D)は、塊を目印の型の本体の閉じ括弧の
-直前に入れる。shim は hand に同じ (ファイル, 名前) の塊があるものと、access が広げる名前(line: の rule)を
+shim と hand(書式 D)は、ブロックを目印の型の本体の閉じ括弧の
+直前に入れる。shim は hand に同じ (ファイル, 名前) のブロックがあるものと、access が広げる名前(line: の rule)を
 足さない(譲る)。どちらの段も、型の直下に同じ名前と引数の型の宣言が既にあれば足さない。
 
-lock には、rule・塊ごとに照合先のファイル、そのファイルの段の前の中身の sha1 と、access は当たった行、
+lock には、rule・ブロックごとに照合先のファイル、そのファイルの段の前の中身の sha1 と、access は当たった行、
 shim と hand は入れた閉じ括弧の行か、入れなかった理由(yield = 譲った、exists = 既にある、
 no-body = 型の本体が無い、no-file = ファイルが無い)を書く。apply は同じ照合をやり直し、lock と
 一つでも違えば止める。
@@ -39,11 +39,11 @@ SKIPS = ("yield", "exists", "no-body", "no-file")
 HEADER = """\
 # Shifu pretree.lock {version}
 # tools/shifu.py resolve {version} が書く。手で直さない。
-# rule・塊ごとに、照合先のファイル、そのファイルの段を当てる前の中身の sha1(改行を LF にそろえた中身)。
+# rule・ブロックごとに、照合先のファイル、そのファイルの段を当てる前の中身の sha1(改行を LF にそろえた中身)。
 # access と narrow は当たった行(1 始まり)と、照合した宣言の行(widen / unfinal)か replace。
 # shim と hand は、入れた閉じ括弧の行(at)か、入れなかった理由(skip: yield は譲った、exists は既にある、
 # no-body は型の本体が無い、no-file はファイルが無い)。
-# 照合した木: access は make_shim まで当てた木(tools/rules/pretree.py の base)、narrow は access の後、
+# 照合したツリー: access は make_shim まで当てたツリー(tools/rules/pretree.py の base)、narrow は access の後、
 # shim は narrow の後、hand は shim の後。
 """
 
@@ -147,7 +147,7 @@ def widened(selected):
 
 
 def existing(lines, body, name):
-    """その型の直下に既にある、その名前の宣言の鍵(make_shim.key_of と同じ名前 + 引数の型)。"""
+    """その型の直下に既にある、その名前の宣言のキー(make_shim.key_of と同じ名前 + 引数の型)。"""
     start, end, depth = body
     out = set()
 
@@ -200,19 +200,19 @@ def body_for(lines, owner, old=False):
 
 
 def inserted(block):
-    """木に入れる行。目印の代わりの 2 行と、初期化子の無い final を外した塊。"""
+    """ツリーに入れる行。目印の代わりの 2 行と、初期化子の無い final を外したブロック。"""
     lines = ["", f"    // Shifu - {block.name}"] + block.lines
 
     return [line for text in lines for line in ms.unfinal([text])]
 
 
 # 26.1.1 から 26.3 は当て方が違う。所有クラスの本体を名前で探さず、
-# 既にあるかを、塊の宣言の行(初期化子の無い final を外した形も)がファイルのどこかにあるかで見る
+# 既にあるかを、ブロックの宣言の行(初期化子の無い final を外した形も)がファイルのどこかにあるかで見る
 OLD_ADDS = rulefile.Range.parse("26.1.1..26.3")
 
 
 def place_adds(lines, blocks, yields, old=False):
-    """塊ごとの (入れる閉じ括弧の行 0 始まり, 入れない理由) と、入れた後の行。理由が None なら入れる。
+    """ブロックごとの (入れる閉じ括弧の行 0 始まり, 入れない理由) と、入れた後の行。理由が None なら入れる。
 
     old は OLD_ADDS のバージョンの見方。
     """
@@ -258,7 +258,7 @@ def place_adds(lines, blocks, yields, old=False):
 
 
 def apply_adds(tree, groups, yields):
-    """lock を使わずに書式 D を当てる(make_classic_shim の出力を当てるときに使う)。groups は [(対象, 塊の並び)]。"""
+    """lock を使わずに書式 D を当てる(make_classic_shim の出力を当てるときに使う)。groups は [(対象, ブロックの並び)]。"""
     for target, blocks in groups:
         path = os.path.join(tree, target.replace("/", os.sep))
 
@@ -300,7 +300,7 @@ def walk(root, suffix):
 
 
 def load_rules(patches):
-    """{段: rule か塊の並び}。access と narrow は rulefile.Rule、shim と hand は rulefile.Block。"""
+    """{段: rule かブロックの並び}。access と narrow は rulefile.Rule、shim と hand は rulefile.Block。"""
     out = {}
 
     for stage in ("access", "narrow"):
@@ -315,7 +315,7 @@ def load_rules(patches):
 
 
 def selected(rules, version):
-    """version で当てる {段: 並び}。access と narrow は Selected、shim と hand は塊。"""
+    """version で当てる {段: 並び}。access と narrow は Selected、shim と hand はブロック。"""
     out = {}
 
     for stage in ("access", "narrow"):
@@ -330,7 +330,7 @@ def selected(rules, version):
 
 
 def yields_for(chosen):
-    """shim が譲る (対象, 名前)。hand の塊と access の line: の rule。"""
+    """shim が譲る (対象, 名前)。hand のブロックと access の line: の rule。"""
     return {(block.target, block.name) for block in chosen["hand"]} | widened(chosen["access"])
 
 
@@ -364,7 +364,7 @@ def groups_by_target(items, target=lambda one: one.target):
 
 
 def run_access(tree, rules, found):
-    """access を木に当て、found に Entry を足す。止まれば LookupError。"""
+    """access をツリーに当て、found に Entry を足す。止まれば LookupError。"""
     for target, group in sorted(groups_by_target(rules).items()):
         text = tree.get(target)
         sha1 = sha1_of(text)
@@ -423,7 +423,7 @@ def run_narrow(tree, rules, found, resolving, entries, lenient=False):
 
 
 def run_adds(tree, blocks, yields, found, old=False):
-    """shim か hand を当てる。ファイルの並びは塊の並び順(ファイルごとに別々に当たる)。"""
+    """shim か hand を当てる。ファイルの並びはブロックの並び順(ファイルごとに別々に当たる)。"""
     for target, group in groups_by_target(blocks).items():
         try:
             text = tree.get(target)
@@ -482,7 +482,7 @@ def describe(entry):
 
 
 def write(tree):
-    """run で書き換えた中身を木に書く。書いたファイルの数。"""
+    """run で書き換えた中身をツリーに書く。書いたファイルの数。"""
     for target, text in tree.text.items():
         with open(tree.path(target), "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
@@ -545,7 +545,7 @@ def parse_lock(text):
         value = value.strip()
 
         if entry is None:
-            raise ValueError(f"pretree.lock:{number}: [id] の前に欄がある")
+            raise ValueError(f"pretree.lock:{number}: [id] の前にフィールドがある")
 
         if key == "file":
             entry.target = value
@@ -566,7 +566,7 @@ def parse_lock(text):
             entry.head = key
             body = entry.text
         else:
-            raise ValueError(f"pretree.lock:{number}: 知らない欄 {key!r}")
+            raise ValueError(f"pretree.lock:{number}: 知らないフィールド {key!r}")
 
     for entry in entries:
         rulefile.trim(entry.text)

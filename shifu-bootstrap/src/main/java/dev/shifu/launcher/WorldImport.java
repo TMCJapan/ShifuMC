@@ -1234,8 +1234,8 @@ final class WorldImport {
 		} else {
 			copyWorldGenSettings(serverDir, serverDir.resolve(levelName), record);
 
-			// 持ち込んだときだけ。world-data = per-world でも、Shifu の主世界の行商人の湧きは vanilla と同じく world/data の
-			// wandering_trader.dat を読み書きする(Paper は主世界の次元のフォルダ)ので、Paper の値をそこへ写して続きにする。
+			// 持ち込んだときだけ。world-data = per-world でも、Shifu のオーバーワールドの行商人の湧きは vanilla と同じく world/data の
+			// wandering_trader.dat を読み書きする(Paper はオーバーワールドの次元のフォルダ)ので、Paper の値をそこへ写して続きにする。
 			if (!record.isEmpty()) {
 				copyWanderingTrader(serverDir, serverDir.resolve(levelName), record);
 			}
@@ -2666,7 +2666,7 @@ final class WorldImport {
 
 // WorldImport.copyWanderingTrader @26.1.1
 	/**
-	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
+	 * Paper のオーバーワールドの wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
 	 * (読んだ位置(Paper 26.1.1): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:362、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
@@ -2687,7 +2687,7 @@ final class WorldImport {
 
 // WorldImport.copyWanderingTrader @26.1.2
 	/**
-	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
+	 * Paper のオーバーワールドの wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
 	 * (読んだ位置(Paper 26.1.2): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:361、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
@@ -2708,7 +2708,7 @@ final class WorldImport {
 
 // WorldImport.copyWanderingTrader @26.2
 	/**
-	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
+	 * Paper のオーバーワールドの wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
 	 * (読んだ位置(Paper 26.2): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:336、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
@@ -2729,7 +2729,7 @@ final class WorldImport {
 
 // WorldImport.copyWanderingTrader @26.3..
 	/**
-	 * Paper の主世界の wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
+	 * Paper のオーバーワールドの wandering_trader.dat を world/data/minecraft/ へ写す。写すだけで、Paper の側は残す。
 	 * (読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/server/MinecraftServer.java.patch:337、
 	 * new WanderingTraderSpawner(savedDataStorage) の savedDataStorage は次元のフォルダの data)
 	 */
@@ -2749,7 +2749,7 @@ final class WorldImport {
 	}
 
 	/**
-	 * world-data を per-world に書き換え、書き換える前の値を記録の world-data.before に残す(鍵が無かったときは空)。
+	 * world-data を per-world に書き換え、書き換える前の値を記録の world-data.before に残す(キーが無かったときは空)。
 	 * 移す前・写す前に呼ぶ。移したあとで書き換えに失敗すると、次の起動では移すものが無いので、
 	 * 移したフォルダのまま world-data = vanilla で起動してしまう。
 	 */

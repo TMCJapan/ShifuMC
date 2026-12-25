@@ -136,9 +136,9 @@ final class ServerLaunch {
 		command.add("-Dshifu.proxyLogin=" + config.proxyLogin());
 
 		// Paper 1.18 の CraftBukkit の Main は、Java 17 より新しいと「Unsupported Java detected」で止まる。
-		// 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動するので、Paper の逃げ道の旗を渡す
+		// 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動するので、Paper の逃げ道のフラグを渡す
 		// (読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/Main.java:227-229。
-		// 1.18.2 の Paper はこの上限を持たず、旗を読むのはこの判定だけ)
+		// 1.18.2 の Paper はこの上限を持たず、フラグを読むのはこの判定だけ)
 		command.add("-DPaper.IgnoreJavaVersion=true");
 
 		if (namespace != null) {
@@ -189,9 +189,9 @@ final class ServerLaunch {
 		command.add("-Dshifu.proxyLogin=" + config.proxyLogin());
 
 		// Paper 1.18.1 の CraftBukkit の Main は、Java 17 より新しいと「Unsupported Java detected」で止まる。
-		// 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動するので、Paper の逃げ道の旗を渡す
+		// 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動するので、Paper の逃げ道のフラグを渡す
 		// (読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/Main.java:225-227。
-		// 1.18.2 の Paper はこの上限を持たず、旗を読むのはこの判定だけ)
+		// 1.18.2 の Paper はこの上限を持たず、フラグを読むのはこの判定だけ)
 		command.add("-DPaper.IgnoreJavaVersion=true");
 
 		if (namespace != null) {
@@ -242,7 +242,7 @@ final class ServerLaunch {
 		command.add("-Dshifu.proxyLogin=" + config.proxyLogin());
 
 		// 1.17.1 以前の CraftBukkit の Main は、Java 17 より新しいと「Unsupported Java detected」で止まる。
-		// 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動するので、Paper の逃げ道の旗を渡す
+		// 起動側は Java 21 以上で動き、サーバーも同じ JVM で起動するので、Paper の逃げ道のフラグを渡す
 		// (Paper 1.17.1 の org.bukkit.craftbukkit.Main が Paper.IgnoreJavaVersion を見る)
 		if (PaperArtifacts.beforeBundler(config.minecraftVersion())) {
 			command.add("-DPaper.IgnoreJavaVersion=true");

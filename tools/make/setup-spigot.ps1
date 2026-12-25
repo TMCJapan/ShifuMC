@@ -1,17 +1,17 @@
 ﻿# 1.16.5 以前の Paper から、Shifu が使う mojang 名の Paper-API / Paper-Server を作る。
 #
-#     powershell -File tools\make\setup-spigot.ps1 -Paper <Paper の作業場> -Jdk8 "<JDK 8 のフォルダ>" -Template <雛形>
+#     powershell -File tools\make\setup-spigot.ps1 -Paper <Paper の作業ディレクトリ> -Jdk8 "<JDK 8 のフォルダ>" -Template <雛形>
 #
 # tools/make/setup-spigot.sh が呼ぶ。雛形は tools/make/paperweight-spigot の dependencies を versions/<バージョン>/version.toml で埋めたもの。
 #
 # 前提: -Paper にそのバージョンの最後の Paper のクローンがあり、work/BuildData と work/Bukkit などの submodule が取れていること。
 #
-# 1. tools/make/setup_spigot.py が Paper のスクリプトと同じ順で spigot 名の木(spigot/Paper-API、spigot/Paper-Server)を作り、
+# 1. tools/make/setup_spigot.py が Paper のスクリプトと同じ順で spigot 名のツリー(spigot/Paper-API、spigot/Paper-Server)を作り、
 #    雛形の gradle を置いて、paperweight 1.2.0 が読む並べ方にする
 # 2. paperweight 1.2.0 の applyApiPatches / applyServerPatches で mojang の名前に写す。Spigot の段は
-#    setup_spigot.py が作ったものを使うので飛ばす。対応表の欄は tools/make/fix_spigot_fields.py で直してから写す
+#    setup_spigot.py が作ったものを使うので飛ばす。対応表のフィールドは tools/make/fix_spigot_fields.py で直してから写す
 #
-# vanilla の木はこのあと tools\make\vanilla-tree.ps1 で作る。rule を書くときの材料(sources)は、vanilla の木ができてから
+# vanilla のツリーはこのあと tools\make\vanilla-tree.ps1 で作る。rule を書くときの材料(sources)は、vanilla のツリーができてから
 # tools/make/make_classic_sources.py で作る(tools/make/setup-classic.sh の 4. と同じ)。
 # このファイルは BOM 付き UTF-8 で保存する(PowerShell 5.1 は BOM 無しを ANSI として読む)。
 param(
@@ -41,7 +41,7 @@ function Gradle([string] $name, [string] $done, [string[]] $tasks) {
     # 作り直すときは前の回の出力が残っている。この段を始めたあとに書かれたものだけを、できた印にする
     # (1.15.2 の作り直しで applyServerPatches が「You must have git installed」で落ちたのに、前の回の
     # MinecraftServer.java を見て通ったことにし、古い対応表で写した Paper-Server のまま先へ進んだ)
-    # 印が新しくても、段の中の git で落ちると作業木が途中のまま残る(1.15 の applyServerPatches は最後の tag base で、
+    # 印が新しくても、段の中の git で落ちると作業ツリーが途中のまま残る(1.15 の applyServerPatches は最後の tag base で、
     # 1.14.1 の applyApiPatches / applyServerPatches は checkoutRepoFromUpstream で落ちた)。ログに BUILD SUCCESSFUL が
     # あるときだけ印を認める
     $start = Get-Date
@@ -64,12 +64,12 @@ if ($LASTEXITCODE -ne 0) { throw "setup_spigot.py exit $LASTEXITCODE" }
 
 if (-not (Test-Path (Join-Path $Paper "Paper-API\.git"))) {
     Gradle "api" (Join-Path $Paper "Paper-API\src") @("applyApiPatches", "--stacktrace")
-    # Paper-MojangAPI を Spigot-API の作業木に重ねるのは、Paper-API ができてから
+    # Paper-MojangAPI を Spigot-API の作業ツリーに重ねるのは、Paper-API ができてから
     python -u (Join-Path $PSScriptRoot "setup_spigot.py") $Paper $template
     if ($LASTEXITCODE -ne 0) { throw "setup_spigot.py exit $LASTEXITCODE" }
 }
 
-# paperweight 1.2.0 は欄の spigot の名前に mojang の名前を入れる(1.17 の Spigot の形)。1.16.5 以前の
+# paperweight 1.2.0 はフィールドの spigot の名前に mojang の名前を入れる(1.17 の Spigot の形)。1.16.5 以前の
 # spigot の名前に書き直してから、generateSpigotMappings を飛ばして名前を付け直す(理由は fix_spigot_fields.py)
 Gradle "mappings" (Join-Path $Paper ".gradle\caches\paperweight\mappings\spigot-mojang+yarn.tiny") @("generateSpigotMappings", "--stacktrace")
 python -u (Join-Path $PSScriptRoot "fix_spigot_fields.py") $Paper

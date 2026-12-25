@@ -19,8 +19,8 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 /**
  * hasPlayedBefore、getFirstPlayed、getLastPlayed、getLastSeen の元になる、プレイヤーのデータの読み書き。
  *
- * <p>Paper は playerdata に bukkit と Paper の欄を足す。Shifu はプラグインが 1 つも無いときは書かず、ファイルの中身を vanilla の
- * ままにする。欄の無いファイルを読んだときは、Paper と同じくファイルの更新日時を最初に入った日時とみなす。
+ * <p>Paper は playerdata に bukkit と Paper のフィールドを足す。Shifu はプラグインが 1 つも無いときは書かず、ファイルの中身を vanilla の
+ * ままにする。フィールドの無いファイルを読んだときは、Paper と同じくファイルの更新日時を最初に入った日時とみなす。
  */
 public final class PlayedData {
     private PlayedData() {

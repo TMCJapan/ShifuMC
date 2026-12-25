@@ -20,12 +20,12 @@ import net.minecraft.commands.CommandSourceStack;
 /**
  * vanilla のコマンドの {@code minecraft:<名前>} の別名を、プラグインの API から引けるようにする。
  *
- * <p>Paper は {@code Commands} の構築子の末尾で、根の全部の子に {@code minecraft:<名前>} の別名を足す。
+ * <p>Paper は {@code Commands} のコンストラクタの末尾で、根の全部の子に {@code minecraft:<名前>} の別名を足す。
  * {@code Bukkit.dispatchCommand} と {@code CommandMap}({@code BukkitBrigForwardingMap})は根の子を名前で
  * 引くので、Paper では {@code minecraft:list} で vanilla の list を引ける。
  *
- * <p>Shifu は vanilla の dispatcher の木に別名を足さない。足すと、プラグインが無くても {@code /help} の一覧、
- * 補完、クライアントへ送る木が vanilla と変わる。代わりに、Paper と同じ形の別名だけを根に持つ dispatcher を
+ * <p>Shifu は vanilla の dispatcher のツリーに別名を足さない。足すと、プラグインが無くても {@code /help} の一覧、
+ * 補完、クライアントへ送るツリーが vanilla と変わる。代わりに、Paper と同じ形の別名だけを根に持つ dispatcher を
  * 別に作り、API の側({@code ApiMirrorRootNode}、{@code VanillaCommandWrapper}、{@code CraftServer.dispatchCommand})
  * から引く。差し込む位置は {@code patches/adapter/minecraft-namespace.rules}。
  */
@@ -36,7 +36,7 @@ public final class MinecraftNamespace {
     }
 
 // MinecraftNamespace.Made @26.4.1..
-    /** 別名を作ったときの vanilla の dispatcher、別名だけを根に持つ dispatcher、別名の解析用と補完用の木。 */
+    /** 別名を作ったときの vanilla の dispatcher、別名だけを根に持つ dispatcher、別名の解析用と補完用のツリー。 */
     private record Made(CommandDispatcher<CommandSourceStack> vanilla, CommandDispatcher<CommandSourceStack> aliases,
                         net.minecraft.commands.ParseBox parse, net.minecraft.commands.SuggestionBox suggest) {
     }
@@ -106,9 +106,9 @@ public final class MinecraftNamespace {
 
 // MinecraftNamespace.build @26.4.1..
     /**
-     * {@code ReloadableServerResources} の構築子から。{@code Commands} を作った直後で、プラグインのコマンドはまだ無い。
+     * {@code ReloadableServerResources} のコンストラクタから。{@code Commands} を作った直後で、プラグインのコマンドはまだ無い。
      * 根の子のうち vanilla のコマンドに、Paper と同じくノードを丸ごと写した別名({@code PaperBrigadier.copyLiteral})を作る。
-     * 別名は {@code Commands} の変換器で解析用と補完用の木にも変換する。プラグインが別名へ redirect したときに、
+     * 別名は {@code Commands} の変換器で解析用と補完用のツリーにも変換する。プラグインが別名へ redirect したときに、
      * 変換器が行き先を引ける。
      */
     public static void build(final net.minecraft.commands.Commands commands) {
@@ -264,7 +264,7 @@ public final class MinecraftNamespace {
     }
 
 // MinecraftNamespace.suggest @26.4.1..
-    /** {@code VanillaCommandWrapper.tabComplete} から。{@link #parse} と同じことを補完用の木でする。 */
+    /** {@code VanillaCommandWrapper.tabComplete} から。{@link #parse} と同じことを補完用のツリーでする。 */
     public static net.minecraft.commands.SuggestionBox.Result suggest(final net.minecraft.commands.Commands commands,
                                                                       final net.minecraft.commands.SuggestionBox.Result result,
                                                                       final String command,
@@ -317,8 +317,8 @@ public final class MinecraftNamespace {
     }
 
     /**
-     * Paper の別名の塊が対象にするのは、{@code Commands} の構築子が登録した vanilla のコマンド。Shifu の根には、
-     * 同じ構築子の中({@code setConsumer} の呼び出しの直前)で Fabric API の {@code CommandRegistrationCallback} が
+     * Paper の別名のコードブロックが対象にするのは、{@code Commands} のコンストラクタが登録した vanilla のコマンド。Shifu の根には、
+     * 同じコンストラクタの中({@code setConsumer} の呼び出しの直前)で Fabric API の {@code CommandRegistrationCallback} が
      * 足した MOD のコマンドも並ぶので、実行({@code executes})の型の名前で分ける。実行はラムダかメソッド参照で、
      * 型の名前はそれを書いたクラスの名前で始まる({@code net.minecraft.server.commands.ListPlayersCommand$$Lambda/...})。
      */

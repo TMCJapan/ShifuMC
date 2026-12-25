@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""無名クラスが捕まえた欄の名前が、公式のバイトコードと食い違っていないかを見る。
+"""無名クラスが捕まえたフィールドの名前が、公式のバイトコードと食い違っていないかを見る。
 
     python tools/make/check_synthetic_names.py <コンパイル済みクラスの置き場> <Mojang の jar>
 
@@ -9,13 +9,13 @@
 **ソースファイル単位**で決める。外側のメソッドに 1 行足すと、同じファイルの
 **無名クラスまで** Shifu のコンパイル結果になる。
 
-無名クラスが捕まえた局所変数は、javac が `val$<局所変数名>` という合成の欄にする。
-逆コンパイラが付けた局所変数の名前は Mojang のものと違うので、欄の名前も変わる。
+無名クラスが捕まえた局所変数は、javac が `val$<局所変数名>` という合成のフィールドにする。
+逆コンパイラが付けた局所変数の名前は Mojang のものと違うので、フィールドの名前も変わる。
 
     Mojang:  val$base                    (局所変数 base)
     Shifu:   val$literalArgumentBuilder  (逆コンパイラが付けた名前)
 
-Fabric の MOD はその合成の欄を intermediary の名前で `@Shadow` する。
+Fabric の MOD はその合成のフィールドを intermediary の名前で `@Shadow` する。
 橋(intermediary -> mojmap)は Mojang の名前を持っているので、名前が変わると
 
     @Shadow field field_19419 was not located in the target class …$1
@@ -28,7 +28,7 @@ Fabric の MOD はその合成の欄を intermediary の名前で `@Shadow` す�
 ## 出るもの
 
 Shifu が持っているクラスのうち、公式にも同じ名前のクラスがあって、
-`val$` の欄の並びが違うものを出す。0 件なら MOD 側から見て名前は同じ。
+`val$` のフィールドの並びが違うものを出す。0 件なら MOD 側から見て名前は同じ。
 """
 import os
 import sys
@@ -38,10 +38,10 @@ import paths
 
 
 def val_fields(data):
-    """クラスのバイト列から `val$…` の欄の名前を順に取り出す。
+    """クラスのバイト列から `val$…` のフィールドの名前を順に取り出す。
 
     定数プールを読まずに、`val$` で始まる UTF-8 の定数を拾うだけで足りる。
-    合成の欄の名前はそこにしか出てこない。
+    合成のフィールドの名前はそこにしか出てこない。
     """
     out = []
     at = 0

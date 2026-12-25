@@ -1,18 +1,18 @@
 # Bukkit 層の配線。vanilla の行は変えない。
 
-# 門で世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.14〜1.15.2)。
+# ポータルで世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.14〜1.15.2)。
 #
 # vanilla の changeDimension は行き先の世界に新しい実体を作って restoreFrom で中身を写し、
 # 古い実体を消す。Paper の changeDimension は CraftBukkit の teleportTo へ渡り、新しい実体を
 # 世界に入れた直後に古い実体の CraftEntity を付け替える。Shifu では CraftEntity.teleport が通る
-# teleportTo(classic-shim が Paper から写したもの)にだけ付け替えがあり、門が通る vanilla の
-# changeDimension には無い。門をくぐったあと、プラグインが持っている Entity が消えた古い実体を
+# teleportTo(classic-shim が Paper から写したもの)にだけ付け替えがあり、ポータルが通る vanilla の
+# changeDimension には無い。ポータルをくぐったあと、プラグインが持っている Entity が消えた古い実体を
 # 指したまま残る(getWorld() が元の世界、isDead() が true)。
 #
 # 付け替えるのは CraftEntity が既にあるときだけ。Paper は getBukkitEntity() で作ってでも付け替えるが、
 # 無ければその実体の Entity を持っているプラグインはいないので、結果は同じ。
 # 1.14 の CraftEntity.getEntity は知らない型で AssertionError を投げる(MOD の実体)ので、
-# vanilla の門の道では作らない。
+# vanilla のポータルの道では作らない。
 #
 # 読んだ位置(Paper 1.14):
 #   Paper-Server c3c13878:src/main/java/net/minecraft/server/Entity.java:2509-2512(a(DimensionManager) が teleportTo へ渡す)
@@ -30,13 +30,13 @@ insert-after:
 
 # Bukkit 層の配線。vanilla の行は変えない。
 
-# 門で世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.16.1〜1.18)。
+# ポータルで世界をまたいだ実体に、古い実体の CraftEntity を付け替える(1.16.1〜1.18)。
 #
 # vanilla の changeDimension は行き先の世界に新しい実体を作って restoreFrom で中身を写し、
 # 古い実体を消す。Paper の changeDimension は CraftBukkit の teleportTo へ渡り、新しい実体を
 # 世界に入れ、エンドなら黒曜石の足場を作ったあとで、古い実体の CraftEntity を付け替える。
 # Shifu では CraftEntity.teleport が通る teleportTo(classic-shim が Paper から写したもの)にだけ
-# 付け替えがあり、門が通る vanilla の changeDimension には無い。門をくぐったあと、プラグインが
+# 付け替えがあり、ポータルが通る vanilla の changeDimension には無い。ポータルをくぐったあと、プラグインが
 # 持っている Entity が消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
 #
 # entity の if を閉じたあと、removeAfterChangingDimensions の前に置く。vanilla は足場の if を閉じてから
@@ -50,7 +50,7 @@ insert-after:
 #
 # 付け替えるのは CraftEntity が既にあるときだけ。Paper は getBukkitEntity() で作ってでも付け替えるが、
 # 無ければその実体の Entity を持っているプラグインはいないので、結果は同じ。
-# CraftEntity.getEntity は知らない型で AssertionError を投げる(MOD の実体)ので、vanilla の門の道では作らない。
+# CraftEntity.getEntity は知らない型で AssertionError を投げる(MOD の実体)ので、vanilla のポータルの道では作らない。
 #
 # 読んだ位置(Paper 1.18):
 #   Paper-Server 62e1ced1b:src/main/java/net/minecraft/world/entity/Entity.java:3166-3169(changeDimension が teleportTo へ渡す)
@@ -77,7 +77,7 @@ insert:
 #
 # vanilla は実体が世界をまたぐと、teleportCrossDimension で行き先の世界に新しい実体を作り、
 # restoreFrom で中身を写して古い実体を消す。Paper は restoreFrom の頭で付け替える。
-# Shifu の restoreFrom は vanilla のまま。CraftEntity.teleport も門も vanilla の
+# Shifu の restoreFrom は vanilla のまま。CraftEntity.teleport もポータルも vanilla の
 # teleport(TeleportTransition) を通るので、どちらで移っても、プラグインが持っている Entity が
 # 消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
 #
@@ -110,7 +110,7 @@ insert-after @1.21.4..1.21.11:
 #
 # vanilla は実体が世界をまたぐと、teleportCrossDimension で行き先の世界に新しい実体を作り、
 # restoreFrom で中身を写して古い実体を消す。Paper は restoreFrom の頭で付け替える。
-# Shifu の restoreFrom は vanilla のまま。CraftEntity.teleport も門も vanilla の
+# Shifu の restoreFrom は vanilla のまま。CraftEntity.teleport もポータルも vanilla の
 # teleport(TeleportTransition) を通るので、どちらで移っても、プラグインが持っている Entity が
 # 消えた古い実体を指したまま残る(getWorld() が元の世界、isDead() が true)。
 #

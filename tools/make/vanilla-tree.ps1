@@ -1,20 +1,20 @@
-﻿# 1.17.1 以前の vanilla の木を作る。paperweight 1.2.0 が取った vanilla(filterVanillaJar.jar、
+﻿# 1.17.1 以前の vanilla のツリーを作る。paperweight 1.2.0 が取った vanilla(filterVanillaJar.jar、
 # net/minecraft と com/mojang/math だけ)に codebook で mojang の名前と yarn の引数名、局所変数名を付け、
 # Vineflower で戻して <Paper>/vanilla-src/minecraft/java に 1 コミット(paper Imports)で置く。
 #
-#     powershell -File tools\make\vanilla-tree.ps1 -Paper <Paper の作業場> -Tools <道具の jar の置き場>
+#     powershell -File tools\make\vanilla-tree.ps1 -Paper <Paper の作業ディレクトリ> -Tools <ツールの jar の置き場>
 #
 # tools/make/setup-spigot.sh と、version.toml に vanilla_tree = "codebook" と書いたバージョンの tools/make/setup-classic.sh が呼ぶ。
 # 1.18.2 からの paperweight は jars/minecraft を maven の形(com/mojang/... の下)に置くので、下まで探す。
-# 道具の jar(codebook、AutoRenamingTool、Vineflower)は -Tools に無ければ落とす。
+# ツールの jar(codebook、AutoRenamingTool、Vineflower)は -Tools に無ければ落とす。
 #
-# 1.18.2 の木と同じ名前の付け方になる(局所変数が _boolean、d1、blockPos1 の形)。paperweight の
-# decompileJar(ForgeFlower)の木は局所変数が var1 の形で、1.18.2 から写した rule のアンカーが当たらない。
+# 1.18.2 のツリーと同じ名前の付け方になる(局所変数が _boolean、d1、blockPos1 の形)。paperweight の
+# decompileJar(ForgeFlower)のツリーは局所変数が var1 の形で、1.18.2 から写した rule のアンカーが当たらない。
 #
 # * codebook は引数名を parchment の JSON でしか読まず、引数名が無いと局所変数の名前付け(LvtNamer)も飛ばす。
 #   parchment の無いバージョンもあるので、paperweight が作った official-mojang+yarn.tiny から
-#   tools/make/yarn_to_parchment.py で作る(1.18.2 の木も引数名は yarn)
-# * codebook-cli 1.0.18 は Java 21 向けに組まれている(17 では LinkageError)
+#   tools/make/yarn_to_parchment.py で作る(1.18.2 のツリーも引数名は yarn)
+# * codebook-cli 1.0.18 は Java 21 向けにビルドされている(17 では LinkageError)
 # * Vineflower の -e= のパスが見つからないと黙って捨てられ、ライブラリ無しの出力(raw 型だらけ)になる。
 #   区切りは / に揃える
 # * 出力は @Override を 2 行重ねて出すことがあるので 1 つにする
@@ -26,7 +26,7 @@ param(
     [Parameter(Mandatory = $true)][string] $Tools,
     # codebook: 上に書いた作り方。vineflower: codebook を通さず、paperweight の copyResources.jar を戻す。
     # codebook-joml: codebook と同じだが、Vineflower に org/ の下のライブラリは joml だけを渡す(log4j、commons-lang3、
-    # slf4j は渡さない)。1.19.4 の paper の作業場の木はこの形で、3538 ファイルがすべて一致した。
+    # slf4j は渡さない)。1.19.4 の paper の作業ディレクトリのツリーはこの形で、3538 ファイルがすべて一致した。
     # 全部渡すと 95 ファイル、joml も渡さないと CrossbowItem の setAngleAxis の cast が落ちて 1 ファイルが違った
     [string] $Mode = "codebook"
 )
@@ -53,7 +53,7 @@ $log = Join-Path $Paper "vanilla-decompiled.log"
 
 if ($Mode -eq "vineflower") {
     # 1.20.4 の paperweight(1.5.15)が decompileJar で Vineflower 1.10.1 に渡したのと同じ引数で、
-    # paperweight の copyResources.jar(mojang の名前、AT 済み)を戻す。1.20〜1.20.2 の作業場の木はこれで作ってあった
+    # paperweight の copyResources.jar(mojang の名前、AT 済み)を戻す。1.20〜1.20.2 の作業ディレクトリのツリーはこれで作ってあった
     # (paperweight 1.5.5〜1.5.10 の decompileJar は ForgeFlower)。引数は 1.20.4 の decompileJar.log の 1 行目
     $cfg = Join-Path $Paper "build\tmp\vineflower-libraries.txt"
     New-Item -ItemType Directory -Force (Split-Path $cfg) | Out-Null

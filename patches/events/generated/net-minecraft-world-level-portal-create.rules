@@ -1,14 +1,14 @@
-# PortalCreateEvent。ネザーの門(火を付けた FIRE、行き先に作る NETHER_PAIR)と end の足場(END_PLATFORM)を作るとき。
+# PortalCreateEvent。ネザーポータル(火を付けた FIRE、行き先に作る NETHER_PAIR)と end の足場(END_PLATFORM)を作るとき。
 #
 # Paper は置くブロックを並べてから発火し、取り消されなければ置く。Shifu は vanilla の行を残すので、
 # 置く範囲の前の状態を控えてから vanilla に置かせ、変わったブロックで発火する。取り消されたら(並びから
 # 外されたブロックも)前の状態に戻す。end の足場は vanilla がブロックを壊して落としたあとなので、
-# 落ちた物は戻らない。誰が作ったか(entity)は、門を通った個体を呼ぶ側で置く(火を付けた人は渡さない)。
+# 落ちた物は戻らない。誰が作ったか(entity)は、ポータルを通った個体を呼ぶ側で置く(火を付けた人は渡さない)。
 #
 # 読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/level/portal/PortalShape.java.patch、
 #   PortalForcer.java.patch、levelgen/feature/EndPlatformFeature.java.patch、block/EndPortalBlock.java.patch
 
-# 火を付けて門ができたとき(FIRE)
+# 火を付けてポータルができたとき(FIRE)
 file @..1.16.1: net/minecraft/world/level/block/NetherPortalBlock.java
 file @1.16.2..: net/minecraft/world/level/portal/PortalShape.java
 vars: level
@@ -72,7 +72,7 @@ insert-after @1.16.2..1.21.1:
 insert-after @1.21.3..:
     dev.shifu.event.BlockEvents.portalCreated($level, shifuPortal, org.bukkit.event.world.PortalCreateEvent.CreateReason.FIRE);
 
-# 行き先に門を作るとき(NETHER_PAIR)。置く範囲は vanilla と同じ式で決める(足場と枠を含む)
+# 行き先にポータルを作るとき(NETHER_PAIR)。置く範囲は vanilla と同じ式で決める(足場と枠を含む)
 versions: 1.16.2..
 file: net/minecraft/world/level/portal/PortalForcer.java
 vars: o closestFullDistanceSqr minStartY
@@ -129,7 +129,7 @@ insert:
 insert-after:
     dev.shifu.event.BlockEvents.portalEntity(null);
 
-# end の足場(END_PLATFORM)。Paper は門を通った個体があるときだけ出す(世界の生成では出さない)
+# end の足場(END_PLATFORM)。Paper はポータルを通った個体があるときだけ出す(世界の生成では出さない)
 versions: 1.21..
 file: net/minecraft/world/level/levelgen/feature/EndPlatformFeature.java
 vars: level dropBlocks

@@ -74,7 +74,7 @@ anchor @1.21..:
                    "versions: 1.21..\nanchor:\n    d\n")
 
     def test_indent(self):
-        # anchor、replace、with は共通の字下げを落とす。insert の字下げは木に入る字下げなので残す
+        # anchor、replace、with は共通のインデントを落とす。insert のインデントはツリーに入るインデントなので残す
         self.check("""\
 file: a/A.java
 anchor:
@@ -137,7 +137,7 @@ count: 2
 """)
 
     def test_variant_order(self):
-        # コメントは付いている欄と一緒に動く。rule の頭のコメントは頭に残る
+        # コメントは付いているフィールドと一緒に動く。rule の頭のコメントは頭に残る
         self.check("""\
 # 説明
 file @1.21..: a/B.java
@@ -220,7 +220,7 @@ class AddTest(unittest.TestCase):
     int x;
 
 
-    // 塊の中の説明
+    // ブロックの中の説明
     int y;
 
 
@@ -245,7 +245,7 @@ class AddTest(unittest.TestCase):
     int x;
 
 
-    // 塊の中の説明
+    // ブロックの中の説明
     int y;
 
 // 次の説明

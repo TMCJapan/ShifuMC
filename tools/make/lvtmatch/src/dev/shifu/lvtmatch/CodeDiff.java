@@ -35,12 +35,12 @@ import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
- * 組み上がったサーバーの命令列を、Mojang の公式クラスと突き合わせる。
+ * 組み上がったサーバーのバイトコードを、Mojang の公式クラスと突き合わせる。
  *
- * <pre>java dev.shifu.lvtmatch.CodeDiff &lt;組んだ jar か class の置き場&gt; &lt;Mojang の jar&gt; [出力]</pre>
+ * <pre>java dev.shifu.lvtmatch.CodeDiff &lt;ビルドした jar か class の置き場&gt; &lt;Mojang の jar&gt; [出力]</pre>
  *
  * <p>Shifu の最重要条件は「vanilla と処理順まで一致すること」。
- * 発火の差し込みは意図して命令を足すが、それ以外で命令列が動いていないことは
+ * 発火の差し込みは意図して命令を足すが、それ以外でバイトコードが動いていないことは
  * 機械で言えないと保てない。ソースの行を見るだけでは、
  * ビルドの後段(paperweight の {@code fixJarForReobf} など)で入る書き換えを見つけられない。
  *
@@ -99,8 +99,8 @@ public final class CodeDiff {
 			}
 		}
 
-		System.out.println("命令列が同じ  : " + same);
-		System.out.println("命令列が違う  : " + differ);
+		System.out.println("バイトコードが同じ  : " + same);
+		System.out.println("バイトコードが違う  : " + differ);
 		System.out.println("こちらだけ    : " + onlyOurs);
 
 		if (out != null) {

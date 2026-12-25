@@ -11,7 +11,7 @@ import rulefile
 
 # コメントが指す、このリポジトリのファイル。前に / が付くもの(paper-server/patches/...)は外のリポジトリ
 PATH = re.compile(r"(?<![\w/.$@-])(?:tools|docs|patches|src)/[\w./+-]+", re.ASCII)
-# Paper の作業場のパス。patches/ と src/ で始まるが、このリポジトリには無い
+# Paper の作業ディレクトリのパス。patches/ と src/ で始まるが、このリポジトリには無い
 OUTSIDE = ("patches/sources/", "patches/features/", "patches/server/", "patches/api/", "src/main/", "src/minecraft/",
            "src/vanilla/")
 JAVA_COMMENT = re.compile(r"//.*|/\*.*|^\s*\*.*")
@@ -83,7 +83,7 @@ def marks(where, range_, versions):
 
 
 def adds(blocks, versions):
-    """書式 D の塊。"""
+    """書式 D のブロック。"""
     return [line for block in blocks for line in marks(block.where, block.range, versions)]
 
 

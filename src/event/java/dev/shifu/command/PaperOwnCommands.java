@@ -20,8 +20,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/callback、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -34,8 +34,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/callback、/plugins、/version)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -43,7 +43,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -59,8 +59,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/plugins、/version)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -68,7 +68,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -84,8 +84,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -93,7 +93,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -109,8 +109,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -118,7 +118,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -134,8 +134,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -143,7 +143,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -159,8 +159,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -168,7 +168,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -184,8 +184,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -193,7 +193,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -209,8 +209,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -218,7 +218,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -234,8 +234,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -243,7 +243,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -259,8 +259,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -268,7 +268,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -284,8 +284,8 @@ import org.bukkit.Bukkit;
  * Paper 独自のコマンド(/paper、/mspt、/version、/plugins)を、
  * Paper と同じ名前で、Paper と同じくプラグインを読む前に登録する。
  *
- * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドの木に入る。
- * bukkit-commands = vanilla(既定)でプラグインが無いときは木を vanilla のままにしたいが、プラグインの数は
+ * <p>knownCommands は dispatcher の根そのもので、入れた名前はクライアントへ送るコマンドツリーに入る。
+ * bukkit-commands = vanilla(既定)でプラグインが無いときはツリーを vanilla のままにしたいが、プラグインの数は
  * プラグインを読むまで分からない。そこで読む前に登録し、enablePlugins(POSTWORLD) のあとで、
  * プラグインが無ければ足した名前を外す。プラグインの jar の数では決めない(読めない jar、--add-plugin、paper-plugin がある)。
  *
@@ -293,7 +293,7 @@ import org.bukkit.Bukkit;
  * Paper と同じく上書きする。bukkit-commands = paper は、どれも Paper と同じく上書きする。
  *
  * <p>brigadier で書いたもの(PaperCommands.registerCommands())は、Paper ではデータパックの関数を読む前
- * (ReloadableServerResources の構築子)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
+ * (ReloadableServerResources のコンストラクタ)に登録する。Shifu も同じ所で登録する({@link #atLoad})。
  * vanilla の起動ではプラグインをまだ読んでいないので、プラグインの jar(Main で PluginInitializerManager.load が
  * 登録した provider)があるときだけ登録し、読めたプラグインが無ければ afterPlugins で外す。
  * jar が無ければ loadPlugins が読むものも無いので、関数を読む時点の根は vanilla と同じになる。
@@ -359,7 +359,7 @@ public final class PaperOwnCommands {
     }
 
 // PaperOwnCommands.atLoad @1.21.5..
-    /** ReloadableServerResources の構築子で、PaperCommands.INSTANCE.setDispatcher のすぐあとに呼ぶ(patches/wire の rule)。 */
+    /** ReloadableServerResources のコンストラクタで、PaperCommands.INSTANCE.setDispatcher のすぐあとに呼ぶ(patches/wire の rule)。 */
     public static void atLoad(final CommandDispatcher<CommandSourceStack> dispatcher) {
         // 起動では MinecraftServer がまだ無く、プラグインも読んでいない。読むプラグインの jar があるかで決める
         final boolean startup = MinecraftServer.getServer() == null;

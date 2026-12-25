@@ -6,7 +6,7 @@
 tools/make/vanilla-tree.ps1 が呼ぶ。
 
 codebook は引数名を parchment の形でしか読まず、引数名が無いと局所変数の名前付け(LvtNamer)も
-飛ばす。1.18.2 の木は引数名が yarn、局所変数が codebook の形(_boolean、d1)なので、同じ形にする。
+飛ばす。1.18.2 のツリーは引数名が yarn、局所変数が codebook の形(_boolean、d1)なので、同じ形にする。
 parchment の index も tiny v2 の p の番号も、局所変数表の番号(インスタンスメソッドは this が 0)。
 """
 

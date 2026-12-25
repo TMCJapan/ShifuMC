@@ -212,14 +212,14 @@ public final class ShifuGameProvider implements GameProvider {
 	 * インタフェース(paper-api 側)と実装(paper-&lt;ver&gt;.jar 側)が分断されると全滅する。
 	 *
 	 * <p><b>{@code libraries/} を全部さらってはいけない。</b>Paper の
-	 * {@code SpigotLibraryLoader} が、プラグインの要求するライブラリを同じ木へ落とす。
+	 * {@code SpigotLibraryLoader} が、プラグインの要求するライブラリを同じツリーへ落とす。
 	 * AuthMe が持ってくる slf4j-api 1.7.36 が Paper の 2.0.9 より先に載ると、
 	 * SLF4J が {@code StaticLoggerBinder} を探して見つけられず NOP になり、
 	 * {@code com.mojang.logging.LogUtils} を使う NMS のログが 1 行も出なくなる。
 	 * サーバーが世界の読み込みで落ちても何も出ないので、原因が追えない。
 	 *
 	 * <p>{@code shifu.librariesList}(bundler の {@code META-INF/libraries.list})が
-	 * 渡っていればそれだけを載せる。無いときだけ木をさらう。
+	 * 渡っていればそれだけを載せる。無いときだけツリーをさらう。
 	 */
 	private void collectLibraries() {
 		String dirProp = System.getProperty("shifu.librariesDir");

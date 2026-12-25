@@ -1,6 +1,6 @@
 name: リリース
 
-# 手で始める。versions/ の全バージョンを組んで起動し、すべて通ったら下書きのリリースに jar を置く。
+# 手で始める。versions/ の全バージョンをビルドして起動し、すべて通ったら下書きのリリースに jar を置く。
 # 本文を書いて公開するのは人がする。
 on:
   workflow_dispatch:
@@ -62,4 +62,4 @@ jobs:
               exit 1
           fi
           gh release create "$TAG" jars/*.jar --draft --target "$GITHUB_SHA" --title "Shifu ${TAG#v}" \
-              --notes "全 $(jq length <<< "$VERSIONS") バージョンを ${GITHUB_SHA} から組んだ。"
+              --notes "全 $(jq length <<< "$VERSIONS") バージョンを ${GITHUB_SHA} からビルドした。"

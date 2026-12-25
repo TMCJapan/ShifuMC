@@ -32,10 +32,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.18.2 と同じ。
- * Paper 1.18.2 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.18.2 と同じ。
+ * Paper 1.18.2 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -62,10 +62,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.19 と同じ。
- * Paper 1.19 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.19 と同じ。
+ * Paper 1.19 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -92,10 +92,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.19.1 と同じ。
- * Paper 1.19.1 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.19.1 と同じ。
+ * Paper 1.19.1 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -122,10 +122,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.19.2 と同じ。
- * Paper 1.19.2 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.19.2 と同じ。
+ * Paper 1.19.2 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -152,10 +152,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.19.3 と同じ。
- * Paper 1.19.3 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.19.3 と同じ。
+ * Paper 1.19.3 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -182,10 +182,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.19.4 と同じ。
- * Paper 1.19.4 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.19.4 と同じ。
+ * Paper 1.19.4 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -212,10 +212,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.20 と同じ。
- * Paper 1.20 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.20 と同じ。
+ * Paper 1.20 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -242,10 +242,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.20.1 と同じ。
- * Paper 1.20.1 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.20.1 と同じ。
+ * Paper 1.20.1 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -272,10 +272,10 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.20.2 と同じ。
- * Paper 1.20.2 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.20.2 と同じ。
+ * Paper 1.20.2 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -302,11 +302,11 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.20.4 と同じ。
- * Paper 1.20.4 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.20.4 と同じ。
+ * Paper 1.20.4 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  * Paper 1.20.4 は PROXY protocol を使うときの起動の行を出さないので、ここも出さない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -329,11 +329,11 @@ import org.slf4j.LoggerFactory;
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.20.5 と同じ。
- * Paper 1.20.5 は接続先の住所を持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.20.5 と同じ。
+ * Paper 1.20.5 は接続先の IP アドレスを持たない(haProxyAddress は 1.20.6 から)ので、ここも持たない。
  * Paper 1.20.5 は PROXY protocol を使うときの起動の行を出さないので、ここも出さない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -355,12 +355,12 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.20.6 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.20.6 と同じ。
  * Paper 1.20.6 は PROXY protocol を使うときの起動の行を出さないので、ここも出さない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -370,7 +370,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.20.6 b52915b54e): patches/server/Add-support-for-Proxy-Protocol.patch:27-50(handler)、
- * patches/server/Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の住所)、
+ * patches/server/Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の IP アドレス)、
  * patches/server/Paper-config-files.patch:594(設定)、
  * Paper-Server の HEAD 17a604cf79 の src/main/java/net/minecraft/server/network/ServerConnectionListener.java:169(AUTO_READ)。
  * HAProxyMessageDecoder は netty-codec-haproxy:4.1.97.Final(patches/server/Add-support-for-Proxy-Protocol.patch:15)。
@@ -383,12 +383,12 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21 と同じ。
  * Paper 1.21 は PROXY protocol を使うときの起動の行を出さないので、ここも出さない。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -398,7 +398,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21 b1b5d4c1e4): patches/server/0704-Add-support-for-Proxy-Protocol.patch:27-50(handler)、
- * patches/server/0968-Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の住所)、
+ * patches/server/0968-Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の IP アドレス)、
  * patches/server/0005-Paper-config-files.patch:602(設定)、
  * Paper-Server の HEAD 15d8c54da2 の src/main/java/net/minecraft/server/network/ServerConnectionListener.java:169(AUTO_READ)。
  * HAProxyMessageDecoder は netty-codec-haproxy:4.1.97.Final(patches/server/0704-Add-support-for-Proxy-Protocol.patch:15)。
@@ -411,11 +411,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.1 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.1 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -428,7 +428,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.1 3cb8529bdb): patches/server/0701-Add-support-for-Proxy-Protocol.patch:40-63(handler)、
- * patches/server/0962-Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の住所)、
+ * patches/server/0962-Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の IP アドレス)、
  * patches/server/0701-Add-support-for-Proxy-Protocol.patch:28-30(起動の行)、
  * patches/server/0005-Paper-config-files.patch:610(設定)、
  * Paper-Server の HEAD fb9c6c209c の src/main/java/net/minecraft/server/network/ServerConnectionListener.java:175(AUTO_READ)。
@@ -442,11 +442,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.3 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.3 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -459,7 +459,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.3 d6c81daebc): patches/server/0693-Add-support-for-Proxy-Protocol.patch:40-63(handler)、
- * patches/server/0949-Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の住所)、
+ * patches/server/0949-Added-API-to-get-player-ha-proxy-address.patch:28-33(接続先の IP アドレス)、
  * patches/server/0693-Add-support-for-Proxy-Protocol.patch:28-30(起動の行)、
  * patches/server/0005-Paper-config-files.patch:622(設定)、
  * Paper-Server の HEAD 5e54507af7 の src/main/java/net/minecraft/server/network/ServerConnectionListener.java:175(AUTO_READ)。
@@ -473,11 +473,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.4 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.4 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -490,7 +490,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.4 12d8fe0beb): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:71-101(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:58-60(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:137(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:113(AUTO_READ)。
@@ -504,11 +504,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.5 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.5 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -521,7 +521,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.5 39203a65e0): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:71-101(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:58-60(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:137(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:113(AUTO_READ)。
@@ -535,11 +535,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.6 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.6 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -552,7 +552,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.6 4d854e66b8): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:71-101(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:58-60(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:137(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:113(AUTO_READ)。
@@ -566,11 +566,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.7 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.7 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -583,7 +583,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.7 e792779dd8): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:71-101(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:58-60(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:137(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:113(AUTO_READ)。
@@ -597,11 +597,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.8 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.8 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -614,7 +614,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.8 29c8822d90): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:71-101(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:58-60(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:138(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:113(AUTO_READ)。
@@ -628,11 +628,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.9 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.9 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -645,7 +645,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.9 0ff899dae3): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:71-101(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:58-60(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:138(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:113(AUTO_READ)。
@@ -659,11 +659,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.10 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.10 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -676,7 +676,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.10 8043efd4d0): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:71-101(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:86-91(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:58-60(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:138(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:113(AUTO_READ)。
@@ -690,11 +690,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
  * ("timeout")の直後に足す。頭の接続元を {@code Connection.address} に入れる。
- * 接続先(プロキシの住所)は {@code Connection.haProxyAddress} に入れる。
+ * 接続先(プロキシの IP アドレス)は {@code Connection.haProxyAddress} に入れる。
  * 頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper 1.21.11 と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper 1.21.11 と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -707,7 +707,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>読んだ位置(Paper 1.21.11 c5eb0790f1): paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:41-71(handler)、
- * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:56-61(接続先の住所)、
+ * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:56-61(接続先の IP アドレス)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:29-31(起動の行)、
  * paper-server/src/main/java/io/papermc/paper/configuration/GlobalConfiguration.java:139(設定)、
  * paper-server/patches/sources/net/minecraft/server/network/ServerConnectionListener.java.patch:83(AUTO_READ)。
@@ -720,11 +720,11 @@ import org.slf4j.LoggerFactory;
  * (patches/wire/net-minecraft-server-network-ServerConnectionListener-haproxy.rules)。
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
- * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの住所)を
+ * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの IP アドレス)を
  * {@code Connection.haProxyAddress} に入れる。頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -749,11 +749,11 @@ import org.slf4j.LoggerFactory;
  * (patches/wire/net-minecraft-server-network-ServerConnectionListener-haproxy.rules)。
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
- * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの住所)を
+ * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの IP アドレス)を
  * {@code Connection.haProxyAddress} に入れる。頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -778,11 +778,11 @@ import org.slf4j.LoggerFactory;
  * (patches/wire/net-minecraft-server-network-ServerConnectionListener-haproxy.rules)。
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
- * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの住所)を
+ * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの IP アドレス)を
  * {@code Connection.haProxyAddress} に入れる。頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -807,11 +807,11 @@ import org.slf4j.LoggerFactory;
  * (patches/wire/net-minecraft-server-network-ServerConnectionListener-haproxy.rules)。
  *
  * <p>設定が true なら、TCP の接続ごとに PROXY protocol の頭(v1 と v2)を読む handler を、読み取りの時間切れ
- * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの住所)を
+ * ({@code HandlerNames.TIMEOUT})の直後に足す。頭の接続元を {@code Connection.address} に、接続先(プロキシの IP アドレス)を
  * {@code Connection.haProxyAddress} に入れる。頭のあとのバイトは vanilla の pipeline へそのまま流れる。
- * 足す handler の名前と並び、住所を入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
+ * 足す handler の名前と並び、IP アドレスを入れる順、LOCAL の頭を読み捨てることは Paper と同じ。
  *
- * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の住所も vanilla のまま。
+ * <p><b>設定が既定(false)なら何も足さずに戻る。</b> pipeline も接続の IP アドレスも vanilla のまま。
  *
  * <p>Paper との違い:
  * <ul>
@@ -865,8 +865,8 @@ public final class ProxyProtocol {
 
 // ProxyProtocol.install @26.1.1..
     /**
-     * TCP の接続の pipeline を組む途中(接続を表に足す直前。Paper と同じ位置)。設定が true なら、
-     * 頭を読む decoder と、読んだ頭で接続の住所を入れる handler を足す。false なら何もしない。
+     * TCP の接続の pipeline を作る途中(接続を表に足す直前。Paper と同じ位置)。設定が true なら、
+     * 頭を読む decoder と、読んだ頭で接続の IP アドレスを入れる handler を足す。false なら何もしない。
      */
     public static void install(final Channel channel) {
         if (!enabled()) {
@@ -916,8 +916,8 @@ public final class ProxyProtocol {
 
 // ProxyProtocol.install @1.18.2..1.21.11
     /**
-     * TCP の接続の pipeline を組む途中(接続を表に足す直前。Paper と同じ位置)。設定が true なら、
-     * 頭を読む decoder と、読んだ頭で接続の住所を入れる handler を足す。false なら何もしない。
+     * TCP の接続の pipeline を作る途中(接続を表に足す直前。Paper と同じ位置)。設定が true なら、
+     * 頭を読む decoder と、読んだ頭で接続の IP アドレスを入れる handler を足す。false なら何もしない。
      */
     public static void install(final Channel channel) {
         if (!enabled()) {

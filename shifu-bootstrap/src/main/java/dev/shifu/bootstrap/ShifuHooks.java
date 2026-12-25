@@ -109,7 +109,7 @@ public final class ShifuHooks {
 	 * プラグインのクラスローダの親を {@link ModHidingClassLoader} に差し替える。
 	 *
 	 * <p>PaperCompatRules の {@code WrapPluginParent} が、Paper のプラグイン用クラスローダを作る
-	 * {@code URLClassLoader} の構築子呼び出しの直前に差し込む。
+	 * {@code URLClassLoader} のコンストラクタ呼び出しの直前に差し込む。
 	 */
 	public static ClassLoader pluginParent(ClassLoader parent) {
 		if (parent instanceof ModHidingClassLoader) return parent;

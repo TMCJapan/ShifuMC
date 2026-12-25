@@ -789,7 +789,7 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * イベントではなくフィールドなので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
      * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
@@ -809,7 +809,7 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * イベントではなくフィールドなので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
      * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
@@ -824,7 +824,7 @@ public final class BlockEvents {
     /**
      * {@code Entity.projectileSource}({@code Projectile.getShooter} が読む)。ディスペンサーが撃った投射物の撃ち手を
      * そのディスペンサーにする。Paper はディスペンサーの挙動の中で {@code CraftBlockProjectileSource} を入れている。
-     * イベントではなく欄なので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
+     * イベントではなくフィールドなので、プラグインが 1 つでもあれば登録が無くても入れる(getShooter はイベントの外でも読める)。
      * プラグインが無ければ読む者がいないので作らない。
      */
     public static void projectileSource(final net.minecraft.world.entity.Entity projectile, final BlockSource source) {
@@ -2167,7 +2167,7 @@ public final class BlockEvents {
 // BlockEvents.hopperPrepare @26.3..
     /**
      * PrepareHopperTransferEvent。ホッパーが出す・取る前に 1 回。止めた枠は {@link #hopperSlotBlocked} でループが飛ばす。
-     * 元の入れ物が空なら出さない(Paper と同じ)。Paper は止めた枠を局所変数に持つが、Shifu は欄に持つ
+     * 元の入れ物が空なら出さない(Paper と同じ)。Paper は止めた枠を局所変数に持つが、Shifu はフィールドに持つ
      * (公式に無い局所変数を足さないため)。
      *
      * <p>読んだ位置(Paper 26.3): paper-server/patches/sources/net/minecraft/world/level/block/entity/HopperBlockEntity.java.patch
@@ -2423,7 +2423,7 @@ public final class BlockEvents {
 // BlockEvents.binaryRedstone @1.21.3..1.21.8
     /**
      * BlockRedstoneEvent(入り切り)。古い強さと新しい強さを 0 と 15 にして発火する。
-     * 1.21.8 の CraftEventFactory には 2 値を取るメソッドが無いので、1.21.9 の callBinaryRedstoneChange と同じ形をここで組む。
+     * 1.21.8 の CraftEventFactory には 2 値を取るメソッドが無いので、1.21.9 の callBinaryRedstoneChange と同じ形をここで作る。
      *
      * @return 変えてよいか(プラグインが値を元に戻していないか)
      */
@@ -2829,7 +2829,7 @@ public final class BlockEvents {
     /**
      * EntityPortalReadyEvent。行き先の世界が決まった直後。
      *
-     * <p>取り消されたら Paper と同じく {@code portalProcess} を外す。外さないと門の中にいる間、
+     * <p>取り消されたら Paper と同じく {@code portalProcess} を外す。外さないとポータルの中にいる間、
      * 毎 tick 用意ができた扱いになって発火し続ける。
      *
      * @return 行き先の世界。取り消されたら null(vanilla は null なら移動しない)
@@ -3836,7 +3836,7 @@ public final class BlockEvents {
     /**
      * BrewingStartEvent。醸造を始めた直後(vanilla が醸造の時間を入れたあと)。
      *
-     * <p>効かないもの: {@code setRecipeBrewTime}(Paper だけの欄)。
+     * <p>効かないもの: {@code setRecipeBrewTime}(Paper だけのフィールド)。
      *
      * @return 醸造にかかる時間
      */
@@ -3953,7 +3953,7 @@ public final class BlockEvents {
     /**
      * BrewingStartEvent。醸造を始めた直後(vanilla が 400 を入れたあと)。
      *
-     * <p>効かないもの: {@code setRecipeBrewTime}(Paper だけの欄)。
+     * <p>効かないもの: {@code setRecipeBrewTime}(Paper だけのフィールド)。
      *
      * @return 醸造にかかる時間
      */
@@ -4164,7 +4164,7 @@ public final class BlockEvents {
     }
 
     /**
-     * 燃料を減らしてよいか。登録が無ければ見ない({@link #furnaceBurn} は登録があるときだけ欄を書くので、
+     * 燃料を減らしてよいか。登録が無ければ見ない({@link #furnaceBurn} は登録があるときだけフィールドを書くので、
      * 前にイベントが false にした値が残っていることがある)。
      */
     public static boolean furnaceConsumesFuel() {
@@ -5671,7 +5671,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.canBuildListening @..1.21.1
-    /** BlockCanBuildEvent に登録があるか。vanilla の判定を組み直す前に見る。 */
+    /** BlockCanBuildEvent に登録があるか。vanilla の判定を作り直す前に見る。 */
     public static boolean canBuildListening() {
         return ShifuEvents.listening(org.bukkit.event.block.BlockCanBuildEvent.getHandlerList());
     }
@@ -5823,7 +5823,7 @@ public final class BlockEvents {
     /**
      * BellResonateEvent と BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
      *
-     * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
+     * <p>登録があるときだけ vanilla の絞り込みを作り直して呼ぶ。
      * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
      */
     public static void bellResonate(final net.minecraft.world.level.Level level,
@@ -5856,7 +5856,7 @@ public final class BlockEvents {
     /**
      * BellResonateEvent と BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
      *
-     * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
+     * <p>登録があるときだけ vanilla の絞り込みを作り直して呼ぶ。
      * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
      */
     public static void bellResonate(final net.minecraft.world.level.Level level,
@@ -5889,7 +5889,7 @@ public final class BlockEvents {
     /**
      * BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
      *
-     * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
+     * <p>登録があるときだけ vanilla の絞り込みを作り直して呼ぶ。
      * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
      *
      */
@@ -5916,7 +5916,7 @@ public final class BlockEvents {
     /**
      * BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
      *
-     * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
+     * <p>登録があるときだけ vanilla の絞り込みを作り直して呼ぶ。
      * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
      *
      */
@@ -5943,7 +5943,7 @@ public final class BlockEvents {
     /**
      * BellRevealRaiderEvent。鐘の共鳴で襲撃者が光る直前。
      *
-     * <p>登録があるときだけ vanilla の絞り込みを組み直して呼ぶ。
+     * <p>登録があるときだけ vanilla の絞り込みを作り直して呼ぶ。
      * 光らせる中身({@code addEffect})は vanilla の {@code glow} と同じ。
      *
      */
@@ -6123,7 +6123,7 @@ public final class BlockEvents {
      * InventoryPickupItemEvent。ホッパーが落ちている物を吸う直前。
      *
      * <p>渡す入れ物は {@code CraftInventory} をそのまま作る。Paper は
-     * 二重チェストなどを見分けているが、その振り分けは 1.20.6 の木に無い。
+     * 二重チェストなどを見分けているが、その振り分けは 1.20.6 のツリーに無い。
      */
     public static boolean inventoryPickup(final net.minecraft.world.Container container,
                                           final net.minecraft.world.entity.item.ItemEntity item) {
@@ -6343,7 +6343,7 @@ public final class BlockEvents {
         }
 
         return new org.bukkit.event.world.GenericGameEvent(
-                // 1.20 の Paper は鍵で引く(CraftGameEvent は 1.20.1 から)
+                // 1.20 の Paper はキーで引く(CraftGameEvent は 1.20.1 から)
                 org.bukkit.GameEvent.getByKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(
                         net.minecraft.core.registries.BuiltInRegistries.GAME_EVENT.getKey(event))),
                 org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld()),
@@ -6382,7 +6382,7 @@ public final class BlockEvents {
      * InventoryMoveItemEvent。ホッパーなどが 1 個ずつ移す直前。
      *
      * <p>渡す入れ物は {@code CraftInventory} をそのまま作る。Paper は
-     * 二重チェストなどを見分けているが、その振り分けは 1.20.6 の木に無い。
+     * 二重チェストなどを見分けているが、その振り分けは 1.20.6 のツリーに無い。
      * 差し替えたアイテム({@code setItem})も vanilla の行が持つので使っていない。
      *
      * @return 移してよいか
@@ -6505,7 +6505,7 @@ public final class BlockEvents {
      * InventoryMoveItemEvent。ホッパーなどが 1 個ずつ移す直前。
      *
      * <p>渡す入れ物は {@code CraftInventory} をそのまま作る。Paper は
-     * 二重チェストなどを見分けているが、その振り分けは 1.19.4 の木に無い。
+     * 二重チェストなどを見分けているが、その振り分けは 1.19.4 のツリーに無い。
      * 差し替えたアイテム({@code setItem})も vanilla の行が持つので使っていない。
      *
      * @return 移してよいか
@@ -6531,7 +6531,7 @@ public final class BlockEvents {
      * InventoryMoveItemEvent。ホッパーなどが 1 個ずつ移す直前。
      *
      * <p>渡す入れ物は {@code CraftInventory} をそのまま作る。Paper は
-     * 二重チェストなどを見分けているが、その振り分けは 1.20.6 の木に無い。
+     * 二重チェストなどを見分けているが、その振り分けは 1.20.6 のツリーに無い。
      * 差し替えたアイテム({@code setItem})も vanilla の行が持つので使っていない。
      *
      * @return 移してよいか
@@ -7692,7 +7692,7 @@ public final class BlockEvents {
      * 生成物が決まった直後。StructureGrowEvent が種類を要る。
      *
      * <p>控えている最中でなければ何もしない。Paper は知らない生成物で例外を
-     * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
+     * 投げるが、MOD が足したツリーで落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      */
@@ -7716,7 +7716,7 @@ public final class BlockEvents {
      * 生成物が決まった直後。StructureGrowEvent が種類を要る。
      *
      * <p>控えている最中でなければ何もしない。Paper は知らない生成物で例外を
-     * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
+     * 投げるが、MOD が足したツリーで落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      */
@@ -7728,7 +7728,7 @@ public final class BlockEvents {
         }
 
         // getConfiguredFeature は Holder<? extends ConfiguredFeature<?, ?>> を返すので、
-        // unwrapKey() の鍵も capture になる。raw を挟んで ConfiguredFeature<?, ?> の鍵に戻す。
+        // unwrapKey() のキーも capture になる。raw を挟んで ConfiguredFeature<?, ?> のキーに戻す。
         @SuppressWarnings("unchecked")
         final net.minecraft.resources.ResourceKey<
                 net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key =
@@ -7745,7 +7745,7 @@ public final class BlockEvents {
      * 生成物が決まった直後。StructureGrowEvent が種類を要る。
      *
      * <p>控えている最中でなければ何もしない。Paper は知らない生成物で例外を
-     * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
+     * 投げるが、MOD が足したツリーで落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      * <p>1.17.1 は生成物を Holder ではなく ConfiguredFeature のまま返し、Paper は Features の定数と
@@ -7769,7 +7769,7 @@ public final class BlockEvents {
      * 生成物が決まった直後。StructureGrowEvent が種類を要る。
      *
      * <p>控えている最中でなければ何もしない。Paper は知らない生成物で例外を
-     * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
+     * 投げるが、MOD が足したツリーで落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      */
@@ -7951,7 +7951,7 @@ public final class BlockEvents {
      * 生成物が決まった直後。StructureGrowEvent が種類を要る。
      *
      * <p>控えている最中でなければ何もしない。Paper は知らない生成物で例外を
-     * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
+     * 投げるが、MOD が足したツリーで落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      * <p>1.15.2 には Features の定数が無く、Paper は ConfiguredFeature の設定(config)が BiomeDefaultFeatures の
@@ -7973,7 +7973,7 @@ public final class BlockEvents {
      * 生成物が決まった直後。StructureGrowEvent が種類を要る。
      *
      * <p>控えている最中でなければ何もしない。Paper は知らない生成物で例外を
-     * 投げるが、MOD が足した木で落ちるので、Shifu は種類を空のままにする
+     * 投げるが、MOD が足したツリーで落ちるので、Shifu は種類を空のままにする
      * (StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      * <p>1.15.2 には Features の定数が無く、Paper は ConfiguredFeature の設定(config)が BiomeDefaultFeatures の
@@ -8246,18 +8246,18 @@ public final class BlockEvents {
     }
 
 // BlockEvents.portalEntity @1.21..
-    /** PortalCreateEvent に載せる、門を通った個体(呼ぶ側で置いて、呼び終えたら null に戻す)。 */
+    /** PortalCreateEvent に載せる、ポータルを通った個体(呼ぶ側で置いて、呼び終えたら null に戻す)。 */
     private static Entity portalEntity;
 
 // BlockEvents.portalEntity @1.21..
-    /** 門を通った個体を置く。 */
+    /** ポータルを通った個体を置く。 */
     public static void portalEntity(final Entity entity) {
         portalEntity = entity;
     }
 
 // BlockEvents.portalCapture @1.21..
     /**
-     * 門を作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
+     * ポータルを作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
      *
      * @return 位置ごとの前の状態。登録が無ければ null
      */
@@ -8278,7 +8278,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalForcerCapture @1.21.3..26.3
     /**
-     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
+     * PortalForcer.createPortal が足場・枠・ポータルを置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
      * (見つからなかったときは origin から作り直す。作り直す高さが取れないときは vanilla も何も置かない)。
      *
      */
@@ -8316,7 +8316,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalForcerCapture @1.21..1.21.1
     /**
-     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
+     * PortalForcer.createPortal が足場・枠・ポータルを置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
      * (見つからなかったときは origin から作り直す。作り直す高さが取れないときは vanilla も何も置かない)。
      *
      */
@@ -8353,7 +8353,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.endPlatformCapture @1.21..
-    /** end の足場(origin のまわり 5x5、高さ -1〜2)の前の状態を控える。Paper と同じく門を通った個体があるときだけ。 */
+    /** end の足場(origin のまわり 5x5、高さ -1〜2)の前の状態を控える。Paper と同じくポータルを通った個体があるときだけ。 */
     public static java.util.Map<BlockPos, BlockState> endPlatformCapture(final LevelAccessor level, final BlockPos origin) {
         if (portalEntity == null) {
             return null;
@@ -8364,7 +8364,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalCreated @1.21..
     /**
-     * PortalCreateEvent。vanilla が門(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * PortalCreateEvent。vanilla がポータル(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
      * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す。
      *
      * @return 取り消されなかったか(控えが無ければ true)
@@ -8786,7 +8786,7 @@ public final class BlockEvents {
 // BlockEvents.treeType @26.3..
     /**
      * 育てようとしている木の種類を控える(TreeGrower.growTree の中、生成物が決まった直後)。控えている最中で
-     * なければ何もしない。Paper は知らない生成物で例外を投げるが、MOD が足した木で落ちるので、Shifu は種類を
+     * なければ何もしない。Paper は知らない生成物で例外を投げるが、MOD が足したツリーで落ちるので、Shifu は種類を
      * 空のままにする(StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      */
@@ -8802,7 +8802,7 @@ public final class BlockEvents {
 // BlockEvents.treeType @1.21.3..26.2
     /**
      * 育てようとしている木の種類を控える(TreeGrower.growTree の中、生成物が決まった直後)。控えている最中で
-     * なければ何もしない。Paper は知らない生成物で例外を投げるが、MOD が足した木で落ちるので、Shifu は種類を
+     * なければ何もしない。Paper は知らない生成物で例外を投げるが、MOD が足したツリーで落ちるので、Shifu は種類を
      * 空のままにする(StructureGrowEvent は出ず、BlockFertilizeEvent だけが出る)。
      *
      */
@@ -8998,7 +8998,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.treeTypeOf @1.19..1.19.4
-    /** 木の feature の鍵から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /** ツリーの feature のキーから Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
     private static org.bukkit.TreeType treeTypeOf(
             final net.minecraft.resources.ResourceKey<
                     net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key) {
@@ -9053,7 +9053,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.treeTypeOf @1.18.2
-    /** 木の feature の鍵から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /** ツリーの feature のキーから Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
     private static org.bukkit.TreeType treeTypeOf(
             final net.minecraft.resources.ResourceKey<
                     net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key) {
@@ -9105,7 +9105,7 @@ public final class BlockEvents {
 
 // BlockEvents.treeTypeOf @1.18..1.18.1
     /**
-     * 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。
+     * ツリーの feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。
      * Paper 1.18.1 の AbstractTreeGrower.setTreeType と同じ並び(Paper は無いと例外を投げる)。
      */
     private static org.bukkit.TreeType treeTypeOf(
@@ -9158,7 +9158,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.treeTypeOf @1.17..1.17.1
-    /** 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /** ツリーの feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
     private static org.bukkit.TreeType treeTypeOf(
             final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> key) {
         if (key == null) {
@@ -9209,7 +9209,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.treeTypeOf @1.16.2..1.16.5
-    /** 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /** ツリーの feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
     private static org.bukkit.TreeType treeTypeOf(
             final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> key) {
         if (key == null) {
@@ -9258,7 +9258,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.treeTypeOf @1.15.2
-    /** 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /** ツリーの feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
     private static org.bukkit.TreeType treeTypeOf(
             final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> key) {
         if (key == null) {
@@ -9310,7 +9310,7 @@ public final class BlockEvents {
 
 // BlockEvents.treeTypeOf @1.16.1
     /**
-     * 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。
+     * ツリーの feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。
      *
      * <p>1.16.1 には Features の定数が無く、Paper は ConfiguredFeature の設定(config)が BiomeDefaultFeatures の
      * 定数と同じものかで見分ける(1.15.2 と同じ形)。
@@ -9366,7 +9366,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.treeTypeOf @1.15..1.15.1
-    /** 木の feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
+    /** ツリーの feature から Bukkit の TreeType を引く。無ければ null(苗木でない育ち)。 */
     private static org.bukkit.TreeType treeTypeOf(
             final net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> key) {
         if (key == null) {
@@ -9415,7 +9415,7 @@ public final class BlockEvents {
 
 // BlockEvents.treeTypeOf @..1.14.4
     /**
-     * 木の feature から Bukkit の TreeType を引く。CraftBukkit 1.14.4 の AbstractTreeGrower.setTreeType と同じ並び
+     * ツリーの feature から Bukkit の TreeType を引く。CraftBukkit 1.14.4 の AbstractTreeGrower.setTreeType と同じ並び
      * (TreeFeature を継ぐものがあるので、TreeFeature は最後に見る)。知らない feature は null。
      *
      */
@@ -10110,7 +10110,7 @@ public final class BlockEvents {
                 "container.isLocked", io.papermc.paper.adventure.PaperAdventure.asAdventure(name));
         final net.kyori.adventure.sound.Sound lockedSound = net.kyori.adventure.sound.Sound.sound(
                 org.bukkit.Sound.BLOCK_CHEST_LOCKED, net.kyori.adventure.sound.Sound.Source.BLOCK, 1.0F, 1.0F);
-        // Paper の構築子はブロックの状態(LockableTileState)も受ける(1.21.1 で外れた)
+        // Paper のコンストラクタはブロックの状態(LockableTileState)も受ける(1.21.1 で外れた)
         final org.bukkit.block.Block block = CraftBlock.at(blockEntity.getLevel(), blockEntity.getBlockPos());
         final io.papermc.paper.event.block.BlockLockCheckEvent event = new io.papermc.paper.event.block.BlockLockCheckEvent(
                 block, (io.papermc.paper.block.LockableTileState) block.getState(), serverPlayer.getBukkitEntity(),
@@ -10230,38 +10230,38 @@ public final class BlockEvents {
 // @..1.20.6
 
 // @1.16.2..1.20.6
-    // ------------------------------------------------------------ 門(1.20.6 は changeDimension(ServerLevel) が門の入口)
+    // ------------------------------------------------------------ ポータル(1.20.6 は changeDimension(ServerLevel) がポータルの入口)
 // @end
 
 // BlockEvents.PortalPlan @1.17.1..1.20.6
-    /** 門の行き先の段取り。入口の発火層が置き、呼び直した changeDimension と findDimensionEntryPoint の頭が読む。 */
+    /** ポータルの行き先の段取り。入口の発火層が置き、呼び直した changeDimension と findDimensionEntryPoint の頭が読む。 */
     private static final class PortalPlan {
         Entity owner;
         boolean cancelled;
         ServerLevel world;
         /** 決めた行き先(ServerPlayer の上書きも済んだもの)。プレイヤーの findDimensionEntryPoint がそのまま返す */
         net.minecraft.world.level.portal.PortalInfo decided;
-        /** 門を探す位置(ネザーの門)。Entity の findDimensionEntryPoint がここで探す */
+        /** ポータルを探す位置(ネザーポータル)。Entity の findDimensionEntryPoint がここで探す */
         BlockPos search;
         int searchRadius;
         boolean canCreate;
-        /** そのまま置く位置(エンドの門) */
+        /** そのまま置く位置(エンドポータル) */
         Vec3 direct;
     }
 
 // BlockEvents.PortalPlan @1.16.2..1.17
-    /** 門の行き先の段取り。入口の発火層が置き、呼び直した changeDimension と findDimensionEntryPoint の頭が読む。 */
+    /** ポータルの行き先の段取り。入口の発火層が置き、呼び直した changeDimension と findDimensionEntryPoint の頭が読む。 */
     private static final class PortalPlan {
         Entity owner;
         boolean cancelled;
         ServerLevel world;
         /** 決めた行き先(ServerPlayer の上書きも済んだもの)。プレイヤーの findDimensionEntryPoint がそのまま返す */
         net.minecraft.world.level.portal.PortalInfo decided;
-        /** 門を探す位置(ネザーの門)。Entity の findDimensionEntryPoint がここで探す */
+        /** ポータルを探す位置(ネザーポータル)。Entity の findDimensionEntryPoint がここで探す */
         BlockPos search;
         int searchRadius;
         boolean canCreate;
-        /** そのまま置く位置(エンドの門、門から出る位置を変えられたとき) */
+        /** そのまま置く位置(エンドポータル、ポータルから出る位置を変えられたとき) */
         Vec3 direct;
         Vec3 speed;
         Float yaw;
@@ -10274,7 +10274,7 @@ public final class BlockEvents {
     private static PortalPlan portalPlan;
 
 // BlockEvents.PortalTarget @1.16.2..1.20.6
-    /** 門の出口を Paper と同じに決めた値(行き先・理由・探す半径・探すか)。vanilla が出口を返さない組み合わせなら null。 */
+    /** ポータルの出口を Paper と同じに決めた値(行き先・理由・探す半径・探すか)。vanilla が出口を返さない組み合わせなら null。 */
     private record PortalTarget(org.bukkit.Location exit, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, int searchRadius, boolean search) {}
 
 // BlockEvents.portalTarget @1.18..1.20.6
@@ -10338,7 +10338,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.planTarget @1.18..1.20.6
-    /** 門のイベントで変えられた行き先を段取りに置く。探す門なら、その世界の境界の中へ寄せた位置で探す。 */
+    /** ポータルのイベントで変えられた行き先を段取りに置く。探すポータルなら、その世界の境界の中へ寄せた位置で探す。 */
     private static void planTarget(final PortalPlan plan, final PortalTarget target, final org.bukkit.Location to, final int searchRadius,
                                    final boolean canCreate) {
         plan.world = ((org.bukkit.craftbukkit.CraftWorld) to.getWorld()).getHandle();
@@ -10353,7 +10353,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.planTarget @1.16.2..1.17.1
-    /** 門のイベントで変えられた行き先を段取りに置く。探す門なら、その世界の境界の中へ寄せた位置で探す。 */
+    /** ポータルのイベントで変えられた行き先を段取りに置く。探すポータルなら、その世界の境界の中へ寄せた位置で探す。 */
     private static void planTarget(final PortalPlan plan, final PortalTarget target, final org.bukkit.Location to, final int searchRadius,
                                    final boolean canCreate) {
         plan.world = ((org.bukkit.craftbukkit.CraftWorld) to.getWorld()).getHandle();
@@ -10372,7 +10372,7 @@ public final class BlockEvents {
      * PlayerPortalEvent と PlayerTeleportEvent。{@code ServerPlayer.changeDimension} の入口。
      * エンドからオーバーワールドへ戻る(クレジット)ときは出さない(Paper と同じ)。
      *
-     * <p>効かないもの: PlayerPortalEvent の門を作る半径(vanilla の 16 で作る)。
+     * <p>効かないもの: PlayerPortalEvent のポータルを作る半径(vanilla の 16 で作る)。
      *
      *
      * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
@@ -10423,7 +10423,7 @@ public final class BlockEvents {
             }
         }
 
-        // 行き先を先に決める(門を作るのもここ。Paper も PlayerTeleportEvent の前に作る)
+        // 行き先を先に決める(ポータルを作るのもここ。Paper も PlayerTeleportEvent の前に作る)
         portalPlan = plan.search != null || plan.direct != null ? plan : null;
         net.minecraft.world.level.portal.PortalInfo info;
 
@@ -10462,7 +10462,7 @@ public final class BlockEvents {
      * PlayerPortalEvent と PlayerTeleportEvent。{@code ServerPlayer.changeDimension} の入口。
      * エンドからオーバーワールドへ戻る(クレジット)ときは出さない(Paper と同じ)。
      *
-     * <p>効かないもの: PlayerPortalEvent の門を作る半径(vanilla の 16 で作る)。
+     * <p>効かないもの: PlayerPortalEvent のポータルを作る半径(vanilla の 16 で作る)。
      *
      *
      * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
@@ -10513,7 +10513,7 @@ public final class BlockEvents {
             }
         }
 
-        // 行き先を先に決める(門を作るのもここ。Paper も PlayerTeleportEvent の前に作る)
+        // 行き先を先に決める(ポータルを作るのもここ。Paper も PlayerTeleportEvent の前に作る)
         portalPlan = plan.search != null || plan.direct != null ? plan : null;
         net.minecraft.world.level.portal.PortalInfo info;
 
@@ -10552,7 +10552,7 @@ public final class BlockEvents {
      * PlayerPortalEvent と PlayerTeleportEvent。{@code ServerPlayer.changeDimension} の入口。
      * エンドからオーバーワールドへ戻る(クレジット)ときは出さない(Paper と同じ)。
      *
-     * <p>効かないもの: PlayerPortalEvent の門を作る半径(vanilla の 16 で作る)。
+     * <p>効かないもの: PlayerPortalEvent のポータルを作る半径(vanilla の 16 で作る)。
      *
      *
      * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
@@ -10603,7 +10603,7 @@ public final class BlockEvents {
             }
         }
 
-        // 行き先を先に決める(門を作るのもここ。Paper も PlayerTeleportEvent の前に作る)
+        // 行き先を先に決める(ポータルを作るのもここ。Paper も PlayerTeleportEvent の前に作る)
         portalPlan = plan.search != null || plan.direct != null ? plan : null;
         net.minecraft.world.level.portal.PortalInfo info;
 
@@ -10642,7 +10642,7 @@ public final class BlockEvents {
      * PlayerPortalEvent と PlayerTeleportEvent。{@code ServerPlayer.changeDimension} の入口。
      * エンドからオーバーワールドへ戻る(クレジット)ときは出さない(Paper と同じ)。
      *
-     * <p>効かないもの: PlayerPortalEvent の門を作る半径(vanilla の 16 で作る)。
+     * <p>効かないもの: PlayerPortalEvent のポータルを作る半径(vanilla の 16 で作る)。
      *
      *
      * @return 済ませたか(呼ぶ側は {@link #portalRedirected} を返す)
@@ -10693,7 +10693,7 @@ public final class BlockEvents {
             }
         }
 
-        // 行き先を先に決める(門を作るのもここ。Paper も PlayerTeleportEvent の前に作る)
+        // 行き先を先に決める(ポータルを作るのもここ。Paper も PlayerTeleportEvent の前に作る)
         portalPlan = plan.search != null || plan.direct != null ? plan : null;
         net.minecraft.world.level.portal.PortalInfo info;
 
@@ -10948,14 +10948,14 @@ public final class BlockEvents {
     }
 
 // BlockEvents.portalPlanned @1.16.2..1.20.6
-    /** 門のイベントで変えられた行き先があるか(Entity.findDimensionEntryPoint の頭)。 */
+    /** ポータルのイベントで変えられた行き先があるか(Entity.findDimensionEntryPoint の頭)。 */
     public static boolean portalPlanned(final Entity entity) {
         return portalPlan != null && portalPlan.owner == entity && !portalPlan.cancelled
                 && (portalPlan.search != null || portalPlan.direct != null);
     }
 
 // BlockEvents.plannedPortal @1.17.1..1.20.6
-    /** 変えられた行き先で出口を決める(門を探すか、その位置へ置く)。決めたら段取りから外す。 */
+    /** 変えられた行き先で出口を決める(ポータルを探すか、その位置へ置く)。決めたら段取りから外す。 */
     public static net.minecraft.world.level.portal.PortalInfo plannedPortal(final Entity entity) {
         final PortalPlan plan = portalPlan;
 
@@ -10975,7 +10975,7 @@ public final class BlockEvents {
 
 // BlockEvents.searchPortal @1.20..1.20.6
     /**
-     * 別の世界で門を探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーの門の分と同じ形で、
+     * 別の世界でポータルを探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーポータルの分と同じ形で、
      * 探す半径だけを変える。
      */
     private static net.minecraft.world.level.portal.PortalInfo searchPortal(final Entity entity, final ServerLevel world, final BlockPos pos,
@@ -11022,7 +11022,7 @@ public final class BlockEvents {
 
 // BlockEvents.searchPortal @1.19.3..1.19.4
     /**
-     * 別の世界で門を探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーの門の分と同じ形で、
+     * 別の世界でポータルを探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーポータルの分と同じ形で、
      * 探す半径だけを変える。
      */
     private static net.minecraft.world.level.portal.PortalInfo searchPortal(final Entity entity, final ServerLevel world, final BlockPos pos,
@@ -11069,7 +11069,7 @@ public final class BlockEvents {
 
 // BlockEvents.searchPortal @1.18..1.19.2
     /**
-     * 別の世界で門を探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーの門の分と同じ形で、
+     * 別の世界でポータルを探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーポータルの分と同じ形で、
      * 探す半径だけを変える。
      */
     private static net.minecraft.world.level.portal.PortalInfo searchPortal(final Entity entity, final ServerLevel world, final BlockPos pos,
@@ -11180,7 +11180,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.plannedPortal @1.17
-    /** 変えられた行き先で出口を決める(門を探すか、その位置へ置く)。決めたら段取りから外す。 */
+    /** 変えられた行き先で出口を決める(ポータルを探すか、その位置へ置く)。決めたら段取りから外す。 */
     public static net.minecraft.world.level.portal.PortalInfo plannedPortal(final Entity entity) {
         final PortalPlan plan = portalPlan;
 
@@ -11200,7 +11200,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.plannedPortal @1.16.2..1.16.5
-    /** 変えられた行き先で出口を決める(門を探すか、その位置へ置く)。決めたら段取りから外す。 */
+    /** 変えられた行き先で出口を決める(ポータルを探すか、その位置へ置く)。決めたら段取りから外す。 */
     public static net.minecraft.world.level.portal.PortalInfo plannedPortal(final Entity entity) {
         final PortalPlan plan = portalPlan;
 
@@ -11221,7 +11221,7 @@ public final class BlockEvents {
 
 // BlockEvents.searchPortal @1.17..1.17.1
     /**
-     * 別の世界で門を探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーの門の分と同じ形で、
+     * 別の世界でポータルを探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーポータルの分と同じ形で、
      * 探す半径だけを変える。
      */
     private static net.minecraft.world.level.portal.PortalInfo searchPortal(final Entity entity, final ServerLevel world, final BlockPos pos,
@@ -11268,7 +11268,7 @@ public final class BlockEvents {
 
 // BlockEvents.searchPortal @1.16.2..1.16.5
     /**
-     * 別の世界で門を探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーの門の分と同じ形で、
+     * 別の世界でポータルを探す(なければプレイヤーなら作る)。vanilla の findDimensionEntryPoint のネザーポータルの分と同じ形で、
      * 探す半径だけを変える。
      */
     private static net.minecraft.world.level.portal.PortalInfo searchPortal(final Entity entity, final ServerLevel world, final BlockPos pos,
@@ -11315,7 +11315,7 @@ public final class BlockEvents {
 
 // BlockEvents.clampToBorder @1.16.2..1.17.1
     /**
-     * 門の行き先を世界の境界の内に丸める。1.17.1 の vanilla の {@code Entity.findDimensionEntryPoint} と同じ式
+     * ポータルの行き先を世界の境界の内に丸める。1.17.1 の vanilla の {@code Entity.findDimensionEntryPoint} と同じ式
      * (境界から 16 内側、±2.9999872E7 まで。{@code WorldBorder.clampToBounds} は 1.18 から)。
      */
     private static BlockPos clampToBorder(final net.minecraft.world.level.border.WorldBorder border,
@@ -11358,16 +11358,16 @@ public final class BlockEvents {
     }
 
 // BlockEvents.portalExit @1.16.2..1.20.6
-    /** {@link #portalExit} が決めた、門から出る位置。 */
+    /** {@link #portalExit} が決めた、ポータルから出る位置。 */
     private static net.minecraft.world.level.portal.PortalInfo portalExit;
 
 // BlockEvents.portalExitWorld @1.17.1..1.20.6
-    /** {@link #portalExit} が決めた、門から出る世界(変えられていなければ null)。 */
+    /** {@link #portalExit} が決めた、ポータルから出る世界(変えられていなければ null)。 */
     private static ServerLevel portalExitWorld;
 
 // BlockEvents.portalExit @1.17.1..1.20.6
     /**
-     * EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
+     * EntityPortalExitEvent。プレイヤー以外がポータルから出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
      * 位置・向き・速さ・世界が変えられたら true を返し、呼ぶ側は {@link #portalExitWorld} で destination を入れ直して
      * {@link #takePortalExit} を受ける。changeDimension は呼び直さない(Fabric API の AFTER_ENTITY_CHANGE_WORLD が RETURN で 2 回出る)。
      *
@@ -11408,7 +11408,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalExit @1.17
     /**
-     * EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
+     * EntityPortalExitEvent。プレイヤー以外がポータルから出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
      * 位置・向き・速さが変えられたら true を返し、呼ぶ側は {@link #takePortalExit} を受ける。別の世界へ変えられたら
      * 段取りを置いて true を返し、呼ぶ側はその世界で changeDimension を呼び直す(呼び直しでは出さない)。
      *
@@ -11463,7 +11463,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalExit @1.16.2..1.16.5
     /**
-     * EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
+     * EntityPortalExitEvent。プレイヤー以外がポータルから出る位置を決めた直後(Paper と同じく向きの上下は今の値)。
      * 位置・向き・速さが変えられたら true を返し、呼ぶ側は {@link #takePortalExit} を受ける。別の世界へ変えられたら
      * 段取りを置いて true を返し、呼ぶ側はその世界で changeDimension を呼び直す(呼び直しでは出さない)。
      *
@@ -11538,18 +11538,18 @@ public final class BlockEvents {
 // @end
 
 // BlockEvents.portalEntity @1.16.2..1.20.6
-    /** PortalCreateEvent に載せる、門を通った個体(呼ぶ側で置いて、呼び終えたら null に戻す)。 */
+    /** PortalCreateEvent に載せる、ポータルを通った個体(呼ぶ側で置いて、呼び終えたら null に戻す)。 */
     private static Entity portalEntity;
 
 // BlockEvents.portalEntity @1.16.2..1.20.6
-    /** 門を通った個体を置く。 */
+    /** ポータルを通った個体を置く。 */
     public static void portalEntity(final Entity entity) {
         portalEntity = entity;
     }
 
 // BlockEvents.portalCapture @1.16.2..1.20.6
     /**
-     * 門を作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
+     * ポータルを作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
      *
      * @return 位置ごとの前の状態。登録が無ければ null
      */
@@ -11569,7 +11569,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.endPlatformCapture @1.16.2..1.20.6
-    /** end の足場(origin のまわり 5x5、高さ -1〜2)の前の状態を控える。Paper と同じく門を通った個体があるときだけ。 */
+    /** end の足場(origin のまわり 5x5、高さ -1〜2)の前の状態を控える。Paper と同じくポータルを通った個体があるときだけ。 */
     public static java.util.Map<BlockPos, BlockState> endPlatformCapture(final LevelAccessor level, final BlockPos origin) {
         if (portalEntity == null) {
             return null;
@@ -11580,7 +11580,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalCreated @1.17.1..1.20.6
     /**
-     * PortalCreateEvent。vanilla が門(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * PortalCreateEvent。vanilla がポータル(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
      * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す。
      *
      * @return 取り消されなかったか(控えが無ければ true)
@@ -11632,7 +11632,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalCreated @1.17
     /**
-     * PortalCreateEvent。vanilla が門(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * PortalCreateEvent。vanilla がポータル(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
      * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す。
      *
      * @return 取り消されなかったか(控えが無ければ true)
@@ -11684,7 +11684,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalCreated @1.16.2..1.16.5
     /**
-     * PortalCreateEvent。vanilla が門(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * PortalCreateEvent。vanilla がポータル(か end の足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
      * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す。
      *
      * @return 取り消されなかったか(控えが無ければ true)
@@ -11736,7 +11736,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalForcerCapture @1.17..1.20.6
     /**
-     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は 1.20.6 の vanilla と同じ式で決める
+     * PortalForcer.createPortal が足場・枠・ポータルを置く範囲の前の状態を控える。置く位置は 1.20.6 の vanilla と同じ式で決める
      * (見つからなかったときは pos の真上から作る。作り直す高さが取れないときは vanilla も何も置かない)。
      *
      */
@@ -11773,7 +11773,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalForcerCapture @1.16.2..1.16.5
     /**
-     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は 1.20.6 の vanilla と同じ式で決める
+     * PortalForcer.createPortal が足場・枠・ポータルを置く範囲の前の状態を控える。置く位置は 1.20.6 の vanilla と同じ式で決める
      * (見つからなかったときは pos の真上から作る。作り直す高さが取れないときは vanilla も何も置かない)。
      *
      */
@@ -11804,7 +11804,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalForcerCapture @26.4.1..
     /**
-     * PortalForcer.createPortal が足場・枠・門を置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
+     * PortalForcer.createPortal が足場・枠・ポータルを置く範囲の前の状態を控える。置く位置は vanilla と同じ式で決める
      * (見つからなかったときは origin から作り直す。作り直す高さが取れないときは vanilla も何も置かない)。
      *
      */
@@ -11841,7 +11841,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.portalEntityCapture @1.16.2..1.20.6
-    /** 範囲の前の状態を控える。門を通った個体があるときだけ(エンドの足場。Paper は個体を載せて出す)。 */
+    /** 範囲の前の状態を控える。ポータルを通った個体があるときだけ(エンドの足場。Paper は個体を載せて出す)。 */
     public static java.util.Map<BlockPos, BlockState> portalEntityCapture(final LevelAccessor level, final BlockPos from, final BlockPos to) {
         if (portalEntity == null) {
             return null;
@@ -11864,9 +11864,9 @@ public final class BlockEvents {
         return new org.bukkit.event.entity.EntityEnterBlockEvent(entity.getBukkitEntity(), bukkit(hive.getLevel(), hive.getBlockPos())).callEvent();
     }
 // @1.16.1
-    // 門(PlayerPortalEvent・EntityPortalEvent・EntityPortalExitEvent・PortalCreateEvent)は、1.16.1 の門の作りが
+    // ポータル(PlayerPortalEvent・EntityPortalEvent・EntityPortalExitEvent・PortalCreateEvent)は、1.16.1 のポータルの作りが
 // @..1.15.2
-    // 門(PlayerPortalEvent・EntityPortalEvent・EntityPortalExitEvent・PortalCreateEvent)は、1.15.2 の門の作りが
+    // ポータル(PlayerPortalEvent・EntityPortalEvent・EntityPortalExitEvent・PortalCreateEvent)は、1.15.2 のポータルの作りが
 // @..1.16.1
     // 1.16.2 より前の形(Entity.changeDimension の中で BlockPattern.PortalInfo を探す)なので、まだ出していない
 // @end
@@ -12901,7 +12901,7 @@ public final class BlockEvents {
 // BlockEvents.transformBlock @26.3..
     /**
      * アイテムの部品 BlockTransformer でブロックを変える(斧で皮を剥ぐ・錆を落とす・蝋を剥がすなど)。EntityChangeBlockEvent。
-     * 取り消されたら、積めるアイテムで無限の素材でなければ手の欄を送り直す。使った相手がいなければ出さない。
+     * 取り消されたら、積めるアイテムで無限の素材でなければ手のスロットを送り直す。使った相手がいなければ出さない。
      *
      * @return 変えてよいか
      */
@@ -13738,7 +13738,7 @@ public final class BlockEvents {
     }
 // @..1.16.1
 
-    // ------------------------------------------------------------ 門(1.16.1 以下の作り)
+    // ------------------------------------------------------------ ポータル(1.16.1 以下の作り)
 // @end
 
 // BlockEvents.oldPortalOwner @..1.16.1
@@ -13783,7 +13783,7 @@ public final class BlockEvents {
      * (Paper と同じ)。出口は vanilla と同じ計算で出す(vanilla は計算する前に新しい世界の Respawn を送るので、入口で出す)。
      * 取り消されたら true を返し、呼ぶ側は null を返す。変えられた世界と位置は {@link #portalWorld}・{@link #portalX} などで差し替える。
      *
-     * <p>効かないもの: 門を探す半径・作る半径・作るか(vanilla の門の探し方には渡せない)。
+     * <p>効かないもの: ポータルを探す半径・作る半径・作るか(vanilla のポータルの探し方には渡せない)。
      *
      *
      * @return 取り消されたか
@@ -13854,7 +13854,7 @@ public final class BlockEvents {
      * (Paper と同じ)。出口は vanilla と同じ計算で出す(vanilla は計算する前に新しい世界の Respawn を送るので、入口で出す)。
      * 取り消されたら true を返し、呼ぶ側は null を返す。変えられた世界と位置は {@link #portalWorld}・{@link #portalX} などで差し替える。
      *
-     * <p>効かないもの: 門を探す半径・作る半径・作るか(vanilla の門の探し方には渡せない)。
+     * <p>効かないもの: ポータルを探す半径・作る半径・作るか(vanilla のポータルの探し方には渡せない)。
      *
      *
      * @return 取り消されたか
@@ -13926,7 +13926,7 @@ public final class BlockEvents {
      * (Paper と同じ)。出口は vanilla と同じ計算で出す(vanilla は計算する前に新しい世界の Respawn を送るので、入口で出す)。
      * 取り消されたら true を返し、呼ぶ側は null を返す。変えられた世界と位置は {@link #portalWorld}・{@link #portalX} などで差し替える。
      *
-     * <p>効かないもの: 門を探す半径・作る半径・作るか(vanilla の門の探し方には渡せない)。
+     * <p>効かないもの: ポータルを探す半径・作る半径・作るか(vanilla のポータルの探し方には渡せない)。
      *
      *
      * @return 取り消されたか
@@ -13974,7 +13974,7 @@ public final class BlockEvents {
         final org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause = end
                 ? org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.END_PORTAL
                 : org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.NETHER_PORTAL;
-        // このバージョンの Paper-API の PlayerPortalEvent には半径を受ける構築子が無い
+        // このバージョンの Paper-API の PlayerPortalEvent には半径を受けるコンストラクタが無い
         final org.bukkit.event.player.PlayerPortalEvent event = new org.bukkit.event.player.PlayerPortalEvent(
                 player.getBukkitEntity(), enter, exit.clone(), cause);
         event.callEvent();
@@ -14006,7 +14006,7 @@ public final class BlockEvents {
      * (vanilla は先に乗り物から降ろすので、入口で出す)。取り消されたら true を返し、呼ぶ側は null を返す。
      * 変えられた世界と位置は {@link #portalWorld}・{@link #portalPos} で差し替える。
      *
-     * <p>効かないもの: 門を探す半径。
+     * <p>効かないもの: ポータルを探す半径。
      *
      *
      * @return 取り消されたか
@@ -14070,7 +14070,7 @@ public final class BlockEvents {
      * (vanilla は先に乗り物から降ろすので、入口で出す)。取り消されたら true を返し、呼ぶ側は null を返す。
      * 変えられた世界と位置は {@link #portalWorld}・{@link #portalPos} で差し替える。
      *
-     * <p>効かないもの: 門を探す半径。
+     * <p>効かないもの: ポータルを探す半径。
      *
      *
      * @return 取り消されたか
@@ -14134,7 +14134,7 @@ public final class BlockEvents {
      * (vanilla は先に乗り物から降ろすので、入口で出す)。取り消されたら true を返し、呼ぶ側は null を返す。
      * 変えられた世界と位置は {@link #portalWorld}・{@link #portalPos} で差し替える。
      *
-     * <p>効かないもの: 門を探す半径。
+     * <p>効かないもの: ポータルを探す半径。
      *
      * <p>読んだ位置: Paper-Server の HEAD:src/main/java/net/minecraft/world/entity/Entity.java(teleportTo)、
      * HEAD:src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java(callEntityPortalEvent)
@@ -14177,7 +14177,7 @@ public final class BlockEvents {
 
         final org.bukkit.Location enter = entity.getBukkitEntity().getLocation();
         final org.bukkit.Location exit = new org.bukkit.Location(to.getWorld(), exitPos.getX(), exitPos.getY(), exitPos.getZ());
-        // このバージョンの Paper-API の EntityPortalEvent には半径を受ける構築子が無い
+        // このバージョンの Paper-API の EntityPortalEvent には半径を受けるコンストラクタが無い
         final org.bukkit.event.entity.EntityPortalEvent event = new org.bukkit.event.entity.EntityPortalEvent(
                 entity.getBukkitEntity(), enter, exit.clone());
         event.callEvent();
@@ -14196,18 +14196,18 @@ public final class BlockEvents {
     }
 
 // BlockEvents.portalEntity @..1.16.1
-    /** 門を通った個体(エンドの足場の PortalCreateEvent に載せる)。 */
+    /** ポータルを通った個体(エンドの足場の PortalCreateEvent に載せる)。 */
     private static Entity portalEntity;
 
 // BlockEvents.portalEntity @..1.16.1
-    /** 門を通った個体を置く。 */
+    /** ポータルを通った個体を置く。 */
     public static void portalEntity(final Entity entity) {
         portalEntity = entity;
     }
 
 // BlockEvents.portalCapture @..1.16.1
     /**
-     * 門を作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
+     * ポータルを作る範囲(from から to の箱)の前の状態を控える(PortalCreateEvent に登録があるときだけ)。
      *
      * @return 位置ごとの前の状態。登録が無ければ null
      */
@@ -14227,7 +14227,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalCreated @1.14.1..1.16.1
     /**
-     * PortalCreateEvent。vanilla が門(かエンドの足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * PortalCreateEvent。vanilla がポータル(かエンドの足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
      * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す(1.16.2 以上と同じ)。
      * Paper は置く前に出し、取り消されたら置かない。
      *
@@ -14274,7 +14274,7 @@ public final class BlockEvents {
 
 // BlockEvents.portalCreated @..1.14
     /**
-     * PortalCreateEvent。vanilla が門(かエンドの足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
+     * PortalCreateEvent。vanilla がポータル(かエンドの足場)を置き終えた直後。控えた範囲のうち変わったブロックを載せて出し、
      * 取り消されたら全部、プラグインが並びから外したブロックはそれだけを前の状態に戻す(1.16.2 以上と同じ)。
      * Paper は置く前に出し、取り消されたら置かない。
      *
@@ -14299,7 +14299,7 @@ public final class BlockEvents {
             return true;
         }
 
-        // このバージョンの Paper-API の PortalCreateEvent には個体を受ける構築子が無い
+        // このバージョンの Paper-API の PortalCreateEvent には個体を受けるコンストラクタが無い
         final org.bukkit.event.world.PortalCreateEvent event = new org.bukkit.event.world.PortalCreateEvent(
                 changed, ((ServerLevel) level).getWorld(), reason);
         event.callEvent();
@@ -14321,7 +14321,7 @@ public final class BlockEvents {
     }
 
 // BlockEvents.portalCreatedByEntity @..1.16.1
-    /** エンドの足場。門を通った個体({@link #portalEntity})を載せる。 */
+    /** エンドの足場。ポータルを通った個体({@link #portalEntity})を載せる。 */
     public static boolean portalCreatedByEntity(final net.minecraft.world.level.LevelAccessor level,
                                                 final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before,
                                                 final org.bukkit.event.world.PortalCreateEvent.CreateReason reason) {

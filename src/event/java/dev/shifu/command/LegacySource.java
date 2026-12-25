@@ -44,8 +44,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>この API で NMS の source がプラグインに渡るのは {@code CommandRegisteredEvent} だけ
  * (Paper の {@code BukkitCommandWrapper.register})。イベントには旧 API の型で書いた
- * 実行の口を渡し、プラグインが組んだノード(述語・実行・補完・リダイレクト)は vanilla の
- * dispatcher に入れる前に、NMS の source を受ける形に組み直す。
+ * 実行の口を渡し、プラグインが作ったノード(述語・実行・補完・リダイレクト)は vanilla の
+ * dispatcher に入れる前に、NMS の source を受ける形に作り直す。
  *
  * <p>包みは呼ぶたびに作る。同じ source を包んだものは {@code equals} で等しいが、同一ではない。
  */
@@ -120,7 +120,7 @@ public record LegacySource(CommandSourceStack handle) implements BukkitBrigadier
      *
      * <p>{@code getBrigadierCommand()} で返す実行の口は旧 API の型で受けて、NMS に戻してから
      * Bukkit のコマンドの包み({@code BukkitCommandWrapper})へ渡す。ノードは型だけを合わせて
-     * そのまま渡す(イベントの後で {@link #toNms} が組み直す)。
+     * そのまま渡す(イベントの後で {@link #toNms} が作り直す)。
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static <W extends Command<CommandSourceStack> & Predicate<CommandSourceStack> & SuggestionProvider<CommandSourceStack>>
@@ -153,7 +153,7 @@ public record LegacySource(CommandSourceStack handle) implements BukkitBrigadier
     /**
      * イベントの後のリテラルを、vanilla の dispatcher に入れられる形にする。
      *
-     * <p>組み直すのはプラグインが組んだノードだけ。{@code ours}(Shifu が作ったノード)と、
+     * <p>作り直すのはプラグインが作ったノードだけ。{@code ours}(Shifu が作ったノード)と、
      * {@code root} からたどれるノード(dispatcher にもうあるもの)は NMS の source を受けるので
      * そのまま使う。{@code ours} の子にプラグインが足したノードは、その子だけを差し替える
      * (Paper の API は既定のリテラルを書き換えてよいとしている)。
@@ -235,7 +235,7 @@ public record LegacySource(CommandSourceStack handle) implements BukkitBrigadier
         }
 
         if (!building.add(node)) {
-            throw new IllegalArgumentException("リダイレクトが輪になっていて組み直せない: " + node.getName());
+            throw new IllegalArgumentException("リダイレクトが輪になっていて作り直せない: " + node.getName());
         }
 
         final CommandNode redirect = node.getRedirect() == null ? null : convert(node.getRedirect(), mine, known, done, building);
@@ -249,7 +249,7 @@ public record LegacySource(CommandSourceStack handle) implements BukkitBrigadier
                     toNms(argument.getRequirement()), redirect, toNms(argument.getRedirectModifier()), argument.isFork(),
                     toNms(argument.getCustomSuggestions()));
         } else {
-            throw new IllegalArgumentException("組み直せないノード: " + node.getClass());
+            throw new IllegalArgumentException("作り直せないノード: " + node.getClass());
         }
 
         done.put(node, copy);

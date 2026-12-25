@@ -10,7 +10,7 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 /**
  * 体力の拡大表示(Player.setHealthScale)。
  *
- * <p>Paper は体力の値を CraftPlayer の欄に持ち、entityData には拡大した値を入れる。Shifu は entityData を vanilla の
+ * <p>Paper は体力の値を CraftPlayer のフィールドに持ち、entityData には拡大した値を入れる。Shifu は entityData を vanilla の
  * まま(拡大しない値)にして、クライアントへ送る値だけを拡大する。拡大表示を使っていないプレイヤーでは何もしない。
  */
 public final class ScaledHealth {

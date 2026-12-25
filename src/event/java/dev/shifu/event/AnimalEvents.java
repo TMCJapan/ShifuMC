@@ -2354,7 +2354,7 @@ public final class AnimalEvents {
      * ExplosionPrimeEvent。{@code SulfurCube.tickFuse} で導火線が尽きたとき、リードを外す前。
      * 呼ぶ側が Paper と同じ条件(ServerLevel かつ TNT_EXPLODES)を見てから呼ぶ。
      *
-     * <p>効かないもの: {@code setRadius} / {@code setFire}(爆発の値は vanilla が自分の欄から読む)。
+     * <p>効かないもの: {@code setRadius} / {@code setFire}(爆発の値は vanilla が自分のフィールドから読む)。
      *
      * @return 爆発してよいか。取り消されたら呼ぶ側が導火線を止める
      */

@@ -1,19 +1,19 @@
-"""LinkCheck の出力(公式に戻したクラスに無い欄・メソッド)を required-members.txt の項目にする。
+"""LinkCheck の出力(公式に戻したクラスに無いフィールド・メソッド)を required-members.txt の項目にする。
 
-    python tools/make/link_to_required.py <link-missing.txt> <required-members.txt> <vanilla の木>
+    python tools/make/link_to_required.py <link-missing.txt> <required-members.txt> <vanilla のツリー>
 
-tools/make/closure.sh が、Shifu が触ったファイルだけを組むバージョン(tools/shifu.py env の TOUCHED_ONLY)で
-コンパイルが通ったあとに呼ぶ。触っていないクラスは Paper のソースで組んで公式のバイトコードに戻すので、
+tools/make/closure.sh が、Shifu が触ったファイルだけをコンパイルするバージョン(tools/shifu.py env の TOUCHED_ONLY)で
+コンパイルが通ったあとに呼ぶ。触っていないクラスは Paper のソースでコンパイルして公式のバイトコードに戻すので、
 Paper がそのクラスに足したメンバーを別のクラスが参照していると、compile は通るのに実行時に
 NoSuchFieldError / NoSuchMethodError になる(1.16.5 の Advancement.bukkit を PlayerAdvancements.award が読む)。
-要求に足すと、次の周で shim が Paper の宣言を vanilla の木に写し、そのクラスは触った側に回る。
+要求に足すと、次の周で shim が Paper の宣言を vanilla のツリーに写し、そのクラスは触った側に回る。
 
 LinkCheck は 1 行 1 件 `<持ち主> <名前> <記述子> <参照元> <missing|access>` を出す。
-required-members.txt と同じ鍵(持ち主の単純名、欄は variable、メソッドは method、
-構築子は型の名前)で、まだ無いものを末尾に足す。
-vanilla の木に無い型(authlib や DataFixerUpper など)は shim が写せないので足さない。
+required-members.txt と同じキー(持ち主の単純名、フィールドは variable、メソッドは method、
+コンストラクタは型の名前)で、まだ無いものを末尾に足す。
+vanilla のツリーに無い型(authlib や DataFixerUpper など)は shim が写せないので足さない。
 名前だけの要求は同じ名前の宣言を全部足す(tools/shim/make_classic_shim.py の required_owners)ので、
-木の外の型の名前を入れると関係の無い型に宣言が増える。
+ツリーの外の型の名前を入れると関係の無い型に宣言が増える。
 access(宣言はあって見えないだけのもの)は数だけ出す。可視性は patches/access で広げる。
 足した数を最後の行に数だけで出す。
 """

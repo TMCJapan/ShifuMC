@@ -49,21 +49,21 @@ import org.objectweb.asm.tree.TypeAnnotationNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
 /**
- * 無名クラス・局所クラスの番号と、それが捕まえた欄({@code val$…})の名前を Mojang の公式クラスに合わせる。
+ * 無名クラス・局所クラスの番号と、それが捕まえたフィールド({@code val$…})の名前を Mojang の公式クラスに合わせる。
  *
  * <pre>java dev.shifu.lvtmatch.SyntheticMatch &lt;クラスの置き場&gt; &lt;Mojang の jar&gt; &lt;残したものの一覧&gt;</pre>
  *
  * <h2>何が違うか</h2>
  *
- * javac は捕まえた局所変数を {@code val$<局所変数名>} という欄にする。逆コンパイラが付けた
- * 局所変数の名前は Mojang のものと違うので、欄の名前も変わる。
+ * javac は捕まえた局所変数を {@code val$<局所変数名>} というフィールドにする。逆コンパイラが付けた
+ * 局所変数の名前は Mojang のものと違うので、フィールドの名前も変わる。
  *
  * <pre>
  * 公式  : ServerGamePacketListenerImpl$1  val$level, val$target
  * こちら: ServerGamePacketListenerImpl$1  val$serverLevel, val$entity
  * </pre>
  *
- * Fabric API の {@code fabric-events-interaction-v0} はこの欄を {@code @Shadow} しているので、
+ * Fabric API の {@code fabric-events-interaction-v0} はこのフィールドを {@code @Shadow} しているので、
  * エンティティを右クリック/攻撃した時点で {@code InvalidMixinException} で落ちる。
  *
  * <p>無名クラスの番号も違う。Mojang の server jar はクライアント専用の無名クラスが抜けた穴の
@@ -73,9 +73,9 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * <h2>やること</h2>
  *
  * <ol>
- * <li>同じ外側のクラスの無名クラスどうしで、囲みのメソッド・親と interface・捕まえた欄の型・
- *     欄とメソッドの顔ぶれが全部同じものを対応させる。同じ顔ぶれが複数あるときは、
- *     数が同じなら番号の順に対応させ、数が違えばどれも触らない。Paper が欄やメソッドを足したものは、
+ * <li>同じ外側のクラスの無名クラスどうしで、囲みのメソッド・親と interface・捕まえたフィールドの型・
+ *     フィールドとメソッドの顔ぶれが全部同じものを対応させる。同じ顔ぶれが複数あるときは、
+ *     数が同じなら番号の順に対応させ、数が違えばどれも触らない。Paper がフィールドやメソッドを足したものは、
  *     それ以外が同じで 1 対 1 に決まるときだけ対応させる</li>
  * <li>対応した公式の名前へクラスを付け替える。行き先を別の(対応の取れない)クラスが使っていれば、
  *     そのクラスは公式にもこちらにも無い番号へ退かす</li>
@@ -103,7 +103,7 @@ public final class SyntheticMatch {
     private static final Set<String> officialNames = new HashSet<>();
     /** 付け替えるクラス名(元 -> 先)。入れ子は外側の付け替えから導く。 */
     private static final Map<String, String> classRename = new HashMap<>();
-    /** 付け替える欄(元の持ち主 + "." + 名前 + 型 -> 新しい名前)。 */
+    /** 付け替えるフィールド(元の持ち主 + "." + 名前 + 型 -> 新しい名前)。 */
     private static final Map<String, String> fieldRename = new HashMap<>();
     private static final List<String> left = new ArrayList<>();
 
@@ -260,9 +260,9 @@ public final class SyntheticMatch {
             }
         }
 
-        // Paper が無名クラスに欄やメソッドを足していると顔ぶれが揃わない(1.21.11 の
+        // Paper が無名クラスにフィールドやメソッドを足していると顔ぶれが揃わない(1.21.11 の
         // RegistrySetBuilder$2 は getValueForCopying が増えていて、val$ の名前が直らなかった)。
-        // 残ったものどうしで、欄とメソッド以外が同じで、公式の欄とメソッドが全部こちらにもあり、
+        // 残ったものどうしで、フィールドとメソッド以外が同じで、公式のフィールドとメソッドが全部こちらにもあり、
         // それが 1 対 1 に決まるものだけ対応させる
         Map<String, List<String>> mineCore = new HashMap<>();
         Map<String, List<String>> theirsCore = new HashMap<>();
@@ -385,12 +385,12 @@ public final class SyntheticMatch {
         return new int[] {renames.size() - displaced, displaced};
     }
 
-    /** 対応の鍵。こちらの側は付け替え済みの名前で書く。 */
+    /** 対応のキー。こちらの側は付け替え済みの名前で書く。 */
     private static String key(ClassNode node, boolean mine) {
         return core(node, mine) + "|" + members(node, mine);
     }
 
-    /** 欄とメソッドを除いた鍵。捕まえた欄は型の顔ぶれだけ(名前は合わせる対象、並びは matchFields で見る)。 */
+    /** フィールドとメソッドを除いたキー。捕まえたフィールドは型の顔ぶれだけ(名前は合わせる対象、並びは matchFields で見る)。 */
     private static String core(ClassNode node, boolean mine) {
         StringBuilder out = new StringBuilder();
         Matcher m = LOCAL.matcher(node.name);
@@ -419,7 +419,7 @@ public final class SyntheticMatch {
         return out.append(captured).toString();
     }
 
-    /** 捕まえた欄以外の欄とメソッド(名前ごと)。 */
+    /** 捕まえたフィールド以外のフィールドとメソッド(名前ごと)。 */
     private static List<String> members(ClassNode node, boolean mine) {
         List<String> members = new ArrayList<>();
 
@@ -443,7 +443,7 @@ public final class SyntheticMatch {
         return members;
     }
 
-    /** 捕まえた欄の名前を公式に合わせる。並びも型でも決まらなければ触らない。 */
+    /** 捕まえたフィールドの名前を公式に合わせる。並びも型でも決まらなければ触らない。 */
     private static void matchFields(ClassNode mine, ClassNode theirs) {
         List<FieldNode> from = valFields(mine);
         List<FieldNode> to = valFields(theirs);
@@ -489,12 +489,12 @@ public final class SyntheticMatch {
             }
         }
 
-        // 付け替えた後に同じ名前の欄が 2 つできないこと
+        // 付け替えた後に同じ名前のフィールドが 2 つできないこと
         Set<String> after = new HashSet<>();
 
         for (FieldNode field : mine.fields) {
             if (!after.add(names.getOrDefault(field, field.name))) {
-                left.add("fields " + mine.name + " (付け替えると欄の名前が重なる)");
+                left.add("fields " + mine.name + " (付け替えるとフィールドの名前が重なる)");
 
                 return;
             }
@@ -720,7 +720,7 @@ public final class SyntheticMatch {
         return out;
     }
 
-    /** 1 つのクラスに付け替えを当てる。欄の付け替えは元の持ち主の名前で引くので、クラス名より先に済ませる。 */
+    /** 1 つのクラスに付け替えを当てる。フィールドの付け替えは元の持ち主の名前で引くので、クラス名より先に済ませる。 */
     private static void remap(ClassNode node) {
         String self = node.name;
 

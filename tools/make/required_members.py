@@ -26,11 +26,11 @@ DECLARED = re.compile(r"^\s*(?:(?:public|protected|private|static|final|synchron
 # 引数違いは 2 つの形で出る。片方だけ見ていると、Paper が足した多重定義
 # (disconnect(Component, Cause) など)が要求に入らない。
 NO_METHOD = re.compile(r"no suitable (?:method|constructor) found for ([\w$]+)\(")
-# `cannot infer type arguments for PalettedContainer<>` は構築子の引数違い
+# `cannot infer type arguments for PalettedContainer<>` はコンストラクタの引数違い
 INFER = re.compile(r"cannot infer type arguments for ([\w$]+)<>")
 # `location: record component value of type T` の T は型変数。javac は続けて
 # `T extends Recipe<?> declared in record RecipeHolder` と書くので、上限の型に読み替える。
-# 型変数のままだと木に無い名前になって、要求元の型が分からなくなる。
+# 型変数のままだとツリーに無い名前になって、要求元の型が分からなくなる。
 BOUND = re.compile(r"^\s+([A-Z]\w*) extends ([\w.$]+)[\w.<>,?$ ]* declared in ")
 
 
@@ -79,7 +79,7 @@ def overridden(adapter, where, number):
     """エラーの位置(`@Override` の行)から下で、最初に宣言されているメソッドの名前と、それを持つべき型。
 
     型はエラーの出たファイルの型にする(生成器が継承をたどって上の型に足す)。`(supertype)` の abstract にすると、
-    同じ名前の宣言を木のすべての型に足してしまう(1.19.3 で inactiveTick が FireworkRocketEntity にまで入り、
+    同じ名前の宣言をツリーのすべての型に足してしまう(1.19.3 で inactiveTick が FireworkRocketEntity にまで入り、
     rule のアンカーが増えた)。無名クラスの中なら、その親の型にする。外の型にすると、shim が外の型に足して
     @Override が上書きにならないまま残り、止まった(1.14 の LecternBlockEntity.bookAccess の getContents。
     親の Container に Paper が足したもの)

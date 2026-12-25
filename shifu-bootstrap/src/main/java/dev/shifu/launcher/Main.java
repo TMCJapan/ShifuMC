@@ -18,7 +18,7 @@ import java.util.List;
  *   <li>fabric-loader とその依存を取得する</li>
  *   <li>Shifu 自身のサーバーなら、Paper で作った世界を vanilla の並びへ移す</li>
  *   <li>vanilla 挙動に合わせる設定を書く</li>
- *   <li>クラスパスを組んで子 JVM でサーバーを起動する</li>
+ *   <li>クラスパスを作って子 JVM でサーバーを起動する</li>
  * </ol>
  *
  * <p>Paper と Minecraft のバイナリは配布物に含まれず、実行時に公式ソースから取得する。

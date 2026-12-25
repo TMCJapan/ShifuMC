@@ -9,8 +9,8 @@
     }
 
 // Entity.saveAsPassenger @1.21.6..
-    // Paper の Raw entity serialization API 用の 3 つの旗。
-    // vanilla の書き出しは旗を持たないので、常に vanilla と同じ内容を書く。
+    // Paper の Raw entity serialization API 用の 3 つのフラグ。
+    // vanilla の書き出しはフラグを持たないので、常に vanilla と同じ内容を書く。
     // includeAll=false(座標を除く)と forceSerialization=true は反映されない。
     public boolean saveAsPassenger(final ValueOutput output, final boolean includeAll,
                                    final boolean includeNonSaveable, final boolean forceSerialization) {
@@ -75,7 +75,7 @@
     }
 
 // Entity.getMinecraftKey @..1.17.1
-    // Paper 1.18.1 は Entity に io.papermc.paper.util.KeyedObject を実装させて、この上書きと鍵の控えの欄
+    // Paper 1.18.1 は Entity に io.papermc.paper.util.KeyedObject を実装させて、この上書きとキーの控えのフィールド
     // (entityKey / entityKeyString)を足している。Shifu は vanilla の implements を変えないので @Override を外し、
     // 控えずに毎回引く。呼ぶのは WatchdogThread のログと /paper entity list。
     // Paper 1.17.1 の Entity は KeyedObject を実装していて、このメソッドは @Override 付き。
@@ -90,12 +90,12 @@
 // Entity.shifuLastLavaContact @1.16.1..1.21.1
     // 最後に触れた溶岩の位置。EntityCombustByBlockEvent に載せるためだけのもので、
     // 入れるのは EntityCombustEvent に登録があるときだけ(EntityEvents.lavaContact が見る)。
-    // Paper は lastLavaContact という欄を同じ用途で持つ。
+    // Paper は lastLavaContact というフィールドを同じ用途で持つ。
     // 読んだ位置: patches/sources/net/minecraft/world/entity/EntityFluidInteraction.java.patch
     public net.minecraft.core.BlockPos shifuLastLavaContact;
 
 // Entity.getMinecraftKey @1.18..1.18.1
-    // Paper 1.18.1 は Entity に io.papermc.paper.util.KeyedObject を実装させて、この上書きと鍵の控えの欄
+    // Paper 1.18.1 は Entity に io.papermc.paper.util.KeyedObject を実装させて、この上書きとキーの控えのフィールド
     // (entityKey / entityKeyString)を足している。Shifu は vanilla の implements を変えないので @Override を外し、
     // 控えずに毎回引く。呼ぶのは WatchdogThread のログと /paper entity list。
     public net.minecraft.resources.ResourceLocation getMinecraftKey() {
@@ -113,7 +113,7 @@
 // Entity.shifuLastLavaContact @26.1.1..
     // 最後に触れた溶岩の位置。EntityCombustByBlockEvent に載せるためだけのもので、
     // 入れるのは EntityCombustEvent に登録があるときだけ(EntityEvents.lavaContact が見る)。
-    // Paper は lastLavaContact という欄を同じ用途で持つ。
+    // Paper は lastLavaContact というフィールドを同じ用途で持つ。
     public net.minecraft.core.BlockPos shifuLastLavaContact;
 
 // Entity.shifuLastLavaContact @1.21.3..1.21.11
@@ -121,20 +121,20 @@
     public net.minecraft.core.BlockPos shifuLastLavaContact;
 
 // Entity.shifuFindDimensionEntryPoint @1.16.2..1.20.6
-    // 門の発火層が、vanilla の出口の決め方(ServerPlayer の上書きも含む)を先に呼ぶ。
+    // ポータルの発火層が、vanilla の出口の決め方(ServerPlayer の上書きも含む)を先に呼ぶ。
     public net.minecraft.world.level.portal.PortalInfo shifuFindDimensionEntryPoint(final net.minecraft.server.level.ServerLevel destination) {
         return this.findDimensionEntryPoint(destination);
     }
 
 // Entity.shifuRelativePortalPosition @1.16.2..1.20.6
-    // 門の発火層が、出口での相対位置を vanilla と同じに決める(LivingEntity・トロッコ・ボートの上書きも通る)。
+    // ポータルの発火層が、出口での相対位置を vanilla と同じに決める(LivingEntity・トロッコ・ボートの上書きも通る)。
     public net.minecraft.world.phys.Vec3 shifuRelativePortalPosition(final net.minecraft.core.Direction.Axis axis,
                                                                      final net.minecraft.BlockUtil.FoundRectangle rect) {
         return this.getRelativePortalPosition(axis, rect);
     }
 
 // Entity.shifuPortalEntrancePos @1.16.2..1.20.6
-    // 入った門の位置(門の発火層が出口の向きを決めるのに読む)。
+    // 入ったポータルの位置(ポータルの発火層が出口の向きを決めるのに読む)。
     public net.minecraft.core.BlockPos shifuPortalEntrancePos() {
         return this.portalEntrancePos;
     }

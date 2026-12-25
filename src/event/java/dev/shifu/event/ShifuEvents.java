@@ -50,7 +50,7 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  * Bukkit のイベントを vanilla の処理から発火する。
  *
  * <p><b>条件:</b> そのイベントに登録が無ければ発火しない。発火しないとき、
- * 実行される命令列は vanilla と同一になる。プラグインを入れていないサーバーが
+ * 実行されるバイトコードは vanilla と同一になる。プラグインを入れていないサーバーが
  * vanilla と一致するのはこのため。判定は
  * {@link HandlerList#getRegisteredListeners()} の長さを見るだけで、
  * イベントの生成もしない。
@@ -85,9 +85,9 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  * <ul>
  *   <li>{@code paper-api org/bukkit/event/HandlerList.java:203} getRegisteredListeners</li>
  *   <li>{@code paper-api org/bukkit/event/Event.java:44} callEvent</li>
- *   <li>{@code paper-api org/bukkit/event/block/BlockBreakEvent.java:38} 構築子</li>
- *   <li>{@code paper-api org/bukkit/event/player/PlayerJoinEvent.java:24,41} 構築子と joinMessage</li>
- *   <li>{@code paper-api org/bukkit/event/player/PlayerQuitEvent.java:37,53} 構築子と quitMessage</li>
+ *   <li>{@code paper-api org/bukkit/event/block/BlockBreakEvent.java:38} コンストラクタ</li>
+ *   <li>{@code paper-api org/bukkit/event/player/PlayerJoinEvent.java:24,41} コンストラクタと joinMessage</li>
+ *   <li>{@code paper-api org/bukkit/event/player/PlayerQuitEvent.java:37,53} コンストラクタと quitMessage</li>
  *   <li>{@code paper-server org/bukkit/craftbukkit/block/CraftBlock.java:78} at</li>
  *   <li>{@code paper-server io/papermc/paper/adventure/PaperAdventure.java:174,200} 相互変換</li>
  *   <li>{@code paper-server net/minecraft/server/players/PlayerList.java:721} broadcastSystemMessage</li>
@@ -99,7 +99,7 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  * Bukkit のイベントを vanilla の処理から発火する。
  *
  * <p><b>条件:</b> そのイベントに登録が無ければ発火しない。発火しないとき、
- * 実行される命令列は vanilla と同一になる。プラグインを入れていないサーバーが
+ * 実行されるバイトコードは vanilla と同一になる。プラグインを入れていないサーバーが
  * vanilla と一致するのはこのため。判定は
  * {@link HandlerList#getRegisteredListeners()} の長さを見るだけで、
  * イベントの生成もしない。
@@ -134,9 +134,9 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  * <ul>
  *   <li>{@code paper-api org/bukkit/event/HandlerList.java:203} getRegisteredListeners</li>
  *   <li>{@code paper-api org/bukkit/event/Event.java:44} callEvent</li>
- *   <li>{@code paper-api org/bukkit/event/block/BlockBreakEvent.java:38} 構築子</li>
- *   <li>{@code paper-api org/bukkit/event/player/PlayerJoinEvent.java:24,41} 構築子と joinMessage</li>
- *   <li>{@code paper-api org/bukkit/event/player/PlayerQuitEvent.java:37,53} 構築子と quitMessage</li>
+ *   <li>{@code paper-api org/bukkit/event/block/BlockBreakEvent.java:38} コンストラクタ</li>
+ *   <li>{@code paper-api org/bukkit/event/player/PlayerJoinEvent.java:24,41} コンストラクタと joinMessage</li>
+ *   <li>{@code paper-api org/bukkit/event/player/PlayerQuitEvent.java:37,53} コンストラクタと quitMessage</li>
  *   <li>{@code paper-server org/bukkit/craftbukkit/block/CraftBlock.java:78} at</li>
  *   <li>{@code paper-server net/minecraft/server/players/PlayerList.java:721} broadcastSystemMessage</li>
  *   <li>{@code paper-server net/minecraft/server/level/ServerLevel.java:1303} getServer</li>
@@ -147,7 +147,7 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  * Bukkit のイベントを vanilla の処理から発火する。
  *
  * <p><b>条件:</b> そのイベントに登録が無ければ発火しない。発火しないとき、
- * 実行される命令列は vanilla と同一になる。プラグインを入れていないサーバーが
+ * 実行されるバイトコードは vanilla と同一になる。プラグインを入れていないサーバーが
  * vanilla と一致するのはこのため。判定は
  * {@link HandlerList#getRegisteredListeners()} の長さを見るだけで、
  * イベントの生成もしない。
@@ -182,9 +182,9 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
  * <ul>
  *   <li>{@code paper-api org/bukkit/event/HandlerList.java:203} getRegisteredListeners</li>
  *   <li>{@code paper-api org/bukkit/event/Event.java:44} callEvent</li>
- *   <li>{@code paper-api org/bukkit/event/block/BlockBreakEvent.java:38} 構築子</li>
- *   <li>{@code paper-api org/bukkit/event/player/PlayerJoinEvent.java:24,41} 構築子と joinMessage</li>
- *   <li>{@code paper-api org/bukkit/event/player/PlayerQuitEvent.java:37,53} 構築子と quitMessage</li>
+ *   <li>{@code paper-api org/bukkit/event/block/BlockBreakEvent.java:38} コンストラクタ</li>
+ *   <li>{@code paper-api org/bukkit/event/player/PlayerJoinEvent.java:24,41} コンストラクタと joinMessage</li>
+ *   <li>{@code paper-api org/bukkit/event/player/PlayerQuitEvent.java:37,53} コンストラクタと quitMessage</li>
  *   <li>{@code paper-server org/bukkit/craftbukkit/block/CraftBlock.java:78} at</li>
  *   <li>{@code paper-server io/papermc/paper/adventure/PaperAdventure.java:174,200} 相互変換</li>
  *   <li>{@code paper-server net/minecraft/server/players/PlayerList.java:721} broadcastSystemMessage</li>
@@ -207,7 +207,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.takeRegistryProviderForBuilders @26.3..
-    /** 預けた Provider を受け取る(createContext が返す無名クラスの欄の初期化)。 */
+    /** 預けた Provider を受け取る(createContext が返す無名クラスのフィールドの初期化)。 */
     public static net.minecraft.core.HolderLookup.Provider takeRegistryProviderForBuilders() {
         final net.minecraft.core.HolderLookup.Provider provider = registryProviderForBuilders;
         registryProviderForBuilders = null;
@@ -269,7 +269,7 @@ public final class ShifuEvents {
      *
      * <p>{@code CraftEventFactory.doEntityAddEventCalling} は分類に関わらず
      * イベントを組み立てるので、登録が無くてもエンティティが 1 つ増えるたびに
-     * 仕事が増える。ここで先に見て、無ければ vanilla の命令列のまま通す。
+     * 仕事が増える。ここで先に見て、無ければ vanilla のバイトコードのまま通す。
      *
      * <p>見るのは 3 つ。{@code CreatureSpawnEvent} と {@code ItemSpawnEvent} と
      * {@code ProjectileLaunchEvent} は自分の HandlerList を持たず、
@@ -704,7 +704,7 @@ public final class ShifuEvents {
      * 取り消されたとき、2 つ目以降に置いた分を控えへ戻す。1 つ目は呼ぶ側
      * ({@code block-place.rules})が戻す。
      *
-     * <p>旗は {@code block-place.rules} が 1 つ目を戻すのと同じ
+     * <p>フラグは {@code block-place.rules} が 1 つ目を戻すのと同じ
      * {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE | UPDATE_SKIP_ON_PLACE}。
      * {@code UPDATE_ALL} で戻すと、残っているもう片方が {@code updateShape} で空気になり、
      * {@code destroyBlock(pos, true)} でドロップまで出る(1.20.6 で起きた)。
@@ -726,7 +726,7 @@ public final class ShifuEvents {
      * 取り消されたとき、2 つ目以降に置いた分を控えへ戻す。1 つ目は呼ぶ側
      * ({@code block-place.rules})が戻す。
      *
-     * <p>旗は {@code block-place.rules} が 1 つ目を戻すのと同じ
+     * <p>フラグは {@code block-place.rules} が 1 つ目を戻すのと同じ
      * {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE | UPDATE_SKIP_ON_PLACE}。
      * {@code UPDATE_ALL} で戻すと、残っているもう片方が {@code updateShape} で空気になり、
      * {@code destroyBlock(pos, true)} でドロップまで出る(1.20.6 で起きた)。
@@ -796,7 +796,7 @@ public final class ShifuEvents {
     /**
      * 取り消されたとき、2 つ目以降に置いた分を控えへ戻す。
      *
-     * <p>旗は {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE}。{@code UPDATE_ALL} で
+     * <p>フラグは {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE}。{@code UPDATE_ALL} で
      * 戻すと形の更新が隣へ届き、まだ残っている下半分が {@code updateShape} で
      * 空気になって {@code destroyBlock(pos, true)} でドロップまで出る。
      * 手持ちは {@code FAIL} のまま減らないので、取り消すたびにブロックが増えていた。
@@ -817,7 +817,7 @@ public final class ShifuEvents {
     /**
      * 取り消されたとき、2 つ目以降に置いた分を控えへ戻す。
      *
-     * <p>旗は {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE}。{@code UPDATE_ALL} で
+     * <p>フラグは {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE}。{@code UPDATE_ALL} で
      * 戻すと形の更新が隣へ届き、まだ残っている下半分が {@code updateShape} で
      * 空気になって {@code destroyBlock(pos, true)} でドロップまで出る。
      * 手持ちは {@code FAIL} のまま減らないので、取り消すたびにブロックが増えていた。
@@ -1062,7 +1062,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        // 1.18.2 の構築子は使った手を取らない
+        // 1.18.2 のコンストラクタは使った手を取らない
         final org.bukkit.event.player.PlayerItemConsumeEvent event = new org.bukkit.event.player.PlayerItemConsumeEvent(
                 player.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(player.getUseItem()));
@@ -1093,7 +1093,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
+        // 1.19.1 のコンストラクタは使った手を取らない
         final org.bukkit.event.player.PlayerItemConsumeEvent event = new org.bukkit.event.player.PlayerItemConsumeEvent(
                 player.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(player.getUseItem()));
@@ -1124,7 +1124,7 @@ public final class ShifuEvents {
             return true;
         }
 
-        // 1.18.2 の構築子は使った手を取らない
+        // 1.18.2 のコンストラクタは使った手を取らない
         final org.bukkit.event.player.PlayerItemConsumeEvent event = new org.bukkit.event.player.PlayerItemConsumeEvent(
                 player.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(player.getUseItem()));
@@ -1612,7 +1612,7 @@ public final class ShifuEvents {
         final List<net.minecraft.world.entity.Entity> byBlock = brokenByBlock;
 
         if (byBlock != null && entity instanceof net.minecraft.world.entity.item.ItemEntity) {
-            // 1.19.4 の BlockBreakBlockEvent に経験値の欄は無いので、オーブは控えない
+            // 1.19.4 の BlockBreakBlockEvent に経験値のフィールドは無いので、オーブは控えない
             byBlock.add(entity);
         }
 
@@ -2241,11 +2241,11 @@ public final class ShifuEvents {
     private static net.minecraft.world.item.ItemStack[] infectionEquipment;
 
 // ShifuEvents.infectionEvent @1.21.3..26.1.2
-    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返す欄。取り消されたときだけ入る。 */
+    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返すフィールド。取り消されたときだけ入る。 */
     private static org.bukkit.event.entity.EntityDeathEvent infectionEvent;
 
 // ShifuEvents.infectionEvent @26.2..
-    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返す欄。取り消されなかったときは、あとで出す落とし物の控えにもなる。 */
+    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返すフィールド。取り消されなかったときは、あとで出す落とし物の控えにもなる。 */
     private static org.bukkit.event.entity.EntityDeathEvent infectionEvent;
 // ShifuEvents.infectionCapture @26.2..
     private static DeathCapture infectionCapture;
@@ -4333,7 +4333,7 @@ public final class ShifuEvents {
             }
         }
 
-        // Paper が ServerExplosion の構築子で決めている既定の yield と同じ式
+        // Paper が ServerExplosion のコンストラクタで決めている既定の yield と同じ式
         float yield = explosion.getBlockInteraction() == net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY
                 ? 1.0F / explosion.radius()
                 : 1.0F;
@@ -4407,7 +4407,7 @@ public final class ShifuEvents {
             }
         }
 
-        // Paper が ServerExplosion の構築子で決めている既定の yield と同じ式
+        // Paper が ServerExplosion のコンストラクタで決めている既定の yield と同じ式
         float yield = explosion.getBlockInteraction() == net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY
                 ? 1.0F / explosion.radius()
                 : 1.0F;
@@ -5449,7 +5449,7 @@ public final class ShifuEvents {
      * 同じオブジェクトを使い回すので、vanilla の {@code restoreFrom(自分)} は
      * {@code recipeBook.copyOverData(自分)} で states を clear してから読んで NPE になる
      * (CraftBukkit はその 1 行をコメントアウトしている。Shifu は vanilla の行を触らない)。
-     * 同じオブジェクトなら欄の写しは全部 no-op なので、効果のある 5 つだけを行う。
+     * 同じオブジェクトならフィールドの写しは全部 no-op なので、効果のある 5 つだけを行う。
      *
      * <p>先頭の 1 行は restoreFrom の {@code gameMode.setGameModeForPlayer(今のモード, 前のモード)} の効果。
      * モードは同じなので、残る効果は能力の付け直し(サバイバルなら飛行を切る)だけ。
@@ -5470,7 +5470,7 @@ public final class ShifuEvents {
      * 同じオブジェクトを使い回すので、vanilla の {@code restoreFrom(自分)} は
      * {@code recipeBook.copyOverData(自分)} で states を clear してから読んで NPE になる
      * (CraftBukkit はその 1 行をコメントアウトしている。Shifu は vanilla の行を触らない)。
-     * 同じオブジェクトなら欄の写しは全部 no-op なので、効果のある 5 つだけを行う。
+     * 同じオブジェクトならフィールドの写しは全部 no-op なので、効果のある 5 つだけを行う。
      *
      * <p>先頭の 1 行は restoreFrom の {@code gameMode.setGameModeForPlayer(今のモード, 前のモード)} の効果。
      * モードは同じなので、残る効果は能力の付け直し(サバイバルなら飛行を切る)だけ。
@@ -5660,7 +5660,7 @@ public final class ShifuEvents {
      *
      * <p>相手は弱い参照で持つ。コーラスフルーツは理由を置いたあと {@code randomTeleport} が
      * 失敗するとテレポートが起きないので、次に誰かがテレポートするまで、退出した
-     * ServerPlayer もこの欄に残った。
+     * ServerPlayer もこのフィールドに残った。
      */
     private static java.lang.ref.WeakReference<Entity> causeEntity;
     private static TeleportCause cause;
@@ -7063,7 +7063,7 @@ public final class ShifuEvents {
 // ShifuEvents.playerChangeDimension @1.21..1.21.1
     /**
      * PlayerTeleportEvent(別の世界へ)と PlayerTeleportEndGatewayEvent(end gateway。同じ世界の中)。
-     * {@code ServerPlayer.changeDimension} の入口。門・エンダーパールで次元を移るときはここを通る。
+     * {@code ServerPlayer.changeDimension} の入口。ポータル・エンダーパールで次元を移るときはここを通る。
      *
      * <p>Paper と同じく動かす前に出す。同じ世界の中で end gateway でなければ何もしない
      * (中の {@code connection.teleport} で出る)。{@code teleportTo(ServerLevel, ...)} から来たときは
@@ -7072,8 +7072,8 @@ public final class ShifuEvents {
      * 呼ぶ側は {@link #playerChangeDimensionRedirected} で自分を呼び直す(呼び直しでは出さない)。
      * どちらでも、この先の {@code connection.teleport} では出さない。
      *
-     * <p>理由は置かれていればそれ(エンダーパール)、無ければ通っている門から決める
-     * (Paper は門ごとに DimensionTransition に理由を持たせている)。
+     * <p>理由は置かれていればそれ(エンダーパール)、無ければ通っているポータルから決める
+     * (Paper はポータルごとに DimensionTransition に理由を持たせている)。
      *
      * <p>読んだ位置: Paper-Server の net/minecraft/server/level/ServerPlayer.java(changeDimension)、
      * net/minecraft/world/level/block/NetherPortalBlock.java・EndPortalBlock.java・EndGatewayBlock.java(getPortalDestination)
@@ -7119,7 +7119,7 @@ public final class ShifuEvents {
                     reason = TeleportCause.NETHER_PORTAL;
                 } else if (portal.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_PORTAL)
                         && player.serverLevel().dimension() != net.minecraft.world.level.Level.END) {
-                    // エンドから出る門は Paper もリスポーン先の決め方を通すので、理由が UNKNOWN のまま
+                    // エンドから出るポータルは Paper もリスポーン先の決め方を通すので、理由が UNKNOWN のまま
                     reason = TeleportCause.END_PORTAL;
                 } else if (portal.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_GATEWAY)) {
                     reason = TeleportCause.END_GATEWAY;
@@ -7159,7 +7159,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.endExitRespawn @1.21..1.21.1
     /**
-     * PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口の門を通るとき、
+     * PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口のポータルを通るとき、
      * vanilla がリスポーン先を決めた直後(Paper と同じ。PlayerList.respawn は通らない)。
      *
      *
@@ -7313,9 +7313,9 @@ public final class ShifuEvents {
      * <p>未対応: Bukkit の Conversation API({@code Player.isConversing()})と、
      * Paper の設定 use-vanilla-world-scoreboard-name-coloring。
      *
-     * <p>読んだ位置(Paper 1.16.4): <Paper の作業場>/spigot/Paper-Server HEAD
+     * <p>読んだ位置(Paper 1.16.4): <Paper の作業ディレクトリ>/spigot/Paper-Server HEAD
      *   src/main/java/net/minecraft/server/PlayerConnection.java:1899-1998(chat)。1.16.2 は送り主を付けない
-     *   (<Paper の作業場>/spigot/Paper-Server HEAD の同じファイル:1836-1885)
+     *   (<Paper の作業ディレクトリ>/spigot/Paper-Server HEAD の同じファイル:1836-1885)
      */
     public static boolean playerChat(final net.minecraft.server.MinecraftServer server, final ServerPlayer player,
                                      final String message) {
@@ -7360,7 +7360,7 @@ public final class ShifuEvents {
      * <p>未対応: Bukkit の Conversation API({@code Player.isConversing()})と、
      * Paper の設定 use-vanilla-world-scoreboard-name-coloring。
      *
-     * <p>読んだ位置(Paper 1.16.4): <Paper の作業場>/spigot/Paper-Server HEAD
+     * <p>読んだ位置(Paper 1.16.4): <Paper の作業ディレクトリ>/spigot/Paper-Server HEAD
      *   src/main/java/net/minecraft/server/PlayerConnection.java:1899-1998(chat)
      */
     public static boolean playerChat(final net.minecraft.server.MinecraftServer server, final ServerPlayer player,
@@ -8758,7 +8758,7 @@ public final class ShifuEvents {
      * <p>死亡音は vanilla の {@code LivingEntity.die} が鳴らしているので、ここでは鳴らさない
      * (Paper はイベントのあとに鳴らす形に変えていて、{@code setDeathSound} が効く)。
      *
-     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せる欄は無い。{@code source} は
+     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せるフィールドは無い。{@code source} は
      * 呼ぶ側の形を 1.20.6 と揃えるために取る。
      *
      * <p>読んだ位置(Paper 1.19.4):
@@ -8864,7 +8864,7 @@ public final class ShifuEvents {
      * <p>死亡音は vanilla の {@code LivingEntity.die} が鳴らしているので、ここでは鳴らさない
      * (Paper はイベントのあとに鳴らす形に変えていて、{@code setDeathSound} が効く)。
      *
-     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せる欄は無い。{@code source} は
+     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せるフィールドは無い。{@code source} は
      * 呼ぶ側の形を 1.20.6 と揃えるために取る。
      *
      * <p>読んだ位置(Paper 1.19.4):
@@ -8970,7 +8970,7 @@ public final class ShifuEvents {
      * <p>死亡音は vanilla の {@code LivingEntity.die} が鳴らしているので、ここでは鳴らさない
      * (Paper はイベントのあとに鳴らす形に変えていて、{@code setDeathSound} が効く)。
      *
-     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せる欄は無い。{@code source} は
+     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せるフィールドは無い。{@code source} は
      * 呼ぶ側の形を 1.20.6 と揃えるために取る。
      *
      * <p>読んだ位置(Paper 1.19.4):
@@ -9075,7 +9075,7 @@ public final class ShifuEvents {
      * <p>死亡音は vanilla の {@code LivingEntity.die} が鳴らしているので、ここでは鳴らさない
      * (Paper はイベントのあとに鳴らす形に変えていて、{@code setDeathSound} が効く)。
      *
-     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せる欄は無い。{@code source} は
+     * <p>1.19.4 の {@code PlayerDeathEvent} に原因を載せるフィールドは無い。{@code source} は
      * 呼ぶ側の形を 1.20.6 と揃えるために取る。
      *
      * <p>読んだ位置(Paper 1.19.4):
@@ -9101,7 +9101,7 @@ public final class ShifuEvents {
 
         final int experience = current.experience();
         final boolean keepInventoryRule =
-                player.level.getGameRules().getBoolean("keepInventory"); // 1.14.2 の gamerule は文字列の鍵
+                player.level.getGameRules().getBoolean("keepInventory"); // 1.14.2 の gamerule は文字列のキー
         final boolean keepInventory = keepInventoryRule || player.isSpectator();
         final Component defaultMessage = player.getCombatTracker().getDeathMessage();
         final List<org.bukkit.inventory.ItemStack> mirrors = new ArrayList<>(drops.size());
@@ -9201,7 +9201,7 @@ public final class ShifuEvents {
     /**
      * 死亡メッセージを送る。vanilla の {@code ServerPlayer.die} の前半と同じ手順で、
      * 文だけをイベントのものにする。1.21.4 の PlayerDeathEvent には死亡画面の文の差し替えと
-     * 告知の旗が無いので、告知するかはゲームルールのまま(1.20.6 と同じ)。
+     * 告知のフラグが無いので、告知するかはゲームルールのまま(1.20.6 と同じ)。
      */
     private static void announceDeath(final ServerPlayer player, final org.bukkit.event.entity.PlayerDeathEvent event,
                                       final boolean showDeathMessage) {
@@ -9330,7 +9330,7 @@ public final class ShifuEvents {
     private static void announceDeath(final ServerPlayer player,
                                       final org.bukkit.event.entity.PlayerDeathEvent event,
                                       final boolean showDeathMessage) {
-        // 1.16.4 の CraftBukkit と同じく、文が変わっていなければ vanilla の文(翻訳の鍵のまま)を送る
+        // 1.16.4 の CraftBukkit と同じく、文が変わっていなければ vanilla の文(翻訳のキーのまま)を送る
         final String apiMessage = event.getDeathMessage();
         final Component vanillaMessage = player.getCombatTracker().getDeathMessage();
         final Component message = apiMessage == null || apiMessage.isEmpty() ? null
@@ -9364,7 +9364,7 @@ public final class ShifuEvents {
     private static void announceDeath(final ServerPlayer player,
                                       final org.bukkit.event.entity.PlayerDeathEvent event,
                                       final boolean showDeathMessage) {
-        // 1.15.2 の CraftBukkit と同じく、文が変わっていなければ vanilla の文(翻訳の鍵のまま)を送る
+        // 1.15.2 の CraftBukkit と同じく、文が変わっていなければ vanilla の文(翻訳のキーのまま)を送る
         final String apiMessage = event.getDeathMessage();
         final Component vanillaMessage = player.getCombatTracker().getDeathMessage();
         final Component message = apiMessage == null || apiMessage.isEmpty() ? null
@@ -9664,7 +9664,7 @@ public final class ShifuEvents {
                 keepAllPlayerData
                         ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
                         : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH,
-                // 1.21.4 の API は旗の組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
+                // 1.21.4 の API はフラグの組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
                 keepAllPlayerData
                         ? com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder()
                                 .add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL)
@@ -9740,12 +9740,12 @@ public final class ShifuEvents {
                 location,
                 bed,
                 anchor,
-                // 1.21.3 の API の構築子は寝床が無くなったかを受けない
+                // 1.21.3 の API のコンストラクタは寝床が無くなったかを受けない
                 // (読んだ位置: Paper-API HEAD:src/main/java/org/bukkit/event/player/PlayerRespawnEvent.java:39)
                 keepAllPlayerData
                         ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
                         : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH,
-                // 1.21.4 の API は旗の組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
+                // 1.21.4 の API はフラグの組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
                 keepAllPlayerData
                         ? com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder()
                                 .add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL)
@@ -9786,7 +9786,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.endExitRespawn @1.21.3..
     /**
-     * PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口の門を通るとき、vanilla がリスポーン先を
+     * PlayerRespawnEvent(END_PORTAL)。クレジットを見たプレイヤーがエンドの出口のポータルを通るとき、vanilla がリスポーン先を
      * 決めた直後。Paper は決める側のメソッドに理由を渡して中で出す。1.21.1 以下の endExitRespawn と同じ。
      *
      *
@@ -10071,7 +10071,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.placeState @1.21.3..1.21.4
     /**
-     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * 控えた状態をそのフラグで置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
      * (1.21.4 の CraftBlockState には無い)。
      */
     static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
@@ -10297,7 +10297,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.cauldronListening @26.1.1..
-    /** 大釜の水位の変化を聞いている登録があるか。新しい状態を組む前の判断に使う。 */
+    /** 大釜の水位の変化を聞いている登録があるか。新しい状態を作る前の判断に使う。 */
     public static boolean cauldronListening() {
         return listening(org.bukkit.event.block.CauldronLevelChangeEvent.getHandlerList());
     }
@@ -10558,7 +10558,7 @@ public final class ShifuEvents {
      * PlayerInteractEvent(ブロックへの右クリック)。{@code useItemOn} の先頭、
      * ブロックの状態を読んだ直後。登録が無ければ null を返し、呼ぶ側は vanilla のまま進む。
      *
-     * <p>Paper は {@code firedInteract} などの欄に控えて packet 側の二重発火を避けるが、
+     * <p>Paper は {@code firedInteract} などのフィールドに控えて packet 側の二重発火を避けるが、
      * Shifu はその経路を持たないので控えない。
      */
     public static org.bukkit.event.player.PlayerInteractEvent interactBlock(
@@ -10591,7 +10591,7 @@ public final class ShifuEvents {
      * PlayerInteractEvent(ブロックへの右クリック)。{@code useItemOn} の先頭、
      * ブロックの状態を読んだ直後。登録が無ければ null を返し、呼ぶ側は vanilla のまま進む。
      *
-     * <p>Paper は {@code firedInteract} などの欄に控えて packet 側の二重発火を避けるが、
+     * <p>Paper は {@code firedInteract} などのフィールドに控えて packet 側の二重発火を避けるが、
      * Shifu はその経路を持たないので控えない。
      */
     public static org.bukkit.event.player.PlayerInteractEvent interactBlock(
@@ -10628,7 +10628,7 @@ public final class ShifuEvents {
      * PlayerInteractEvent(ブロックへの右クリック)。{@code useItemOn} の先頭、
      * ブロックの状態を読んだ直後。登録が無ければ null を返し、呼ぶ側は vanilla のまま進む。
      *
-     * <p>Paper は {@code firedInteract} などの欄に控えて packet 側の二重発火を避けるが、
+     * <p>Paper は {@code firedInteract} などのフィールドに控えて packet 側の二重発火を避けるが、
      * Shifu はその経路を持たないので控えない。
      */
     public static org.bukkit.event.player.PlayerInteractEvent interactBlock(
@@ -10665,7 +10665,7 @@ public final class ShifuEvents {
      * PlayerInteractEvent(ブロックへの右クリック)。{@code useItemOn} の先頭、
      * ブロックの状態を読んだ直後。登録が無ければ null を返し、呼ぶ側は vanilla のまま進む。
      *
-     * <p>Paper は {@code firedInteract} などの欄に控えて packet 側の二重発火を避けるが、
+     * <p>Paper は {@code firedInteract} などのフィールドに控えて packet 側の二重発火を避けるが、
      * Shifu はその経路を持たないので控えない。
      */
     public static org.bukkit.event.player.PlayerInteractEvent interactBlock(
@@ -11761,7 +11761,7 @@ public final class ShifuEvents {
 
         final org.bukkit.event.player.PlayerLoginEvent event = new org.bukkit.event.player.PlayerLoginEvent(
                 player.getBukkitEntity(), connection.hostname,
-                // realAddress は Paper と同じく接続そのものの住所(port を含む。HorriblePlayerLoginEventHack)
+                // realAddress は Paper と同じく接続そのものの IP アドレス(port を含む。HorriblePlayerLoginEventHack)
                 inetAddress(connection.getRemoteAddress()), connection.channel.remoteAddress());
         event.callEvent();
 
@@ -11922,7 +11922,7 @@ public final class ShifuEvents {
      * 持ち回りの入口、placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -11993,7 +11993,7 @@ public final class ShifuEvents {
      * 持ち回りの入口、placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -12064,7 +12064,7 @@ public final class ShifuEvents {
      * 持ち回りの入口、placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -12146,7 +12146,7 @@ public final class ShifuEvents {
      * 持ち回りの入口、placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -12413,10 +12413,10 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.loginKind @1.21.3..
-    /** vanilla の canPlayerLogin が返した断る文の種類。翻訳の鍵で見分ける(vanilla の文でなければ KICK_OTHER)。 */
+    /** vanilla の canPlayerLogin が返した断る文の種類。翻訳のキーで見分ける(vanilla の文でなければ KICK_OTHER)。 */
     private static org.bukkit.event.player.PlayerLoginEvent.Result loginKind(
             final net.minecraft.network.chat.Component reason) {
-        // ProfileWhitelistVerifyEvent のプラグインが差し替えた文(vanilla の翻訳の鍵ではない)
+        // ProfileWhitelistVerifyEvent のプラグインが差し替えた文(vanilla の翻訳のキーではない)
         if (reason != null && reason == PlayerEvents.whitelistKickGiven) {
             return org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST;
         }
@@ -12524,7 +12524,7 @@ public final class ShifuEvents {
     /**
      * PrepareSpawnTask.Ready.spawn の残りを、ログインの段で作った ServerPlayer で行う。vanilla の行と同じ順で、
      * 保存のデータを読み、出る位置に置き、placeNewPlayer、真珠と乗り物を読む。vanilla は出る世界で作るので、
-     * 主世界で作った ServerPlayer を出る世界へ移す(Paper も setServerLevel)。
+     * オーバーワールドで作った ServerPlayer を出る世界へ移す(Paper も setServerLevel)。
      * 呼ばれるのは login-event = paper で持ち回るものがあるときだけ。
      */
     public static ServerPlayer spawnLoginPlayer(final net.minecraft.server.MinecraftServer server,
@@ -13343,7 +13343,7 @@ public final class ShifuEvents {
      * PlayerGameModeChangeEvent。{@code changeGameModeForPlayer} の先頭、「同じモードなら何もしない」の
      * 判定の手前。同じモードなら発火せずに true(Paper は判定のあとで出すので、同じモードでは出ない)。
      * 判定の手前に置くのは、置かれた理由をどの経路でも消すため。判定のあとに置くと、同じモードへの
-     * /gamemode や CraftPlayer.setGameMode で理由と ServerPlayer が欄に残った。
+     * /gamemode や CraftPlayer.setGameMode で理由と ServerPlayer がフィールドに残った。
      *
      * <p>未対応: cancelMessage(Paper の /gamemode はこれを送るが、vanilla のコマンドは読まない)。
      *
@@ -13375,7 +13375,7 @@ public final class ShifuEvents {
      * PlayerGameModeChangeEvent。{@code changeGameModeForPlayer} の先頭、「同じモードなら何もしない」の
      * 判定の手前。同じモードなら発火せずに true(Paper は判定のあとで出すので、同じモードでは出ない)。
      * 判定の手前に置くのは、置かれた理由をどの経路でも消すため。判定のあとに置くと、同じモードへの
-     * /gamemode や CraftPlayer.setGameMode で理由と ServerPlayer が欄に残った。
+     * /gamemode や CraftPlayer.setGameMode で理由と ServerPlayer がフィールドに残った。
      *
      * <p>未対応: cancelMessage(Paper の /gamemode はこれを送るが、vanilla のコマンドは読まない)。
      *
@@ -13435,7 +13435,7 @@ public final class ShifuEvents {
      * PlayerGameModeChangeEvent。{@code changeGameModeForPlayer} の先頭、「同じモードなら何もしない」の
      * 判定の手前。同じモードなら発火せずに true(Paper は判定のあとで出すので、同じモードでは出ない)。
      * 判定の手前に置くのは、置かれた理由をどの経路でも消すため。判定のあとに置くと、同じモードへの
-     * /gamemode や CraftPlayer.setGameMode で理由と ServerPlayer が欄に残った。
+     * /gamemode や CraftPlayer.setGameMode で理由と ServerPlayer がフィールドに残った。
      *
      * <p>未対応: cancelMessage(Paper の /gamemode はこれを送るが、vanilla のコマンドは読まない)。
      *
@@ -13793,7 +13793,7 @@ public final class ShifuEvents {
             }
         }
 
-        // Paper が Explosion の構築子で決めている既定の yield と同じ式
+        // Paper が Explosion のコンストラクタで決めている既定の yield と同じ式
         float yield = explosion.getBlockInteraction() == net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY
                 ? 1.0F / explosion.radius()
                 : 1.0F;
@@ -13864,7 +13864,7 @@ public final class ShifuEvents {
             }
         }
 
-        // Paper が Explosion の構築子で決めている既定の yield と同じ式
+        // Paper が Explosion のコンストラクタで決めている既定の yield と同じ式
         float yield = explosion.getBlockInteraction() == net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY
                 ? 1.0F / explosion.radius()
                 : 1.0F;
@@ -13933,7 +13933,7 @@ public final class ShifuEvents {
             }
         }
 
-        // Paper が Explosion の構築子で決めている既定の yield と同じ式
+        // Paper が Explosion のコンストラクタで決めている既定の yield と同じ式
         float yield = explosion.getBlockInteraction() == net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY
                 ? 1.0F / explosion.radius()
                 : 1.0F;
@@ -14483,9 +14483,9 @@ public final class ShifuEvents {
 
 // ShifuEvents.weatherChange @26.1.1..
     /**
-     * WeatherChangeEvent。雨の状態が変わる直前。イベントの世界は、その天気を持つ世界(WeatherData の欄 level)。
+     * WeatherChangeEvent。雨の状態が変わる直前。イベントの世界は、その天気を持つ世界(WeatherData のフィールド level)。
      * createWorld で作った世界は自分の天気を持ち、hand の WeatherData.setLevel でその世界が入る(Paper と同じ)。
-     * サーバーの天気は level が null で、vanilla と同じく全部の世界で共有するので、イベントの世界は主世界。
+     * サーバーの天気は level が null で、vanilla と同じく全部の世界で共有するので、イベントの世界はオーバーワールド。
      *
      *
      * @return 変えてよいか
@@ -14511,8 +14511,8 @@ public final class ShifuEvents {
 // ShifuEvents.weatherChange @1.21.3..1.21.8
     /**
      * WeatherChangeEvent。雨の状態が変わる直前。vanilla は天気を全部の世界で共有するので、
-     * イベントの世界は主世界(Paper 26.3 は世界ごとに分けている)。
-     * per-world({@link ShifuBootstrap#perWorldData})のときは、地獄と果ても自分の世界データ(天気)を持つので、
+     * イベントの世界はオーバーワールド(Paper 26.3 は世界ごとに分けている)。
+     * per-world({@link ShifuBootstrap#perWorldData})のときは、ネザーとエンドも自分の世界データ(天気)を持つので、
      * 天気を変える世界データを使う世界({@code world})にする。Paper も世界データの名前の世界で出す。
      *
      *
@@ -14545,8 +14545,8 @@ public final class ShifuEvents {
 // ShifuEvents.weatherChange @1.21.9..1.21.11
     /**
      * WeatherChangeEvent。雨の状態が変わる直前。vanilla は天気を全部の世界で共有するので、
-     * イベントの世界は主世界(Paper 26.3 は世界ごとに分けている)。
-     * per-world({@link ShifuBootstrap#perWorldData})のときは、地獄と果ても自分の世界データ(天気)を持つので、
+     * イベントの世界はオーバーワールド(Paper 26.3 は世界ごとに分けている)。
+     * per-world({@link ShifuBootstrap#perWorldData})のときは、ネザーとエンドも自分の世界データ(天気)を持つので、
      * 天気を変える世界データを使う世界({@code world})にする。Paper も世界データごとの世界で出す。
      *
      *
@@ -14602,7 +14602,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.thunderChange @1.21.3..1.21.11
     /**
-     * ThunderChangeEvent。雷の状態が変わる直前。世界は {@link #weatherChange} と同じく主世界で、per-world のときは {@code world}。
+     * ThunderChangeEvent。雷の状態が変わる直前。世界は {@link #weatherChange} と同じくオーバーワールドで、per-world のときは {@code world}。
      *
      *
      * @return 変えてよいか
@@ -14631,7 +14631,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.weatherLevel @26.1.1..
-    /** 天気のイベントの世界。天気を持つ世界が無ければ(サーバーの天気)主世界。起動の途中で主世界がまだ無ければ null。 */
+    /** 天気のイベントの世界。天気を持つ世界が無ければ(サーバーの天気)オーバーワールド。起動の途中でオーバーワールドがまだ無ければ null。 */
     private static ServerLevel weatherLevel(final ServerLevel level) {
         if (level != null) {
             return level;
@@ -14979,7 +14979,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.entityAddToWorld @..1.19.4
-    /** EntityAddToWorldEvent。世界に入り切った直後。1.19.4 の構築子は世界を取らない。 */
+    /** EntityAddToWorldEvent。世界に入り切った直後。1.19.4 のコンストラクタは世界を取らない。 */
     public static void entityAddToWorld(final Entity entity, final ServerLevel level) {
         if (!listening(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent.getHandlerList())) {
             return;
@@ -14995,7 +14995,7 @@ public final class ShifuEvents {
             return;
         }
 
-        // 1.20.2 の構築子は世界を取らない
+        // 1.20.2 のコンストラクタは世界を取らない
         new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(entity.getBukkitEntity()).callEvent();
     }
 
@@ -15011,7 +15011,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.entityRemoveFromWorld @..1.19.4
-    /** EntityRemoveFromWorldEvent。世界から抜けた直後。1.19.4 の構築子は世界を取らない。 */
+    /** EntityRemoveFromWorldEvent。世界から抜けた直後。1.19.4 のコンストラクタは世界を取らない。 */
     public static void entityRemoveFromWorld(final Entity entity, final ServerLevel level) {
         if (!listening(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent.getHandlerList())) {
             return;
@@ -15027,7 +15027,7 @@ public final class ShifuEvents {
             return;
         }
 
-        // 1.20.2 の構築子は世界を取らない
+        // 1.20.2 のコンストラクタは世界を取らない
         new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(entity.getBukkitEntity()).callEvent();
     }
 // @..1.21.1
@@ -15127,7 +15127,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置(Paper 1.18.2):
@@ -15166,7 +15166,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置(Paper 1.19):
@@ -15205,7 +15205,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置:
@@ -15244,7 +15244,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置:
@@ -15283,7 +15283,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置(Paper 1.20):
@@ -15322,7 +15322,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置(Paper 1.20.2):
@@ -15361,7 +15361,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置(Paper 1.20.4):
@@ -15400,7 +15400,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置:
@@ -15439,7 +15439,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置:
@@ -15597,7 +15597,7 @@ public final class ShifuEvents {
         final net.minecraft.network.protocol.status.ServerStatus.Players players = status.getPlayers();
         final int max = players == null ? 0 : players.getMaxPlayers();
         final int online = players == null ? 0 : players.getNumPlayers();
-        // 1.19.2 の構築子は hostname(Connection が持つ)とチャットのプレビューの両方を取る
+        // 1.19.2 のコンストラクタは hostname(Connection が持つ)とチャットのプレビューの両方を取る
         final org.bukkit.event.server.ServerListPingEvent event = new org.bukkit.event.server.ServerListPingEvent(
                 connection.hostname, address, PaperAdventure.asAdventure(status.getDescription()), status.previewsChat(), online, max);
 
@@ -15819,7 +15819,7 @@ public final class ShifuEvents {
      * WorldGameRuleChangeEvent。{@code /gamerule} で値を変える直前。
      *
      * <p>新しい値は Brigadier の引数から文字にして渡す。Paper は
-     * {@code setFromArgument} に鍵を足して中で出しているが、vanilla の署名は
+     * {@code setFromArgument} にキーを足して中で出しているが、vanilla の署名は
      * 変えられないので呼ぶ側で出す。
      *
      * @return 変えてよいか
@@ -15832,7 +15832,7 @@ public final class ShifuEvents {
         }
 
         final net.minecraft.commands.CommandSourceStack source = context.getSource();
-        // Value は自分の鍵を知らないので、持ち主の表から引く。聞き手がいるときだけ通る
+        // Value は自分のキーを知らないので、持ち主の表から引く。聞き手がいるときだけ通る
         // per-world の /gamerule は実行した世界の表の Value を変える(hand の Commands.shifuPerWorldGameRule)
         final net.minecraft.world.level.GameRules.Key<?> key =
                 dev.shifu.event.ShifuBootstrap.perWorldData
@@ -16102,7 +16102,7 @@ public final class ShifuEvents {
      * BlockBreakBlockEvent。ピストンと液体が別のブロックを壊したとき。
      *
      * <p>取り消せない催しなので、見るのは落とし物だけ。1.19.4 の
-     * {@code BlockBreakBlockEvent} に経験値の欄は無い(Paper があとで足したもの)ので、
+     * {@code BlockBreakBlockEvent} に経験値のフィールドは無い(Paper があとで足したもの)ので、
      * オーブは vanilla が入れたまま触らない。
      *
      * <p>読んだ位置(Paper 1.19.4):
@@ -16145,7 +16145,7 @@ public final class ShifuEvents {
      * BlockBreakBlockEvent。ピストンと液体が別のブロックを壊したとき。
      *
      * <p>取り消せない催しなので、見るのは落とし物だけ。1.20.2 の {@code BlockBreakBlockEvent} に
-     * 経験値の欄は無い(Paper があとで足したもの)ので、オーブは vanilla が入れたまま触らない(1.19.4 と同じ)。
+     * 経験値のフィールドは無い(Paper があとで足したもの)ので、オーブは vanilla が入れたまま触らない(1.19.4 と同じ)。
      */
     public static void fireBreakBlock(final net.minecraft.world.level.LevelAccessor world,
                                       final BlockPos pos, final BlockPos source) {
@@ -16467,7 +16467,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.placeState @1.17.1..1.19.1,1.20..1.20.6
     /**
-     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * 控えた状態をそのフラグで置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
      * (1.21.4 より前の CraftBlockState には無い)。
      */
     static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
@@ -16477,7 +16477,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.placeState @1.19.2
     /**
-     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * 控えた状態をそのフラグで置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
      * (1.21.4 より前の CraftBlockState には無い)。
      */
     static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
@@ -16485,7 +16485,7 @@ public final class ShifuEvents {
     }
 // ShifuEvents.placeState @1.19.3..1.19.4
     /**
-     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * 控えた状態をそのフラグで置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
      * (1.21.4 より前の CraftBlockState には無い)。
      */
     static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
@@ -16495,7 +16495,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.placeState @..1.16.5
     /**
-     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * 控えた状態をそのフラグで置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
      * (1.21.4 より前の CraftBlockState には無い)。
      */
     static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
@@ -16505,7 +16505,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.placeState @1.17
     /**
-     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * 控えた状態をそのフラグで置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
      * (1.21.4 より前の CraftBlockState には無い)。
      */
     static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
@@ -17269,12 +17269,12 @@ public final class ShifuEvents {
                 location,
                 bed,
                 anchor,
-                // 1.21 の API の構築子は寝床が無くなったかを受けない
+                // 1.21 の API のコンストラクタは寝床が無くなったかを受けない
                 // (読んだ位置: Paper-API HEAD:src/main/java/org/bukkit/event/player/PlayerRespawnEvent.java:39)
                 keepAllPlayerData
                         ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
                         : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH,
-                // 1.21 の API は旗の組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
+                // 1.21 の API はフラグの組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
                 keepAllPlayerData
                         ? com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder()
                                 .add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL)
@@ -17348,12 +17348,12 @@ public final class ShifuEvents {
                 location,
                 bed,
                 anchor,
-                // 1.21.1 の API の構築子は寝床が無くなったかを受けない
+                // 1.21.1 の API のコンストラクタは寝床が無くなったかを受けない
                 // (読んだ位置: Paper-API HEAD:src/main/java/org/bukkit/event/player/PlayerRespawnEvent.java:39)
                 keepAllPlayerData
                         ? org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL
                         : org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH,
-                // 1.21.1 の API は旗の組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
+                // 1.21.1 の API はフラグの組を受ける。Paper と同じくエンドから戻るときだけ END_PORTAL
                 keepAllPlayerData
                         ? com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder()
                                 .add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL)
@@ -17503,7 +17503,7 @@ public final class ShifuEvents {
 
 // ShifuEvents.placeState @1.21..1.21.1
     /**
-     * 控えた状態をその旗で置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
+     * 控えた状態をそのフラグで置き直す。1.21.5 からの {@code CraftBlockState.place(int)} と同じ中身
      * (1.21.4 より前の CraftBlockState には無い)。
      */
     static boolean placeState(final org.bukkit.craftbukkit.block.CraftBlockState state, final int flags) {
@@ -17876,7 +17876,7 @@ public final class ShifuEvents {
     private static net.minecraft.world.item.ItemStack[] infectionEquipment;
 
 // ShifuEvents.infectionEvent @1.19..1.21.1
-    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返す欄。取り消されたときだけ入る。 */
+    /** {@link #entityDeath} が {@link #infectionVictim} のイベントを返すフィールド。取り消されたときだけ入る。 */
     private static org.bukkit.event.entity.EntityDeathEvent infectionEvent;
 
 // ShifuEvents.infectionFired @1.19..1.21.1
@@ -18736,7 +18736,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         // 読んだ位置(Paper 1.21.3):
@@ -18773,7 +18773,7 @@ public final class ShifuEvents {
         }
 
         // Paper は起動時の世界を LEVEL_STEM の順に作って levels に入れ、getAllLevels() の順に WorldLoadEvent を出す。
-        // vanilla の getAllLevels() は作られた順(地獄と果ての順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
+        // vanilla の getAllLevels() は作られた順(ネザーとエンドの順が起動ごとに変わる)なので、Bukkit.getWorlds() の順
         // (ShifuBootstrap.orderStartupWorlds で LEVEL_STEM の順にしてある)に並べて出す。出すのは getAllLevels() にある
         // 世界だけで、Bukkit.getWorlds() に無い世界はそのあとに getAllLevels() の順で出す。
         final java.util.List<net.minecraft.server.level.ServerLevel> levels = new java.util.ArrayList<>();
@@ -18849,7 +18849,7 @@ public final class ShifuEvents {
     }
 
 // ShifuEvents.DataFixTypes @26.2..
-    /** AsyncServerDataFixerRemoveBlockEntityEvent に渡す PDC の型の登録(Paper は RemoveBlockEntityTagFix の欄に持つ)。最初に使うときに作る。 */
+    /** AsyncServerDataFixerRemoveBlockEntityEvent に渡す PDC の型の登録(Paper は RemoveBlockEntityTagFix のフィールドに持つ)。最初に使うときに作る。 */
     private static final class DataFixTypes {
         private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry REGISTRY =
                 new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();

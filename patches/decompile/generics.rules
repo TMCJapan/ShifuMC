@@ -1,12 +1,12 @@
 # 逆コンパイラが型引数を落としたところ。javac が推論できないので、
-# **型の witness を書き足すだけ**にする。命令列は変わらない(ジェネリクスは消去される)。
+# **型の witness を書き足すだけ**にする。バイトコードは変わらない(ジェネリクスは消去される)。
 #
 # 1.20.6 の decompileJar は paperweight 自身がコンパイルしないので、
 # 出力がそのままでは通らないファイルがある。
 
-# PiglinAi の行動の並び(1.18.2 と同じ形)。逆コンパイラが構築子の型引数を落としているので、
+# PiglinAi の行動の並び(1.18.2 と同じ形)。逆コンパイラがコンストラクタの型引数を落としているので、
 # 要素が raw になって ImmutableList が ImmutableList<Behavior> に推論される。
-# 並びの側に witness を書き、raw な構築子には型引数を戻す。
+# 並びの側に witness を書き、raw なコンストラクタには型引数を戻す。
 versions: 1.16.1..1.19.2
 file: net/minecraft/world/entity/monster/piglin/PiglinAi.java
 replace:
@@ -95,7 +95,7 @@ with:
     new DismountOrSkipMounting<Piglin, Entity>(8, PiglinAi::wantsToStopRiding)
 
 # 逆コンパイラが型引数を落としたところ。javac が推論できないので、
-# **型の witness を書き足すだけ**にする。命令列は変わらない(ジェネリクスは消去される)。
+# **型の witness を書き足すだけ**にする。バイトコードは変わらない(ジェネリクスは消去される)。
 #
 # 1.20.6 の decompileJar は paperweight 自身がコンパイルしないので、
 # 出力がそのままでは通らないファイルがある。
@@ -109,7 +109,7 @@ with:
         StopAttackingIfTargetInvalid.create(target -> !isNearestValidAttackTarget(piglin, target)),
 
 # 逆コンパイラが型引数を落としたところ。javac が推論できないので、
-# **型の witness を書き足すだけ**にする。命令列は変わらない(ジェネリクスは消去される)。
+# **型の witness を書き足すだけ**にする。バイトコードは変わらない(ジェネリクスは消去される)。
 #
 # 1.20.6 の decompileJar は paperweight 自身がコンパイルしないので、
 # 出力がそのままでは通らないファイルがある。
@@ -167,7 +167,7 @@ replace:
 with:
     list.add((T)(Object)((NumericTag)$tag).getAsInt());
 
-# 逆コンパイラが型引数を落としている。private の構築子はダイヤモンドで推論できない
+# 逆コンパイラが型引数を落としている。private のコンストラクタはダイヤモンドで推論できない
 versions: 1.15..1.21.3
 file: net/minecraft/util/SortedArraySet.java
 replace:
@@ -248,7 +248,7 @@ replace:
 with:
     $schema163, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap<String>(), frogVariants -> {
 
-# holders の鍵は ResourceKey<Object>。ResourceKey<T> のままでは入らない
+# holders のキーは ResourceKey<Object>。ResourceKey<T> のままでは入らない
 versions: 1.19.3..1.21.3
 file: net/minecraft/core/RegistrySetBuilder.java
 replace:
@@ -353,7 +353,7 @@ with:
 
 # instanceof のパターンに実引数付きの型を書くと、javac 17 は「安全に cast できない」で止める。
 # パターンは型引数を ? にして、使う 2 か所に cast を書く(cast は同じクラス間なので
-# checkcast は出ない。局所変数を足すと公式に無い番号の欄が 1 つ増える)
+# checkcast は出ない。局所変数を足すと公式に無い番号のフィールドが 1 つ増える)
 versions: 1.17..1.19.4
 file: net/minecraft/commands/Commands.java
 replace:
@@ -408,8 +408,8 @@ with:
     return (Map<ResourceLocation, RecipeHolder<T>>)(Map)this.recipes.getOrDefault(type, Collections.emptyMap());
 
 # 設定の段の PacketSet の型引数を、逆コンパイラが共通の listener に落としている。Paper も同じ所を
-# 「decompile fix」で直している(型引数は消えるので命令列は変わらない)。1.20.4 は Paper が
-# ConnectionProtocol を持っていて木から写す側に入る
+# 「decompile fix」で直している(型引数は消えるのでバイトコードは変わらない)。1.20.4 は Paper が
+# ConnectionProtocol を持っていてツリーから写す側に入る
 # 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/network/ConnectionProtocol.java:454,468
 versions: 1.20.2..1.20.4
 file: net/minecraft/network/ConnectionProtocol.java
@@ -426,7 +426,7 @@ with:
     new ConnectionProtocol.PacketSet<net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener>()
 
 # 無名クラスの中の局所変数に、外側の引数と同じ名前(registryLookup)が付いていて、右辺の registryLookup が
-# 自分を指す。名前だけ分ける(Paper は holderlookup_c)。1.20.4 は Paper が Commands を持っていて木から写す側に入る
+# 自分を指す。名前だけ分ける(Paper は holderlookup_c)。1.20.4 は Paper が Commands を持っていてツリーから写す側に入る
 # 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/commands/Commands.java:617
 versions: 1.20..1.20.4
 file: net/minecraft/commands/Commands.java
@@ -447,7 +447,7 @@ with:
     return optional.orElseGet(() -> HolderSet.emptyNamed(registryLookup2, tag));
 
 # thenApplyAsync の結果の型が Either<ChunkAccess, Object> に落ち、handleChunkLoadFailure の返りと合わない。
-# 型引数を書く(消えるので命令列は変わらない)。1.20.4 は Paper が ChunkMap を持っていて木から写す側に入る
+# 型引数を書く(消えるのでバイトコードは変わらない)。1.20.4 は Paper が ChunkMap を持っていてツリーから写す側に入る
 versions: 1.20..1.20.4
 file: net/minecraft/server/level/ChunkMap.java
 replace:
@@ -456,7 +456,7 @@ with:
     })).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(nbt -> {
 
 # Util.IdentityStrategy を Strategy<K> として返すには cast が要る(1.19.4 と同じ)。
-# 1.20.2 は Paper が Util を持っていて木から写す側に入る
+# 1.20.2 は Paper が Util を持っていてツリーから写す側に入る
 versions: ..1.20.2
 file: net/minecraft/Util.java
 replace:
@@ -464,7 +464,7 @@ replace:
 with:
     return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
 
-# 1.17.1 の木(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
+# 1.17.1 のツリー(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
 # Object になって getBlockState(pos) が通らない。EmptyTickList.empty() は比べる相手から型が決まらず
 # EmptyTickList<Object> になる。どちらも型引数を書くだけ
 versions: ..1.16.5
@@ -481,7 +481,7 @@ replace:
 with:
     ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(
 
-# 1.17.1 の木(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
+# 1.17.1 のツリー(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
 # Object になって getBlockState(pos) が通らない。EmptyTickList.empty() は比べる相手から型が決まらず
 # EmptyTickList<Object> になる。どちらも型引数を書くだけ
 versions: 1.17
@@ -498,7 +498,7 @@ replace:
 with:
     ((ProtoTickList<Fluid>)this.liquidTicks).copyOut(this.level.getLiquidTicks(), pos -> this.getFluidState(pos).getType());
 
-# 1.17.1 の木(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
+# 1.17.1 のツリー(codebook + Vineflower)。ProtoTickList を raw の型に cast しているので、lambda の引数が
 # Object になって getBlockState(pos) が通らない。EmptyTickList.empty() は比べる相手から型が決まらず
 # EmptyTickList<Object> になる。どちらも型引数を書くだけ
 versions: 1.17.1
@@ -529,10 +529,10 @@ replace:
 with:
     if (this.liquidTicks == EmptyTickList.<Fluid>empty()) {
 
-# 同じ木。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
+# 同じツリー。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
 # LongConsumer)の 2 つがあり、型を書かない lambda ではどちらか決まらない。公式は LongPredicate と
 # LongConsumer を取るメソッドを呼ぶ(javap -c で LongSet.removeIf:(Ljava/util/function/LongPredicate;)Z)ので、
-# lambda をその型へ cast する。lambda への cast は checkcast を出さないので命令列は変わらない
+# lambda をその型へ cast する。lambda への cast は checkcast を出さないのでバイトコードは変わらない
 versions: 1.17
 file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
 replace:
@@ -540,10 +540,10 @@ replace:
 with:
     this.chunksToUnload.removeIf((java.util.function.LongPredicate) pos -> this.chunkVisibility.get(pos) != Visibility.HIDDEN ? true : this.processChunkUnload(pos));
 
-# 同じ木。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
+# 同じツリー。fastutil の LongSet には Predicate<? super Long> と LongPredicate(forEach は Consumer と
 # LongConsumer)の 2 つがあり、型を書かない lambda ではどちらか決まらない。公式は LongPredicate と
 # LongConsumer を取るメソッドを呼ぶ(javap -c で LongSet.removeIf:(Ljava/util/function/LongPredicate;)Z)ので、
-# lambda をその型へ cast する。lambda への cast は checkcast を出さないので命令列は変わらない
+# lambda をその型へ cast する。lambda への cast は checkcast を出さないのでバイトコードは変わらない
 versions: 1.17.1
 file: net/minecraft/world/level/entity/PersistentEntitySectionManager.java
 replace:
@@ -589,8 +589,8 @@ with:
     this.sections.keySet().forEach((java.util.function.LongConsumer) sectionPos ->
 
 # 逆コンパイラが switch の別の case の局所変数に同じ名前(ix)を付けている。case の間は
-# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(命令列は変わらない)。
-# 1.18.1 は Paper が NbtUtils を持っているので木から写す側に入る。String.format に Locale は渡さない
+# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(バイトコードは変わらない)。
+# 1.18.1 は Paper が NbtUtils を持っているのでツリーから写す側に入る。String.format に Locale は渡さない
 versions: 1.18..1.18.1
 file: net/minecraft/nbt/NbtUtils.java
 replace:
@@ -622,7 +622,7 @@ with:
     stringBuilder.append(String.format("0x%0" + ix2 + "X", asIntArray[i2]));
 
 # RecordCodecBuilder.create(…).comapFlatMap(…) と続けて呼ぶので、create の型引数が代入先から決まらず、
-# ラムダの引数が Object になる。型引数を書く(消去したあとの命令列は同じ)
+# ラムダの引数が Object になる。型引数を書く(消去したあとのバイトコードは同じ)
 versions: 1.18..1.18.1
 file: net/minecraft/world/level/levelgen/WorldGenSettings.java
 replace:
@@ -657,13 +657,13 @@ replace:
 with:
     ClassInstanceMultiMap<Entity>[] var6 = wrapped.getEntitySections();
 
-# 1.15.2 の木の ServerLevel.getTypeCount の比べ方はそのまま通る
+# 1.15.2 のツリーの ServerLevel.getTypeCount の比べ方はそのまま通る
 
-# 1.15.2 の木の RecipeManager.getAllRecipesFor の cast はそのまま通る
+# 1.15.2 のツリーの RecipeManager.getAllRecipesFor の cast はそのまま通る
 
 # 1.15.2 の Registry は ResourceKey を使わず、根の表の型と、register と registerMapping の戻り値はそのまま通る
 
-# 1.15.2 の木。逆コンパイラはラムダの型を書かないので、IntConsumer と Consumer<Integer> のどちらの
+# 1.15.2 のツリー。逆コンパイラはラムダの型を書かないので、IntConsumer と Consumer<Integer> のどちらの
 # tryAdvance か決まらない。公式は IntConsumer を取るメソッドを呼ぶ。ラムダの型を書いても命令は変わらない
 versions: ..1.15.2
 file: net/minecraft/core/BlockPos.java
@@ -674,7 +674,7 @@ with:
     if (ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[0] = i) && ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[1] = i)) {
         ofInt.tryAdvance((java.util.function.IntConsumer) i -> ints[2] = i);
 
-# 1.15.2 の木。visit は <T extends Value<T>> で、? の鍵と型からは T が決まらない
+# 1.15.2 のツリー。visit は <T extends Value<T>> で、? のキーと型からは T が決まらない
 versions: 1.14.3..1.15.2
 file: net/minecraft/world/level/GameRules.java
 replace:
@@ -682,7 +682,7 @@ replace:
 with:
     consumer.visit((GameRules.Key<T>) key, (GameRules.Type<T>) type);
 
-# 1.15.2 の木。列の型が推論できない
+# 1.15.2 のツリー。列の型が推論できない
 versions: ..1.15.2
 file: net/minecraft/util/thread/StrictQueue.java
 replace:
@@ -700,8 +700,8 @@ with:
     .sorted(Comparator.<it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<ResourceLocation>, Integer>comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
 
 # 逆コンパイラが switch の別の case の局所変数に同じ名前(ix)を付けている。case の間は
-# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(命令列は変わらない)。
-# 1.19.3 は Paper が NbtUtils を持っているので木から写す側に入る
+# 同じ有効範囲なので javac が「already defined」で止まる。名前だけ分ける(バイトコードは変わらない)。
+# 1.19.3 は Paper が NbtUtils を持っているのでツリーから写す側に入る
 versions: 1.19..1.19.3
 file: net/minecraft/nbt/NbtUtils.java
 replace:
@@ -766,7 +766,7 @@ with:
 # findCodec が返すのは ? super B / ? extends CustomPacketPayload。逆コンパイラが cast を落としている。
 # 1.21.11 の同じ行には (StreamCodec<B, T>) が付いている。
 # このファイルは patches/wire/net-minecraft-network-protocol-common-custom-CustomPacketPayload.rules で
-# 触るようになったので、vanilla の jar からではなく組み直す側に回る。
+# 触るようになったので、vanilla の jar からではなくビルドし直す側に回る。
 versions: 1.20.5..1.21.3
 file: net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
 replace:
@@ -827,7 +827,7 @@ replace:
 with:
     Leashable.tickLeash(serverLevel2, (Entity & Leashable)((Leashable)this));
 
-# 1.21.3 の木で通らないところ。1.21.4 の mache(paper-server/src/minecraft/java の同じファイル)と
+# 1.21.3 のツリーで通らないところ。1.21.4 の mache(paper-server/src/minecraft/java の同じファイル)と
 # Paper 1.21.3(Paper-Server HEAD:src/main/java)の直し方に合わせる。どれも型の witness か、
 # 消去後に命令の出ない cast だけ
 versions: 1.21.3
@@ -917,7 +917,7 @@ replace:
 with:
     return this.byType($type).values().stream().map(recipe -> (T)recipe).collect(Collectors.toList());
 
-# Registry は 1.16.5 では Paper の別名(getWorldRegistry)を写すので触ったファイルになり、vanilla の木から組む。
+# Registry は 1.16.5 では Paper の別名(getWorldRegistry)を写すので触ったファイルになり、vanilla のツリーからコンパイルする。
 # 逆コンパイラは根の表の型を WritableRegistry<WritableRegistry<?>> のまま代入し、raw の register の戻り値を
 # T に戻していない。どちらも消去すると同じ型(WritableRegistry と Object)なので、命令は増えない
 versions: 1.16.1..1.16.5
@@ -941,8 +941,8 @@ replace:
 with:
     return (T) ((WritableRegistry)registry).registerMapping(rawId, ResourceKey.create(registry.key, new ResourceLocation(id)), entry);
 
-# 1.16.1 の WritableRegistry.register は ResourceKey<T> を取り、根の表の鍵(ResourceKey<Registry<T>>)と型が合わない。
-# 鍵を raw にして戻り値を R に戻す。raw への cast は命令を出さず、戻り値の checkcast は公式と同じ
+# 1.16.1 の WritableRegistry.register は ResourceKey<T> を取り、根の表のキー(ResourceKey<Registry<T>>)と型が合わない。
+# キーを raw にして戻り値を R に戻す。raw への cast は命令を出さず、戻り値の checkcast は公式と同じ
 versions: 1.16.1
 file: net/minecraft/core/Registry.java
 replace:

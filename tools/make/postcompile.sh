@@ -3,11 +3,11 @@
 #
 #     SHIFU_VERSION=<バージョン> sh tools/make/postcompile.sh [--link-only]
 #
-# --link-only は 4 と 5 だけを行う(tools/make/closure.sh が、Shifu が触ったファイルだけを組むバージョンで呼ぶ)。
+# --link-only は 4 と 5 だけを行う(tools/make/closure.sh が、Shifu が触ったファイルだけをコンパイルするバージョンで呼ぶ)。
 #
 # 出力の一覧(lvt-differs.txt など)は build/<バージョン>/ に書く。
 #
-# 0. 無名クラスの番号と、それが捕まえた欄(val$…)の名前を公式に合わせる(tools/make/lvtmatch の SyntheticMatch)
+# 0. 無名クラスの番号と、それが捕まえたフィールド(val$…)の名前を公式に合わせる(tools/make/lvtmatch の SyntheticMatch)
 # 1. 局所変数の番号を公式に合わせる(tools/make/lvtmatch の LvtMatch)
 #    mixin は局所変数を slot の順に並べた型で照合する。コンパイルし直すと並びが変わり、
 #    Carpet や Architectury API が LVT has incompatible changes で当たらない。
@@ -18,7 +18,7 @@
 # 3. 書き換えたメソッドの stackmap frame を計算し直す(tools/make/lvtmatch の FrameFix)
 # 4. 触っていないクラスは公式のバイトコードに戻す(tools/make/keep_vanilla_classes.py)
 # 5. 戻したクラスに無いメンバーへの参照を数える(tools/make/lvtmatch の LinkCheck)
-# 6. 公式と命令列が違うメソッドを数える(tools/make/lvtmatch の CodeDiff)
+# 6. 公式とバイトコードが違うメソッドを数える(tools/make/lvtmatch の CodeDiff)
 #
 # 後処理はこのスクリプト 1 つだけにする。
 # ps1 の側に写しがあったころは、1.18.2 / 1.19.4 の jar に FrameFix と LvtMatch --vars が
@@ -57,7 +57,7 @@ fi
 
 MOJANG=$(cygpath -m "$MOJANG")
 
-# 道具を組み直すかどうかは、出力より新しいソースがあるかで決める。asm.cp の有無だけを
+# ツールをビルドし直すかどうかは、出力より新しいソースがあるかで決める。asm.cp の有無だけを
 # 見ていたころは、直した LinkCheck が走らないまま「missing 0」が出ていた(9-16 のビルド)。
 STAMP=$BUILD/lvtmatch/asm.cp
 
@@ -125,8 +125,8 @@ fi
 
 # LinkCheck には、closure.sh の compileJava が書いたそのバージョンの依存の一覧(tools/make/maxerrs.gradle)を
 # 渡す。gradle のキャッシュ全体を渡していたころは、別のバージョンの paper-api(26.2.build.135)や authlib を読んで、
-# 作りたての作業場で missing が 590〜941 件出た(起動して run/libraries ができると 0 件)。
-# 一覧が無い作業場(このバージョンより前に組んだもの)では、上と同じ置き場を渡す。
+# 作りたての作業ディレクトリで missing が 590〜941 件出た(起動して run/libraries ができると 0 件)。
+# 一覧が無い作業ディレクトリ(このバージョンより前にコンパイルしたもの)では、上と同じ置き場を渡す。
 LINK_LIBS=$BUILD/compile-classpath.txt
 if [ -f "$LINK_LIBS" ]; then
     LINK_LIBS="@$(cygpath -m "$LINK_LIBS")"
@@ -138,7 +138,7 @@ if [ -n "$LINK_ONLY" ]; then
     if [ -n "$LINK_LIBS" ]; then
         set -- "$LINK_LIBS"
     else
-        # 作りたての作業場には Paper-API の jar がまだ無い(LinkCheck は無い置き場を渡すと止まる)
+        # 作りたての作業ディレクトリには Paper-API の jar がまだ無い(LinkCheck は無い置き場を渡すと止まる)
         [ -d "$API_LIBS" ] || set -- "$(cygpath -m "$HOME/.gradle/caches/modules-2/files-2.1")"
     fi
     python tools/make/keep_vanilla_classes.py "$CLASSES_M" "$MOJANG"
@@ -151,14 +151,14 @@ fi
 
 python tools/make/keep_vanilla_classes.py "$CLASSES_M" "$MOJANG"
 
-# Paper の AT が広げた可視性を、組んだクラスの修飾子に書き写す(命令列は変えない)。
-# 1.19.4 / 1.18.2 の vanilla の木は AT を当てる前の fixJar.jar から戻したものなので、
-# そこから組んだクラスは Level.rainLevel が protected、SimpleContainer.items が private のままになる
+# Paper の AT が広げた可視性を、コンパイルしたクラスの修飾子に書き写す(バイトコードは変えない)。
+# 1.19.4 / 1.18.2 の vanilla のツリーは AT を当てる前の fixJar.jar から戻したものなので、
+# そこからコンパイルしたクラスは Level.rainLevel が protected、SimpleContainer.items が private のままになる
 # (9-16 のビルドで 64 件 / 65 件)。Paper の jar に向けて書かれたプラグインが触ると IllegalAccessError。
 # 公式に戻したクラスは、classic では AT を当てたあとの minecraft.jar から取っているので、ここでは変わらない。
 # 1.20.6 も AttributeModifier.name の 1 件が private のままだった。
 # classic の mergeAdditionalAts.at を当てると、9-16 のビルドのクラスは applyMergedAt.jar
-# (paperweight が AT を当てた jar)より狭いところが無くなる(残るのは javac が作る bridge と enum の構築子)。
+# (paperweight が AT を当てた jar)より狭いところが無くなる(残るのは javac が作る bridge と enum のコンストラクタ)。
 if [ "$LAYOUT" = classic ]; then
     AT=$PW/.gradle/caches/paperweight/taskCache/mergeAdditionalAts.at
 else
@@ -167,7 +167,7 @@ fi
 
 "$JAVA_HOME/bin/java" -cp "$CP" dev.shifu.lvtmatch.AtFlags "$CLASSES_M" "$(cygpath -m "$AT")" "$MOJANG"
 
-# 公式に戻したクラスに、残りのクラスが参照している欄やメソッドが無いと、起動時や
+# 公式に戻したクラスに、残りのクラスが参照しているフィールドやメソッドが無いと、起動時や
 # そのメソッドに入った時点で NoSuchFieldError / NoSuchMethodError になる
 # (1.19.4 の TicketType.PLUGIN、PlayerChatMessage.requireResult)。ここで数える。
 # 親や interface を読むために、公式の jar とライブラリも渡す。
@@ -176,20 +176,20 @@ fi
     "$(cygpath -m "$BUILD/kept-classes.txt")" \
     "$(cygpath -m "$BUILD/link-missing.txt")" "$MOJANG" "$@" | tail -2
 
-# 無名クラスが捕まえた欄の名前が公式と違うと、そこを @Shadow している MOD の
+# 無名クラスが捕まえたフィールドの名前が公式と違うと、そこを @Shadow している MOD の
 # mixin が当たらずにサーバーが起動しない(理由は tools/make/check_synthetic_names.py)。
 # 外側に 1 行足しただけでも起きるので、数を出しておく。
 python tools/make/check_synthetic_names.py "$CLASSES_M" "$MOJANG" | tail -1 || true
 
-# 公式と命令列が違うメソッドを数える(tools/make/lvtmatch の CodeDiff)。
+# 公式とバイトコードが違うメソッドを数える(tools/make/lvtmatch の CodeDiff)。
 # 差し込みで意図して増える分だけのはずなので、増えたら何かが余計に触っている。
-# **同じ道具に組み上がった jar を渡して、同じ数になることも確かめること。**
+# **同じツールに組み上がった jar を渡して、同じ数になることも確かめること。**
 # paperweight の fixJarForReobf は field の所有クラスを書き換えるので、
 # class の側だけ見ていると 1844 件の食い違いを見落とす(tools/make/keepfields.gradle)。
 "$JAVA_HOME/bin/java" -cp "$CP" dev.shifu.lvtmatch.CodeDiff "$CLASSES_M" "$MOJANG" \
     "$(cygpath -m "$BUILD/code-differs.txt")"
 
-# patches/decompile/exprs.rules が method: で名指ししたメソッドが、公式と同じ命令列に
+# patches/decompile/exprs.rules が method: で名指ししたメソッドが、公式と同じバイトコードに
 # コンパイルされたかを確かめる(tools/make/lvtmatch の SemDiff)。exprs.rules は vanilla の式を
 # 書き換える rule。
 # 一致しなければここで止める(1.20.6 以前の AbstractHorse.getDismountLocationInDirection は

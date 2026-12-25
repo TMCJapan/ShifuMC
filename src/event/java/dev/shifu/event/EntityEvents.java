@@ -296,7 +296,7 @@ public final class EntityEvents {
      *
      * <p>未対応: 個別の発火が無い経路(火のブロック、焚き火など)の EntityCombustEvent。
      */
-    /** イベントの秒数が vanilla と違えば自分で点火して false。同じなら旗を立てて vanilla に任せる。 */
+    /** イベントの秒数が vanilla と違えば自分で点火して false。同じならフラグを立てて vanilla に任せる。 */
     /**
      * EntityCombustByEntityEvent(矢、小さな火の玉)。{@code igniteForSeconds(5)} を囲む。
      *
@@ -307,7 +307,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.20.6 の構築子は秒数を int で取る(26.2 は float)
+        // 1.20.6 のコンストラクタは秒数を int で取る(26.2 は float)
         final org.bukkit.event.entity.EntityCombustByEntityEvent event =
                 new org.bukkit.event.entity.EntityCombustByEntityEvent(
                         combuster.getBukkitEntity(), entity.getBukkitEntity(), seconds);
@@ -341,7 +341,7 @@ public final class EntityEvents {
      *
      * <p>未対応: 個別の発火が無い経路(火のブロック、焚き火など)の EntityCombustEvent。
      */
-    /** イベントの秒数が vanilla と違えば自分で点火して false。同じなら旗を立てて vanilla に任せる。 */
+    /** イベントの秒数が vanilla と違えば自分で点火して false。同じならフラグを立てて vanilla に任せる。 */
     private static boolean ignite(final Entity entity, final float duration, final float vanilla) {
         if (duration != vanilla) {
             entity.igniteForTicks(Mth.floor(duration * 20.0F));
@@ -367,7 +367,7 @@ public final class EntityEvents {
 // EntityEvents.lavaContact @1.18..1.19.4
     /**
      * 最後に触れた溶岩の位置を控える。{@link #lavaIgnite} が EntityCombustByBlockEvent に載せる。
-     * Paper は同じものを {@code lastLavaContact} という欄に持つ。
+     * Paper は同じものを {@code lastLavaContact} というフィールドに持つ。
      */
     public static void lavaContact(final Entity entity, final net.minecraft.world.level.material.FluidState fluidState,
                                    final net.minecraft.core.BlockPos pos) {
@@ -382,7 +382,7 @@ public final class EntityEvents {
 // EntityEvents.lavaContact @1.20..1.21.1
     /**
      * 最後に触れた溶岩の位置を控える。{@link #lavaIgnite} が EntityCombustByBlockEvent に載せる。
-     * Paper は同じものを {@code lastLavaContact} という欄に持つ。
+     * Paper は同じものを {@code lastLavaContact} というフィールドに持つ。
      */
     public static void lavaContact(final Entity entity, final net.minecraft.world.level.material.FluidState fluidState,
                                    final net.minecraft.core.BlockPos pos) {
@@ -431,7 +431,7 @@ public final class EntityEvents {
 // EntityEvents.lavaContact @1.16.1..1.17.1
     /**
      * 最後に触れた溶岩の位置を控える。{@link #lavaIgnite} が EntityCombustByBlockEvent に載せる。
-     * Paper は同じものを {@code lastLavaContact} という欄に持つ。
+     * Paper は同じものを {@code lastLavaContact} というフィールドに持つ。
      */
     public static void lavaContact(final Entity entity, final net.minecraft.world.level.material.FluidState fluidState,
                                    final net.minecraft.core.BlockPos pos) {
@@ -832,7 +832,7 @@ public final class EntityEvents {
      * EntityPushedByEntityAttackEvent。{@code Entity.push(x, y, z)} の本体を囲む。
      * 主が置かれていなければ出さない(Paper も主が null なら出さない)。
      * 置かれていれば、この push の相手かどうかに関わらず消す。額縁や絵は push を上書きしていて
-     * ここを通らないので、消さないと次にどれかが押されるまで主と相手が欄に残る。
+     * ここを通らないので、消さないと次にどれかが押されるまで主と相手がフィールドに残る。
      *
      *
      * @return vanilla の本体へ進んでよいか。値が変えられていたら自分で足して false
@@ -877,7 +877,7 @@ public final class EntityEvents {
      * EntityPushedByEntityAttackEvent。{@code Entity.push(x, y, z)} の本体を囲む。
      * 主が置かれていなければ出さない(Paper も主が null なら出さない)。
      * 置かれていれば、この push の相手かどうかに関わらず消す。額縁や絵は push を上書きしていて
-     * ここを通らないので、消さないと次にどれかが押されるまで主と相手が欄に残る。
+     * ここを通らないので、消さないと次にどれかが押されるまで主と相手がフィールドに残る。
      *
      *
      * @return vanilla の本体へ進んでよいか。値が変えられていたら自分で足して false
@@ -921,7 +921,7 @@ public final class EntityEvents {
      * EntityPushedByEntityAttackEvent。{@code Entity.push(x, y, z)} の本体を囲む。
      * 主が置かれていなければ出さない(Paper も主が null なら出さない)。
      * 置かれていれば、この push の相手かどうかに関わらず消す。額縁や絵は push を上書きしていて
-     * ここを通らないので、消さないと次にどれかが押されるまで主と相手が欄に残る。
+     * ここを通らないので、消さないと次にどれかが押されるまで主と相手がフィールドに残る。
      *
      *
      * @return vanilla の本体へ進んでよいか。値が変えられていたら自分で足して false
@@ -1910,7 +1910,7 @@ public final class EntityEvents {
      * <p>Paper はその文の Optional に {@code .map} のラムダを足して EntityTargetLivingEntityEvent を出す。
      * vanilla のクラスにラムダを足すと後ろのラムダの番号が繰り下がり、名前で狙う mixin が外れる。
      * Shifu は選んだ相手を受け取る {@code chooseRamPosition} の先頭で出し、そこへ来たのが
-     * {@code start} からかどうかをこの旗で見分ける({@code tick} も相手が動いたときに同じメソッドを呼ぶが、
+     * {@code start} からかどうかをこのフラグで見分ける({@code tick} も相手が動いたときに同じメソッドを呼ぶが、
      * Paper はそこでは出さない)。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/ai/behavior/PrepareRamNearestTarget.java.patch
@@ -1926,7 +1926,7 @@ public final class EntityEvents {
      * <p>Paper はその文の Optional に {@code .map} のラムダを足して EntityTargetLivingEntityEvent を出す。
      * vanilla のクラスにラムダを足すと後ろのラムダの番号が繰り下がり、名前で狙う mixin が外れる。
      * Shifu は選んだ相手を受け取る {@code chooseRamPosition} の先頭で出し、そこへ来たのが
-     * {@code start} からかどうかをこの旗で見分ける({@code tick} も相手が動いたときに同じメソッドを呼ぶが、
+     * {@code start} からかどうかをこのフラグで見分ける({@code tick} も相手が動いたときに同じメソッドを呼ぶが、
      * Paper はそこでは出さない)。
      *
      */
@@ -2046,7 +2046,7 @@ public final class EntityEvents {
 
 // EntityEvents.pickupExperience @1.21.3..
     /**
-     * PlayerPickupExperienceEvent。{@code ExperienceOrb.playerTouch} の拾う塊を囲む。
+     * PlayerPickupExperienceEvent。{@code ExperienceOrb.playerTouch} の拾うコードブロックを囲む。
      * Paper と同じく、拾える tick({@code takeXpDelay == 0})だけ出す。
      */
     public static boolean pickupExperience(final ServerPlayer player, final ExperienceOrb orb) {
@@ -2064,7 +2064,7 @@ public final class EntityEvents {
     /**
      * PlayerExpCooldownChangeEvent を聞いている登録があるか。{@link #xpCooldown} の代入を囲む。
      * 囲まないと、登録が無くても {@code takeXpDelay} の読み書きが 1 往復増え、
-     * その欄を {@code @At(FIELD)} で狙う mixin が 2 回当たる。
+     * そのフィールドを {@code @At(FIELD)} で狙う mixin が 2 回当たる。
      */
     public static boolean xpCooldownListening() {
         return listening(PlayerExpCooldownChangeEvent.getHandlerList());
@@ -2074,7 +2074,7 @@ public final class EntityEvents {
     /**
      * PlayerExpCooldownChangeEvent を聞いている登録があるか。{@link #xpCooldown} の代入を囲む。
      * 囲まないと、登録が無くても {@code takeXpDelay} の読み書きが 1 往復増え、
-     * その欄を {@code @At(FIELD)} で狙う mixin が 2 回当たる。
+     * そのフィールドを {@code @At(FIELD)} で狙う mixin が 2 回当たる。
      */
     public static boolean xpCooldownListening() {
         return listening(PlayerExpCooldownChangeEvent.getHandlerList());
@@ -2884,7 +2884,7 @@ public final class EntityEvents {
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Mob.java.patch(equipItemIfPossible)
      */
     public static boolean mobPickupItem(final Mob mob, final ItemEntity item, final boolean canPickup) {
-        // 1.14 の CraftEventFactory に callEntityPickupItemEvent は無い(1.14.1 から)。Paper 1.14 の Mob と同じく、その場で組む
+        // 1.14 の CraftEventFactory に callEntityPickupItemEvent は無い(1.14.1 から)。Paper 1.14 の Mob と同じく、その場で作る
         final org.bukkit.event.entity.EntityPickupItemEvent event = new org.bukkit.event.entity.EntityPickupItemEvent(
                 (org.bukkit.entity.LivingEntity) mob.getBukkitEntity(), (org.bukkit.entity.Item) item.getBukkitEntity(), 0);
         event.setCancelled(!canPickup);
@@ -3207,7 +3207,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.14.3 の handleNonLivingEntityDamageEvent は取り消し済みの旗を取らない(呼び手は全部 false を渡す)
+        // 1.14.3 の handleNonLivingEntityDamageEvent は取り消し済みのフラグを取らない(呼び手は全部 false を渡す)
         return !CraftEventFactory.handleNonLivingEntityDamageEvent(entity, source, damage, cancelOnZeroDamage);
     }
 
@@ -3228,7 +3228,7 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.20 の CraftEventFactory には組み立てる関数が無い(1.20.1 から)ので、Paper の EndCrystal と同じ形で組む。
+     * 1.20 の CraftEventFactory には組み立てる関数が無い(1.20.1 から)ので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
@@ -3318,7 +3318,7 @@ public final class EntityEvents {
 // EntityEvents.endermanAttack @26.3..
     /**
      * EndermanAttackPlayerEvent。{@code Enderman.isBeingStaredBy} の先頭で、登録があるときだけ呼ばれる。
-     * vanilla の判定(変装の頭を被っていない、かつ目が合っている)をここで同じように組み、取り消しの初期値にする。
+     * vanilla の判定(変装の頭を被っていない、かつ目が合っている)をここで同じように作り、取り消しの初期値にする。
      *
      *
      * @return 見つめられているとして扱うか
@@ -3337,7 +3337,7 @@ public final class EntityEvents {
 // EntityEvents.endermanAttack @1.21.4..26.2
     /**
      * EndermanAttackPlayerEvent。{@code EnderMan.isBeingStaredBy} の先頭で、登録があるときだけ呼ばれる。
-     * vanilla の判定(変装の頭を被っていない、かつ目が合っている)をここで同じように組み、取り消しの初期値にする。
+     * vanilla の判定(変装の頭を被っていない、かつ目が合っている)をここで同じように作り、取り消しの初期値にする。
      *
      *
      * @return 見つめられているとして扱うか
@@ -3356,7 +3356,7 @@ public final class EntityEvents {
 // EntityEvents.endermanAttack @1.21.3
     /**
      * EndermanAttackPlayerEvent。{@code EnderMan.isBeingStaredBy} の先頭で、登録があるときだけ呼ばれる。
-     * vanilla の判定(変装の頭を被っていない、かつ目が合っている)をここで同じように組み、取り消しの初期値にする。
+     * vanilla の判定(変装の頭を被っていない、かつ目が合っている)をここで同じように作り、取り消しの初期値にする。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/monster/EnderMan.java.patch(EndermanAttackPlayerEvent)
      *
@@ -3402,7 +3402,7 @@ public final class EntityEvents {
 // EntityEvents.deathAllowed @1.21.3..
     /**
      * EntityDeathEvent(落とし物の無い死。{@code kill} から)。Paper の {@code callEntityDeathEvent(level, victim, source)}
-     * と同じものを組むが、Paper が続けて鳴らす死亡音は鳴らさない(vanilla の kill は鳴らさない)。
+     * と同じものを作るが、Paper が続けて鳴らす死亡音は鳴らさない(vanilla の kill は鳴らさない)。
      */
     private static boolean deathAllowed(final ServerLevel level, final LivingEntity victim, final DamageSource source) {
         if (!listening(EntityDeathEvent.getHandlerList())) {
@@ -4277,13 +4277,13 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @26.2..
     /**
-     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code onHitAsPotion} を呼ばない)。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final ThrownSplashPotion potion, final ServerLevel level,
                                        final Iterable<MobEffectInstance> mobEffects, final float durationScale,
@@ -4337,14 +4337,14 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.21.6..1.21.10
     /**
-     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code onHitAsPotion} を呼ばない)。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java.patch
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final ThrownSplashPotion potion, final ServerLevel level,
                                        final Iterable<MobEffectInstance> mobEffects, final float durationScale,
@@ -4398,13 +4398,13 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.21.11..26.1.2
     /**
-     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code onHitAsPotion} を呼ばない)。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final ThrownSplashPotion potion, final ServerLevel level,
                                        final Iterable<MobEffectInstance> mobEffects, final float durationScale,
@@ -4458,14 +4458,14 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.21.5
     /**
-     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownSplashPotion.onHitAsPotion} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code onHitAsPotion} を呼ばない)。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java.patch
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final ThrownSplashPotion potion, final ServerLevel level,
                                        final Iterable<MobEffectInstance> mobEffects, final float durationScale,
@@ -4521,13 +4521,13 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.21.3..1.21.4
     /**
-     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code onHitAsPotion} を呼ばない)。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final ThrownPotion potion, final ServerLevel level,
                                        final Iterable<MobEffectInstance> mobEffects,
@@ -5403,7 +5403,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.20.6 の構築子は PortalType を取らない(26.2 の追加)
+        // 1.20.6 のコンストラクタは PortalType を取らない(26.2 の追加)
         return new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
                 org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level)).callEvent();
     }
@@ -5420,7 +5420,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.20.6 の構築子は PortalType を取らない(26.2 の追加)
+        // 1.20.6 のコンストラクタは PortalType を取らない(26.2 の追加)
         return new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
                 org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level.getWorld())).callEvent();
     }
@@ -5437,7 +5437,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.20.6 の構築子は PortalType を取らない(26.2 の追加)
+        // 1.20.6 のコンストラクタは PortalType を取らない(26.2 の追加)
         return new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(),
                 new org.bukkit.Location(level.getWorld(), pos.getX(), pos.getY(), pos.getZ())).callEvent();
     }
@@ -5499,7 +5499,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.18.2 の構築子は使った手を取らない
+        // 1.18.2 のコンストラクタは使った手を取らない
         return new org.bukkit.event.entity.EntityResurrectEvent(
                 (org.bukkit.entity.LivingEntity) entity.getBukkitEntity()).callEvent();
     }
@@ -5520,7 +5520,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
+        // 1.19.1 のコンストラクタは使った手を取らない
         return new org.bukkit.event.entity.EntityResurrectEvent(
                 (org.bukkit.entity.LivingEntity) entity.getBukkitEntity()).callEvent();
     }
@@ -5892,7 +5892,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.18.2 の構築子は使った手を取らない
+        // 1.18.2 のコンストラクタは使った手を取らない
         return new org.bukkit.event.hanging.HangingPlaceEvent(
                 (org.bukkit.entity.Hanging) hanging.getBukkitEntity(),
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
@@ -5915,7 +5915,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
+        // 1.19.1 のコンストラクタは使った手を取らない
         return new org.bukkit.event.hanging.HangingPlaceEvent(
                 (org.bukkit.entity.Hanging) hanging.getBukkitEntity(),
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
@@ -5938,13 +5938,13 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.18.2 の構築子は使った手を取らない
+        // 1.18.2 のコンストラクタは使った手を取らない
         return new org.bukkit.event.hanging.HangingPlaceEvent(
                 (org.bukkit.entity.Hanging) hanging.getBukkitEntity(),
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                         ? serverPlayer.getBukkitEntity() : null,
                 org.bukkit.craftbukkit.block.CraftBlock.at(hanging.level, clicked),
-                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face)).callEvent(); // 1.17 の構築子は使った物も取らない
+                org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(face)).callEvent(); // 1.17 のコンストラクタは使った物も取らない
     }
 
 
@@ -5960,7 +5960,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.18.2 の構築子は使った手を取らない
+        // 1.18.2 のコンストラクタは使った手を取らない
         return new org.bukkit.event.hanging.HangingPlaceEvent(
                 (org.bukkit.entity.Hanging) hanging.getBukkitEntity(),
                 player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
@@ -6337,7 +6337,7 @@ public final class EntityEvents {
             return;
         }
 
-        // 1.18.2 の構築子はぶつかった向きを取らない
+        // 1.18.2 のコンストラクタはぶつかった向きを取らない
         new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block).callEvent();
     }
 
@@ -6371,7 +6371,7 @@ public final class EntityEvents {
             return;
         }
 
-        // 1.19.1 の構築子はぶつかった向きを取らない
+        // 1.19.1 のコンストラクタはぶつかった向きを取らない
         new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block).callEvent();
     }
 
@@ -6405,7 +6405,7 @@ public final class EntityEvents {
             return;
         }
 
-        // 1.18.2 の構築子はぶつかった向きを取らない
+        // 1.18.2 のコンストラクタはぶつかった向きを取らない
         new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block).callEvent();
     }
 
@@ -6440,7 +6440,7 @@ public final class EntityEvents {
             return;
         }
 
-        // 1.18.2 の構築子はぶつかった向きを取らない
+        // 1.18.2 のコンストラクタはぶつかった向きを取らない
         new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block).callEvent();
     }
 
@@ -6532,7 +6532,7 @@ public final class EntityEvents {
             return true;
         }
 
-        // 1.20.1 の Paper は鍵の名前で Bukkit の型を引き、無ければ発火しない(CraftEntityType は 1.20.2 から)
+        // 1.20.1 の Paper はキーの名前で Bukkit の型を引き、無ければ発火しない(CraftEntityType は 1.20.2 から)
         final org.bukkit.entity.EntityType bukkitType = org.bukkit.entity.EntityType.fromName(
                 net.minecraft.world.entity.EntityType.getKey(type).getPath());
 
@@ -6943,14 +6943,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.14): Paper-Server@0a81a414b src/main/java/net/minecraft/world/entity/monster/Creeper.java:241、boss/wither/WitherBoss.java:246、boss/enderdragon/EndCrystal.java:117、
         // Paper-API@0690f18fd src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -6964,14 +6964,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.14.1): Paper-Server@603035ab5 src/main/java/net/minecraft/world/entity/monster/Creeper.java:241、boss/wither/WitherBoss.java:246、boss/enderdragon/EndCrystal.java:117、
         // Paper-API@677941145 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -6985,14 +6985,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.14.2): Paper-Server@85437d8ee src/main/java/net/minecraft/world/entity/monster/Creeper.java:241、boss/wither/WitherBoss.java:246、boss/enderdragon/EndCrystal.java:116、
         // Paper-API@edf2b8fe8 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7006,14 +7006,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.14.3): Paper-Server@aebb49a09 src/main/java/net/minecraft/world/entity/monster/Creeper.java:242、boss/wither/WitherBoss.java:247、boss/enderdragon/EndCrystal.java:116、
         // Paper-API@f7cc1fdbb src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7027,14 +7027,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.14.4): Paper-Server@6953e0031 src/main/java/net/minecraft/world/entity/monster/Creeper.java:242、boss/wither/WitherBoss.java:247、boss/enderdragon/EndCrystal.java:116、
         // Paper-API@1bcffbee3 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7048,14 +7048,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.15): Paper-Server@a6b110ba0 src/main/java/net/minecraft/world/entity/monster/Creeper.java:244、boss/wither/WitherBoss.java:247、boss/enderdragon/EndCrystal.java:113、
         // Paper-API@4d56ecfd1 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7069,14 +7069,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.15.1): Paper-Server@90de801e5 src/main/java/net/minecraft/world/entity/monster/Creeper.java:244、boss/wither/WitherBoss.java:247、boss/enderdragon/EndCrystal.java:113、
         // Paper-API@f92d96bf9 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7090,14 +7090,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.15.2): Paper-Server@4409c673f src/main/java/net/minecraft/world/entity/monster/Creeper.java:244、boss/wither/WitherBoss.java:247、boss/enderdragon/EndCrystal.java:113、
         // Paper-API@023bfbfe8 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7111,14 +7111,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.16.1): Paper-Server@ebb4d167c src/main/java/net/minecraft/world/entity/monster/Creeper.java:245、boss/wither/WitherBoss.java:248、boss/enderdragon/EndCrystal.java:114、
         // Paper-API@de51d9a63 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7132,14 +7132,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.16.2): Paper-Server@ded1d9161 src/main/java/net/minecraft/world/entity/monster/Creeper.java:246、boss/wither/WitherBoss.java:248、boss/enderdragon/EndCrystal.java:114、
         // Paper-API@5fd7c7f72 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7153,14 +7153,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.16.3): Paper-Server@ea3fd8a86 src/main/java/net/minecraft/world/entity/monster/Creeper.java:246、boss/wither/WitherBoss.java:248、boss/enderdragon/EndCrystal.java:114、
         // Paper-API@5a08c1ec9 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7174,14 +7174,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.16.4): Paper-Server@2b4f9f7b6 src/main/java/net/minecraft/world/entity/monster/Creeper.java:246、boss/wither/WitherBoss.java:248、boss/enderdragon/EndCrystal.java:114、
         // Paper-API@1e04e8dfb src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7195,14 +7195,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.16.5): Paper-Server@ce62a217e src/main/java/net/minecraft/world/entity/monster/Creeper.java:246、boss/wither/WitherBoss.java:254、boss/enderdragon/EndCrystal.java:128、
         // Paper-API@d9a01222a src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7216,14 +7216,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.17): Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:258、boss/enderdragon/EndCrystal.java:130、
         // Paper-API@3b82e9462 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7237,14 +7237,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.17.1): Paper-Server@267054901 src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:258、boss/enderdragon/EndCrystal.java:130、
         // Paper-API@4e68e4401 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7258,14 +7258,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.18): Paper-Server@62e1ced1b src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:269、boss/enderdragon/EndCrystal.java:129、
         // Paper-API@7753b6faa src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7279,14 +7279,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.18.1): Paper-Server@6ea5bcff5 src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:269、boss/enderdragon/EndCrystal.java:129、
         // Paper-API@abfbbee0b src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7300,14 +7300,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.18.2): Paper-Server@9c28dabcf src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:268、boss/enderdragon/EndCrystal.java:129、
         // Paper-API@81c518105 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7321,14 +7321,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.19): Paper-Server@bb5013d4e src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:268、boss/enderdragon/EndCrystal.java:129、
         // Paper-API@d0dd52a58 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7342,14 +7342,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.19.1): Paper-Server@9e796c70a src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:268、boss/enderdragon/EndCrystal.java:129、
         // Paper-API@182a6c1ad src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7363,14 +7363,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.19.2): Paper-Server@4d7b9a645 src/main/java/net/minecraft/world/entity/monster/Creeper.java:266、boss/wither/WitherBoss.java:268、boss/enderdragon/EndCrystal.java:129、
         // Paper-API@357f2d833 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7384,14 +7384,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.19.3): Paper-Server@42f369ca8 src/main/java/net/minecraft/world/entity/monster/Creeper.java:272、boss/wither/WitherBoss.java:266、boss/enderdragon/EndCrystal.java:129、
         // Paper-API@537f56fbc src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -7405,14 +7405,14 @@ public final class EntityEvents {
     /**
      * ExplosionPrimeEvent。登録があれば発火して返す。呼ぶ側は null なら vanilla の explode を、
      * そうでなければ取り消しを見て、イベントの半径と火で explode する。
-     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で組む。
+     * 1.19.4 の CraftEventFactory には組み立てる関数が無いので、Paper の EndCrystal と同じ形で作る。
      */
     public static ExplosionPrimeEvent explosionPrime(final Entity entity, final float radius, final boolean fire) {
         if (!listening(ExplosionPrimeEvent.getHandlerList())) {
             return null;
         }
 
-        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで組む。この 3 つの Bukkit の実体は Explosive ではない
+        // Paper の Creeper・WitherBoss・EndCrystal は Entity を取るコンストラクタで作る。この 3 つの Bukkit の実体は Explosive ではない
         // 読んだ位置(Paper 1.19.4): Paper-Server@d24de6212 src/main/java/net/minecraft/world/entity/monster/Creeper.java:270、boss/wither/WitherBoss.java:267、boss/enderdragon/EndCrystal.java:130、
         // Paper-API@84ba44a11 src/main/java/org/bukkit/event/entity/ExplosionPrimeEvent.java:18
         final ExplosionPrimeEvent event = new ExplosionPrimeEvent(entity.getBukkitEntity(), radius, fire);
@@ -8021,14 +8021,14 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.20.5..1.21.1
     /**
-     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code applySplash} を呼ばない)。
      * Paper の PvP の設定による効果の除外(CraftBukkit の挙動の変更)は入れていない。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion,
                                        final Iterable<MobEffectInstance> mobEffects,
@@ -8084,14 +8084,14 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.20.2..1.20.4
     /**
-     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code applySplash} を呼ばない)。
      * Paper の PvP の設定による効果の除外は {@link #splashPvpBlocked}(世界の pvpMode がサーバーの設定と違うときだけ)。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion,
                                        final Iterable<MobEffectInstance> mobEffects,
@@ -8151,14 +8151,14 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.19.4..1.20.1
     /**
-     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code applySplash} を呼ばない)。
      * Paper の PvP の設定による効果の除外は {@link #splashPvpBlocked}(世界の pvpMode がサーバーの設定と違うときだけ)。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion,
                                        final Iterable<MobEffectInstance> mobEffects,
@@ -8216,14 +8216,14 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @1.17..1.19.3
     /**
-     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code applySplash} を呼ばない)。
      * Paper の PvP の設定による効果の除外は {@link #splashPvpBlocked}(世界の pvpMode がサーバーの設定と違うときだけ)。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion,
                                        final Iterable<MobEffectInstance> mobEffects,
@@ -8968,7 +8968,7 @@ public final class EntityEvents {
 // EntityEvents.entityTeleport @26.3..
     /**
      * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
-     * プレイヤー以外のテレポートの直前。Paper と同じく、門から出るときだけ EntityPortalExitEvent も出し、
+     * プレイヤー以外のテレポートの直前。Paper と同じく、ポータルから出るときだけ EntityPortalExitEvent も出し、
      * その取り消しはテレポートを止めずに位置と速度を元へ戻す(Paper の古い癖)。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
@@ -9072,7 +9072,7 @@ public final class EntityEvents {
 // EntityEvents.entityTeleport @1.21.9..26.2
     /**
      * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
-     * プレイヤー以外のテレポートの直前。Paper と同じく、門から出るときだけ EntityPortalExitEvent も出し、
+     * プレイヤー以外のテレポートの直前。Paper と同じく、ポータルから出るときだけ EntityPortalExitEvent も出し、
      * その取り消しはテレポートを止めずに位置と速度を元へ戻す(Paper の古い癖)。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
@@ -9176,7 +9176,7 @@ public final class EntityEvents {
 // EntityEvents.entityTeleport @1.21.5..1.21.8
     /**
      * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
-     * プレイヤー以外のテレポートの直前。Paper と同じく、門から出るときだけ EntityPortalExitEvent も出し、
+     * プレイヤー以外のテレポートの直前。Paper と同じく、ポータルから出るときだけ EntityPortalExitEvent も出し、
      * その取り消しはテレポートを止めずに位置と速度を元へ戻す(Paper の古い癖)。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
@@ -9280,7 +9280,7 @@ public final class EntityEvents {
 // EntityEvents.entityTeleport @1.21.4
     /**
      * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
-     * プレイヤー以外のテレポートの直前。Paper と同じく、門から出るときだけ EntityPortalExitEvent も出し、
+     * プレイヤー以外のテレポートの直前。Paper と同じく、ポータルから出るときだけ EntityPortalExitEvent も出し、
      * その取り消しはテレポートを止めずに位置と速度を元へ戻す(Paper の古い癖)。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
@@ -9384,7 +9384,7 @@ public final class EntityEvents {
 // EntityEvents.entityTeleport @1.21.3
     /**
      * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
-     * プレイヤー以外のテレポートの直前。Paper と同じく、門から出るときだけ EntityPortalExitEvent も出し、
+     * プレイヤー以外のテレポートの直前。Paper と同じく、ポータルから出るときだけ EntityPortalExitEvent も出し、
      * その取り消しはテレポートを止めずに位置と速度を元へ戻す(Paper の古い癖)。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch
@@ -9480,8 +9480,8 @@ public final class EntityEvents {
 // EntityEvents.entityTeleport @1.21.1
     /**
      * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
-     * プレイヤー以外が次元を移る直前。Paper 1.21.1 と同じく、門から出るときだけ EntityPortalExitEvent も出して
-     * 行き先を作り直す。門の外(コマンドなど)では EntityTeleportEvent で変えた行き先は使われない(Paper 1.21.1 も同じ)。
+     * プレイヤー以外が次元を移る直前。Paper 1.21.1 と同じく、ポータルから出るときだけ EntityPortalExitEvent も出して
+     * 行き先を作り直す。ポータルの外(コマンドなど)では EntityTeleportEvent で変えた行き先は使われない(Paper 1.21.1 も同じ)。
      * 行き先の上下の向きは Paper と同じく今の向き(changeDimension は上下の向きを今のまま使う)。
      *
      *
@@ -9561,8 +9561,8 @@ public final class EntityEvents {
 // EntityEvents.entityTeleport @1.21
     /**
      * EntityTeleportEvent(end gateway なら EntityTeleportEndGatewayEvent)と EntityPortalExitEvent。
-     * プレイヤー以外が次元を移る直前。Paper 1.21 と同じく、門の外(コマンドなど)でも EntityPortalExitEvent を出して
-     * 行き先を作り直す(門から出るときだけにしたのは Paper 1.21.1 から)。
+     * プレイヤー以外が次元を移る直前。Paper 1.21 と同じく、ポータルの外(コマンドなど)でも EntityPortalExitEvent を出して
+     * 行き先を作り直す(ポータルから出るときだけにしたのは Paper 1.21.1 から)。
      * 行き先の上下の向きは Paper と同じく今の向き(changeDimension は上下の向きを今のまま使う)。
      *
      *
@@ -10029,14 +10029,14 @@ public final class EntityEvents {
 
 // EntityEvents.potionSplash @..1.16.5
     /**
-     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与える塊を囲む。登録があれば
+     * PotionSplashEvent。{@code ThrownPotion.applySplash} の効果を与えるコードブロックを囲む。登録があれば
      * vanilla と同じ計算で強さを集めて発火し、イベントの相手と強さで効果を与える。
      *
      * <p>未対応: 効果の無いポーション(Paper は出す。vanilla は {@code applySplash} を呼ばない)。
      * Paper の PvP の設定による効果の除外は {@link #splashPvpBlocked}(世界の pvpMode がサーバーの設定と違うときだけ)。
      *
      *
-     * @return vanilla の塊へ進んでよいか(登録があれば常に false)
+     * @return vanilla のコードブロックへ進んでよいか(登録があれば常に false)
      */
     public static boolean potionSplash(final net.minecraft.world.entity.projectile.ThrownPotion potion,
                                        final Iterable<MobEffectInstance> mobEffects,
@@ -11326,7 +11326,7 @@ public final class EntityEvents {
 
     /**
      * {@link #explosionPrime} の結果から、vanilla の爆発をそのまま呼ぶか(登録が無くイベントを出さなかったか)。
-     * rule の条件を発火の呼び出しだけで組むためのもの。
+     * rule の条件を発火の呼び出しだけで作るためのもの。
      */
     public static boolean primeVanilla(final ExplosionPrimeEvent event) {
         return event == null;
@@ -11339,7 +11339,7 @@ public final class EntityEvents {
 // EntityEvents.tntPrime @1.21.11..
     /**
      * ExplosionPrimeEvent(TNT)。{@code PrimedTnt.tick} の、導火線が尽きて TNT を消す行の前で呼ぶ。
-     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書く欄)で出す。
+     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書くフィールド)で出す。
      * Shifu は vanilla の順(消してから explode)を変えないので、イベントだけ消す前に出して控え、
      * {@code PrimedTnt.explode} が {@link #takeTntPrime} で受け取る。vanilla が爆発させない(サーバー側でない、または tntExplodes が false)ときは出さない。
      *
@@ -11362,7 +11362,7 @@ public final class EntityEvents {
 // EntityEvents.tntPrime @1.21.5..1.21.10
     /**
      * ExplosionPrimeEvent(TNT)。{@code PrimedTnt.tick} の、導火線が尽きて TNT を消す行の前で呼ぶ。
-     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書く欄)で出す。
+     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書くフィールド)で出す。
      * Shifu は vanilla の順(消してから explode)を変えないので、イベントだけ消す前に出して控え、
      * {@code PrimedTnt.explode} が {@link #takeTntPrime} で受け取る。vanilla が爆発させない(サーバー側でない、または tntExplodes が false)ときは出さない。
      *
@@ -11385,7 +11385,7 @@ public final class EntityEvents {
 // EntityEvents.tntPrime @1.20..1.21.4
     /**
      * ExplosionPrimeEvent(TNT)。{@code PrimedTnt.tick} の、導火線が尽きて TNT を消す行の前で呼ぶ。
-     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書く欄)で出す。
+     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書くフィールド)で出す。
      * Shifu は vanilla の順(消してから explode)を変えないので、イベントだけ消す前に出して控え、
      * {@code PrimedTnt.explode} が {@link #takeTntPrime} で受け取る。サーバー側でなければ出さない(vanilla もクライアント側では爆発させない)。
      *
@@ -11408,7 +11408,7 @@ public final class EntityEvents {
 // EntityEvents.tntPrime @..1.19.4
     /**
      * ExplosionPrimeEvent(TNT)。{@code PrimedTnt.tick} の、導火線が尽きて TNT を消す行の前で呼ぶ。
-     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書く欄)で出す。
+     * Paper は TNT を消す前に explode を呼び、Explosive の値(TNTPrimed の setYield / setIsIncendiary が書くフィールド)で出す。
      * Shifu は vanilla の順(消してから explode)を変えないので、イベントだけ消す前に出して控え、
      * {@code PrimedTnt.explode} が {@link #takeTntPrime} で受け取る。サーバー側でなければ出さない(vanilla もクライアント側では爆発させない)。
      *
@@ -11544,7 +11544,7 @@ public final class EntityEvents {
     private static org.bukkit.event.entity.EntityTargetEvent.TargetReason forgetReason;
 
 // EntityEvents.forgetReason @1.16.1..1.16.5,1.19.2
-    /** {@code StopAttackingIfTargetInvalid.start} で、相手を外す枝の頭で理由を置く(登録が無ければ置かない)。 */
+    /** {@code StopAttackingIfTargetInvalid.start} で、相手を外す分岐の頭で理由を置く(登録が無ければ置かない)。 */
     public static void forgetReason(final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
         forgetReason = org.bukkit.event.entity.EntityTargetEvent.getHandlerList().getRegisteredListeners().length != 0 ? reason : null;
     }
@@ -11653,7 +11653,7 @@ public final class EntityEvents {
      * {@code PrepareRamNearestTarget.start} の、相手を選ぶ文の前後で呼ぶ。
      *
      * <p>CraftBukkit はその文の ifPresent のラムダの中で EntityTargetLivingEntityEvent を出す。Shifu は選んだ相手を受け取る
-     * {@code chooseRamPosition} の先頭で出し、そこへ来たのが {@code start} からかどうかをこの旗で見分ける
+     * {@code chooseRamPosition} の先頭で出し、そこへ来たのが {@code start} からかどうかをこのフラグで見分ける
      * ({@code tick} も相手が動いたときに同じメソッドを呼ぶが、CraftBukkit はそこでは出さない)。
      */
     public static void ramStart(final boolean starting) {
@@ -11783,7 +11783,7 @@ public final class EntityEvents {
     private static org.bukkit.event.entity.EntityTargetEvent.TargetReason forgetReason;
 
 // EntityEvents.forgetReason @1.17..1.19.1
-    /** {@code StopAttackingIfTargetInvalid.start} で、相手を外す枝の頭で理由を置く(登録が無ければ置かない)。 */
+    /** {@code StopAttackingIfTargetInvalid.start} で、相手を外す分岐の頭で理由を置く(登録が無ければ置かない)。 */
     public static void forgetReason(final org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
         forgetReason = org.bukkit.event.entity.EntityTargetEvent.getHandlerList().getRegisteredListeners().length != 0 ? reason : null;
     }
@@ -12989,7 +12989,7 @@ public final class EntityEvents {
 // EntityEvents.knotUnleash @1.21.4..1.21.5
     /**
      * PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。{@code LeashFenceKnotEntity.interact} の
-     * 結び目を消す枝の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
+     * 結び目を消す分岐の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
      *
      * @return 結び目を消してよいか(取り消されたものがあれば false)
      */
@@ -13026,7 +13026,7 @@ public final class EntityEvents {
 // EntityEvents.knotUnleash @1.21..1.21.3
     /**
      * PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。{@code LeashFenceKnotEntity.interact} の
-     * 結び目を消す枝の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
+     * 結び目を消す分岐の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
      *
      * @return 結び目を消してよいか(取り消されたものがあれば false)
      */
@@ -13059,7 +13059,7 @@ public final class EntityEvents {
 // EntityEvents.knotUnleash @1.19.2..1.20.6
     /**
      * PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。{@code LeashFenceKnotEntity.interact} の
-     * 結び目を消す枝の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
+     * 結び目を消す分岐の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
      *
      * @return 結び目を消してよいか(取り消されたものがあれば false)
      */
@@ -13088,7 +13088,7 @@ public final class EntityEvents {
 // EntityEvents.knotUnleash @1.17..1.19.1
     /**
      * PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。{@code LeashFenceKnotEntity.interact} の
-     * 結び目を消す枝の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
+     * 結び目を消す分岐の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
      *
      * @return 結び目を消してよいか(取り消されたものがあれば false)
      */
@@ -13117,7 +13117,7 @@ public final class EntityEvents {
 // EntityEvents.knotUnleash @1.16.5
     /**
      * PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。{@code LeashFenceKnotEntity.interact} の
-     * 結び目を消す枝の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
+     * 結び目を消す分岐の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
      *
      * @return 結び目を消してよいか(取り消されたものがあれば false)
      */
@@ -13146,7 +13146,7 @@ public final class EntityEvents {
 // EntityEvents.knotUnleash @..1.16.4
     /**
      * PlayerUnleashEntityEvent(柵の結び目を空の手で使い、結び目に繋がった生き物を外す)。{@code LeashFenceKnotEntity.interact} の
-     * 結び目を消す枝の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
+     * 結び目を消す分岐の前で呼ぶ。聞いているプラグインがあれば、Paper と同じく生き物ごとに出して外す。
      *
      * @return 結び目を消してよいか(取り消されたものがあれば false)
      */

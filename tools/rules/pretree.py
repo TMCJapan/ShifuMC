@@ -1,10 +1,10 @@
-"""書式 A の前の段まで当てた木(resolve と apply に渡す木)を作る。
+"""書式 A の前の段まで当てたツリー(resolve と apply に渡すツリー)を作る。
 
-    python tools/shifu.py pretree <バージョン> <出力の木> [--base] [--work <作業場所>] [--paper <作業場>]
+    python tools/shifu.py pretree <バージョン> <出力のツリー> [--base] [--work <作業場所>] [--paper <作業ディレクトリ>]
         [--required <required-members.txt>]
 
 使うのは tools と patches と
-versions/<バージョン>/ だけで、Paper の作業場(--paper、省くとリポジトリの親の shifu-pw/<バージョン>)は
+versions/<バージョン>/ だけで、Paper の作業ディレクトリ(--paper、省くとリポジトリの親の shifu-pw/<バージョン>)は
 読むだけ。required-members.txt は --required で渡す。省くと build/<バージョン>/required-members.txt
 (tools/make/closure.sh が作る)を読む。
 
@@ -14,16 +14,16 @@ versions/<バージョン>/ だけで、Paper の作業場(--paper、省くと�
      classic: Paper-Server の src/main/java(HEAD。closure.sh は checkout -- で index に戻すので、
      index に src/main/java の差分があれば止める)から alternate を除いたものを読み、
      tools/shim/make_classic_shim.py の出力(.add)を、hand と access に譲りながら当てる
-  4. --base ならここで止める。この木で versions/<バージョン>/pretree.lock を resolve する
+  4. --base ならここで止める。このツリーで versions/<バージョン>/pretree.lock を resolve する
   5. versions/<バージョン>/pretree.lock で access、narrow、shim、hand を当てる(tools/rules/prestage.py)
 
-make_shim と make_classic_shim の出力が譲る先(hand の塊と access の line: の rule)と、make_classic_shim が
+make_shim と make_classic_shim の出力が譲る先(hand のブロックと access の line: の rule)と、make_classic_shim が
 足さないもの(patches/shim-skip.txt)は、統合した rule のそのバージョンの分を使う。
 
 version.toml の moonrise が true のバージョン(1.21〜1.21.3)は、env.sh の shifu_reset_paper と同じく
 Paper-Server から moonrise(ca/spottedleaf/moonrise)、PoiAccess、ChunkDebugCommand、FixLightCommand、
 StackedContentsExtrasMap を除いて読み、make_classic_shim に moonrise を渡す。shifu_reset_paper は除いた後に
-src/paper/java を重ねるが、重ねても重ねなくても 3 バージョンとも木は同じだった(2026-12-18)ので重ねない。
+src/paper/java を重ねるが、重ねても重ねなくても 3 バージョンともツリーは同じだった(2026-12-18)ので重ねない。
 """
 
 import os
@@ -61,7 +61,7 @@ def config(version):
 
 
 def workspace(version):
-    """Paper の作業場。tools/make/env.sh の既定と同じ場所。"""
+    """Paper の作業ディレクトリ。tools/make/env.sh の既定と同じ場所。"""
     return os.path.join(os.path.dirname(ROOT), "shifu-pw", version)
 
 
@@ -171,7 +171,7 @@ def build_base(version, out, chosen, work, paper=None, required=None):
     shutil.rmtree(shim, ignore_errors=True)
     here = os.getcwd()
 
-    # make_classic_shim は木の中で呼ばれる前提(closure.sh と同じ)
+    # make_classic_shim はツリーの中で呼ばれる前提(closure.sh と同じ)
     try:
         os.chdir(out)
         make_classic_shim.run(java, ".", shim, required, shim_skips(version), version, bool(conf.get("moonrise")))

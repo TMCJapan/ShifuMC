@@ -1,29 +1,29 @@
-"""新しい Minecraft のバージョンへ rule を移すときの道具。
+"""新しい Minecraft のバージョンへ rule を移すときのツール。
 
     python tools/shifu.py port new <新> --from <旧> [--commit <sha>]
     python tools/shifu.py port check <新> --from <旧>
-    python tools/shifu.py port split <rule の id> <新> [<欄> ...]
+    python tools/shifu.py port split <rule の id> <新> [<フィールド> ...]
 
 new は versions/<新>/ を <旧> から作る。paper_commit は PaperMC の API の最新の build の commit(--commit で指定
 できる)。extra-locals-allowed.txt は <旧> の写し。載っている場所が出なくなったら
 tools/make/check_extra_locals.py が知らせる。lock は作らない。
 
-check は <新> に当たる rule を全段、止まらずに照合し、build/<新>/port/port.md に一覧を書く。作業場
-(tools/make/setup.sh)が要る。<旧> の木は resolve と同じく versions/<旧>/local.toml で探す。
+check は <新> に当たる rule を全段、止まらずに照合し、build/<新>/port/port.md に一覧を書く。作業ディレクトリ
+(tools/make/setup.sh)が要る。<旧> のツリーは resolve と同じく versions/<旧>/local.toml で探す。
 要求(required-members.txt)は build/<新>/ のものを使い、closure.sh を回す前で空なら build/<旧>/ のものを使う。
 一覧に書くのは次の 3 つ。
-  - 当たらない rule と、<新> の木での候補。候補を見せるだけで、anchor は書き換えない(発火が別の場所に
+  - 当たらない rule と、<新> のツリーでの候補。候補を見せるだけで、anchor は書き換えない(発火が別の場所に
     付いても気づけなくなる)
   - 当たるが、囲むメソッドの中身が <旧> と違う rule
   - Paper の patch に増えた発火のうち、Shifu の rule が出していないもの。発火はファイルとメソッドで <旧> と比べ、
     同じファイルの中で移っただけのものは増えたと見ない。rule が出しているかは、発火層とアダプタ層のメソッドの
     呼び出しをたどって、作っているイベントで見る。たどれないものは一覧に残る
-行番号は build/<新>/port/vanilla(書式 A の前の段まで当てた木)のもの。patches/adapter は build/<新>/port/adapter。
+行番号は build/<新>/port/vanilla(書式 A の前の段まで当てたツリー)のもの。patches/adapter は build/<新>/port/adapter。
 
 split は rule の variant のうち <新> を含むものを <新> の直前のバージョンで閉じ、同じ中身の `@<新>..` を後ろに足す。
-欄を省くと照合する欄(anchor、replace、line、unfinal)を分ける。`versions:` は変えず、その範囲を欄の範囲に使う。
-file を分けると、その file を引き継ぐ後ろの rule も同じ variant を見る。書式 D は塊の目印を分ける。足す塊は同じ
-目印の最後の塊の後ろに置く。目印が 1 つだけだった塊は id に #1 が付くので、versions/*/pretree.lock の id も直す。
+フィールドを省くと照合するフィールド(anchor、replace、line、unfinal)を分ける。`versions:` は変えず、その範囲をフィールドの範囲に使う。
+file を分けると、その file を引き継ぐ後ろの rule も同じ variant を見る。書式 D はブロックの目印を分ける。足すブロックは同じ
+目印の最後のブロックの後ろに置く。目印が 1 つだけだったブロックは id に #1 が付くので、versions/*/pretree.lock の id も直す。
 """
 
 import collections
@@ -112,11 +112,11 @@ def new(version, old, commit=None):
     return 0
 
 
-# 木に当てて、当たった行をたどる ------------------------------------------------------------------
+# ツリーに当てて、当たった行をたどる ------------------------------------------------------------------
 
 
 class Hit:
-    """当たった rule 1 件。at は段の前の木(before)での行(0 始まり)。Shifu が入れた行に当たったら None。"""
+    """当たった rule 1 件。at は段の前のツリー(before)での行(0 始まり)。Shifu が入れた行に当たったら None。"""
 
     def __init__(self, rule, stage, at, text):
         self.rule = rule
@@ -133,9 +133,9 @@ class Trace:
         self.hits = {}
         # (段, rule の id, rule か None, 理由)
         self.problems = []
-        # 塊の id -> (塊, 入れなかった理由か None)
+        # ブロックの id -> (ブロック, 入れなかった理由か None)
         self.adds = {}
-        # 書式 A の前の段まで当てた木と、アダプタ層の木の、ファイルの中身
+        # 書式 A の前の段まで当てたツリーと、アダプタ層のツリーの、ファイルの中身
         self.before = None
         self.adapter = None
         self.files = {}
@@ -157,7 +157,7 @@ class Trace:
 
 
 class Origins:
-    """ファイルの行ごとに、元の木での行。入れた行は None。"""
+    """ファイルの行ごとに、元のツリーでの行。入れた行は None。"""
 
     def __init__(self):
         self.of = {}
@@ -286,7 +286,7 @@ def trace_insert(tree, selected, stage, label, trace, origins):
                 if rule.after:
                     inserts[number - 1 + len(rule.anchor)] += len(rule.after)
 
-        # 元の行は変わらないので、書き換えた後の木から数え直さずに入れた行だけを足す
+        # 元の行は変わらないので、書き換えた後のツリーから数え直さずに入れた行だけを足す
         origins.insert(tree, target, inserts)
 
 
@@ -305,7 +305,7 @@ def choose(version):
 
 
 def run(base, adapter, chosen, selected, trace, save=False):
-    """base と adapter の木で全段を照合する。save なら、書式 A の前の段まで当てた中身を base に書く。"""
+    """base と adapter のツリーで全段を照合する。save なら、書式 A の前の段まで当てた中身を base に書く。"""
     tree = anchors.Tree(base)
     origins = Origins()
     pre_hits = []
@@ -347,7 +347,7 @@ def run(base, adapter, chosen, selected, trace, save=False):
             if inserts:
                 origins.insert(tree, target, inserts)
 
-    # access と narrow の行を、前の段まで当てた木の行に直す
+    # access と narrow の行を、前の段まで当てたツリーの行に直す
     back = {target: {one: number for number, one in reversed(list(enumerate(of))) if one is not None}
             for target, of in origins.of.items()}
 
@@ -379,7 +379,7 @@ def run(base, adapter, chosen, selected, trace, save=False):
 
 
 class Member:
-    """メソッド、欄など。start と end は行(0 始まり、end は含まない)。"""
+    """メソッド、フィールドなど。start と end は行(0 始まり、end は含まない)。"""
 
     def __init__(self, name, start, end):
         self.name = name
@@ -438,7 +438,7 @@ class File:
         self.stripped = [line.strip() for line in lines]
         self.members = members(lines)
         self.tokens = [tokens(line) for line in self.stripped]
-        # 行の並びを比べるときの鍵。`}` のような行は前の行と組にする(どれにも合ってしまう)
+        # 行の並びを比べるときのキー。`}` のような行は前の行と組にする(どれにも合ってしまう)
         self.keys = []
         last = ""
 
@@ -536,7 +536,7 @@ def candidates(want, new, old=None, at=None):
 
 
 class Places:
-    """<旧> の木のファイルが、<新> の木でどこにあるか。"""
+    """<旧> のツリーのファイルが、<新> のツリーでどこにあるか。"""
 
     def __init__(self, old, new):
         self.old, self.new = old, new
@@ -594,7 +594,7 @@ class Miss:
         # [(旧の行 0 始まりか None, 旧の行の並び, 候補の並び)]
         self.places = []
         self.note = None
-        # 旧には無く、新しい木で同じ行が入った別のファイル [(対象, 行 0 始まり)]
+        # 旧には無く、新しいツリーで同じ行が入った別のファイル [(対象, 行 0 始まり)]
         self.elsewhere = []
 
 
@@ -616,7 +616,7 @@ def base_of(version):
 
 
 class Vanilla:
-    """<旧> の作業場の vanilla の基点のファイル。now は <新> の (木の git, 基点の commit)。"""
+    """<旧> の作業ディレクトリの vanilla の基点のファイル。now は <新> の (ツリーの git, 基点の commit)。"""
 
     def __init__(self, version, new):
         self.tree, self.base = base_of(version)
@@ -668,7 +668,7 @@ def misses(old, new, vanilla):
 
         for at in hit.at:
             if stage in prestage.STAGES:
-                # before はこの段を当てた後の木なので、行は rule のものを使う
+                # before はこの段を当てた後のツリーなので、行は rule のものを使う
                 miss.places.append((at, hit.text, candidates(hit.text, goal, source, at) if goal else []))
                 continue
 
@@ -785,7 +785,7 @@ def changes(old, new):
 
 def renamed(trace):
     """名前の大文字と小文字だけが変わったファイル。Windows では元の名前でも開けるので、当たらないものに入らない。
-    [(rule の対象, 木にあるファイル, id の並び)]。"""
+    [(rule の対象, ツリーにあるファイル, id の並び)]。"""
     groups = collections.defaultdict(list)
 
     for id_, target, side in ([(id_, hit.rule.target, hit.stage == anchors.ADAPTER) for id_, hit in trace.hits.items()]
@@ -808,7 +808,7 @@ def same_rule(one, other):
 
 
 def diff(one, other):
-    """行の差。字下げの違いは見ない。"""
+    """行の差。インデントの違いは見ない。"""
     out = list(difflib.unified_diff([line.strip() for line in one if line.strip()],
                                     [line.strip() for line in other if line.strip()], lineterm="", n=3))
 
@@ -838,7 +838,7 @@ class Calls:
     """
 
     def __init__(self, sources, adapter):
-        # {クラスの完全な名前: 中身}。無ければ adapter の木のファイルを読む
+        # {クラスの完全な名前: 中身}。無ければ adapter のツリーのファイルを読む
         self.sources = sources
         self.adapter = adapter
         self.known = {}
@@ -1052,7 +1052,7 @@ class Fires:
 
 
 def shifu_events(version, chosen, selected, trace, adapter):
-    """当たった Shifu の rule と、shim と hand の塊が出すイベント。{(小文字にしたファイルの名前, イベント):
+    """当たった Shifu の rule と、shim と hand のブロックが出すイベント。{(小文字にしたファイルの名前, イベント):
     {メソッドの名前: 数}}。Shifu が入れた行に当たる rule は、囲むメソッドが分からないので None に数える。"""
     sources = {}
 
@@ -1194,7 +1194,7 @@ def place_name(trace, stage, target, at):
 def report(version, old_version, required, old, new, missed, changed, adds, cases, events):
     out = [f"# {old_version} の rule を {version} に当てた結果", "",
            f"- 要求されるメンバー: `{required}`",
-           f"- 行番号の木: {version} は `build/{version}/port/vanilla`(書式 A の前の段まで当てた木)、"
+           f"- 行番号のツリー: {version} は `build/{version}/port/vanilla`(書式 A の前の段まで当てたツリー)、"
            f"patches/adapter は `build/{version}/port/adapter`",
            "- 一致度は行の文字の一致。候補の順は、前後の行の対応とメソッドの名前も見て決めている", "",
            f"## 当たらない rule({len(missed)} 件)", ""]
@@ -1237,8 +1237,8 @@ def report(version, old_version, required, old, new, missed, changed, adds, case
                 if not found:
                     out += ["- 候補なし", ""]
 
-    out += [f"## shim と hand の塊({len(adds)} 件)", "",
-            f"{old_version} と入り方が変わった塊。", ""]
+    out += [f"## shim と hand のブロック({len(adds)} 件)", "",
+            f"{old_version} と入り方が変わったブロック。", ""]
     out += [f"- {id_}: {was or '入る'} から {now or '入る'}" for id_, was, now in adds] + [""]
     out += [f"## 名前の大文字と小文字だけが変わったファイル({len(cases)} 件)", ""]
     out += [f"- `{target}` から `{real}`: {'、'.join(ids)}" for target, real, ids in cases] + [""]
@@ -1270,7 +1270,7 @@ def report(version, old_version, required, old, new, missed, changed, adds, case
 
 
 def check(version, old, trees):
-    """trees は <旧> の (base の木, アダプタ層の木)。"""
+    """trees は <旧> の (base のツリー, アダプタ層のツリー)。"""
     paper = pretree.workspace(version)
     work = os.path.join(ROOT, "build", version, "port")
     base, adapter = os.path.join(work, "vanilla"), os.path.join(work, "adapter")
@@ -1290,7 +1290,7 @@ def check(version, old, trees):
     was = run(*trees, *choose(old))
 
     for stage, id_, _, why in was.problems:
-        raise SystemExit(f"{old} の木で当たらない rule がある({stage} {id_}: {why})。先に resolve {old} --check を通す")
+        raise SystemExit(f"{old} のツリーで当たらない rule がある({stage} {id_}: {why})。先に resolve {old} --check を通す")
 
     missed = misses(was, now, Vanilla(old, version))
     changed = changes(was, now)
@@ -1308,7 +1308,7 @@ def check(version, old, trees):
     total = len(now.hits) + len(now.problems)
     print(f"{old} から {version}: rule {total} 件")
     print(f"当たらない: {len(missed)} 件(" + "、".join(f"{stage} {count}" for stage, count in counts.items()) + ")")
-    print(f"shim と hand の塊で入り方が変わった: {len(adds)} 件")
+    print(f"shim と hand のブロックで入り方が変わった: {len(adds)} 件")
     print(f"名前の大文字と小文字だけが変わったファイル: {len(cases)} 件")
     print(f"当たるがメソッドの中身が変わった: {len({one for group in changed for one, _ in group[3]})} 件")
     print(f"Paper が足した発火で Shifu が出していない: {len(events[0])} か所、API に増えて patch に無い: {len(events[1])} 件")
@@ -1356,7 +1356,7 @@ def split_rules(text, source, id_, before, version, fields):
 
     for field in fields or [rule.head]:
         if field not in rule.fields:
-            raise SystemExit(f"知らない欄: {field}")
+            raise SystemExit(f"知らないフィールド: {field}")
 
         hits = [one for one in rule.fields[field] if one.covers(version)]
 
@@ -1406,7 +1406,7 @@ def split_add(text, source, id_, before, version):
     starts = [int(one.where.rsplit(":", 1)[1]) - 1 for one in blocks] + [len(lines)]
 
     def end_of(one):
-        """塊の終わり。後ろの空行と、次の塊の説明(1 文字目からの //)は入れない。"""
+        """ブロックの終わり。後ろの空行と、次のブロックの説明(1 文字目からの //)は入れない。"""
         at = blocks.index(one)
         end = starts[at + 1]
 
@@ -1421,7 +1421,7 @@ def split_add(text, source, id_, before, version):
     mark = f"{pad}// {block.owner}.{block.name} @"
     body = [line for line in lines[at + 1:end_of(block)] if not line.startswith("//")]
     end = end_of(last)
-    # 塊の後ろの空行も木に入る。前からあった塊の空行の数を変えない
+    # ブロックの後ろの空行もツリーに入る。前からあったブロックの空行の数を変えない
     blank = lines[end:starts[blocks.index(last) + 1]].count("")
     lines[end:end] = [""] * blank + [f"{mark}{got[1]}", *body]
     lines[at] = f"{mark}{got[0]}"
@@ -1442,7 +1442,7 @@ def split(id_, version, fields=()):
 
     if not source.endswith(".add"):
         write(path, split_rules(text, source, id_, older[-1], version, fields))
-        print(f"{id_}: {version} で分けた({', '.join(fields) or '照合する欄'})")
+        print(f"{id_}: {version} で分けた({', '.join(fields) or '照合するフィールド'})")
         return 0
 
     text, alone = split_add(text, source, id_, older[-1], version)

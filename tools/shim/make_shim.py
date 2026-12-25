@@ -8,7 +8,7 @@ Shifu の NMS は vanilla のまま置く。ただし `org.bukkit.craftbukkit.*`
 それが属する型の本体の末尾に足す。Paper のパッチは宣言と本体の書き換えを
 同じ hunk に混ぜて出すので、hunk 単位で取ると挙動変更まで入ってしまう。
 
-tools/rules/pretree.py が run(<patches/sources>, <vanilla の木>, <required-members.txt>, <譲る先>, <バージョン>) を呼ぶ。
+tools/rules/pretree.py が run(<patches/sources>, <vanilla のツリー>, <required-members.txt>, <譲る先>, <バージョン>) を呼ぶ。
 """
 
 import importlib.util
@@ -70,7 +70,7 @@ def depth_at(original, line):
 
 
 def members_in(original, bodies, hunk, names):
-    """hunk が足している要素を (名前, 塊, 入る位置, @Override か) で返す。
+    """hunk が足している要素を (名前, ブロック, 入る位置, @Override か) で返す。
 
     メソッドの中の局所変数は要素の宣言と同じ形をしている。
     見分けるには深さを見るしかないので、元のファイルでの深さから始めて、
@@ -101,7 +101,7 @@ def members_in(original, bodies, hunk, names):
             index += 1
             continue
 
-        # 宣言の直前に付いている注釈。塊には入らないので、ここで見ておく。
+        # 宣言の直前に付いている注釈。ブロックには入らないので、ここで見ておく。
         # 祖先の宣言を上書きするものかの手掛かりになる(shadowing)。
         over = False
         back = index - 1
@@ -135,15 +135,15 @@ def parens(lines):
 
 
 def indent(line):
-    """字下げから、その要素が属する型の深さを見る。"""
+    """インデントから、その要素が属する型の深さを見る。"""
     return (len(line) - len(line.lstrip())) // 4
 
 
 def sound(block):
-    """切り出した塊がそれだけで閉じているか。
+    """切り出したブロックがそれだけで閉じているか。
 
     Paper のパッチは 1 つの要素を複数の hunk に分けて出すことがある。
-    途中で切れた塊をそのまま足すと構文が壊れるので、閉じていないものは捨てて
+    途中で切れたブロックをそのまま足すと構文が壊れるので、閉じていないものは捨てて
     自前で書く対象に回す。
     """
     if not block:
@@ -205,20 +205,20 @@ def is_type(lines, body, keywords):
     return any(word in words for word in keywords)
 
 
-# 初期化子の無い欄の final。修飾子と注釈の後、型の前に来る。
+# 初期化子の無いフィールドの final。修飾子と注釈の後、型の前に来る。
 EMPTY_FINAL = re.compile(
     r"^(\s*(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:public\s+|protected\s+|private\s+)?)"
     r"final\s+(.*)$")
 
 
 def unfinal(block):
-    """初期化子の無い final の欄なら final を外して返す。
+    """初期化子の無い final のフィールドなら final を外して返す。
 
-    Paper は足した欄を構築子の中で代入するが、vanilla の構築子は触らないので
-    代入する場所が無い。javac は構築子 1 つにつき 1 件しか報告しないので、
+    Paper は足したフィールドをコンストラクタの中で代入するが、vanilla のコンストラクタは触らないので
+    代入する場所が無い。javac はコンストラクタ 1 つにつき 1 件しか報告しないので、
     残したままだと 1 回のコンパイルで 1 件ずつしか見えない。
 
-    final を外しても vanilla の挙動は変わらない。その欄は vanilla に無いものなので、
+    final を外しても vanilla の挙動は変わらない。そのフィールドは vanilla に無いものなので、
     vanilla のコードは 1 行も読まない。
     """
     if len(block) != 1:
@@ -260,9 +260,9 @@ def head_of(block):
 
 
 def key_of(name, block):
-    """宣言の鍵。
+    """宣言のキー。
 
-    欄は名前だけ。**初期化子まで鍵にすると、逆コンパイラの方言の差
+    フィールドは名前だけ。**初期化子までキーにすると、逆コンパイラの方言の差
     (`1.0D` と `1.0`)で「Paper にしか無い」に化ける。**
     メソッドは名前と引数の型。引数の名前と `final` はバージョンで変わるので落とす。
     """
@@ -309,7 +309,7 @@ def key_of(name, block):
 
 
 def signature(block):
-    """既出を数える鍵。宣言の行そのものを正規化して使う。
+    """既出を数えるキー。宣言の行そのものを正規化して使う。
 
     名前だけで数えると 1 つしか足せない形が 2 つある。
 
@@ -334,9 +334,9 @@ def signature(block):
 #   * RegionFile.ChunkBuffer.write は ByteArrayOutputStream の同名を上書きし、
 #     vanilla の NbtIo.write がそちらを通った
 #   * PlayerList.getPlayerStats(ServerPlayer) は vanilla の getPlayerStats(Player) より
-#     引数が特殊なので、ServerPlayer の構築子の呼び出しが結び付き直した
+#     引数が特殊なので、ServerPlayer のコンストラクタの呼び出しが結び付き直した
 #
-# 1 回の実行で木は 1 つなので、読んだファイルと解決の結果は控えて使い回す。
+# 1 回の実行でツリーは 1 つなので、読んだファイルと解決の結果は控えて使い回す。
 CACHE = {"lines": {}, "supers": {}, "extends": {}, "declared": {}, "where": {}, "patched": {}}
 
 # 暗黙の親。extends に書かないので継承の並びには出ないが、足すと
@@ -361,15 +361,15 @@ PRIMITIVE = ("boolean", "byte", "short", "char", "int", "long", "float", "double
 GENERIC = re.compile(r"^\s+(?:(?:public|protected|private|static|final|default|abstract)\s+)*"
                      r"<[^>]+>\s+[\w$<>\[\],.?]+\s+([\w$]+)\s*\(")
 
-# 引数に付く注釈。鍵は空白を落とすので `@Nullable Entity` が `@NullableEntity` になる。
+# 引数に付く注釈。キーは空白を落とすので `@Nullable Entity` が `@NullableEntity` になる。
 # vanilla の宣言とアダプタ層の宣言で付け方が違うので、突き合わせる前に落とす。
 MARKER = re.compile(r"^@[\w.]*?(?:Nullable|NotNull|NonNull|Nonnull|Deprecated)")
 
 
 def lines_of(tree, rel):
-    """木の中のファイルの行。無ければ None。
+    """ツリーの中のファイルの行。無ければ None。
 
-    vanilla の木と Paper の木の両方を引くので、控えの鍵に木を入れる。
+    vanilla のツリーと Paper のツリーの両方を引くので、控えのキーにツリーを入れる。
     """
     mark = (tree, rel)
 
@@ -399,7 +399,7 @@ def plain(text):
 
 
 def norm(key):
-    """鍵を突き合わせる形にする。型引数とパッケージ名を落とす。
+    """キーを突き合わせる形にする。型引数とパッケージ名を落とす。
 
     vanilla とアダプタ層で同じ型の書き方が違う(`CompoundTag` と
     `net.minecraft.nbt.CompoundTag`)。そのままでは祖先の宣言と一致しない。
@@ -453,7 +453,7 @@ def extends_of(tree, rel):
 
     interface は入れない。Paper は interface の側に adventure の親
     (`Component extends Iterable<Component>`)を足すので、そこを親として
-    数えると「木の外の親を上書きしている」に見えてしまう。
+    数えると「ツリーの外の親を上書きしている」に見えてしまう。
     """
     mark = (tree, rel)
 
@@ -482,10 +482,10 @@ def extends_of(tree, rel):
 
 
 def outside_super(tree, rel, owner):
-    """木の外にある親クラスの名前。無ければ None。
+    """ツリーの外にある親クラスの名前。無ければ None。
 
     `ChunkBuffer extends ByteArrayOutputStream` のように、実装を継いでいる
-    相手が木の外にいるかを見る。
+    相手がツリーの外にいるかを見る。
     """
     at = rel
     name = owner
@@ -510,9 +510,9 @@ def outside_super(tree, rel, owner):
 
 
 def where_of(tree, rel, name):
-    """そのファイルから見た型の名前の相対パス。木の外のものは None。
+    """そのファイルから見た型の名前の相対パス。ツリーの外のものは None。
 
-    同じ単純名の型が木の中に何十個もある(`Entry`、`Builder`)。名前だけで
+    同じ単純名の型がツリーの中に何十個もある(`Entry`、`Builder`)。名前だけで
     引くと関係の無い型の宣言を祖先のものと読むので、そのファイルの中の宣言 ->
     import -> 同じパッケージ、の順で決める。
     """
@@ -573,9 +573,9 @@ def owner_at(lines, start):
 
 
 def declared_in(tree, rel):
-    """そのファイルの型の直下にある宣言。(型の名前, 鍵) の集合。
+    """そのファイルの型の直下にある宣言。(型の名前, キー) の集合。
 
-    祖先が同じものを宣言しているかを見るだけなので、塊は取らない。
+    祖先が同じものを宣言しているかを見るだけなので、ブロックは取らない。
     """
     mark = (tree, rel)
 
@@ -619,7 +619,7 @@ def declared_in(tree, rel):
 def ancestry(tree, rel, owner):
     """owner の上にある型。(相対パス, 名前) を近い順に返す。
 
-    木の外の型(`ByteArrayOutputStream` など)は相対パスが None。
+    ツリーの外の型(`ByteArrayOutputStream` など)は相対パスが None。
     そこに何が宣言されているかは読めないので、区別して返す。
     """
     out = []
@@ -645,7 +645,7 @@ def ancestry(tree, rel, owner):
 
 
 def patched_keys(root, rel):
-    """`patches/sources` がそのファイルに足している宣言の鍵。
+    """`patches/sources` がそのファイルに足している宣言のキー。
 
     mache は Paper の NMS がソースではなく差分なので、追加行から拾う。
     行の深さを見られないので局所変数も混ざるが、これは「祖先が既に持って
@@ -676,7 +676,7 @@ def patched_keys(root, rel):
 
 
 def shape(key):
-    """鍵の名前と引数の数。
+    """キーの名前と引数の数。
 
     型引数を入れ替えた上書き(`Property.getIdFor(T)` と
     `BooleanProperty.getIdFor(Boolean)`)を同じものとして数えるのに使う。
@@ -712,8 +712,8 @@ def shadowing(tree, rel, owner, key, override, paper=None):
     """祖先の vanilla の宣言を上書き・隠蔽する宣言か。理由を返す。
 
     上書きすると、vanilla の呼び出しがこちらへ入る。`override` は Paper が
-    その宣言に `@Override` を付けていたか。`paper` は木の中の型の相対パスから
-    「Paper がそこに宣言しているものの鍵」を返す関数。
+    その宣言に `@Override` を付けていたか。`paper` はツリーの中の型の相対パスから
+    「Paper がそこに宣言しているもののキー」を返す関数。
     """
     key = norm(key)
     chain = ancestry(tree, rel, owner)
@@ -725,18 +725,18 @@ def shadowing(tree, rel, owner, key, override, paper=None):
         if where and (name, key) in declared_in(tree, where):
             return f"{name}.{key} を上書きする"
 
-    # 木の外の親クラス(java.io.ByteArrayOutputStream など)が宣言している
-    # ものは読めない。Paper が @Override を付けていて、木の中の祖先のどれも
-    # その鍵を宣言していなければ、上書きの相手はその外の親。vanilla は
+    # ツリーの外の親クラス(java.io.ByteArrayOutputStream など)が宣言している
+    # ものは読めない。Paper が @Override を付けていて、ツリーの中の祖先のどれも
+    # そのキーを宣言していなければ、上書きの相手はその外の親。vanilla は
     # その実装をそのまま使っている。
     #
-    # 逆に、木の中の祖先に Paper が同じものを宣言しているなら、それは shim が
+    # 逆に、ツリーの中の祖先に Paper が同じものを宣言しているなら、それは shim が
     # 一緒に足す宣言(`Container.onOpen` のような Paper の追加)の実装なので足す。
     outside = outside_super(tree, rel, owner) if override and paper else None
 
     if outside and not any(shape(key) in {shape(one) for one in paper(where)}
                            for where, _ in chain if where):
-        return f"木の外の親 {outside} のメソッドを上書きする"
+        return f"ツリーの外の親 {outside} のメソッドを上書きする"
 
     return None
 
@@ -814,7 +814,7 @@ def place(lines, bodies, line, block):
                 and block[-1].rstrip().endswith(";")
                 and "static" not in block[0])
 
-    # 塊は line の行の手前に入る。本体がその行から始まる型は、
+    # ブロックは line の行の手前に入る。本体がその行から始まる型は、
     # 括弧が開く行の手前 = 型の外なので含めない。
     inside = sorted((b for b in bodies if b[0] < line <= b[1]),
                     key=lambda b: b[0], reverse=True)
@@ -835,7 +835,7 @@ def already(lines, body, name):
 
     Paper は既にあるフィールドの可視性を広げるだけの変更も出す。
     それを追加として取ると同名が 2 つになる。
-    メソッドの中の局所変数を数えないよう、字下げが直下のものだけを見る。
+    メソッドの中の局所変数を数えないよう、インデントが直下のものだけを見る。
     """
     start, end, depth = body
 
@@ -926,7 +926,7 @@ def run(patch_root, tree, required, skip, version):
     dropped = []
 
     def paper_side(at):
-        """木の中の祖先で Paper が宣言しているものの鍵。"""
+        """ツリーの中の祖先で Paper が宣言しているもののキー。"""
         return patched_keys(patch_root, at)
 
     for target, hunks in fs.patches(patch_root):
@@ -1008,7 +1008,7 @@ def run(patch_root, tree, required, skip, version):
         with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write("\n".join(out))
 
-    # 何を外したかは木にも出力にも残らないので、その場で書き出す。
+    # 何を外したかはツリーにも出力にも残らないので、その場で書き出す。
     # 外れたものをアダプタ層が要るなら patches/hand に自前で書く。
     for line in dropped:
         print(f"  上書きになるので置かない: {line}", file=sys.stderr)

@@ -1,12 +1,12 @@
 // 自前で書いた追加。
 
 // GameRuleCommand.shifuSetRule @1.21.9..1.21.10
-    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを書き換える。地獄・果てと
-    // createWorld の世界はその世界のゲームルールを、主世界とデータパックの次元は主世界のゲームルールを変える。
+    // per-world(-Dshifu.worldData=per-world)の /gamerule。Paper と同じく、実行した世界のゲームルールを書き換える。ネザー・エンドと
+    // createWorld の世界はその世界のゲームルールを、オーバーワールドとデータパックの次元はオーバーワールドのゲームルールを変える。
     // 中身は vanilla の setRule と同じで、読み書きする先だけが違う。WorldGameRuleChangeEvent は vanilla の行と同じく
     // dev.shifu.event.PlayerEvents.gameRuleSet が出す(patches/events/player-server.rules。vanilla の行を通らないのでここでも呼ぶ)。
     // 変えたことのプレイヤーへの通知は、setFromArgument の中の onChanged から hand の MinecraftServer.shifuOnGameRuleChanged が送る。
-    // 管理用のプロトコル(MinecraftServer.onGameRuleChanged)へは、Paper と同じく主世界のゲームルールのときだけ知らせる。
+    // 管理用のプロトコル(MinecraftServer.onGameRuleChanged)へは、Paper と同じくオーバーワールドのゲームルールのときだけ知らせる。
     // 値の局所変数の名前は vanilla の rule と変えてある(player-server.rules のアンカー rule.setFromArgument(…) を 2 箇所にしないため)。
     // 呼ぶ所は patches/wire/net-minecraft-server-commands-GameRuleCommand-perworld.rules(vanilla の setRule の頭)。
     private static <T extends GameRules.Value<T>> int shifuSetRule(final CommandContext<CommandSourceStack> context,

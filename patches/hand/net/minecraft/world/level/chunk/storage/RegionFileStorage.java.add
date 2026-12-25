@@ -3,7 +3,7 @@
 // RegionFile の手書きの追加、ThreadedWorldUpgrader。公式のバイトコードの
 // RegionFileStorage には無いので、足す前はそこへ入った時点で NoSuchMethodError になった。
 // CraftWorld.loadChunk と ChunkMap.getChunkStatusOnDisk はここを通さず IOWorker 経由で読む
-// (vanilla の RegionFileStorage は IOWorker の糸だけが触る前提で、ここの synchronized は vanilla のメソッドと排他にならない)。
+// (vanilla の RegionFileStorage は IOWorker のスレッドだけが触る前提で、ここの synchronized は vanilla のメソッドと排他にならない)。
 // Paper は region file のキャッシュの上限を設定(regionFileCacheSize)にし、RegionFile を
 // isChunkData 付きで作る。ここは vanilla の getRegionFile(ChunkPos) を通すので、上限は vanilla の 256 のまま。
 
@@ -99,7 +99,7 @@
 
 // RegionFileStorage.RegionFileSizeException @1.18..1.18.2
     // RegionFile.ChunkBuffer(shim が Paper から写したもの)が投げる。このクラスを触ると
-    // Paper の RegionFileStorage.java は組まれなくなるので、入れ子のこの型もここで足す。
+    // Paper の RegionFileStorage.java はコンパイルされなくなるので、入れ子のこの型もここで足す。
     public static final class RegionFileSizeException extends RuntimeException {
 
         public RegionFileSizeException(String message) {

@@ -1,7 +1,7 @@
-# 門。1.20.6 は changeDimension(ServerLevel) が門の入口(ネザーの門は handleNetherPortal、エンドの門は EndPortalBlock から)。
+# ポータル。1.20.6 は changeDimension(ServerLevel) がポータルの入口(ネザーポータルは handleNetherPortal、エンドポータルは EndPortalBlock から)。
 #
 # PlayerPortalEvent / EntityPortalEvent は Paper と同じく出口を探す前に出し、取り消されたら移らない。行き先(世界・位置)や
-# 探す半径、門を作るかが変えられたら、その世界で出口を探し直す(エンドの門はその位置へ)。プレイヤーは changeDimension を
+# 探す半径、ポータルを作るかが変えられたら、その世界で出口を探し直す(エンドポータルはその位置へ)。プレイヤーは changeDimension を
 # 呼び直し、プレイヤー以外は destination を入れ直す。Fabric API の AFTER_ENTITY_CHANGE_WORLD は Entity.changeDimension の
 # RETURN に当たるので、呼び直すと 2 回出る(Paper も teleportTo の中で行き先の世界を入れ直す)。
 # プレイヤーは出口を先に決めて PlayerTeleportEvent も入口で出す(vanilla はこのあと出口を探す前に新しい世界の Respawn を送るので、
@@ -64,7 +64,7 @@ insert-after:
         return dev.shifu.event.BlockEvents.plannedPortal(this);
     }
 
-# EntityPortalExitEvent。プレイヤー以外が門から出る位置を決めた直後。位置・向き・速さを変えられる。
+# EntityPortalExitEvent。プレイヤー以外がポータルから出る位置を決めた直後。位置・向き・速さを変えられる。
 # 別の世界へ変えられたら destination をその世界に入れ直す(changeDimension を呼び直すと
 # Fabric API の AFTER_ENTITY_CHANGE_WORLD が 2 回出る)。
 versions: 1.17.1..1.20.6
@@ -80,7 +80,7 @@ insert-after:
         portalInfo = dev.shifu.event.BlockEvents.takePortalExit();
     }
 
-# プレイヤーの門での位置合わせは PlayerTeleportEvent を出さない(入口で出した。Paper は internalTeleport)
+# プレイヤーのポータルでの位置合わせは PlayerTeleportEvent を出さない(入口で出した。Paper は internalTeleport)
 versions: 1.19.3..1.20.6
 file: net/minecraft/server/level/ServerPlayer.java
 anchor @1.19.3..1.19.4:

@@ -3,7 +3,7 @@
 
     python tools/make/drop_colliding_obfhelpers.py <Paper-Server の src/main/java> [--write]
 
-1.16.5 以前の Paper は、難読化名のメソッドや欄に読める名前の別名を足している(`// Paper - OBFHELPER`)。
+1.16.5 以前の Paper は、難読化名のメソッドやフィールドに読める名前の別名を足している(`// Paper - OBFHELPER`)。
 
     private int a;public final void setX(final int x) { this.a = x; } // Paper - OBFHELPER
     public void o(int i) { // Paper - protected -> public
@@ -14,9 +14,9 @@ mojang の名前に写すと、別名と元の宣言が同じ名前になる(上
 * OBFHELPER の印がある行の 1 行で閉じたメソッドのうち、同じファイルに同じ名前と引数の型の宣言
   (抽象メソッドを含む)がもう 1 つあるもの。消す。別名はどちらも同じ本体へ渡すだけなので、
   呼ぶ側は元の宣言に結び付き直す。1 行で閉じない宣言(元の宣言)は消さない
-* 欄の別名(`pos = new MutableBlockPos(); ... pos = this.pos;`)。同じ行から消す
+* フィールドの別名(`pos = new MutableBlockPos(); ... pos = this.pos;`)。同じ行から消す
 * 1 行で閉じた別名のうしろに元の宣言が続く行(`calculateDestination(...) { ... } public final Path createPath(...) {`)。
-  元の宣言を次の行へ分ける。make_classic_shim.py は行の頭の宣言の塊として行ごと取るので、
+  元の宣言を次の行へ分ける。make_classic_shim.py は行の頭の宣言のブロックとして行ごと取るので、
   別名を写すと元の宣言まで二重になっていた(PathNavigation.createPath)。行末に次の宣言の注釈
   (`} @Nullable // Paper - OBFHELPER`)があれば次の行へ移す
 """
@@ -138,7 +138,7 @@ def fix(lines):
                 if end is not None and len(keys.get(key, [])) >= 2:
                     closed.append((hit, key, end))
 
-            # 同じ行に同じ鍵の 1 行の宣言が 2 つあるとき(`start() { this.start(); } public void start() {}`)は
+            # 同じ行に同じキーの 1 行の宣言が 2 つあるとき(`start() { this.start(); } public void start() {}`)は
             # 片方だけ消す。写したあとに自分を呼ぶ方が別名(元は難読化名の本体へ渡していた)。
             # どちらも呼ばなければ先の方(Paper は別名を前に置く)
             chosen = []
@@ -159,7 +159,7 @@ def fix(lines):
 
             for hit, key, end in reversed(chosen):
                 dropped.append(f"{number + 1}: {key[0]}{key[1]}")
-                # 型の文字の並びは空白も取るので、一致の頭は字下げの前になる。字下げは残す
+                # 型の文字の並びは空白も取るので、一致の頭はインデントの前になる。インデントは残す
                 start = hit.start() + len(hit.group(0)) - len(hit.group(0).lstrip())
                 rest = line[end + 1:]
 

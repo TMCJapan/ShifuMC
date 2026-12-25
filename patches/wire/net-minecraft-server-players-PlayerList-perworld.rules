@@ -2,7 +2,7 @@
 
 # 参加、世界の移動、リスポーンで送る時計。vanilla の行はサーバーの時計を送る。
 # createWorld で作った世界へ入ったプレイヤーには、Paper と同じくその世界の時計を送る(hand の ServerLevel.shifuOwnClockManager)。
-# vanilla の行は変えずに else の側に置く。主世界と地獄・果ては欄が null で、vanilla の行を通る(今と同じ)。
+# vanilla の行は変えずに else の側に置く。オーバーワールドとネザー・エンドはフィールドが null で、vanilla の行を通る(今と同じ)。
 #
 # 読んだ位置(Paper 26.3):
 #   paper-server/patches/sources/net/minecraft/server/players/PlayerList.java.patch:747
@@ -53,11 +53,11 @@ insert @1.21.3..:
     this.shifuSendLevelGameRules($player);
 
 # per-world のとき、世界に入ったプレイヤーに、その世界の境界を送る。Paper と同じ。vanilla(既定)のときは vanilla の行のまま
-# 主世界の境界を送る。
-# 1.21.8 の vanilla は地獄と果ての境界を主世界の境界に従わせる(DelegateBorderChangeListener)ので、主世界の境界を送れば足りる。
-# per-world の地獄と果ては自分の世界データの境界を持つ(hand の MinecraftServer.shifuInitOwnDataLevel)ので、主世界の境界を送ると
+# オーバーワールドの境界を送る。
+# 1.21.8 の vanilla はネザーとエンドの境界をオーバーワールドの境界に従わせる(DelegateBorderChangeListener)ので、オーバーワールドの境界を送れば足りる。
+# per-world のネザーとエンドは自分の世界データの境界を持つ(hand の MinecraftServer.shifuInitOwnDataLevel)ので、オーバーワールドの境界を送ると
 # プレイヤーの画面の境界がその世界のものとずれる。
-# per-world のときは createWorld の世界にもその世界の境界を送る(Paper と同じ。vanilla のときは今のまま主世界の境界)。
+# per-world のときは createWorld の世界にもその世界の境界を送る(Paper と同じ。vanilla のときは今のままオーバーワールドの境界)。
 # 呼ばれるのは参加(placeNewPlayer)、リスポーン、次元を移る ServerPlayer.teleport で、どれも player.level() が level と同じ世界に
 # なってから呼ぶ。局所変数は足さない(vanilla の worldBorder に入れ直す)。
 #
@@ -83,10 +83,10 @@ insert-after @1.20..1.21.8:
 
 # per-world のとき、世界の境界の listener を、その境界に従う世界のプレイヤーにだけ送るものにする
 # (hand の PlayerList.shifuAddLevelBorderListener)。vanilla(既定)のときは vanilla の行がそのまま走る。
-# 1.21.8 の vanilla の listener は全てのプレイヤーへ送る。地獄と果ては主世界の境界に従う(DelegateBorderChangeListener)ので、
-# vanilla ではそれで足りる。per-world の地獄と果ては自分の境界を持つので、主世界の境界が変わったときに地獄のプレイヤーへ送ると、
+# 1.21.8 の vanilla の listener は全てのプレイヤーへ送る。ネザーとエンドはオーバーワールドの境界に従う(DelegateBorderChangeListener)ので、
+# vanilla ではそれで足りる。per-world のネザーとエンドは自分の境界を持つので、オーバーワールドの境界が変わったときにネザーのプレイヤーへ送ると、
 # 画面の境界がずれる。
-# vanilla が呼ぶのは createLevels の主世界だけ。per-world の地獄と果ては hand の MinecraftServer.shifuInitOwnDataLevel が、
+# vanilla が呼ぶのは createLevels のオーバーワールドだけ。per-world のネザーとエンドは hand の MinecraftServer.shifuInitOwnDataLevel が、
 # createWorld の世界は hand の MinecraftServer.initWorld が呼ぶ。
 #
 # 読んだ位置(Paper 1.21.8):

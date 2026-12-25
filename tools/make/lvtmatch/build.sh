@@ -1,5 +1,5 @@
 #!/bin/sh
-# 局所変数の番号を公式に合わせる道具を組む。出力は build/<バージョン>/lvtmatch。
+# 局所変数の番号を公式に合わせるツールをビルドする。出力は build/<バージョン>/lvtmatch。
 #
 #     SHIFU_VERSION=<バージョン> sh tools/make/lvtmatch/build.sh
 set -e
@@ -31,4 +31,4 @@ mkdir -p "$OUT"
     "$SHIFU"/tools/make/lvtmatch/src/dev/shifu/lvtmatch/*.java
 
 printf '%s' "$CP" > "$OUT/asm.cp"
-echo "組んだ: $OUT"
+echo "ビルドした: $OUT"

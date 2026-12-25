@@ -32,11 +32,11 @@ import java.util.zip.ZipFile;
 
 // dev.shifu.launcher.Borrow @..1.14.1
 /**
- * Mojang がサーバーの対応表を配っていないバージョン(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から組む。
+ * Mojang がサーバーの対応表を配っていないバージョン(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から作る。
  *
  * <p>Fabric の intermediary はバージョンをまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
  * 1.14.4 に無い要素は intermediary の名前のままにする。サーバーの jar はビルドのときに
- * tools/make/borrow_mappings.py が同じ決め方で組んだ名前で作られているので、ここも同じ決め方で組む。
+ * tools/make/borrow_mappings.py が同じ決め方で作った名前で作られているので、ここも同じ決め方で作る。
  *
  * <p>tools/make/borrow_mappings.py は、intermediary が宣言したクラスにしか書かないメソッドを、上書きした側にも
  * 1 行ずつ足す(paperweight と逆コンパイルの写しは継承をたどらない)。ここは足さない。
@@ -46,21 +46,21 @@ import java.util.zip.ZipFile;
  * intermediary がその本体を 1.14.4 の別の要素と結ぶとき(1.14.1 の TickNextTickData の compareTo)は、
  * tools/make/borrow_mappings.py と同じく、vanilla の jar の橋渡しから本体の名前を決める。
  *
- * <p>組んだものは {@link Namespace} が {@link Bridge} の compose に渡すだけで、配らない。
+ * <p>コンパイルしたものは {@link Namespace} が {@link Bridge} の compose に渡すだけで、配らない。
  */
 // dev.shifu.launcher.Borrow @1.14.2..1.14.3
 /**
- * Mojang がサーバーの対応表を配っていないバージョン(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から組む。
+ * Mojang がサーバーの対応表を配っていないバージョン(1.14.3 以前)の proguard を、1.14.4 の公式の対応表から作る。
  *
  * <p>Fabric の intermediary はバージョンをまたいで同じ要素に同じ名前を付けるので、それを軸に 1.14.4 の名前を写す。
  * 1.14.4 に無い要素は intermediary の名前のままにする。サーバーの jar はビルドのときに
- * tools/make/borrow_mappings.py が同じ決め方で組んだ名前で作られているので、ここも同じ決め方で組む。
+ * tools/make/borrow_mappings.py が同じ決め方で作った名前で作られているので、ここも同じ決め方で作る。
  *
  * <p>tools/make/borrow_mappings.py は、intermediary が宣言したクラスにしか書かないメソッドを、上書きした側にも
  * 1 行ずつ足す(paperweight と逆コンパイルの写しは継承をたどらない)。ここは足さない。
  * {@link Bridge} の remap と fabric-loader の tiny-remapper は継承をたどって同じ名前を当てる。
  *
- * <p>組んだものは {@link Namespace} が {@link Bridge} の compose に渡すだけで、配らない。
+ * <p>コンパイルしたものは {@link Namespace} が {@link Bridge} の compose に渡すだけで、配らない。
  */
 final class Borrow {
 	static final String BASE = "1.14.4";

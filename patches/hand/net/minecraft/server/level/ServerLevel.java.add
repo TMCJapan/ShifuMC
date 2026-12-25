@@ -1,9 +1,9 @@
 // 自前で書いた追加。Paper の宣言だけを写し、本体は vanilla のメソッドへ渡す。
 
 // ServerLevel.shifuCommandBorder @1.18..1.21.8
-    // per-world の /worldborder が変える境界。自分の世界データを持つ世界(per-world の地獄・果てと createWorld の世界)は
-    // その世界の境界、主世界とデータパックの次元は overworld(主世界の境界)を返す。Paper は実行した世界の境界を変える。
-    // データパックの次元は主世界の境界を使う(MinecraftServer.createLevels が主世界の境界に従わせる)ので、主世界のものを返す。
+    // per-world の /worldborder が変える境界。自分の世界データを持つ世界(per-world のネザー・エンドと createWorld の世界)は
+    // その世界の境界、オーバーワールドとデータパックの次元は overworld(オーバーワールドの境界)を返す。Paper は実行した世界の境界を変える。
+    // データパックの次元はオーバーワールドの境界を使う(MinecraftServer.createLevels がオーバーワールドの境界に従わせる)ので、オーバーワールドのものを返す。
     // 呼ぶ所は patches/wire/net-minecraft-server-commands-WorldBorderCommand-perworld.rules と hand の WorldBorderCommand。
     public net.minecraft.world.level.border.WorldBorder shifuCommandBorder(final net.minecraft.world.level.border.WorldBorder overworld) {
         return this.shifuOwnWorldData() != null ? this.getWorldBorder() : overworld;
@@ -11,8 +11,8 @@
 
 // ServerLevel.tryAddFreshEntityWithPassengers @1.21.3..
     // reason は CreatureSpawnEvent 用。Paper は addEntity まで引数で運ぶが、Shifu は vanilla の
-    // 署名を変えないので Entity.spawnReason の欄に置いてから vanilla のメソッドへ渡す
-    // (patches/events/entity-spawn.rules がその欄を読む)。
+    // 署名を変えないので Entity.spawnReason のフィールドに置いてから vanilla のメソッドへ渡す
+    // (patches/events/entity-spawn.rules がそのフィールドを読む)。
     public boolean tryAddFreshEntityWithPassengers(final Entity entity,
                                                    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         entity.spawnReason = reason;
@@ -187,7 +187,7 @@
     }
 
 // ServerLevel.findLightningTargetAround @1.17..
-    // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返す旗だが、
+    // returnNullWhenNoTarget は Paper の World.findLightningTarget 用。落雷点が無いときに null を返すフラグだが、
     // vanilla のメソッドは必ず位置を返すので渡さない。CraftWorld 側は null 判定を残したまま動く。
     public BlockPos findLightningTargetAround(final BlockPos pos, final boolean returnNullWhenNoTarget) {
         return this.findLightningTargetAround(pos);
@@ -196,10 +196,10 @@
 // ServerLevel.getTypeKey @1.19.3..1.21.1
     // Paper は世界ごとの LevelStorageAccess に次元を持たせ、getTypeKey はそれを返す。
     // 入れるのは CraftServer.createWorld の validateAndCreateAccess(名前, 次元)だけで、
-    // vanilla の Main は次元を渡さないメソッドを呼ぶ。主世界と地獄と果ての 3 つはそちらから
+    // vanilla の Main は次元を渡さないメソッドを呼ぶ。オーバーワールドとネザーとエンドの 3 つはそちらから
     // 作られるので null になる。vanilla の MinecraftServer.createLevels は LevelStem の
-    // 鍵と同じ location から ResourceKey<Level> を作るので、そこから戻せる。
-    // Entity(果てへ移るか)と CraftDimensionUtil が読む。
+    // キーと同じ location から ResourceKey<Level> を作るので、そこから戻せる。
+    // Entity(エンドへ移るか)と CraftDimensionUtil が読む。
     @Override
     public ResourceKey<LevelStem> getTypeKey() {
         return this.convertable.dimensionType != null
@@ -216,7 +216,7 @@
     }
 
 // ServerLevel.getTypeKey @1.18..1.18.2
-    // 1.18.2 の鍵は net.minecraft.core.Registry.LEVEL_STEM_REGISTRY
+    // 1.18.2 のキーは net.minecraft.core.Registry.LEVEL_STEM_REGISTRY
     // (net.minecraft.core.registries.Registries は 1.19.3 から)。
     public ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey() {
         return this.convertable.dimensionType != null
@@ -225,7 +225,7 @@
     }
 
 // ServerLevel.getTypeKey @1.16.2..1.17.1
-    // 1.17.1 の Paper の getTypeKey は次元の型(DimensionType)の鍵を返す(1.18.2 は LevelStem の鍵)。
+    // 1.17.1 の Paper の getTypeKey は次元の型(DimensionType)のキーを返す(1.18.2 は LevelStem のキー)。
     @Override
     public ResourceKey<DimensionType> getTypeKey() {
         return this.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY).getResourceKey(this.dimensionType()).orElseThrow(() -> {
@@ -234,8 +234,8 @@
     }
 
 // ServerLevel.typeKey @1.19.3..
-    // 16 引数の構築子は this(...) で vanilla の構築子へ渡してから入れるので、final にできない。
-    // vanilla の 10 引数の構築子で作られた世界では null のまま。
+    // 16 引数のコンストラクタは this(...) で vanilla のコンストラクタへ渡してから入れるので、final にできない。
+    // vanilla の 10 引数のコンストラクタで作られた世界では null のまま。
     private ResourceKey<LevelStem> typeKey;
 
 // ServerLevel.uuid @..1.21.1,1.21.9..1.21.11
@@ -259,10 +259,10 @@
     public WorldGenSettings worldGenSettings;
 
 // ServerLevel.ServerLevel @26.2..26.3
-    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
-    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
-    // vanilla の構築子の行は 1 行も触っていない。
+    // Paper が増やした 6 引数を受けるコンストラクタ。CraftServer.createWorld と、world-data = per-world のネザー・エンド
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world のネザー・エンドも同じ扱い。
+    // vanilla の 10 引数のコンストラクタへ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla のコンストラクタの行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
     // PaperLevelOverrides は ServerLevelData の実装なのでそのまま入る。
@@ -290,10 +290,10 @@
                        final org.bukkit.generator.@Nullable BiomeProvider biomeProvider,
                        final SavedDataStorage savedDataStorage,
                        final io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData) {
-        // 4 番目の世界データに作った世界の WorldGenSettings を持たせる(vanilla の構築子の中の ChunkMap が getSeed で読む)
+        // 4 番目の世界データに作った世界の WorldGenSettings を持たせる(vanilla のコンストラクタの中の ChunkMap が getSeed で読む)
         this(server, executor, levelStorage, ServerLevel.shifuCarryWorldGenSettings(loadedWorldData.levelOverrides(), worldGenSettings), dimension, levelStem, isDebug, biomeZoomSeed, customSpawners, tickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.typeKey = typeKey;
@@ -303,7 +303,7 @@
         // 世界ごとの設定(shifuCreateConfigs)がゲームルールを読むので、その前に入れる
         this.shifuLoadOwnData();
         this.shifuCreateConfigs(levelStorage);
-        // createWorld の世界。Paper は構築子の最後で呼ぶ(vanilla の構築子の配線は PaperLevelOverrides を飛ばす)
+        // createWorld の世界。Paper はコンストラクタの最後で呼ぶ(vanilla のコンストラクタの配線は PaperLevelOverrides を飛ばす)
         this.getCraftServer().addWorld(this.getWorld());
         this.worldGenSettings = worldGenSettings;
         // 作った世界の WorldGenSettings を、その世界の SavedDataStorage(次元のフォルダの data)に入れる。
@@ -311,7 +311,7 @@
         // 作るものを使うのは上の注記のとおり)。保存は vanilla の ServerLevel.save と close。
         this.getDataStorage().set(WorldGenSettings.TYPE, new WorldGenSettings(worldGenSettings.options(), worldGenSettings.dimensions()));
         // 作った世界の世界データ(スポーン、ゲーム時間、難易度などの上書き)、UUID、PDC も、同じ SavedDataStorage に入れる。
-        // Paper は構築子で、渡された SavedDataStorage(ServerChunkCache が使うもの)にこの 3 つを入れ、vanilla の save と
+        // Paper はコンストラクタで、渡された SavedDataStorage(ServerChunkCache が使うもの)にこの 3 つを入れ、vanilla の save と
         // close で次元のフォルダの data/paper に書く。開くときは PaperWorldLoader.loadWorldData が同じ所から読む。
         // PDC の中身は保存のたびに写す(ServerLevel.shifuSaveWorldPdc)。
         this.getDataStorage().set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, loadedWorldData.levelOverrides());
@@ -343,10 +343,10 @@
                        final org.bukkit.generator.@Nullable BiomeProvider biomeProvider,
                        final SavedDataStorage savedDataStorage,
                        final io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData) {
-        // 4 番目の世界データに作った世界の WorldGenSettings を持たせる(vanilla の構築子の中の ChunkMap が getSeed で読む)
+        // 4 番目の世界データに作った世界の WorldGenSettings を持たせる(vanilla のコンストラクタの中の ChunkMap が getSeed で読む)
         this(server, executor, levelStorage, ServerLevel.shifuCarryWorldGenSettings(loadedWorldData.levelOverrides(), worldGenSettings), dimension, levelStem, isDebug, biomeZoomSeed, customSpawners, tickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.typeKey = typeKey;
@@ -356,7 +356,7 @@
         // 世界ごとの設定(shifuCreateConfigs)がゲームルールを読むので、その前に入れる
         this.shifuLoadOwnData();
         this.shifuCreateConfigs(levelStorage);
-        // createWorld の世界。Paper は構築子の最後で呼ぶ(vanilla の構築子の配線は PaperLevelOverrides を飛ばす)
+        // createWorld の世界。Paper はコンストラクタの最後で呼ぶ(vanilla のコンストラクタの配線は PaperLevelOverrides を飛ばす)
         this.getCraftServer().addWorld(this.getWorld());
         this.worldGenSettings = worldGenSettings;
         // 作った世界の WorldGenSettings を、その世界の SavedDataStorage(次元のフォルダの data)に入れる。
@@ -364,7 +364,7 @@
         // 作るものを使うのは上の注記のとおり)。保存は vanilla の ServerLevel.save と close。
         this.getDataStorage().set(WorldGenSettings.TYPE, new WorldGenSettings(worldGenSettings.options(), worldGenSettings.dimensions()));
         // 作った世界の世界データ(スポーン、ゲーム時間、難易度などの上書き)、UUID、PDC も、同じ SavedDataStorage に入れる。
-        // Paper は構築子で、渡された SavedDataStorage(ServerChunkCache が使うもの)にこの 3 つを入れ、vanilla の save と
+        // Paper はコンストラクタで、渡された SavedDataStorage(ServerChunkCache が使うもの)にこの 3 つを入れ、vanilla の save と
         // close で次元のフォルダの data/paper に書く。開くときは PaperWorldLoader.loadWorldData が同じ所から読む。
         // PDC の中身は保存のたびに写す(ServerLevel.shifuSaveWorldPdc)。
         this.getDataStorage().set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, loadedWorldData.levelOverrides());
@@ -381,9 +381,9 @@
     }
 
 // ServerLevel.shifuCreateConfigs @26.1.2..26.3
-    // Paper は Level の構築子で spigotConfig と paperConfig を作る。そこでは bukkitName が
-    // まだ無いので、bukkitName が入った直後(vanilla の構築子では配線、
-    // 16 引数の構築子ではその本体)から呼ぶ。SpigotConfig.init と
+    // Paper は Level のコンストラクタで spigotConfig と paperConfig を作る。そこでは bukkitName が
+    // まだ無いので、bukkitName が入った直後(vanilla のコンストラクタでは配線、
+    // 16 引数のコンストラクタではその本体)から呼ぶ。SpigotConfig.init と
     // initializeWorldDefaultsConfiguration が先に済んでいること(DedicatedServer.initServer の配線)。
     public void shifuCreateConfigs(final LevelStorageSource.LevelStorageAccess levelStorage) {
         final org.bukkit.NamespacedKey worldKey = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(this.dimension().identifier());
@@ -417,18 +417,18 @@
     }
 
 // ServerLevel.levelStorageAccess @1.19.3..1.21.11
-    // Paper が構築子で入れる。CraftWorld と CraftServer が直に読む。
+    // Paper がコンストラクタで入れる。CraftWorld と CraftServer が直に読む。
     public LevelStorageSource.LevelStorageAccess levelStorageAccess;
 
 // ServerLevel.levelLoadListener @1.21.9..1.21.11
-    // Paper が構築子で入れる。世界の読み込みの進み具合を出す。
+    // Paper がコンストラクタで入れる。世界の読み込みの進み具合を出す。
     public net.minecraft.server.level.progress.LevelLoadListener levelLoadListener;
 
 // ServerLevel.ServerLevel @1.21.11
-    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
-    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
-    // vanilla の構築子の行は 1 行も触っていない。
+    // Paper が増やした 6 引数を受けるコンストラクタ。CraftServer.createWorld と、world-data = per-world のネザー・エンド
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world のネザー・エンドも同じ扱い。
+    // vanilla の 10 引数のコンストラクタへ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla のコンストラクタの行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
     // PaperLevelOverrides は ServerLevelData の実装なのでそのまま入る。
@@ -456,8 +456,8 @@
                        final org.bukkit.generator.@Nullable BiomeProvider biomeProvider) {
         this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem,
                 isDebug, biomeZoomSeed, customSpawners, tickTime, randomSequences);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.generator = generator;
@@ -484,8 +484,8 @@
                        final @javax.annotation.Nullable org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem,
                 isDebug, biomeZoomSeed, customSpawners, tickTime, randomSequences);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.generator = generator;
@@ -513,8 +513,8 @@
                        final @javax.annotation.Nullable org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem, progressListener,
                 isDebug, biomeZoomSeed, customSpawners, tickTime, randomSequences);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.generator = generator;
@@ -525,9 +525,9 @@
     }
 
 // ServerLevel.shifuCreateConfigs @1.21.11
-    // Paper は Level の構築子で spigotConfig と paperConfig を作る。そこでは bukkitName が
-    // まだ無いので、bukkitName が入った直後(vanilla の構築子では配線、
-    // 16 引数の構築子ではその本体)から呼ぶ。SpigotConfig.init と
+    // Paper は Level のコンストラクタで spigotConfig と paperConfig を作る。そこでは bukkitName が
+    // まだ無いので、bukkitName が入った直後(vanilla のコンストラクタでは配線、
+    // 16 引数のコンストラクタではその本体)から呼ぶ。SpigotConfig.init と
     // initializeWorldDefaultsConfiguration が先に済んでいること(DedicatedServer.initServer の配線)。
     public void shifuCreateConfigs() {
         this.spigotConfig = new org.spigotmc.SpigotWorldConfig(this.bukkitName);
@@ -561,9 +561,9 @@
     }
 
 // ServerLevel.shifuWorldConfigFolder @1.21.3..1.21.11
-    // paper-world.yml を置くフォルダ。per-world の地獄と果ては次元のフォルダ(world/DIM-1、world/DIM1)で、Paper の世界ごとの
+    // paper-world.yml を置くフォルダ。per-world のネザーとエンドは次元のフォルダ(world/DIM-1、world/DIM1)で、Paper の世界ごとの
     // フォルダ(world_nether)にあたる。launcher は Paper の世界を持ち込むとき、world_nether/paper-world.yml をここへ移す。
-    // それ以外(vanilla のとき、主世界、データパックの次元、createWorld の世界)は今のまま世界の保存先のフォルダで、vanilla のときは
+    // それ以外(vanilla のとき、オーバーワールド、データパックの次元、createWorld の世界)は今のまま世界の保存先のフォルダで、vanilla のときは
     // 3 つの次元とも world/paper-world.yml を読む。
     // 起動時に読む ServerLevel.shifuCreateConfigs と、/paper reload で読み直す PaperConfigurations.createWorldContextMap、
     // 古い形の設定を作る Configurations.getWorldConfigFile(patches/adapter/io-papermc-paper-configuration-perworld.rules)が呼ぶ。
@@ -576,14 +576,14 @@
     }
 
 // ServerLevel.shifuSpawn @1.21.9..
-    // Bukkit の世界ごとのスポーン。vanilla の nether / end の LevelData は主世界のものを包んでいる(DerivedLevelData)ので、
-    // そのまま書くと主世界のスポーンが次元ごと変わり、新しいプレイヤーが nether に参加する
+    // Bukkit の世界ごとのスポーン。vanilla の nether / end の LevelData はオーバーワールドのものを包んでいる(DerivedLevelData)ので、
+    // そのまま書くとオーバーワールドのスポーンが次元ごと変わり、新しいプレイヤーが nether に参加する
     // (Multiverse が世界ごとに setSpawnLocation する)。nether / end は CraftWorld がここに置いて読む(patches/adapter)。
     // 次元フォルダの shifu-spawn.properties に保存する。読み書きは shifuSpawnLock の中。
     public net.minecraft.world.level.storage.LevelData.RespawnData shifuSpawn;
 
 // ServerLevel.poiDataControllerNew @1.19.2..1.20.6
-    // Paper のチャンク系は POI を自前の IO 糸で読み書きする。vanilla の SectionStorage は
+    // Paper のチャンク系は POI を自前の IO スレッドで読み書きする。vanilla の SectionStorage は
     // IOWorker を使うので RegionFileStorage として渡せない。Shifu は Paper のチャンク系を
     // 繋いでいない(chunkTaskScheduler に何も入れていない)ので、ここに来たら落とす
     public final io.papermc.paper.chunk.system.io.RegionFileIOThread.ChunkDataController poiDataControllerNew
@@ -606,10 +606,10 @@
     };
 
 // ServerLevel.ServerLevel @1.20..1.21.1
-    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
-    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
-    // vanilla の構築子の行は 1 行も触っていない。
+    // Paper が増やした 6 引数を受けるコンストラクタ。CraftServer.createWorld と、world-data = per-world のネザー・エンド
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world のネザー・エンドも同じ扱い。
+    // vanilla の 10 引数のコンストラクタへ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla のコンストラクタの行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
     // PaperLevelOverrides は ServerLevelData の実装なのでそのまま入る。
@@ -638,8 +638,8 @@
                        final org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, dispatcher, levelStorageAccess, serverLevelData, dimension, levelStem,
                 worldGenerationProgressListener, isDebug, biomeZoomSeed, customSpawners, tickTime, randomSequences);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.generator = generator;
@@ -807,8 +807,8 @@
 
 // ServerLevel.tryAddFreshEntityWithPassengers @1.18..1.21.1
     // reason は CreatureSpawnEvent 用。Paper は addEntity まで引数で運ぶが、Shifu は vanilla の
-    // 署名を変えないので Entity.spawnReason の欄に置いてから vanilla のメソッドへ渡す
-    // (patches/events/entity-spawn.rules がその欄を読む)。
+    // 署名を変えないので Entity.spawnReason のフィールドに置いてから vanilla のメソッドへ渡す
+    // (patches/events/entity-spawn.rules がそのフィールドを読む)。
     public boolean tryAddFreshEntityWithPassengers(final Entity entity,
                                                    final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         if (entity.getSelfAndPassengers().map(Entity::getUUID).anyMatch(this.entityManager::isLoaded)) {
@@ -853,10 +853,10 @@
     };
 
 // ServerLevel.ServerLevel @1.19..1.19.4
-    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
-    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
-    // vanilla の構築子の行は 1 行も触っていない。
+    // Paper が増やした 6 引数を受けるコンストラクタ。CraftServer.createWorld と、world-data = per-world のネザー・エンド
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world のネザー・エンドも同じ扱い。
+    // vanilla の 10 引数のコンストラクタへ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla のコンストラクタの行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
     // PaperLevelOverrides は ServerLevelData の実装なのでそのまま入る。
@@ -877,8 +877,8 @@
                        final org.bukkit.generator.ChunkGenerator generator,
                        final org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, workerExecutor, session, properties, worldKey, dimensionOptions, listener, debugWorld, seed, spawners, shouldTickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
@@ -900,8 +900,8 @@
                        final org.bukkit.generator.ChunkGenerator generator,
                        final org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
@@ -923,8 +923,8 @@
                        final org.bukkit.generator.ChunkGenerator generator,
                        final org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
@@ -936,9 +936,9 @@
     }
 
 // ServerLevel.shifuWorldConfigFolder @1.19..1.21.1
-    // paper-world.yml を置くフォルダ。per-world の地獄と果ては次元のフォルダ(world/DIM-1、world/DIM1)で、Paper の世界ごとの
+    // paper-world.yml を置くフォルダ。per-world のネザーとエンドは次元のフォルダ(world/DIM-1、world/DIM1)で、Paper の世界ごとの
     // フォルダ(world_nether)にあたる。launcher は Paper の世界を持ち込むとき、world_nether/paper-world.yml をここへ移す。
-    // それ以外(vanilla のとき、主世界、データパックの次元、createWorld の世界)は今のまま世界の保存先のフォルダで、vanilla のときは
+    // それ以外(vanilla のとき、オーバーワールド、データパックの次元、createWorld の世界)は今のまま世界の保存先のフォルダで、vanilla のときは
     // 3 つの次元とも world/paper-world.yml を読む。
     // 起動時に読む ServerLevel.shifuCreateConfigs と、/paper reload で読み直す PaperConfigurations.createWorldContextMap、
     // 古い形の設定を作る Configurations.getWorldConfigFile(patches/adapter/io-papermc-paper-configuration-perworld.rules)が呼ぶ。
@@ -995,10 +995,10 @@
     }
 
 // ServerLevel.ServerLevel @1.17.1..1.18
-    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
-    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
-    // vanilla の構築子の行は 1 行も触っていない。
+    // Paper が増やした 6 引数を受けるコンストラクタ。CraftServer.createWorld と、world-data = per-world のネザー・エンド
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world のネザー・エンドも同じ扱い。
+    // vanilla の 10 引数のコンストラクタへ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla のコンストラクタの行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
     // PaperLevelOverrides は ServerLevelData の実装なのでそのまま入る。
@@ -1020,8 +1020,8 @@
                        final org.bukkit.generator.ChunkGenerator generator,
                        final org.bukkit.generator.BiomeProvider biomeProvider) {
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
@@ -1055,14 +1055,14 @@
 
 // ServerLevel.addAllEntities @1.15..1.15.2,1.16.4..1.16.5
     // CraftBukkit が ServerLevelAccessor に足した default と同じ中身。ServerLevelAccessor は公式のバイトコードに戻るので、
-    // ここに置く。呼ぶのは make_classic_shim が写した EntityType.spawnCreature(Paper の WanderingTraderSpawner を組むために要る)
+    // ここに置く。呼ぶのは make_classic_shim が写した EntityType.spawnCreature(Paper の WanderingTraderSpawner をコンパイルするために要る)
     public void addAllEntities(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         entity.getSelfAndPassengers().forEach(e -> this.addEntity(e, reason));
     }
 
 // ServerLevel.addAllEntities @1.16.1..1.16.3
     // CraftBukkit が ServerLevelAccessor に足した default と同じ中身。ServerLevelAccessor は公式のバイトコードに戻るので、
-    // ここに置く。呼ぶのは make_classic_shim が写した EntityType.spawnCreature(Paper の WanderingTraderSpawner を組むために要る)
+    // ここに置く。呼ぶのは make_classic_shim が写した EntityType.spawnCreature(Paper の WanderingTraderSpawner をコンパイルするために要る)
     // 1.16.3 の CraftBukkit は足せたか(!entity.removed)を返す(1.16.4 から void)
     public boolean addAllEntities(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         entity.getSelfAndPassengers().forEach(e -> this.addEntity(e, reason));
@@ -1070,10 +1070,10 @@
     }
 
 // ServerLevel.ServerLevel @1.16.2..1.17
-    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
-    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 10 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
-    // vanilla の構築子の行は 1 行も触っていない。
+    // Paper が増やした 6 引数を受けるコンストラクタ。CraftServer.createWorld と、world-data = per-world のネザー・エンド
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world のネザー・エンドも同じ扱い。
+    // vanilla の 10 引数のコンストラクタへ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla のコンストラクタの行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
     // PaperLevelOverrides は ServerLevelData の実装なのでそのまま入る。
@@ -1085,9 +1085,9 @@
     // 先に渡すので、湧きの処理もこれを読まない。
     // biomeProvider も使わない。入れ先は Level の world (CraftWorld) だが、
     // それは Level で private final に宣言されていて ServerLevel からは触れない。
-    // CraftServer.createWorld が呼ぶ 14 引数の構築子(1.17 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
-    // vanilla の 12 引数の構築子へ渡す。主世界と地獄と果ての 3 つは vanilla の
-    // MinecraftServer.createLevels が 12 引数の構築子で作る。
+    // CraftServer.createWorld が呼ぶ 14 引数のコンストラクタ(1.17 は BiomeProvider を取らない)。Bukkit 側の 2 つを控えてから
+    // vanilla の 12 引数のコンストラクタへ渡す。オーバーワールドとネザーとエンドの 3 つは vanilla の
+    // MinecraftServer.createLevels が 12 引数のコンストラクタで作る。
     public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
                        final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
                        final ResourceKey<Level> worldKey, final DimensionType dimensionType,
@@ -1097,8 +1097,8 @@
                        final org.bukkit.World.Environment environment,
                        final org.bukkit.generator.ChunkGenerator generator) {
         this(server, workerExecutor, session, properties, worldKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
@@ -1108,9 +1108,9 @@
     }
 
 // ServerLevel.ServerLevel @1.16.1
-    // CraftServer.createWorld が呼ぶ 15 引数の構築子(1.16.1 は次元の型の鍵も取り、BiomeProvider は取らない)。Bukkit 側の 2 つを
-    // 控えてから vanilla の 13 引数の構築子へ渡す。主世界と地獄と果ての 3 つは vanilla の
-    // MinecraftServer.createLevels が 13 引数の構築子で作る。
+    // CraftServer.createWorld が呼ぶ 15 引数のコンストラクタ(1.16.1 は次元の型のキーも取り、BiomeProvider は取らない)。Bukkit 側の 2 つを
+    // 控えてから vanilla の 13 引数のコンストラクタへ渡す。オーバーワールドとネザーとエンドの 3 つは vanilla の
+    // MinecraftServer.createLevels が 13 引数のコンストラクタで作る。
     public ServerLevel(final MinecraftServer server, final Executor workerExecutor,
                        final LevelStorageSource.LevelStorageAccess session, final ServerLevelData properties,
                        final ResourceKey<Level> worldKey, final ResourceKey<DimensionType> typeKey,
@@ -1121,8 +1121,8 @@
                        final org.bukkit.World.Environment environment,
                        final org.bukkit.generator.ChunkGenerator generator) {
         this(server, workerExecutor, session, properties, worldKey, typeKey, dimensionType, listener, chunkGenerator, debugWorld, seed, spawners, shouldTickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作る。createWorld の世界の鍵は名前から作るので、NETHER や THE_END を渡しても NORMAL になる。
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作る。createWorld の世界のキーは名前から作るので、NETHER や THE_END を渡しても NORMAL になる。
         // Paper は渡された environment で CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.convertable = session;
@@ -1132,15 +1132,15 @@
     }
 
 // ServerLevel.ServerLevel @..1.15.2
-    // CraftServer.createWorld が呼ぶ 9 引数の構築子(1.15.2 の Paper)。Bukkit 側の生成器を欄に置いてから
-    // vanilla の 7 引数の構築子へ渡す。主世界と地獄と果ての 3 つは vanilla の MinecraftServer.createLevels が
-    // 7 引数の構築子で作る。CraftWorld は Level の構築子で、次元の型から環境を決めて作る(patches/wire)。
+    // CraftServer.createWorld が呼ぶ 9 引数のコンストラクタ(1.15.2 の Paper)。Bukkit 側の生成器をフィールドに置いてから
+    // vanilla の 7 引数のコンストラクタへ渡す。オーバーワールドとネザーとエンドの 3 つは vanilla の MinecraftServer.createLevels が
+    // 7 引数のコンストラクタで作る。CraftWorld は Level のコンストラクタで、次元の型から環境を決めて作る(patches/wire)。
     public ServerLevel(final MinecraftServer server, final Executor executor, final LevelStorage levelStorage,
                        final LevelData levelData, final DimensionType dimensionType, final ProfilerFiller profilerFiller,
                        final ChunkProgressListener listener, final org.bukkit.World.Environment environment,
                        final org.bukkit.generator.ChunkGenerator generator) {
         this(server, executor, levelStorage, levelData, dimensionType, profilerFiller, listener);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の型から決めた
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元の型から決めた
         // 環境で作る。createWorld は次元の型を世界の名前で新しく登録するので、NETHER や THE_END を渡しても NORMAL になる。
         // Paper は渡された environment で CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
@@ -1161,8 +1161,8 @@
     }
 
 // ServerLevel.shifuSpawn @..1.21.8
-    // Bukkit の世界ごとのスポーン。vanilla の nether / end の LevelData は主世界のものを包んでいる(DerivedLevelData)ので、
-    // そのまま書くと主世界のスポーンが次元ごと変わり、新しいプレイヤーが nether に参加する
+    // Bukkit の世界ごとのスポーン。vanilla の nether / end の LevelData はオーバーワールドのものを包んでいる(DerivedLevelData)ので、
+    // そのまま書くとオーバーワールドのスポーンが次元ごと変わり、新しいプレイヤーが nether に参加する
     // (Multiverse が世界ごとに setSpawnLocation する)。nether / end は CraftWorld がここに置いて読む(patches/adapter)。
     // 次元フォルダの shifu-spawn.properties に保存する。読み書きは shifuSpawnLock の中。
     public BlockPos shifuSpawn;
@@ -1180,13 +1180,13 @@
     private boolean shifuSpawnDirty;
 
 // ServerLevel.shifuSpawnLock
-    // 読み書きの鍵。getSpawnLocation は非同期のプラグインからも呼ばれる。遅延読み込みと置き換えが
+    // 読み書きのキー。getSpawnLocation は非同期のプラグインからも呼ばれる。遅延読み込みと置き換えが
     // 別スレッドで重なると、置いた値をファイルの古い値で上書きしうる。
     private final Object shifuSpawnLock = new Object();
 
 // ServerLevel.shifuParseSpawn
     // shifu-spawn.properties の中身を {x, y, z, yaw, pitch} にする。1.21.11 以降は yaw / pitch、1.20.6 以前は angle(yaw と同じ値)を
-    // 書くので、どちらの鍵でも読む(pitch が無ければ 0)。座標か向きが欠けている、または数として読めなければ null で、
+    // 書くので、どちらのキーでも読む(pitch が無ければ 0)。座標か向きが欠けている、または数として読めなければ null で、
     // 保存されたスポーンは無い扱いにする。
     static double[] shifuParseSpawn(final java.util.Properties properties) {
         final String x = properties.getProperty("x");
@@ -1245,10 +1245,10 @@
     }
 
 // ServerLevel.shifuGetSpawn @26.1.1..
-    // 世界データが主世界のものを包んだ DerivedLevelData の世界(world-data = vanilla の地獄・果てとデータパックの次元)だけが使う。
-    // world-data = per-world の地獄・果ては自分の PaperLevelOverrides にスポーンを持つので、前に world-data = vanilla で書いた
+    // 世界データがオーバーワールドのものを包んだ DerivedLevelData の世界(world-data = vanilla のネザー・エンドとデータパックの次元)だけが使う。
+    // world-data = per-world のネザー・エンドは自分の PaperLevelOverrides にスポーンを持つので、前に world-data = vanilla で書いた
     // shifu-spawn.properties があっても読まない(null を返し、CraftWorld は serverLevelData を読む)。
-    // 主世界と createWorld で作った世界はこの file を書かない(CraftWorld.setSpawnLocation は DerivedLevelData のときだけ shifuSetSpawn を呼ぶ)。
+    // オーバーワールドと createWorld で作った世界はこの file を書かない(CraftWorld.setSpawnLocation は DerivedLevelData のときだけ shifuSetSpawn を呼ぶ)。
     public net.minecraft.world.level.storage.LevelData.RespawnData shifuGetSpawn() {
         if (!(this.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) {
             return null;
@@ -1425,16 +1425,16 @@
     }
 
 // ServerLevel.shifuSpawnFile @26.1.1..
-    // 26.2 の ServerLevel は LevelStorageAccess を欄に持たないので、サーバーのもの(Paper の AT で public)から引く。
+    // 26.2 の ServerLevel は LevelStorageAccess をフィールドに持たないので、サーバーのもの(Paper の AT で public)から引く。
     // nether / end は起動時の世界で、サーバーの LevelStorageAccess の下にある。
     private java.nio.file.Path shifuSpawnFile() {
         return this.server.storageSource.getDimensionPath(this.dimension()).resolve("shifu-spawn.properties");
     }
 
 // ServerLevel.shifuCarryWorldGenSettings @26.1.1..
-    // createWorld 用の構築子が this(...) の 4 番目に渡す世界データに、作った世界の WorldGenSettings を持たせて返す。
-    // vanilla の構築子は serverLevelData を入れたあとで ChunkMap を作り、ChunkMap は構築子で getSeed を読む。
-    // this(...) より前に欄を入れられないので、世界データ(PaperLevelOverrides の Shifu の欄)を通して見せる。
+    // createWorld 用のコンストラクタが this(...) の 4 番目に渡す世界データに、作った世界の WorldGenSettings を持たせて返す。
+    // vanilla のコンストラクタは serverLevelData を入れたあとで ChunkMap を作り、ChunkMap はコンストラクタで getSeed を読む。
+    // this(...) より前にフィールドを入れられないので、世界データ(PaperLevelOverrides の Shifu のフィールド)を通して見せる。
     private static io.papermc.paper.world.saveddata.PaperLevelOverrides shifuCarryWorldGenSettings(
             final io.papermc.paper.world.saveddata.PaperLevelOverrides levelData, final WorldGenSettings worldGenSettings) {
         levelData.shifuWorldGenSettings = worldGenSettings;
@@ -1442,9 +1442,9 @@
     }
 
 // ServerLevel.shifuOwnWorldGenSettings @26.1.1..
-    // createWorld で作った世界の WorldGenSettings。主世界と地獄・果てとデータパックの次元では null を返す。
-    // 作った世界の serverLevelData は createWorld 用の構築子が渡す PaperLevelOverrides、vanilla の createLevels は
-    // 主世界に PrimaryLevelData、ほかの次元に DerivedLevelData を渡す。
+    // createWorld で作った世界の WorldGenSettings。オーバーワールドとネザー・エンドとデータパックの次元では null を返す。
+    // 作った世界の serverLevelData は createWorld 用のコンストラクタが渡す PaperLevelOverrides、vanilla の createLevels は
+    // オーバーワールドに PrimaryLevelData、ほかの次元に DerivedLevelData を渡す。
     public WorldGenSettings shifuOwnWorldGenSettings() {
         if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) {
             return ((io.papermc.paper.world.saveddata.PaperLevelOverrides) this.serverLevelData).shifuWorldGenSettings;
@@ -1454,9 +1454,9 @@
     }
 
 // ServerLevel.shifuWorldGenSettings @26.1.1..
-    // vanilla の構築子の局所変数 worldGenSettings(サーバーの WorldGenSettings)を、作った世界ではその世界のものに替えて返す。
-    // Paper は構築子の引数を読む(局所変数を消している)。StructureCheck と竜の戦いの種、StructureManager の設定がこれを読む。
-    // Bukkit 層の欄 worldGenSettings もここで入れる(Paper はどの世界でも入れる。主世界ではサーバーの WorldGenSettings)。
+    // vanilla のコンストラクタの局所変数 worldGenSettings(サーバーの WorldGenSettings)を、作った世界ではその世界のものに替えて返す。
+    // Paper はコンストラクタの引数を読む(局所変数を消している)。StructureCheck と竜の戦いの種、StructureManager の設定がこれを読む。
+    // Bukkit 層のフィールド worldGenSettings もここで入れる(Paper はどの世界でも入れる。オーバーワールドではサーバーの WorldGenSettings)。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-worldgen.rules(vanilla の局所変数の行のすぐあと)。
     private WorldGenSettings shifuWorldGenSettings(final WorldGenSettings vanillaSettings) {
         final WorldGenSettings own = this.shifuOwnWorldGenSettings();
@@ -1486,17 +1486,17 @@
     }
 
 // ServerLevel.shifuSaveWorldPdc @26.2..
-    // 自分の世界データを持つ世界(createWorld で作った世界と、world-data = per-world の主世界・地獄・果て)の PDC を、保存の前に
-    // その世界の PaperWorldPDC へ写す。Paper はどの世界でも saveLevelData の頭で写す。per-world の主世界は、続けて
+    // 自分の世界データを持つ世界(createWorld で作った世界と、world-data = per-world のオーバーワールド・ネザー・エンド)の PDC を、保存の前に
+    // その世界の PaperWorldPDC へ写す。Paper はどの世界でも saveLevelData の頭で写す。per-world のオーバーワールドは、続けて
     // data/paper/level_overrides.dat を level.dat の値で書く(shifuSaveOverworldOverrides)。
-    // world-data = vanilla の主世界と地獄・果てとデータパックの次元も、その次元のフォルダの PaperWorldPDC へ写す(2 つめの if)。
+    // world-data = vanilla のオーバーワールドとネザー・エンドとデータパックの次元も、その次元のフォルダの PaperWorldPDC へ写す(2 つめの if)。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-persist.rules(vanilla の saveLevelData の局所変数の行のすぐあと)。
     private void shifuSaveWorldPdc(final SavedDataStorage savedDataStorage) {
         if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides || this.shifuOwnGameRules != null) {
             savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom(this.persistentDataContainer);
         }
 
-        // 自分の世界データを持たない世界(world-data = vanilla の主世界・地獄・果てと、データパックの次元)の PDC も、Paper と同じく
+        // 自分の世界データを持たない世界(world-data = vanilla のオーバーワールド・ネザー・エンドと、データパックの次元)の PDC も、Paper と同じく
         // その次元のフォルダの PaperWorldPDC(data/paper/persistent_data_container.dat)へ写す。読むのは ServerLevel.shifuLoadStartupOwnData。
         // PDC が空で、ファイルもまだ無ければ写さず、次元のフォルダは vanilla と同じ中身のまま(get はファイルがあれば読む)。
         if (!(this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) && this.shifuOwnGameRules == null
@@ -1511,7 +1511,7 @@
     }
 
 // ServerLevel.shifuFindNearestMapStructure @26.1.1
-    // vanilla の findNearestMapStructure の写し。設定を読む式だけを shifuOwnStructures() にした(Paper は欄 worldGenSettings から読む)。
+    // vanilla の findNearestMapStructure の写し。設定を読む式だけを shifuOwnStructures() にした(Paper はフィールド worldGenSettings から読む)。
     // 作った世界のときだけ呼ぶ。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-worldgen.rules(vanilla の findNearestMapStructure の頭)。
     private @Nullable BlockPos shifuFindNearestMapStructure(
         final TagKey<Structure> structureTag, final BlockPos origin, final int maxSearchRadius, final boolean createReference
@@ -1532,17 +1532,17 @@
     }
 
 // ServerLevel.shifuSaveWorldPdc @26.1.1..26.1.2
-    // 自分の世界データを持つ世界(createWorld で作った世界と、world-data = per-world の主世界・地獄・果て)の PDC を、保存の前に
-    // その世界の PaperWorldPDC へ写す。Paper はどの世界でも saveLevelData の頭で写す。per-world の主世界は、続けて
+    // 自分の世界データを持つ世界(createWorld で作った世界と、world-data = per-world のオーバーワールド・ネザー・エンド)の PDC を、保存の前に
+    // その世界の PaperWorldPDC へ写す。Paper はどの世界でも saveLevelData の頭で写す。per-world のオーバーワールドは、続けて
     // data/paper/level_overrides.dat を level.dat の値で書く(shifuSaveOverworldOverrides)。
-    // world-data = vanilla の主世界と地獄・果てとデータパックの次元も、その次元のフォルダの PaperWorldPDC へ写す(2 つめの if)。
+    // world-data = vanilla のオーバーワールドとネザー・エンドとデータパックの次元も、その次元のフォルダの PaperWorldPDC へ写す(2 つめの if)。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-persist.rules(vanilla の saveLevelData の局所変数の行のすぐあと)。
     private void shifuSaveWorldPdc(final SavedDataStorage savedDataStorage) {
         if (this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides || this.shifuOwnGameRules != null) {
             savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom((org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer) this.getWorld().getPersistentDataContainer());
         }
 
-        // 自分の世界データを持たない世界(world-data = vanilla の主世界・地獄・果てと、データパックの次元)の PDC も、Paper と同じく
+        // 自分の世界データを持たない世界(world-data = vanilla のオーバーワールド・ネザー・エンドと、データパックの次元)の PDC も、Paper と同じく
         // その次元のフォルダの PaperWorldPDC(data/paper/persistent_data_container.dat)へ写す。読むのは ServerLevel.shifuLoadStartupOwnData。
         // PDC が空で、ファイルもまだ無ければ写さず、次元のフォルダは vanilla と同じ中身のまま(get はファイルがあれば読む)。
         if (!(this.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides) && this.shifuOwnGameRules == null
@@ -1558,7 +1558,7 @@
 
 // ServerLevel.shifuOwnGameRules @26.1.1..
     // createWorld で作った世界のゲームルール。次元のフォルダの data/minecraft/game_rules.dat に読み書きする(Paper と同じ)。
-    // 主世界と地獄・果てとデータパックの次元は null で、getGameRules はサーバーのもの(vanilla の行)を返す。
+    // オーバーワールドとネザー・エンドとデータパックの次元は null で、getGameRules はサーバーのもの(vanilla の行)を返す。
     // 入れるのは shifuLoadOwnData だけ。読むのは patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules ほか。
     public GameRules shifuOwnGameRules;
 
@@ -1568,7 +1568,7 @@
 
 // ServerLevel.shifuOwnScheduledEvents @26.1.1..
     // createWorld で作った世界の予約した関数(data/minecraft/scheduled_events.dat)。null のときはサーバーのもの。
-    // Paper の欄 scheduledEvents にあたる。
+    // Paper のフィールド scheduledEvents にあたる。
     public net.minecraft.world.level.timers.TimerQueue<MinecraftServer> shifuOwnScheduledEvents;
 
 // ServerLevel.shifuOwnClockManager @26.1.2..
@@ -1577,19 +1577,19 @@
     public ServerClockManager shifuOwnClockManager;
 
 // ServerLevel.shifuLoadOwnData @26.1.2..
-    // createWorld で作った世界に、Paper と同じく自分のゲームルール、天気、予約した関数、時計を持たせる。createWorld 用の構築子が、
+    // createWorld で作った世界に、Paper と同じく自分のゲームルール、天気、予約した関数、時計を持たせる。createWorld 用のコンストラクタが、
     // this(...) のすぐあと、Paper の世界ごとの設定(shifuCreateConfigs。ゲームルールを読む)を作る前に呼ぶ。
     // 読み書きする先は vanilla の ServerChunkCache が次元のフォルダの data に作る SavedDataStorage(WorldGenSettings と同じ。
-    // 構築子の savedDataStorage を使わないわけは構築子の注記のとおり)。保存は vanilla の ServerLevel.save と close。
+    // コンストラクタの savedDataStorage を使わないわけはコンストラクタの注記のとおり)。保存は vanilla の ServerLevel.save と close。
     // ファイルが無ければ computeIfAbsent が既定の値で作る。Paper も同じで、前の Shifu で作った世界(この 4 つのファイルが無い)は、
     // 開いたときにゲームルールが既定の値、天気が晴れ、予約が空、時計が 0 から始まる。
     //
-    // vanilla の構築子はこの世界のものが無いうちに、サーバーの天気から雨と雷の強さを入れ、サーバーの時計で環境の値(空の明るさ、
-    // 月の満ち欠けなど)の仕組みを作っている。Paper は構築子の初めに世界のものを作るので、ここでこの世界のもので作り直す。
+    // vanilla のコンストラクタはこの世界のものが無いうちに、サーバーの天気から雨と雷の強さを入れ、サーバーの時計で環境の値(空の明るさ、
+    // 月の満ち欠けなど)の仕組みを作っている。Paper はコンストラクタの初めに世界のものを作るので、ここでこの世界のもので作り直す。
     // 雨と雷の強さは Paper と同じく 0 から始めて prepareWeather を通す。
     //
     //
-    // 環境の値を作り直す 2 行は、vanilla の構築子の末尾の 2 行と同じ字面にしない。patches/wire/net-minecraft-server-level-ServerLevel.rules が
+    // 環境の値を作り直す 2 行は、vanilla のコンストラクタの末尾の 2 行と同じ字面にしない。patches/wire/net-minecraft-server-level-ServerLevel.rules が
     // その 2 行をアンカーにしていて、同じ 2 行がここにもあると、配線を当てる段でアンカーが 2 か所になって止まる(写しで確かめた)。
     private void shifuLoadOwnData() {
         final SavedDataStorage storage = this.getDataStorage();
@@ -1638,7 +1638,7 @@
 // ServerLevel.shifuBroadcastLevelWeather @26.1.1..
     // 雨が降り出した・止んだときの知らせを、その天気を使う世界のプレイヤーにだけ送る。createWorld で作った世界が 1 つでもあるときに、
     // どの世界でも通る。自分の天気を持つ世界(作った世界)はその世界のプレイヤーへ(Paper と同じ送り先)。サーバーの天気の世界
-    // (主世界)は、サーバーの天気を使う世界(主世界、地獄、果て)のプレイヤーへ送る。vanilla の送り先(全てのプレイヤー)から、
+    // (オーバーワールド)は、サーバーの天気を使う世界(オーバーワールド、ネザー、エンド)のプレイヤーへ送る。vanilla の送り先(全てのプレイヤー)から、
     // 自分の天気を持つ世界のプレイヤーを除いたものになる。送るものと順は vanilla の advanceWeatherCycle の最後の if と同じ。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(その if を else の側に置く)。
     private void shifuBroadcastLevelWeather(final boolean wasRaining) {
@@ -1668,17 +1668,17 @@
     }
 
 // ServerLevel.shifuLoadStartupOwnData @26.2..
-    // world-data = per-world の主世界に、Paper と同じく次元のフォルダ(world/dimensions/minecraft/overworld/data)の
+    // world-data = per-world のオーバーワールドに、Paper と同じく次元のフォルダ(world/dimensions/minecraft/overworld/data)の
     // ゲームルール、天気、予約、時計を持たせ(shifuLoadOwnData)、生成の設定と World の PDC もそこに置く。
-    // 主世界の世界データは今と同じく PrimaryLevelData(level.dat)のまま。Paper も主世界の時刻、ゲームモード、難易度、initialized を
+    // オーバーワールドの世界データは今と同じく PrimaryLevelData(level.dat)のまま。Paper もオーバーワールドの時刻、ゲームモード、難易度、initialized を
     // level.dat へ写しているので、Paper が書いた level.dat をそのまま読める。level_overrides.dat は保存のときに書く(shifuSaveOverworldOverrides)。
-    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel.rules(vanilla の構築子の末尾、shifuCreateConfigs の前)。
-    // 地獄と果ては per-world のとき createWorld と同じ構築子で作る(MinecraftServer.shifuCreateOwnDataLevel)ので、ここでは何もしない。
-    // world-data = vanilla(既定)のときと、主世界でない世界では、World の PDC だけを次元のフォルダの PaperWorldPDC から読む。
+    // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel.rules(vanilla のコンストラクタの末尾、shifuCreateConfigs の前)。
+    // ネザーとエンドは per-world のとき createWorld と同じコンストラクタで作る(MinecraftServer.shifuCreateOwnDataLevel)ので、ここでは何もしない。
+    // world-data = vanilla(既定)のときと、オーバーワールドでない世界では、World の PDC だけを次元のフォルダの PaperWorldPDC から読む。
     public void shifuLoadStartupOwnData() {
-        // 自分の世界データを持たない世界(world-data = vanilla の主世界・地獄・果てと、データパックの次元)の World の PDC を、
+        // 自分の世界データを持たない世界(world-data = vanilla のオーバーワールド・ネザー・エンドと、データパックの次元)の World の PDC を、
         // Paper と同じくその次元のフォルダの PaperWorldPDC から読む。ファイルが無ければ何もしない。書くのは ServerLevel.shifuSaveWorldPdc。
-        // per-world の主世界は下で読む。createWorld の世界(PaperLevelOverrides)はこのメソッドを通らない。
+        // per-world のオーバーワールドは下で読む。createWorld の世界(PaperLevelOverrides)はこのメソッドを通らない。
         if (!(this.dimension() == Level.OVERWORLD && dev.shifu.event.ShifuBootstrap.perWorldData)) {
             final io.papermc.paper.world.saveddata.PaperWorldPDC worldPdc = this.getDataStorage().get(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE);
 
@@ -1692,7 +1692,7 @@
         }
 
         this.shifuLoadOwnData();
-        // world-data = per-world の主世界の行商人の湧きを、次元のフォルダの値にする(ServerLevel.shifuShareTraderData)
+        // world-data = per-world のオーバーワールドの行商人の湧きを、次元のフォルダの値にする(ServerLevel.shifuShareTraderData)
         this.shifuShareTraderData();
         final SavedDataStorage storage = this.getDataStorage();
         final WorldGenSettings serverSettings = this.server.getWorldGenSettings();
@@ -1706,9 +1706,9 @@
 
 // ServerLevel.shifuLoadStartupOwnData @26.1.1..26.1.2
     public void shifuLoadStartupOwnData() {
-        // 自分の世界データを持たない世界(world-data = vanilla の主世界・地獄・果てと、データパックの次元)の World の PDC を、
+        // 自分の世界データを持たない世界(world-data = vanilla のオーバーワールド・ネザー・エンドと、データパックの次元)の World の PDC を、
         // Paper と同じくその次元のフォルダの PaperWorldPDC から読む。ファイルが無ければ何もしない。書くのは ServerLevel.shifuSaveWorldPdc。
-        // per-world の主世界は下で読む。createWorld の世界(PaperLevelOverrides)はこのメソッドを通らない。
+        // per-world のオーバーワールドは下で読む。createWorld の世界(PaperLevelOverrides)はこのメソッドを通らない。
         if (!(this.dimension() == Level.OVERWORLD && dev.shifu.event.ShifuBootstrap.perWorldData)) {
             final io.papermc.paper.world.saveddata.PaperWorldPDC worldPdc = this.getDataStorage().get(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE);
 
@@ -1722,7 +1722,7 @@
         }
 
         this.shifuLoadOwnData();
-        // world-data = per-world の主世界の行商人の湧きを、次元のフォルダの値にする(ServerLevel.shifuShareTraderData)
+        // world-data = per-world のオーバーワールドの行商人の湧きを、次元のフォルダの値にする(ServerLevel.shifuShareTraderData)
         this.shifuShareTraderData();
         final SavedDataStorage storage = this.getDataStorage();
         final WorldGenSettings serverSettings = this.server.getWorldGenSettings();
@@ -1736,10 +1736,10 @@
     }
 
 // ServerLevel.shifuSaveOverworldOverrides @26.1.1..
-    // world-data = per-world の主世界の data/paper/level_overrides.dat を、level.dat の値で書く(保存のたび。shifuSaveWorldPdc から)。
-    // Shifu は主世界の値を level.dat に持ち、この file は読まない。Paper へ戻したとき、Paper は主世界のこの file を読むので、
+    // world-data = per-world のオーバーワールドの data/paper/level_overrides.dat を、level.dat の値で書く(保存のたび。shifuSaveWorldPdc から)。
+    // Shifu はオーバーワールドの値を level.dat に持ち、この file は読まない。Paper へ戻したとき、Paper はオーバーワールドのこの file を読むので、
     // 古いままだとスポーンや時刻が戻る。値が変わったときだけ汚れの印が付く(PaperLevelOverrides の setter)。
-    // スポーンは level.dat のスポーンが主世界のものの時だけ写す(/setworldspawn を地獄で実行すると level.dat のスポーンは地獄を指す)。
+    // スポーンは level.dat のスポーンがオーバーワールドのものの時だけ写す(/setworldspawn をネザーで実行すると level.dat のスポーンはネザーを指す)。
     private void shifuSaveOverworldOverrides(final SavedDataStorage savedDataStorage, final net.minecraft.world.level.storage.PrimaryLevelData root) {
         final io.papermc.paper.world.saveddata.PaperLevelOverrides overrides =
                 savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE).attach(root, this.dimension());
@@ -1761,14 +1761,14 @@
     // 行商人の湧きの値(WanderingTraderData)を、この世界の SavedDataStorage(次元のフォルダの data。vanilla の ServerChunkCache が作り、
     // ServerLevel.save と close が書く)のものにして、湧きの処理(WanderingTraderSpawner)に直に渡す(WanderingTraderSpawner.shifuUseTraderData)。
     // Paper は湧きの処理に、ServerLevel が使うのと同じ次元のフォルダの SavedDataStorage を渡す。Shifu の湧きの処理が持つのは別のもので、
-    // - createWorld の世界: Paper の createWorld が渡すもの(構築子の savedDataStorage。Shifu では誰も保存しない)
-    // - world-data = per-world の主世界: vanilla の createLevels が渡すサーバーのもの(world/data)
+    // - createWorld の世界: Paper の createWorld が渡すもの(コンストラクタの savedDataStorage。Shifu では誰も保存しない)
+    // - world-data = per-world のオーバーワールド: vanilla の createLevels が渡すサーバーのもの(world/data)
     // 湧きの処理は値を最初の 1200 tick 目にそこから computeIfAbsent で取る(遅い読み込み)。先に渡しておけば、そこからは取らない。
     // サーバーの SavedDataStorage には入れない。汚れの印は SavedData に 1 つで、先に保存した SavedDataStorage が下ろすので、save-off の
     // 間の自動保存(サーバーの SavedDataStorage は save-off でも書く)が world/data にだけ書き、次元のフォルダが変更を取りこぼす。
     // ファイルが無いときは既定の値を入れて汚れの印を下ろし、湧きの処理が値を変えたときに書く(vanilla の湧きの処理も、値を取るのは変える直前)。
-    // 湧きの処理に WanderingTraderSpawner が無い世界(NORMAL でない createWorld の世界、per-world の地獄・果て)では何もしない。
-    // per-world の主世界の world/data の wandering_trader.dat は書かないので、per-world に替える前の値のまま残る。
+    // 湧きの処理に WanderingTraderSpawner が無い世界(NORMAL でない createWorld の世界、per-world のネザー・エンド)では何もしない。
+    // per-world のオーバーワールドの world/data の wandering_trader.dat は書かないので、per-world に替える前の値のまま残る。
     private void shifuShareTraderData() {
         final SavedDataStorage own = this.getDataStorage();
         net.minecraft.world.level.saveddata.WanderingTraderData data = null;
@@ -1899,7 +1899,7 @@
     }
 
 // ServerLevel.shifuSpawnFile @1.21.3..1.21.11
-    // 26.2 の ServerLevel は LevelStorageAccess を欄に持たないので、サーバーのもの(Paper の AT で public)から引く。
+    // 26.2 の ServerLevel は LevelStorageAccess をフィールドに持たないので、サーバーのもの(Paper の AT で public)から引く。
     // nether / end は起動時の世界で、サーバーの LevelStorageAccess の下にある。
     private java.nio.file.Path shifuSpawnFile() {
         return this.levelStorageAccess.getDimensionPath(this.dimension()).resolve("shifu-spawn.properties");
@@ -1925,16 +1925,16 @@
 // ServerLevel.shifuSaveLevelDat @1.21.9..1.21.11
     // createWorld で作った世界の level.dat を、その世界の保存先(levelStorageAccess)へ書く。Paper は save の末尾
     // (保存を止める if を閉じたあと)で世界ごとに書くので、save-off の間も書く。unloadWorld(world, false) は save を
-    // 呼ばないので書かない。vanilla は主世界の分だけを MinecraftServer.saveAllChunks で書く。保存先が主世界と同じ世界では
-    // 何もしない(書くと主世界の level.dat をその世界のデータで上書きする)。vanilla の 3 次元はどれも主世界の保存先を持ち、
-    // 地獄と果ては主世界のものを包んだ DerivedLevelData を持つ。
+    // 呼ばないので書かない。vanilla はオーバーワールドの分だけを MinecraftServer.saveAllChunks で書く。保存先がオーバーワールドと同じ世界では
+    // 何もしない(書くとオーバーワールドの level.dat をその世界のデータで上書きする)。vanilla の 3 次元はどれもオーバーワールドの保存先を持ち、
+    // ネザーとエンドはオーバーワールドのものを包んだ DerivedLevelData を持つ。
     // 書いていなかったので、開き直した世界は CraftServer.createWorld が新しい PrimaryLevelData を作り、
     // 時刻・天気・GameRules・スポーンが残らなかった。
     // 境界は 1.21.9 から次元ごとの SavedData で、Paper もここでは入れない。boss bar を入れてから書くのは Paper と同じ。
     // boss bar はサーバーに 1 つで、作った世界の level.dat からは読まない。
     // 生成器の設定(WorldGenSettings の次元)は PrimaryLevelData.shifuPutCustomDimensions が作った世界のものに書き直す。
     // プレイヤーのデータは専用サーバーでは null。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-leveldat.rules。
-    // per-world の地獄と果ては、自分の世界データを次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)へ
+    // per-world のネザーとエンドは、自分の世界データを次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)へ
     // 書く(ServerLevel.shifuDimensionData、PrimaryLevelData.shifuSaveTo)。Paper は世界ごとのフォルダ(world_nether)の level.dat へ、
     // ここと同じ所で書く。
     public void shifuSaveLevelDat() {
@@ -1981,8 +1981,8 @@
     }
 
 // ServerLevel.addWithUUID @1.21.3
-    // reason は CreatureSpawnEvent 用。addFreshEntity と同じく Entity.spawnReason の欄に置いてから vanilla のメソッドへ渡す。
-    // 1.21.3 の Paper のメソッドは moonrise の実体の表に足す addEntity(entity, reason) を呼ぶので組めない。
+    // reason は CreatureSpawnEvent 用。addFreshEntity と同じく Entity.spawnReason のフィールドに置いてから vanilla のメソッドへ渡す。
+    // 1.21.3 の Paper のメソッドは moonrise の実体の表に足す addEntity(entity, reason) を呼ぶのでコンパイルできない。
     public boolean addWithUUID(final Entity entity, final org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         entity.spawnReason = reason;
         return this.addWithUUID(entity);
@@ -2035,7 +2035,7 @@
     }
 
 // ServerLevel.loadChunksForMoveAsync @1.21..1.21.1
-    // CraftEntity.teleportAsync が呼ぶ。1.21.1 の Paper は moonrise$loadChunksAsync(moonrise の本体)に渡すので組めない。
+    // CraftEntity.teleportAsync が呼ぶ。1.21.1 の Paper は moonrise$loadChunksAsync(moonrise の本体)に渡すのでコンパイルできない。
     // 1.21.4 の機能パッチ前の Paper の写し。チケットは vanilla の表に置くので、別のスレッドからは主スレッドへ回す。
     // Priority は 1.21.1 の concurrentutil の型にした。
     public final void loadChunksForMoveAsync(AABB axisalignedbb, ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority priority,
@@ -2110,16 +2110,16 @@
 // ServerLevel.shifuSaveLevelDat @1.20.5..1.21.3
     // createWorld で作った世界の level.dat を、その世界の保存先(levelStorageAccess)へ書く。Paper は save の末尾
     // (保存を止める if を閉じたあと)で世界ごとに書くので、save-off の間も書く。unloadWorld(world, false) は save を
-    // 呼ばないので書かない。vanilla は主世界の分だけを MinecraftServer.saveAllChunks で書く。保存先が主世界と同じ世界では
-    // 何もしない(書くと主世界の level.dat をその世界のデータで上書きする)。vanilla の 3 次元はどれも主世界の保存先を持ち、
-    // 地獄と果ては主世界のものを包んだ DerivedLevelData を持つ。
+    // 呼ばないので書かない。vanilla はオーバーワールドの分だけを MinecraftServer.saveAllChunks で書く。保存先がオーバーワールドと同じ世界では
+    // 何もしない(書くとオーバーワールドの level.dat をその世界のデータで上書きする)。vanilla の 3 次元はどれもオーバーワールドの保存先を持ち、
+    // ネザーとエンドはオーバーワールドのものを包んだ DerivedLevelData を持つ。
     // 書いていなかったので、開き直した世界は CraftServer.createWorld が新しい PrimaryLevelData を作り、
     // 時刻・天気・GameRules・スポーンが残らなかった。
     // 境界は 1.21.9 から次元ごとの SavedData で、Paper もここでは入れない。boss bar を入れてから書くのは Paper と同じ。
     // boss bar はサーバーに 1 つで、作った世界の level.dat からは読まない。
     // 生成器の設定(WorldGenSettings の次元)は PrimaryLevelData.shifuPutCustomDimensions が作った世界のものに書き直す。
     // プレイヤーのデータは専用サーバーでは null。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-leveldat.rules。
-    // per-world の地獄と果ては、自分の世界データを次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)へ
+    // per-world のネザーとエンドは、自分の世界データを次元のフォルダの level.dat(world/DIM-1/level.dat、world/DIM1/level.dat)へ
     // 書く(ServerLevel.shifuDimensionData、PrimaryLevelData.shifuSaveTo)。Paper は世界ごとのフォルダ(world_nether)の level.dat へ、
     // ここと同じ所で書く。
     public void shifuSaveLevelDat() {
@@ -2238,9 +2238,9 @@
     }
 
 // ServerLevel.shifuOwnWorldData @1.16.1..1.21.11
-    // createWorld で作った世界が持つ、自分の世界データ。主世界と地獄・果てでは null を返す。
-    // vanilla の serverLevelData は、主世界がサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
-    // 地獄・果てとデータパックの次元が主世界のものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
+    // createWorld で作った世界が持つ、自分の世界データ。オーバーワールドとネザー・エンドでは null を返す。
+    // vanilla の serverLevelData は、オーバーワールドがサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
+    // ネザー・エンドとデータパックの次元がオーバーワールドのものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
     // CraftServer.createWorld は作った世界に自分の PrimaryLevelData を渡す。
     // ChunkStatus(Tasks) と StructureManager の hand、patches/wire の genstruct の rule からも呼ぶので public。
     public net.minecraft.world.level.storage.PrimaryLevelData shifuOwnWorldData() {
@@ -2293,7 +2293,7 @@
     }
 
 // ServerLevel.shifuFindNearestMapStructure @1.21.11
-    // vanilla の findNearestMapStructure の写し。設定を読む式だけを shifuOwnStructures() にした(Paper は欄 worldGenSettings から読む)。
+    // vanilla の findNearestMapStructure の写し。設定を読む式だけを shifuOwnStructures() にした(Paper はフィールド worldGenSettings から読む)。
     // 作った世界のときだけ呼ぶ。呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-worldgen.rules(vanilla の findNearestMapStructure の頭)。
     private @Nullable BlockPos shifuFindNearestMapStructure(TagKey<Structure> structureTag, BlockPos pos, int radius, boolean skipKnownStructures) {
         if (!this.shifuOwnStructures()) {
@@ -2422,10 +2422,10 @@
 // ServerLevel.shifuLoadWorldPdc @1.21.5..1.21.11
     // createWorld で作った世界の World の PDC を、その世界の level.dat の Data.BukkitValues から読む。あわせて世界データ
     // (PrimaryLevelData.shifuWorld)にこの世界を入れ、保存のときに BukkitValues を書けるようにする(PrimaryLevelData.shifuStoreBukkitValues)。
-    // Paper は LevelStorageSource.getLevelDataAndDimensions で、level.dat の BukkitValues を世界データの欄 pdc に持たせ、
-    // ServerLevel の構築子の setWorld で CraftWorld.readBukkitValues へ渡す。
-    // Shifu は vanilla の読みの行を変えないので、createWorld 用の構築子の終わりで同じ level.dat を読み直す。
-    // 主世界と地獄・果てはここを通らない(今のまま)。level.dat が無い(作ったばかりの)世界では読まない。
+    // Paper は LevelStorageSource.getLevelDataAndDimensions で、level.dat の BukkitValues を世界データのフィールド pdc に持たせ、
+    // ServerLevel のコンストラクタの setWorld で CraftWorld.readBukkitValues へ渡す。
+    // Shifu は vanilla の読みの行を変えないので、createWorld 用のコンストラクタの終わりで同じ level.dat を読み直す。
+    // オーバーワールドとネザー・エンドはここを通らない(今のまま)。level.dat が無い(作ったばかりの)世界では読まない。
     private void shifuLoadWorldPdc(final LevelStorageSource.LevelStorageAccess access, final net.minecraft.world.level.storage.ServerLevelData data) {
         if (!(data instanceof net.minecraft.world.level.storage.PrimaryLevelData)) {
             return;
@@ -2498,10 +2498,10 @@
 // ServerLevel.shifuLoadWorldPdc @1.18.1..1.20.2
     // createWorld で作った世界の World の PDC を、その世界の level.dat の Data.BukkitValues から読む。あわせて世界データ
     // (PrimaryLevelData.shifuWorld)にこの世界を入れ、保存のときに BukkitValues を書けるようにする(PrimaryLevelData.shifuStoreBukkitValues)。
-    // Paper は LevelStorageSource.getLevelDataAndDimensions で、level.dat の BukkitValues を世界データの欄 pdc に持たせ、
-    // ServerLevel の構築子の setWorld で CraftWorld.readBukkitValues へ渡す。
-    // Shifu は vanilla の読みの行を変えないので、createWorld 用の構築子の終わりで同じ level.dat を読み直す。
-    // 主世界と地獄・果てはここを通らない(今のまま)。level.dat が無い(作ったばかりの)世界では読まない。
+    // Paper は LevelStorageSource.getLevelDataAndDimensions で、level.dat の BukkitValues を世界データのフィールド pdc に持たせ、
+    // ServerLevel のコンストラクタの setWorld で CraftWorld.readBukkitValues へ渡す。
+    // Shifu は vanilla の読みの行を変えないので、createWorld 用のコンストラクタの終わりで同じ level.dat を読み直す。
+    // オーバーワールドとネザー・エンドはここを通らない(今のまま)。level.dat が無い(作ったばかりの)世界では読まない。
     private void shifuLoadWorldPdc(final LevelStorageSource.LevelStorageAccess access, final net.minecraft.world.level.storage.ServerLevelData data) {
         if (!(data instanceof net.minecraft.world.level.storage.PrimaryLevelData)) {
             return;
@@ -2523,10 +2523,10 @@
 
 // ServerLevel.shifuAttachWorldData @1.18.1..1.21.11
     // per-world のとき、世界データにこの世界を入れ、level.dat から読んであった World の PDC を渡す(PrimaryLevelData.shifuSetWorld)。
-    // 主世界と per-world の地獄・果てが通る(createWorld の世界も通るが、PDC はあとの shifuLoadWorldPdc が読む)。
-    // データパックの次元は DerivedLevelData のままなので通らない。world-data = vanilla(既定)のときは主世界だけが通る
+    // オーバーワールドと per-world のネザー・エンドが通る(createWorld の世界も通るが、PDC はあとの shifuLoadWorldPdc が読む)。
+    // データパックの次元は DerivedLevelData のままなので通らない。world-data = vanilla(既定)のときはオーバーワールドだけが通る
     // (2 つめの if)。
-    // Paper は構築子の同じ所で serverLevelData.setWorld(this) を呼ぶ。
+    // Paper はコンストラクタの同じ所で serverLevelData.setWorld(this) を呼ぶ。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules。
     private void shifuAttachWorldData() {
         if (dev.shifu.event.ShifuBootstrap.perWorldData
@@ -2534,10 +2534,10 @@
             ((net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData).shifuSetWorld(this);
         }
 
-        // world-data = vanilla(既定)のときも、主世界の World の PDC は Paper と同じく level.dat の BukkitValues に置く。
-        // 主世界の世界データにこの世界を入れ、level.dat から控えてあった PDC を渡す(控えるのは ShifuBootstrap.keepWorldPdc)。
+        // world-data = vanilla(既定)のときも、オーバーワールドの World の PDC は Paper と同じく level.dat の BukkitValues に置く。
+        // オーバーワールドの世界データにこの世界を入れ、level.dat から控えてあった PDC を渡す(控えるのは ShifuBootstrap.keepWorldPdc)。
         // 書くのは PrimaryLevelData.shifuStoreBukkitValues で、PDC が空なら level.dat に何も足さない。
-        // 地獄・果ては主世界の世界データを共有する(DerivedLevelData)ので通らず、PDC は残らない。
+        // ネザー・エンドはオーバーワールドの世界データを共有する(DerivedLevelData)ので通らず、PDC は残らない。
         if (!dev.shifu.event.ShifuBootstrap.perWorldData && this.dimension() == Level.OVERWORLD
                 && this.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) {
             ((net.minecraft.world.level.storage.PrimaryLevelData) this.serverLevelData).shifuSetWorld(this);
@@ -2545,8 +2545,8 @@
     }
 
 // ServerLevel.shifuDimensionData @1.21.3..1.21.11
-    // per-world の地獄・果てが持つ、自分の世界データ(hand の MinecraftServer.shifuCreateOwnDataLevel が渡したもの)。
-    // それ以外(vanilla のとき、主世界、データパックの次元、createWorld の世界)は null。
+    // per-world のネザー・エンドが持つ、自分の世界データ(hand の MinecraftServer.shifuCreateOwnDataLevel が渡したもの)。
+    // それ以外(vanilla のとき、オーバーワールド、データパックの次元、createWorld の世界)は null。
     public net.minecraft.world.level.storage.PrimaryLevelData shifuDimensionData() {
         if (dev.shifu.event.ShifuBootstrap.ownWorldData(this.dimension())
                 && this.levelStorageAccess == this.server.storageSource
@@ -2574,8 +2574,8 @@
     }
 
 // ServerLevel.shifuStoreDragonFight @1.16.1..1.21.11
-    // per-world の果ての竜の戦いを、果ての世界データに入れる。サーバーの WorldData(主世界の level.dat)へ入れる vanilla の行は、
-    // per-world の果てでは同じ rule が囲んで通さない。Paper も自分の世界データにだけ入れる。
+    // per-world のエンドの竜の戦いを、エンドの世界データに入れる。サーバーの WorldData(オーバーワールドの level.dat)へ入れる vanilla の行は、
+    // per-world のエンドでは同じ rule が囲んで通さない。Paper も自分の世界データにだけ入れる。
     // 呼ぶ所は patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules(vanilla の saveLevelData の
     // if (this.dragonFight != null) の中)。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
     private void shifuStoreDragonFight() {
@@ -2588,7 +2588,7 @@
 
 // ServerLevel.shifuSpawningMonsters @1.21.9..1.21.10
     // この世界の難易度とゲームルールで、敵対する MOB を湧かせるか。vanilla の MinecraftServer.isSpawningMonsters と同じ式を、
-    // サーバー全体(主世界の世界データ)ではなくこの世界の世界データで見る。1.21.11 の vanilla の ServerLevel.isSpawningMonsters と同じ形。
+    // サーバー全体(オーバーワールドの世界データ)ではなくこの世界の世界データで見る。1.21.11 の vanilla の ServerLevel.isSpawningMonsters と同じ形。
     // per-world のときに、hand の MinecraftServer.setDifficulty(level, …)、shifuOnGameRuleChanged、shifuUpdateMobSpawningFlags が
     // 湧きの設定に使い、vanilla の isSpawningMonsters も per-world のときはこれを返す
     // (patches/wire/net-minecraft-server-level-ServerLevel-perworld.rules)。Paper 1.21.10 の isSpawningMonsters と同じ式。
@@ -2609,21 +2609,21 @@
     }
 
 // ServerLevel.shifuCreatedWorldData @1.16.1..1.21.11
-    // createWorld で作った世界の世界データ。shifuOwnWorldData() から per-world の地獄・果て(shifuDimensionData)を除いたもの。
-    // 主世界、vanilla の地獄・果て、データパックの次元、per-world の地獄・果ては null を返す。
-    // levelStorageAccess は構築子の終わり(patches/wire/net-minecraft-server-level-ServerLevel.rules)で入るので、それより後で呼ぶ。
+    // createWorld で作った世界の世界データ。shifuOwnWorldData() から per-world のネザー・エンド(shifuDimensionData)を除いたもの。
+    // オーバーワールド、vanilla のネザー・エンド、データパックの次元、per-world のネザー・エンドは null を返す。
+    // levelStorageAccess はコンストラクタの終わり(patches/wire/net-minecraft-server-level-ServerLevel.rules)で入るので、それより後で呼ぶ。
     private net.minecraft.world.level.storage.PrimaryLevelData shifuCreatedWorldData() {
         return this.shifuDimensionData() == null ? this.shifuOwnWorldData() : null;
     }
 
 // ServerLevel.shifuOwnDragonFight @1.19..1.21.11
     // createWorld で作った世界の竜の戦いを、その世界の世界データ(level.dat の DragonFight)と種で作る。
-    // vanilla の構築子は竜の戦いを Level.END の世界にしか作らない。Paper は THE_END で作った世界にも、自分の世界データの
+    // vanilla のコンストラクタは竜の戦いを Level.END の世界にしか作らない。Paper は THE_END で作った世界にも、自分の世界データの
     // DragonFight と種で作る(条件に `|| env == org.bukkit.World.Environment.THE_END`)。
-    // 鍵が Level.END の世界(vanilla の果てを unloadWorld で外し、同じ名前で createWorld し直したもの)では、vanilla の構築子が
-    // サーバーの世界データ(主世界の level.dat)の DragonFight と主世界の種で作ってある。Paper はこの世界も自分の世界データと
-    // 種で作るので、作り直す。EndDragonFight の構築子は欄を入れるだけで世界に触らず、vanilla が作ったものは使われずに捨てられる。
-    // 呼ぶ所は createWorld 用の構築子(this(...) のあと)。per-world の地獄・果ては vanilla の構築子で作るので通らない。
+    // キーが Level.END の世界(vanilla のエンドを unloadWorld で外し、同じ名前で createWorld し直したもの)では、vanilla のコンストラクタが
+    // サーバーの世界データ(オーバーワールドの level.dat)の DragonFight とオーバーワールドの種で作ってある。Paper はこの世界も自分の世界データと
+    // 種で作るので、作り直す。EndDragonFight のコンストラクタはフィールドを入れるだけで世界に触らず、vanilla が作ったものは使われずに捨てられる。
+    // 呼ぶ所は createWorld 用のコンストラクタ(this(...) のあと)。per-world のネザー・エンドは vanilla のコンストラクタで作るので通らない。
     private void shifuOwnDragonFight(final org.bukkit.World.Environment environment) {
         final net.minecraft.world.level.storage.PrimaryLevelData own = this.shifuCreatedWorldData();
 
@@ -2643,16 +2643,16 @@
 
 // ServerLevel.shifuSaveOwnDragonFight @1.16.1..1.21.11
     // createWorld で作った世界の竜の戦いを、その世界の世界データに入れる。書くのは save の終わり(ServerLevel.shifuSaveLevelDat)。
-    // vanilla の saveLevelData はサーバーの世界データ(主世界の level.dat)へ入れるので、作った世界ではその行を通さない
+    // vanilla の saveLevelData はサーバーの世界データ(オーバーワールドの level.dat)へ入れるので、作った世界ではその行を通さない
     // (patches/wire/net-minecraft-server-level-ServerLevel-endfight.rules が囲む)。Paper は自分の世界データにだけ入れる。
     private void shifuSaveOwnDragonFight() {
         this.shifuCreatedWorldData().setEndDragonFightData(this.dragonFight.saveData());
     }
 
 // ServerLevel.shifuOwnWorldData @..1.15.2
-    // createWorld で作った世界が持つ、自分の世界データ。主世界と地獄・果てでは null を返す。
-    // vanilla の serverLevelData は、主世界がサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
-    // 地獄・果てとデータパックの次元が主世界のものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
+    // createWorld で作った世界が持つ、自分の世界データ。オーバーワールドとネザー・エンドでは null を返す。
+    // vanilla の serverLevelData は、オーバーワールドがサーバーの WorldData そのもの(PrimaryLevelData.overworldData() が this)、
+    // ネザー・エンドとデータパックの次元がオーバーワールドのものを包んだ DerivedLevelData(MinecraftServer.createLevels)。
     // CraftServer.createWorld は作った世界に自分の PrimaryLevelData を渡す。
     // ChunkStatus(Tasks) と StructureManager の hand、patches/wire の genstruct の rule からも呼ぶので public。
     public net.minecraft.world.level.storage.LevelData shifuOwnWorldData() {
@@ -2665,10 +2665,10 @@
     }
 
 // ServerLevel.ServerLevel @26.4.1..
-    // Paper が増やした 6 引数を受ける構築子。CraftServer.createWorld と、world-data = per-world の地獄・果て
-    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world の地獄・果ても同じ扱い。
-    // vanilla の 8 引数の構築子へ this(...) で渡してから、増えた分をフィールドへ入れる。
-    // vanilla の構築子の行は 1 行も触っていない。
+    // Paper が増やした 6 引数を受けるコンストラクタ。CraftServer.createWorld と、world-data = per-world のネザー・エンド
+    // (MinecraftServer.shifuCreateOwnDataLevel)から呼ばれる。下の注記の「作った世界」は、per-world のネザー・エンドも同じ扱い。
+    // vanilla の 8 引数のコンストラクタへ this(...) で渡してから、増えた分をフィールドへ入れる。
+    // vanilla のコンストラクタの行は 1 行も触っていない。
     //
     // 4 番目は Paper と同じく loadedWorldData.levelOverrides() を渡す。
     // PaperLevelOverrides は ServerLevelData の実装なのでそのまま入る。
@@ -2694,10 +2694,10 @@
                        final org.bukkit.generator.@Nullable BiomeProvider biomeProvider,
                        final SavedDataStorage savedDataStorage,
                        final io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData) {
-        // 4 番目の世界データに作った世界の WorldGenSettings を持たせる(vanilla の構築子の中の ChunkMap が getSeed で読む)
+        // 4 番目の世界データに作った世界の WorldGenSettings を持たせる(vanilla のコンストラクタの中の ChunkMap が getSeed で読む)
         this(server, executor, levelStorage, ServerLevel.shifuCarryWorldGenSettings(loadedWorldData.levelOverrides(), worldGenSettings), dimension, levelStem, customSpawners, tickTime);
-        // createWorld の世界の World.getEnvironment()。CraftWorld は Level の構築子の末尾(配線)が次元の鍵から決めた
-        // 環境で作るので、鍵が主世界・地獄・果てのものでない世界は CUSTOM になる。Paper は渡された environment で
+        // createWorld の世界の World.getEnvironment()。CraftWorld は Level のコンストラクタの末尾(配線)が次元のキーから決めた
+        // 環境で作るので、キーがオーバーワールド・ネザー・エンドのものでない世界は CUSTOM になる。Paper は渡された environment で
         // CraftWorld を作るので、ここで入れ直す(CraftWorld.shifuSetEnvironment は patches/adapter)。
         this.getWorld().shifuSetEnvironment(environment);
         this.typeKey = typeKey;
@@ -2707,7 +2707,7 @@
         // 世界ごとの設定(shifuCreateConfigs)がゲームルールを読むので、その前に入れる
         this.shifuLoadOwnData();
         this.shifuCreateConfigs(levelStorage);
-        // createWorld の世界。Paper は構築子の最後で呼ぶ(vanilla の構築子の配線は PaperLevelOverrides を飛ばす)
+        // createWorld の世界。Paper はコンストラクタの最後で呼ぶ(vanilla のコンストラクタの配線は PaperLevelOverrides を飛ばす)
         this.getCraftServer().addWorld(this.getWorld());
         this.worldGenSettings = worldGenSettings;
         // 作った世界の WorldGenSettings を、その世界の SavedDataStorage(次元のフォルダの data)に入れる。
@@ -2715,7 +2715,7 @@
         // 作るものを使うのは上の注記のとおり)。保存は vanilla の ServerLevel.save と close。
         this.getDataStorage().set(WorldGenSettings.TYPE, new WorldGenSettings(worldGenSettings.options(), worldGenSettings.dimensions()));
         // 作った世界の世界データ(スポーン、ゲーム時間、難易度などの上書き)、UUID、PDC も、同じ SavedDataStorage に入れる。
-        // Paper は構築子で、渡された SavedDataStorage(ServerChunkCache が使うもの)にこの 3 つを入れ、vanilla の save と
+        // Paper はコンストラクタで、渡された SavedDataStorage(ServerChunkCache が使うもの)にこの 3 つを入れ、vanilla の save と
         // close で次元のフォルダの data/paper に書く。開くときは PaperWorldLoader.loadWorldData が同じ所から読む。
         // PDC の中身は保存のたびに写す(ServerLevel.shifuSaveWorldPdc)。
         this.getDataStorage().set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, loadedWorldData.levelOverrides());
@@ -2731,8 +2731,8 @@
     }
 
 // ServerLevel.shifuCreateConfigs @26.4.1..
-    // Paper は Level の構築子で paperConfig を作る。そこでは bukkitName がまだ無いので、bukkitName が入った直後
-    // (vanilla の構築子では配線、14 引数の構築子ではその本体)から呼ぶ。initializeWorldDefaultsConfiguration が
+    // Paper は Level のコンストラクタで paperConfig を作る。そこでは bukkitName がまだ無いので、bukkitName が入った直後
+    // (vanilla のコンストラクタでは配線、14 引数のコンストラクタではその本体)から呼ぶ。initializeWorldDefaultsConfiguration が
     // 先に済んでいること(DedicatedServer.initServer の配線)。
     public void shifuCreateConfigs(final LevelStorageSource.LevelStorageAccess levelStorage) {
         this.paperConfig = this.server.paperConfigurations.createWorldConfig(

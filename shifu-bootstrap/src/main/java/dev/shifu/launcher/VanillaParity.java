@@ -23,14 +23,14 @@ import java.util.Properties;
  * <p>戻せないものはバイトコード側で扱う({@code VanillaParityRules})。
  *
  * <p>持ち主の記録は {@code .shifu/vanilla-parity-generated.properties} に
- * <strong>鍵ごとに</strong>置く。ファイル単位で持っていたときは、Paper が書き直した設定に
- * 毎回 8 つの鍵を書き戻していて、利用者が直した値が起動のたびに消えていた。
+ * <strong>キーごとに</strong>置く。ファイル単位で持っていたときは、Paper が書き直した設定に
+ * 毎回 8 つのキーを書き戻していて、利用者が直した値が起動のたびに消えていた。
  */
 final class VanillaParity {
 	private static final String GENERATED_MARKER = "# Shifu が vanilla 挙動に合わせるために書いた";
 	private static final String OWNERSHIP_FILE = "vanilla-parity-generated.properties";
 	private static final char RECORD_SEPARATOR = '|';
-	/** 鍵がそもそも無かったことを表す。戻すときはその鍵ごと消す。 */
+	/** キーがそもそも無かったことを表す。戻すときはそのキーごと消す。 */
 	private static final String ABSENT = "(absent)";
 
 	/**
@@ -78,7 +78,7 @@ final class VanillaParity {
 // VanillaParity.MERGED_WORLD_VALUES @26.4.1..
 	/**
 	 * 26.4 の Paper は spigot.yml を config/ へ取り込み、以後は読まない。
-	 * {@link #SPIGOT_VALUES} と同じ設定を {@code paper-world-defaults.yml} の鍵で書く。
+	 * {@link #SPIGOT_VALUES} と同じ設定を {@code paper-world-defaults.yml} のキーで書く。
 	 * (読んだ位置(Paper 26.4.1): paper-server の
 	 * io/papermc/paper/configuration/transformation/world/LegacySpigotWorldConfig.java:120 と :135)
 	 */
@@ -219,7 +219,7 @@ final class VanillaParity {
 
 // VanillaParity.carryOwnership @26.4.1..
 	/**
-	 * 26.3 以前から上げたサーバーで、spigot.yml に書いた記録を移し先の鍵へ写す。
+	 * 26.3 以前から上げたサーバーで、spigot.yml に書いた記録を移し先のキーへ写す。
 	 * 値は Paper が取り込む。先に config/ へ書くとそちらが残り、利用者が spigot.yml で直した値が消える。
 	 */
 	private static void carryOwnership(Path serverDir, Properties ownership) {
@@ -247,8 +247,8 @@ final class VanillaParity {
 	}
 
 	/**
-	 * 1 つの鍵に書き込むのは 1 度だけで、書く前の値を記録する。
-	 * 2 度目以降はその欄の持ち主が利用者に移るので触らない。
+	 * 1 つのキーに書き込むのは 1 度だけで、書く前の値を記録する。
+	 * 2 度目以降はそのフィールドの持ち主が利用者に移るので触らない。
 	 */
 	private static void apply(Path serverDir, Path file, String content, Map<String, String> values,
 			Properties ownership) throws IOException {
@@ -293,7 +293,7 @@ final class VanillaParity {
 	}
 
 	/**
-	 * 記録がある鍵を書く前の値へ戻す。いま入っている値が Shifu の書いたものでなければ、
+	 * 記録があるキーを書く前の値へ戻す。いま入っている値が Shifu の書いたものでなければ、
 	 * 利用者が後から変えたものなので触らない。
 	 */
 	private static void restore(Path serverDir, Path file, Map<String, String> values,
@@ -312,7 +312,7 @@ final class VanillaParity {
 
 		Map<String, String> records = allRecords.getOrDefault(relative(serverDir, file), Map.of());
 
-		// 鍵ごとの記録を持つ前のランチャが作ったファイル。印がある間は値も Shifu のもの。
+		// キーごとの記録を持つ前のランチャが作ったファイル。印がある間は値も Shifu のもの。
 		if (records.isEmpty() && original.contains(GENERATED_MARKER)) {
 			records = new LinkedHashMap<>();
 			for (String path : values.keySet()) {
@@ -497,7 +497,7 @@ final class VanillaParity {
 		return true;
 	}
 
-	/** 鍵ごと消す。中身が無くなった親も消すが、Paper や利用者が足した行は残す。 */
+	/** キーごと消す。中身が無くなった親も消すが、Paper や利用者が足した行は残す。 */
 	private static boolean removeYamlScalar(List<String> lines, String path) {
 		YamlLookup found = lookup(lines, path);
 

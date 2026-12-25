@@ -1,10 +1,10 @@
 #!/bin/sh
-# 配布物を組んで、まっさらな場所で動くかを見る。
+# 配布物をビルドして、まっさらな場所で動くかを見る。
 #
-#     SHIFU_VERSION=<バージョン> sh tools/make/dist.sh            # 組んで、動作確認まで
-#     SHIFU_VERSION=<バージョン> sh tools/make/dist.sh --build    # 組むだけ
+#     SHIFU_VERSION=<バージョン> sh tools/make/dist.sh            # ビルドして、動作確認まで
+#     SHIFU_VERSION=<バージョン> sh tools/make/dist.sh --build    # ビルドするだけ
 #
-# closure.sh のあとに回す(作業場に rule を当てた木が置いてあること)。
+# closure.sh のあとに回す(作業ディレクトリに rule を当てたツリーが置いてあること)。
 #
 # 出るもの(build/<バージョン>/dist):
 #   shifu.jar             起動側(70 KB)。Minecraft も Paper も Shifu のサーバーも入っていない
@@ -27,14 +27,14 @@ mkdir -p "$DIST"
 
 echo "==== 起動側 ===="
 # :shifu-bootstrap は options.release = 21。JDK 17 を使うバージョンでは
-# 「release version 21 not supported」で止まるので、この段だけ 21 以上で組む。
+# 「release version 21 not supported」で止まるので、この段だけ 21 以上でビルドする。
 BOOT_JDK=$(shifu_jdk21) || {
     echo "JDK 21 以上が見つからない。SHIFU_JDK21 でその置き場を指す。" >&2
     exit 1
 }
 echo "起動側の JDK: $BOOT_JDK"
 # shifu-bootstrap はバージョンごとに切り出したもの(closure.sh が tools/shifu.py src で build/<バージョン>/src に
-# 書く)を組む。リポジトリの根の settings.gradle.kts と gradle のラッパーをその隣に置いて、そこを根にする。
+# 書く)をビルドする。リポジトリの根の settings.gradle.kts と gradle のラッパーをその隣に置いて、そこを根にする。
 for _name in settings.gradle.kts gradle.properties gradlew gradlew.bat; do
     cp "$SHIFU/$_name" "$BUILD/src/$_name"
 done
@@ -46,7 +46,7 @@ cp "$BUILD"/src/shifu-bootstrap/build/libs/shifu-*.jar "$DIST/shifu.jar"
 echo "==== サーバー(paperclip)===="
 # コンパイル -> class の後処理 -> jar の順(後処理の中身は tools/make/postcompile.sh)。
 # gradle は出力の変化を見て再コンパイルするので、jar を作るときは compileJava を飛ばす。
-# paper-api の jar は postcompile.sh の FrameFix が読む(作りたての作業場には無い)。
+# paper-api の jar は postcompile.sh の FrameFix が読む(作りたての作業ディレクトリには無い)。
 # shellcheck disable=SC2086
 (cd "$PW" && "$GRADLEW" --no-daemon $GRADLE_SKIP ":paper-server:compileJava" ":paper-api:jar" "-Dorg.gradle.jvmargs=-Xmx6G")
 sh "$SHIFU/tools/make/postcompile.sh"
@@ -58,7 +58,7 @@ if [ "$LAYOUT" = classic ]; then
     LIBS=$PW/build/libs
 
     # 1.17.1 以前は vanilla の server.jar が bundler ではなく、paperweight 1.2.0 にも
-    # paperclip 3 の jar を組む段が無い。tools/make/prebundler.gradle で組む(当てるのは起動側の PreBundler)。
+    # paperclip 3 の jar をビルドする段が無い。tools/make/prebundler.gradle でビルドする(当てるのは起動側の PreBundler)。
     case "$MC_VERSION" in
         1.1[0-7]|1.1[0-7].*)
             PAPERCLIP=:Paper-Server:shifuPrebundlerJar
@@ -102,7 +102,7 @@ printf 'minecraft-version = %s\npaper-build = latest\nserver-paperclip = %s\nfab
 [ -f "$PW/run-fabric/mods/ProbeMod.jar" ] && cp "$PW/run-fabric/mods/ProbeMod.jar" mods/
 [ -f "$BUILD/plugins/worldedit.jar" ] && cp "$BUILD/plugins/worldedit.jar" plugins/
 
-# 起動側は class file 65(release 21)なので、組んだときと同じ JDK で走らせる。
+# 起動側は class file 65(release 21)なので、ビルドしたときと同じ JDK で走らせる。
 # サーバーは ServerLaunch が同じ java.home で子 JVM として立ち上げる。
 status=0
 (

@@ -4,7 +4,7 @@
 元の行は 1 行も無いので、置いても vanilla の挙動には触れない。
 `make_shim.py` は元のファイルが無いパッチを飛ばすので、ここで別に扱う。
 
-tools/rules/pretree.py が run(<patches/sources>, <vanilla の木>) を呼ぶ。
+tools/rules/pretree.py が run(<patches/sources>, <vanilla のツリー>) を呼ぶ。
 """
 
 import os

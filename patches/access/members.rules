@@ -1,7 +1,7 @@
 # アダプタ層が直に触る宣言の可視性を広げる。
 #
 # 変えるのは修飾子 1 語だけ。型も名前も引数も本体も触らない。
-# 可視性はコンパイル時の検査だけなので、実行される命令列は変わらない。
+# 可視性はコンパイル時の検査だけなので、実行されるバイトコードは変わらない。
 #
 # 同じ名前で同じ引数の宣言はもう 1 つ足せないので、追加では届かない。
 # ここに書いたものだけが例外で、それ以外は patches/hand の追加で閉じる。
@@ -79,7 +79,7 @@ file: net/minecraft/world/entity/animal/horse/Llama.java
 line:
         private Llama caravanTail;
 
-# CraftPlayer と Paper の接続ラッパーが接続に直に触る。1.20.1 は ServerGamePacketListenerImpl の欄
+# CraftPlayer と Paper の接続ラッパーが接続に直に触る。1.20.1 は ServerGamePacketListenerImpl のフィールド
 # (ServerCommonPacketListenerImpl は 1.20.2 から。Paper 1.20.1 は public final)
 versions: 1.20..1.20.1
 file: net/minecraft/server/network/ServerGamePacketListenerImpl.java
@@ -199,7 +199,7 @@ file: net/minecraft/resources/RegistryLoadTask.java
 line:
         private final WritableRegistry<T> registry;
 
-# Paper 26.3 の PaperServicesDiscoveryService が authlib の探索サービスを継いで作る(構築子と 2 つの static を呼ぶ)。
+# Paper 26.3 の PaperServicesDiscoveryService が authlib の探索サービスを継いで作る(コンストラクタと 2 つの static を呼ぶ)。
 # Paper 26.3 も private を protected に広げている。Shifu は Paper の Main の差し替えを当てないので、
 # PaperServicesDiscoveryService を作る所は無く、コンパイルを通すために広げる
 versions: 26.3..
@@ -253,7 +253,7 @@ line:
 
 # BlockPlaceEvent の差し込みが、クリックされたブロックの位置を要る。
 # BlockPlaceContext.getClickedPos() は「置く場所」を返すので、
-# クリックされた側は getHitResult() から取るしかない。1.16.1 の UseOnContext に getHitResult() は無く、欄 hitResult を読む
+# クリックされた側は getHitResult() から取るしかない。1.16.1 の UseOnContext に getHitResult() は無く、フィールド hitResult を読む
 versions: 1.16.1
 file: net/minecraft/world/item/UseOnContext.java
 line:
@@ -315,7 +315,7 @@ line:
 
 # PlayerList.respawn は CraftBukkit の作りで同じ ServerPlayer を使い回す。vanilla の restoreFrom は
 # 自分自身へ recipeBook.copyOverData して落ちる(states を clear してから読む)ので、Shifu は
-# ShifuEvents.restoreSelf で「送り直しの印」だけを付け直す。その 2 つの欄は private
+# ShifuEvents.restoreSelf で「送り直しの印」だけを付け直す。その 2 つのフィールドは private
 versions: 1.20..1.21.1
 file: net/minecraft/server/level/ServerPlayer.java
 line:
@@ -380,7 +380,7 @@ file: net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
 line:
         private int calculateTargetStrength(Level world, BlockPos pos) {
 
-# BlockableEventLoop.pollTask は Paper の AT で public になっている(木はそれを当てた逆コンパイル)。
+# BlockableEventLoop.pollTask は Paper の AT で public になっている(ツリーはそれを当てた逆コンパイル)。
 # 上書きの側が protected のままだと javac が止めるので、同じく広げる(Paper 1.21.3 も public)
 versions: 1.21.3
 file: net/minecraft/server/level/ServerChunkCache.java
@@ -409,7 +409,7 @@ file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line:
         private GameProfile authenticatedProfile;
 
-# CraftLivingEntity.setRiptiding が回転攻撃の旗を立てる
+# CraftLivingEntity.setRiptiding が回転攻撃のフラグを立てる
 versions: 1.21..1.21.1
 file: net/minecraft/world/entity/LivingEntity.java
 line:
@@ -446,7 +446,7 @@ line:
             final LevelStorageSource.LevelDirectory levelDirectory;
 
 # PaperConfigurations と CraftWorldInfo が読む(LevelStorageSource.LevelStorageAccess)。
-# 1.19.4 は LevelDirectory をまとめた欄だったが、1.18.2 はパスを直に持つ
+# 1.19.4 は LevelDirectory をまとめたフィールドだったが、1.18.2 はパスを直に持つ
 versions: 1.16.1..1.18.2
 file: net/minecraft/world/level/storage/LevelStorageSource.java
 line @..1.16.5:
@@ -557,7 +557,7 @@ file: net/minecraft/server/players/PlayerList.java
 unfinal:
         protected final int maxPlayers;
 
-# CraftContainer が delegate の欄を写す
+# CraftContainer が delegate のフィールドを写す
 versions: ..1.19.4
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 unfinal @..1.16.5:
@@ -619,7 +619,7 @@ file: net/minecraft/world/entity/monster/SpellcasterIllager.java
 line:
         protected static enum IllagerSpell {
 
-# Entity.tracker(Paper の欄)の型。CraftEntity と SynchedEntityData が外から読む
+# Entity.tracker(Paper のフィールド)の型。CraftEntity と SynchedEntityData が外から読む
 versions: ..1.19.4
 file: net/minecraft/server/level/ChunkMap.java
 line:
@@ -699,7 +699,7 @@ line @..1.19.2:
 line @1.19.3..:
         private SpawnData nextSpawnData;
 
-# CustomChunkGenerator が親の構築子へ渡す
+# CustomChunkGenerator が親のコンストラクタへ渡す
 versions: 1.19..1.19.4
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
 line:
@@ -711,7 +711,7 @@ file: net/minecraft/server/level/ChunkMap.java
 line:
         protected void updateChunkTracking(
 
-# ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
+# ---- 親を public にしたので、上書きしている子も public にする(1.19.4 のツリーから)
 
 # getFireImmuneTicks(): Paper が親を public にしている
 versions: ..1.19.4
@@ -1061,103 +1061,103 @@ line:
 
 # ---- unfinal
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/server/dedicated/DedicatedServer.java
 unfinal:
         private final DedicatedServerSettings settings;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/entity/Mob.java
 unfinal:
         protected final GoalSelector goalSelector;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/entity/Mob.java
 unfinal:
         protected final GoalSelector targetSelector;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/entity/player/Player.java
 unfinal:
         private final GameProfile gameProfile;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 unfinal:
         private final List<DataSlot> dataSlots = Lists.newArrayList();
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 unfinal:
         private final NonNullList<ItemStack> lastSlots = NonNullList.create();
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: 1.17..1.19.4
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 unfinal:
         private final IntList remoteDataSlots = new IntArrayList();
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: 1.17..1.19.4
 file: net/minecraft/world/inventory/AbstractContainerMenu.java
 unfinal:
         private final NonNullList<ItemStack> remoteSlots = NonNullList.create();
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: 1.17..1.19.4
 file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
 unfinal:
         private final boolean trackingPosition;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: 1.17..1.19.4
 file: net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
 unfinal:
         private final boolean unlimitedTracking;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/entity/LivingEntity.java
 unfinal:
         private final CombatTracker combatTracker = new CombatTracker(this);
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: 1.16.1..1.19.4
 file: net/minecraft/world/level/LevelSettings.java
 unfinal:
         private final String levelName;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/item/trading/MerchantOffer.java
 unfinal:
         private final int maxUses;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/item/trading/MerchantOffer.java
 unfinal:
         private final ItemStack baseCostA;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: ..1.19.4
 file: net/minecraft/world/item/trading/MerchantOffer.java
 unfinal:
         private final ItemStack costB;
 
-# Paper が代入し直す欄
+# Paper が代入し直すフィールド
 versions: 1.14.2..1.19.4
 file: net/minecraft/server/level/TicketType.java
 unfinal:
         private final long timeout;
 
-# Paper が代入し直す欄(1.19.4 と同じ)
+# Paper が代入し直すフィールド(1.19.4 と同じ)
 versions: ..1.20.4
 file: net/minecraft/server/level/progress/LoggerChunkProgressListener.java
 unfinal:
@@ -1269,7 +1269,7 @@ line @..1.16.4:
 line @1.16.5..:
         private VoxelShape calculateFace(Direction direction) {
 
-# Paper の AABBVoxelShape(別パッケージ)が親の構築子と shape を使う
+# Paper の AABBVoxelShape(別パッケージ)が親のコンストラクタと shape を使う
 versions: 1.16.1..1.20.1
 file: net/minecraft/world/phys/shapes/VoxelShape.java
 line:
@@ -1288,7 +1288,7 @@ line:
 
 # FeatureFlag.universe(CraftFeatureFlag が読む)は generated.rules で広げてある
 
-# ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
+# ---- 親を public にしたので、上書きしている子も public にする(1.19.4 のツリーから)
 
 # getDeathSound(): Paper が親を public にしている
 versions: ..1.19.4
@@ -1357,7 +1357,7 @@ file: net/minecraft/world/item/crafting/RecipeManager.java
 line:
         private Map<ResourceLocation, Recipe<?>> byName = ImmutableMap.of();
 
-# RecipeManager.recipes: CraftServer.resetRecipes が method_17719 に渡す(1.14.2 の欄は書き換えられる final の表)
+# RecipeManager.recipes: CraftServer.resetRecipes が method_17719 に渡す(1.14.2 のフィールドは書き換えられる final の表)
 versions: ..1.14.2
 file: net/minecraft/world/item/crafting/RecipeManager.java
 line:
@@ -1375,7 +1375,7 @@ file: net/minecraft/world/entity/projectile/AbstractHurtingProjectile.java
 line:
         protected boolean canHitEntity(Entity entity) {
 
-# ---- 親を public にしたので、上書きしている子も public にする(1.19.4 の木から)
+# ---- 親を public にしたので、上書きしている子も public にする(1.19.4 のツリーから)
 
 # getDeathSound(): Paper が親を public にしている
 versions: 1.19..1.19.4
@@ -1438,7 +1438,7 @@ line @..1.16.5:
 line @1.17..:
             final int endTime;
 
-# ServerLoginPacketListenerImpl の欄: 発火層(preLoginDeferred)が読む。1.19.4 の木ではパッケージ内
+# ServerLoginPacketListenerImpl のフィールド: 発火層(preLoginDeferred)が読む。1.19.4 のツリーではパッケージ内
 versions: 1.17..1.19.4
 file: net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 line:
@@ -1538,7 +1538,7 @@ line @..1.16.5:
 line @1.17..:
         boolean isJohnny;
 
-# 上の 2 つで vanilla の木から写すようになった。同じファイルの中で Paper が AT で広げている
+# 上の 2 つで vanilla のツリーから写すようになった。同じファイルの中で Paper が AT で広げている
 # 宣言も広げないと、親(Paper のクラス)の public を狭めたことになる
 versions: ..1.18.2
 file: net/minecraft/world/entity/animal/horse/SkeletonHorse.java
@@ -1558,7 +1558,7 @@ line @..1.16.5:
 line @1.17..:
         static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = difficulty -> difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD;
 
-# LinkCheck の access(公式に戻したクラスの欄を CraftBukkit が読む)。1.18.2 の木の行
+# LinkCheck の access(公式に戻したクラスのフィールドを CraftBukkit が読む)。1.18.2 のツリーの行
 versions: 1.16.1..1.18.2
 file: net/minecraft/world/level/block/state/BlockBehaviour.java
 line:
@@ -1570,7 +1570,7 @@ line:
         protected void setId(String serverId) {
 
 # InternalChunkGenerator.applyBiomeDecoration を要求したので ChunkGenerator が
-# vanilla の木のソースで組まれる。Paper が public にしている 3 つも広げないと、
+# vanilla のツリーのソースでコンパイルされる。Paper が public にしている 3 つも広げないと、
 # CraftServer と CustomChunkGenerator が NoiseBasedChunkGenerator を作り直せない
 versions: 1.18.2
 file: net/minecraft/world/level/chunk/ChunkGenerator.java
@@ -1595,7 +1595,7 @@ line:
 
 # PlayerList.respawn は CraftBukkit の作りで同じ ServerPlayer を使い回す。vanilla の restoreFrom は
 # 自分自身へ recipeBook.copyOverData して落ちる(states を clear してから読む)ので、Shifu は
-# ShifuEvents.restoreSelf で「送り直しの印」だけを付け直す。その 2 つの欄は private
+# ShifuEvents.restoreSelf で「送り直しの印」だけを付け直す。その 2 つのフィールドは private
 versions: ..1.19.4
 file: net/minecraft/server/level/ServerPlayer.java
 line:
@@ -1606,16 +1606,16 @@ file: net/minecraft/server/level/ServerPlayer.java
 line:
         private int lastSentFood = -99999999;
 
-# ---- patches/hand が触ったので公式のクラスではなく vanilla の木から組まれるクラス。Paper の AT と同じだけ広げる
+# ---- patches/hand が触ったので公式のクラスではなく vanilla のツリーからコンパイルされるクラス。Paper の AT と同じだけ広げる
 
-# ChatFormatting を触ると公式のクラス(Paper の AT 済み)ではなく vanilla の木から組まれる。
+# ChatFormatting を触ると公式のクラス(Paper の AT 済み)ではなく vanilla のツリーからコンパイルされる。
 # CraftChatMessage.getColor が code を読む
 versions: ..1.19.4
 file: net/minecraft/ChatFormatting.java
 line:
         private final char code;
 
-# Ingredient を触ると同じく vanilla の木から組まれる。CraftRecipe が直に作る・読む
+# Ingredient を触ると同じく vanilla のツリーからコンパイルされる。CraftRecipe が直に作る・読む
 versions: ..1.19.4
 file: net/minecraft/world/item/crafting/Ingredient.java
 line @..1.15.2:
@@ -1644,7 +1644,7 @@ file: net/minecraft/network/protocol/game/ServerboundInteractPacket.java
 line:
         static enum ActionType {
 
-# CraftTextDisplay が欄を読み書きする(1.20.2 の Paper は AT で広げる)
+# CraftTextDisplay がフィールドを読み書きする(1.20.2 の Paper は AT で広げる)
 # 読んだ位置: Paper-Server(HEAD)src/main/java/org/bukkit/craftbukkit/entity/CraftTextDisplay.java:54-69
 versions: 1.20..1.20.1
 file: net/minecraft/world/entity/Display.java
@@ -1661,7 +1661,7 @@ file: net/minecraft/world/item/crafting/Ingredient.java
 line:
         private void dissolve() {
 
-# 1.19.3 の Paper が持っていて木から写す側に入るクラスの上書き。親(LivingEntity・Zombie・Guardian)が
+# 1.19.3 の Paper が持っていてツリーから写す側に入るクラスの上書き。親(LivingEntity・Zombie・Guardian)が
 # public なので、子も public にしないと javac が「weaker access privileges」で止まる
 # getDeathSound(): Paper が親を public にしている
 versions: ..1.17,1.18..1.18.1,1.19..1.19.3
@@ -1688,7 +1688,7 @@ line:
         protected SoundEvent getDeathSound() {
 
 # CraftEvoker が羊の的を読み書きし、Monster.getDeathSound は Paper の AT で public になっている。触ったファイルだけ
-# 作り直す組み方では、湧きの理由の rule で Evoker を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる
+# 作り直すビルドでは、湧きの理由の rule で Evoker を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる
 versions: ..1.16.5,1.18.2..1.19.4
 file: net/minecraft/world/entity/monster/Evoker.java
 line:
@@ -1702,7 +1702,7 @@ file: net/minecraft/world/level/block/entity/LecternBlockEntity.java
 line:
         private final Container bookAccess = new Container() {
 
-# Mob.getDefaultLootTable を public にする(generated.rules、CraftMob が呼ぶ)と、vanilla のまま組む
+# Mob.getDefaultLootTable を public にする(generated.rules、CraftMob が呼ぶ)と、vanilla のままコンパイルする
 # Slime の上書き(protected)が狭めになって通らない。Paper の子のクラスは Paper が public にしてある
 versions: ..1.17.1
 file: net/minecraft/world/entity/monster/Slime.java
@@ -1770,13 +1770,13 @@ file: net/minecraft/world/entity/monster/Drowned.java
 line:
         protected boolean supportsBreakDoorGoal() {
 
-# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていてツリーから写す側に入る)
 versions: ..1.17,1.18..1.18.1
 file: net/minecraft/world/entity/monster/Drowned.java
 line:
         protected SoundEvent getDeathSound() {
 
-# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて Paper のファイルが組まれる)
+# getDeathSound(): Paper が親を public にしている(1.17 は Paper がこのクラスを持っていて Paper のファイルがコンパイルされる)
 versions: ..1.17
 file: net/minecraft/world/entity/monster/Pillager.java
 line:
@@ -1842,7 +1842,7 @@ file: net/minecraft/world/entity/Interaction.java
 line:
         record PlayerAction(UUID player, long timestamp) {
 
-# CraftMinecartTNT が導火線を読み書きし、爆発させる。触ったファイルだけ作り直す組み方では、
+# CraftMinecartTNT が導火線を読み書きし、爆発させる。触ったファイルだけ作り直すビルドでは、
 # MinecartTNT を vanilla から作り直すと Paper の AT が落ちるので、ここで広げる(1.19.3 の generated.rules と同じ行)
 versions: 1.19.4
 file: net/minecraft/world/entity/vehicle/MinecartTNT.java
@@ -1893,19 +1893,19 @@ file: net/minecraft/world/entity/monster/Vindicator.java
 line:
         protected SoundEvent getDeathSound() {
 
-# PaperSchoolableFish が群れの先頭を読む。SchoolSpawnGroupData にも同じ名前の欄がある
+# PaperSchoolableFish が群れの先頭を読む。SchoolSpawnGroupData にも同じ名前のフィールドがある
 versions: 1.19..1.19.3
 file: net/minecraft/world/entity/animal/AbstractSchoolingFish.java
 line:
         private AbstractSchoolingFish leader;
 
-# supportsBreakDoorGoal(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+# supportsBreakDoorGoal(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていてツリーから写す側に入る)
 versions: 1.17,1.18..1.18.1
 file: net/minecraft/world/entity/monster/Drowned.java
 line:
         protected boolean supportsBreakDoorGoal() {
 
-# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+# getDeathSound(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていてツリーから写す側に入る)
 versions: 1.18..1.18.1
 file: net/minecraft/world/entity/monster/Evoker.java
 line:
@@ -1923,7 +1923,7 @@ file: net/minecraft/world/level/block/state/StateHolder.java
 line:
         private static final Function<Entry<Property<?>, Comparable<?>>, String> PROPERTY_ENTRY_TO_STRING_FUNCTION = new Function<Entry<Property<?>, Comparable<?>>, String>() {
 
-# ---- 1.19.1 で足したもの(1.19.1 の木では private / package のまま。Paper はソースで広げる)
+# ---- 1.19.1 で足したもの(1.19.1 のツリーでは private / package のまま。Paper はソースで広げる)
 
 # CraftServer.createWorld / unloadWorld
 versions: 1.19..1.19.2
@@ -1937,13 +1937,13 @@ file: net/minecraft/server/level/ChunkMap.java
 line:
         private static boolean isChunkDataValid(CompoundTag nbt) {
 
-# getDefaultLootTable(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていて木から写す側に入る)
+# getDefaultLootTable(): Paper が親を public にしている(1.18.1 は Paper がこのクラスを持っていてツリーから写す側に入る)
 versions: 1.18..1.18.1
 file: net/minecraft/world/entity/monster/Slime.java
 line:
         protected ResourceLocation getDefaultLootTable() {
 
-# CraftServer.createMap が呼ぶ(MapItem は versions/<バージョン>/vanilla-files.txt で vanilla の木から組む)
+# CraftServer.createMap が呼ぶ(MapItem は versions/<バージョン>/vanilla-files.txt で vanilla のツリーからコンパイルする)
 versions: 1.17
 file: net/minecraft/world/item/MapItem.java
 line:
@@ -1969,8 +1969,8 @@ file: net/minecraft/stats/RecipeBook.java
 line:
         protected final Set<ResourceLocation> known = Sets.newHashSet();
 
-# createWorld で作った世界の竜の戦いを、hand の createWorld 用の構築子(ServerLevel.shifuOwnDragonFight)が
-# その世界の世界データのもので作り直す。1.19.4 までは欄が final で、setDragonFight が無い(1.20 で入った)
+# createWorld で作った世界の竜の戦いを、hand の createWorld 用のコンストラクタ(ServerLevel.shifuOwnDragonFight)が
+# その世界の世界データのもので作り直す。1.19.4 まではフィールドが final で、setDragonFight が無い(1.20 で入った)
 versions: 1.16.1..1.19.4
 file: net/minecraft/server/level/ServerLevel.java
 unfinal:
@@ -1999,13 +1999,13 @@ file: net/minecraft/world/entity/projectile/ThrownExperienceBottle.java
 line:
         protected Item getDefaultItem() {
 
-# CraftFishHook.setShooter が owner に入れ直す(1.15.2 の欄は private final)
+# CraftFishHook.setShooter が owner に入れ直す(1.15.2 のフィールドは private final)
 versions: ..1.15.2
 file: net/minecraft/world/entity/fishing/FishingHook.java
 unfinal:
         private final Player owner;
 
-# 1.15.2 の生成器が「宣言が 1 つに定まらない」で書かなかったもの(同じ名前の局所変数や内部クラスの欄がある)
+# 1.15.2 の生成器が「宣言が 1 つに定まらない」で書かなかったもの(同じ名前の局所変数や内部クラスのフィールドがある)
 
 # Entity.getChunkAtIfLoadedImmediately と PlayerList(Paper の行)が level.chunkSource を読む
 versions: ..1.15.2

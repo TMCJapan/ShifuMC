@@ -1,8 +1,8 @@
 name: サーバーの build
 
-# ci.yml と release.yml から呼ぶ。versions の 1 つずつを Windows で組んで、起動して Done まで見る。
+# ci.yml と release.yml から呼ぶ。versions の 1 つずつを Windows でビルドして、起動して Done まで見る。
 #
-# Paper の作業場と中間物には逆コンパイルした Minecraft のコードが入る。
+# Paper の作業ディレクトリと中間物には逆コンパイルした Minecraft のコードが入る。
 # cache にも artifact にも置かない。artifact に置くのは配布する jar 2 つ。
 on:
   workflow_call:
@@ -34,8 +34,8 @@ jobs:
     env:
       VERSION: ${{ matrix.version }}
     steps:
-      # 作業場のパスは 260 文字を超えることがある。autocrlf は手元で lock を作ったときと同じ値。
-      # 名前は、paperweight が作業場の中で commit を作るのに要る
+      # 作業ディレクトリのパスは 260 文字を超えることがある。autocrlf は手元で lock を作ったときと同じ値。
+      # 名前は、paperweight が作業ディレクトリの中で commit を作るのに要る
       - run: |
           git config --global user.name shifu
           git config --global user.email shifu@localhost
@@ -59,8 +59,8 @@ jobs:
             21
             25
 
-      # javac の警告は Minecraft のソースの行を付けて出る。記録は誰でも読めるので、字下げのある行は出さない
-      - name: 組んで起動する
+      # javac の警告は Minecraft のソースの行を付けて出る。記録は誰でも読めるので、インデントのある行は出さない
+      - name: ビルドして起動する
         run: |
           export SHIFU_JDK8=$(cygpath -u "$JAVA_HOME_8_X64")
           export SHIFU_JDK17=$(cygpath -u "$JAVA_HOME_17_X64")

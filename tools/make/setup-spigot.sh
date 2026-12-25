@@ -1,5 +1,5 @@
 #!/bin/sh
-# 1.16.5 以前(./paper の bash と maven で組む Paper)の作業場を 1 から用意する。
+# 1.16.5 以前(./paper の bash と maven でビルドする Paper)の作業ディレクトリを 1 から用意する。
 #
 #     SHIFU_VERSION=<バージョン> sh tools/make/setup-spigot.sh
 #
@@ -8,7 +8,7 @@
 #   2. tools/make/setup-spigot.ps1: mojang の名前の Paper-API / Paper-Server。雛形は tools/make/paperweight-spigot を
 #      build/<バージョン>/paperweight-spigot に写し、Paper-API と Paper-Server の build.gradle.kts の dependencies を
 #      versions/<バージョン>/version.toml の spigot_api_dependencies と spigot_server_dependencies で埋めたもの
-#   3. tools/make/vanilla-tree.ps1: vanilla の木(vanilla-src/minecraft/java、paper Imports)。道具の jar は
+#   3. tools/make/vanilla-tree.ps1: vanilla のツリー(vanilla-src/minecraft/java、paper Imports)。ツールの jar は
 #      build/<バージョン>/vanilla-tree に置く
 #   4. tools/make/make_classic_sources.py: Paper が丸ごと足すファイル(sources)
 #
@@ -25,7 +25,7 @@ shifu_clone_paper
 echo "Paper: $(git -C "$PW" log --oneline -1)"
 
 # setup-spigot.ps1 は最後まで通ると $PW/build/shifu-setup/done を書く。Paper-Server/.git は途中で落ちても残るので、
-# それを見て飛ばすと落ちた作業場を作り直せない
+# それを見て飛ばすと落ちた作業ディレクトリを作り直せない
 SETUP_DONE=$PW/build/shifu-setup/done
 
 if [ ! -f "$SETUP_DONE" ]; then

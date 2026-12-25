@@ -56,7 +56,7 @@ import org.objectweb.asm.tree.analysis.BasicVerifier;
  * <h2>やること</h2>
  *
  * instance のときの slot 0 は {@code this}、static で受け手を第 1 引数にしたときの
- * slot 0 はその引数。**本体の命令列は 1 つも変わらない。** 変えるのは 3 つだけ。
+ * slot 0 はその引数。**本体のバイトコードは 1 つも変わらない。** 変えるのは 3 つだけ。
  *
  * <ol>
  * <li>メソッドを ACC_STATIC にして、署名の先頭に所有クラスを足す</li>

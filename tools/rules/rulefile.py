@@ -4,16 +4,16 @@
 使える。書式 B の rule は replace: で始まり、with: が本体、count: は with: の後に書く。
 method: は replace: の前に書き、次の rule に付く(1 つの rule に何行でも書ける)。
 
-欄の version range。欄名の後に `@<下限>..<上限>` を書く。両端を含む。片側は省略できる。
+フィールドの version range。フィールド名の後に `@<下限>..<上限>` を書く。両端を含む。片側は省略できる。
 1 つのバージョンだけなら `@1.19.4` と書ける。飛び飛びのバージョンには、区間をカンマで古い順に並べる
-(`@1.19.4,1.20.4..`)。区間が重なると誤り。versions: と vars: 以外のどの欄にも付けられる。
+(`@1.19.4,1.20.4..`)。区間が重なると誤り。versions: と vars: 以外のどのフィールドにも付けられる。
 
     anchor @..1.20.6:
         BlockState blockState = level.getBlockState(pos);
     anchor @1.21.11..:
         BlockState state = level.getBlockState(pos);
 
-同じ欄の variant は続けて書く。1 つのバージョンに当たる variant は 1 つまで(method はそのバージョンに当たる行を全部使う)。
+同じフィールドの variant は続けて書く。1 つのバージョンに当たる variant は 1 つまで(method はそのバージョンに当たる行を全部使う)。
 anchor / replace と file はそのバージョンに当たる variant が無いと resolve で止まる。
 insert / insert-after / with は無ければ空、count は無ければ 1。
 
@@ -27,7 +27,7 @@ placeholder は anchor / replace にも要る。Paper のコードには `$this`
 いない予約語の `$this` などは Java の識別子として扱い、Linter も宣言漏れとしない。
 
 書式 C(patches/access)は version range の後に line: か unfinal: で
-始まり、本体は宣言の行 1 行。字下げも照合に使うので、宣言の行の字下げに 4 つ足して書く(本体は 4 つ落として
+始まり、本体は宣言の行 1 行。インデントも照合に使うので、宣言の行のインデントに 4 つ足して書く(本体は 4 つ落として
 読む)。count: と implements: は line: の後に書く。implements: は足す interface を 1 行で書く。
 
     file: net/minecraft/server/level/ServerPlayer.java
@@ -37,14 +37,14 @@ placeholder は anchor / replace にも要る。Paper のコードには `$this`
             private final RecipeBookMenu<?> menu;
 
 書式 D(patches/shim、patches/hand の .add)は、`// <所有クラス>.<名前>` の
-目印から次の目印までが 1 つの塊。目印の後に ` @<範囲>`(書き方は欄の version range と同じ)を書くと、
-その塊は範囲のバージョンにだけある。
-同じ目印の塊を範囲を分けて並べると variant になる。範囲の無い塊は全部のバージョンにある。
-1 文字目から `//` で始まる行は塊に入らない(説明)。parse_add が読む。
+目印から次の目印までが 1 つのブロック。目印の後に ` @<範囲>`(書き方はフィールドの version range と同じ)を書くと、
+そのブロックは範囲のバージョンにだけある。
+同じ目印のブロックを範囲を分けて並べると variant になる。範囲の無いブロックは全部のバージョンにある。
+1 文字目から `//` で始まる行はブロックに入らない(説明)。parse_add が読む。
 
-rule の区切り。anchor、replace、line、unfinal の欄が来ると新しい rule が始まる。ただし直前の欄も同じ欄なら、同じ rule の
+rule の区切り。anchor、replace、line、unfinal のフィールドが来ると新しい rule が始まる。ただし直前のフィールドも同じフィールドなら、同じ rule の
 variant になる。file は次に file が来るまで後の rule に引き継がれる。
-続けて書いた file の欄は 1 つの variant の並びになる。versions、vars、method は次の rule に付く。
+続けて書いた file のフィールドは 1 つの variant の並びになる。versions、vars、method は次の rule に付く。
 """
 
 import re
@@ -52,9 +52,9 @@ import re
 KEYS = ("versions", "file", "vars", "method", "anchor", "insert", "insert-after", "replace", "with", "count",
         "line", "unfinal", "implements")
 BODY_KEYS = ("anchor", "insert", "insert-after", "replace", "with", "line", "unfinal", "implements")
-# 書式ごとの rule の頭(照合する欄)と本体の欄
+# 書式ごとの rule の頭(照合するフィールド)と本体のフィールド
 FORMS = {"anchor": ("insert", "insert-after"), "replace": ("with",), "line": ("implements",), "unfinal": ()}
-# 書式 C の欄。どれも 1 行
+# 書式 C のフィールド。どれも 1 行
 ACCESS = ("line", "unfinal", "implements")
 NAME = re.compile(r"[A-Za-z_][\w]*")
 IDENT = r"[A-Za-z_$][\w$]*"
@@ -156,7 +156,7 @@ class Range:
 
 
 class Variant:
-    """欄の中身 1 つ。range が None なら全部のバージョン。"""
+    """フィールドの中身 1 つ。range が None なら全部のバージョン。"""
 
     def __init__(self, value, range_=None, where=""):
         self.value = value
@@ -177,7 +177,7 @@ class Rule:
         self.vars = []
         self.fields = {key: [] for key in ("file", "method") + BODY_KEYS + ("count",)}
         self.lead = []
-        # 照合する欄。書式 A は anchor、書式 B は replace
+        # 照合するフィールド。書式 A は anchor、書式 B は replace
         self.head = "anchor"
 
     @property
@@ -260,7 +260,7 @@ def split_key(stripped, source, number):
     head, colon, value = stripped.partition(":")
 
     if not colon:
-        raise ValueError(f"{source}:{number}: 欄の見出しが無い: {stripped!r}")
+        raise ValueError(f"{source}:{number}: フィールドの見出しが無い: {stripped!r}")
 
     words = head.split()
     key = words[0] if words else ""
@@ -402,7 +402,7 @@ def trim(lines):
 
 
 def dedent(lines):
-    """共通の字下げを落とす。空行は数えない。"""
+    """共通のインデントを落とす。空行は数えない。"""
     base = min((len(line) - len(line.lstrip()) for line in lines if line.strip()), default=0)
 
     return [line[base:] if line.strip() else "" for line in lines]
@@ -479,7 +479,7 @@ ADD_MARK = re.compile(r"^// (\S+)\.([\w$]+)(?: @(\S+))?$")
 
 
 class Block:
-    """書式 D の塊 1 つ。lines は目印の次の行から次の目印の前までのうち、塊に入る行。"""
+    """書式 D のブロック 1 つ。lines は目印の次の行から次の目印の前までのうち、ブロックに入る行。"""
 
     def __init__(self, source, owner, name, range_, where):
         # source は patches からの相対パス(hand/net/.../Foo.java.add)
@@ -508,9 +508,9 @@ class Block:
 
 
 def parse_add(text, source="<add>"):
-    """.add の塊の並び。目印の範囲も読む。
+    """.add のブロックの並び。目印の範囲も読む。
 
-    目印は前後の空白を落とした行で見る。最初の目印より前の行と、1 文字目から `//` で始まる行は塊に入らない。
+    目印は前後の空白を落とした行で見る。最初の目印より前の行と、1 文字目から `//` で始まる行はブロックに入らない。
     """
     blocks = []
     block = None

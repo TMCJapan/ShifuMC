@@ -2,21 +2,21 @@
 
 // Level.world
     // make_shim が Paper のパッチから写した world(Paper のパッチ Level.java.patch:28)は空の final。
-    // Paper は ServerLevel 側の構築子で this.world = new CraftWorld(...) を代入するが、
+    // Paper は ServerLevel 側のコンストラクタで this.world = new CraftWorld(...) を代入するが、
     // vanilla の Level(WritableLevelData, ...) は触らないので代入する場所が無く、
-    // 構築子の末尾(Level.java:166)で「変数 world は初期化されていない可能性があります」になる。
+    // コンストラクタの末尾(Level.java:166)で「変数 world は初期化されていない可能性があります」になる。
     // final を外して shim の方を止める。getWorld() は shim のメソッドがそのまま残る。
     private org.bukkit.craftbukkit.CraftWorld world;
 
 // Level.spigotConfig @..26.3
-    // world と同じ。Paper のパッチは構築子で this.spigotConfig = new SpigotWorldConfig(...) を
-    // 代入するが(Level.java.patch:91)、vanilla の構築子は触らないので空の final のままになる。
+    // world と同じ。Paper のパッチはコンストラクタで this.spigotConfig = new SpigotWorldConfig(...) を
+    // 代入するが(Level.java.patch:91)、vanilla のコンストラクタは触らないので空の final のままになる。
     // final を外す。
     public org.spigotmc.SpigotWorldConfig spigotConfig; // Spigot
 
 // Level.paperConfig @1.19..
-    // world と同じ。Paper のパッチは構築子で this.paperConfig = ... を代入するが
-    // (Level.java.patch:92)、vanilla の構築子は触らないので空の final のままになる。
+    // world と同じ。Paper のパッチはコンストラクタで this.paperConfig = ... を代入するが
+    // (Level.java.patch:92)、vanilla のコンストラクタは触らないので空の final のままになる。
     // 目印の paperConfig は同じ名前の読み出しメソッドも巻き込んで make_shim を止めるので、
     // フィールドとメソッドの両方をここに書く。
     public io.papermc.paper.configuration.WorldConfiguration paperConfig;
@@ -52,7 +52,7 @@
     // CollisionUtil.getEntityHardCollisions の前段の絞り込みで、その後ろで
     // entity.canCollideWith(other) / other.canBeCollidedWith() を掛け直すので、
     // 全部渡した結果は vanilla の EntityGetter.getEntityCollisions と同じになる。
-    // Entity.hardCollides は Paper が初期化子で入れる欄で、生成器は宣言しか写さないため
+    // Entity.hardCollides は Paper が初期化子で入れるフィールドで、生成器は宣言しか写さないため
     // 誰も代入しない(ビルド済み jar の Entity に putfield hardCollides が 0 件)。
     // false で絞ると、ボート・シュルカー・トロッコに当たらなくなっていた。
     @Override
@@ -82,7 +82,7 @@
     // CollisionUtil.getEntityHardCollisions の前段の絞り込みで、その後ろで
     // entity.canCollideWith(other) / other.canBeCollidedWith() を掛け直すので、
     // 全部渡した結果は vanilla の EntityGetter.getEntityCollisions と同じになる。
-    // Entity.hardCollides は Paper が初期化子で入れる欄で、生成器は宣言しか写さないため
+    // Entity.hardCollides は Paper が初期化子で入れるフィールドで、生成器は宣言しか写さないため
     // 誰も代入しない(ビルド済み jar の Entity に putfield hardCollides が 0 件)。
     // false で絞ると、ボート・シュルカー・トロッコに当たらなくなっていた。
     public void getHardCollidingEntities(Entity except, AABB box, Predicate<? super Entity> predicate, List<Entity> into) {
@@ -122,7 +122,7 @@
 // Level.noCollision @1.20..1.21.1
     // 生成器が写した noCollision(2 引数と 3 引数)は Paper の CollisionUtil へ通る。
     // その走査は Level.minSection / maxSection と LevelChunkSection.specialCollidingBlocks を読むが、
-    // どれも Paper が構築子と setBlockState で入れる欄で、生成器は宣言しか写さないので 0 のまま
+    // どれも Paper がコンストラクタと setBlockState で入れるフィールドで、生成器は宣言しか写さないので 0 のまま
     // (ビルド済み jar の Level に putfield minSection が 0 件)。
     // maxBlockY が min((0 << 4) + 16, ...) になり、y=17 より上でブロックに当たらなくなっていた。
     // 名前で shim を止めて、vanilla の CollisionGetter.noCollision をそのまま使う。

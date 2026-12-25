@@ -25,21 +25,21 @@ import org.objectweb.asm.tree.MethodNode;
 
 /**
  * Paper の access transformer(AT)が広げた可視性を、コンパイル済みのクラスの修飾子にだけ書き写す。
- * 命令列には触らない。
+ * バイトコードには触らない。
  *
  * <pre>
  * java -cp build/&lt;バージョン&gt;/lvtmatch dev.shifu.lvtmatch.AtFlags &lt;クラスの置き場&gt; &lt;AT&gt; &lt;公式の jar&gt;
  * </pre>
  *
- * <p>1.19.4 / 1.18.2 の vanilla の木は、paperweight の逆コンパイル(ForgeFlower)が通らないので
+ * <p>1.19.4 / 1.18.2 の vanilla のツリーは、paperweight の逆コンパイル(ForgeFlower)が通らないので
  * {@code fixJar.jar} を Vineflower で戻し直している(tools/make/vanilla-tree.ps1)。{@code fixJar.jar} は
- * AT を当てる前の jar なので、この木から組んだクラスは Paper が広げた可視性を持たない
+ * AT を当てる前の jar なので、このツリーからコンパイルしたクラスは Paper が広げた可視性を持たない
  * (9-16 のビルドで 1.19.4 は 64 件、1.18.2 は 65 件。{@code Level.rainLevel} が protected のまま、
  * {@code SimpleContainer.items} が private のまま、など)。Paper の jar に向けて書かれたプラグインが
  * これを使うと、実行時に {@code IllegalAccessError} になる。
  * {@code keep_vanilla_classes.py} が公式に戻したクラスは、classic では AT を当てたあとの
- * {@code minecraft.jar} から取るので広がっている。mache の木は {@code paper ATs} のコミットを含むので、
- * そこから組んだクラスも広がっている。どちらもここでは何も変わらない。
+ * {@code minecraft.jar} から取るので広がっている。mache のツリーは {@code paper ATs} のコミットを含むので、
+ * そこからコンパイルしたクラスも広がっている。どちらもここでは何も変わらない。
  *
  * <p>広げるだけで、狭めない(patches/access が AT より広げたものはそのまま)。{@code -f} は final を外す。
  * クラスへの AT は、そのクラスの修飾子と、全クラスの InnerClasses の項目を書き換える
@@ -54,7 +54,7 @@ import org.objectweb.asm.tree.MethodNode;
 public final class AtFlags {
     private static final int VISIBILITY = Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE;
 
-    /** AT の 1 行。member は欄なら名前、メソッドなら名前 + 記述子、クラスなら null。 */
+    /** AT の 1 行。member はフィールドなら名前、メソッドなら名前 + 記述子、クラスなら null。 */
     private record Entry(String owner, String member, int visibility, boolean unfinal) {
     }
 

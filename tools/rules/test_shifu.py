@@ -50,13 +50,13 @@ class EnvTest(unittest.TestCase):
         self.assertEqual((values["JDK_MIN"], values["JDK_MAX"]), ("'21'", "'21'"))
 
     def test_vanilla_tree(self):
-        # paper の作業場の木と同じ作り方(tools/make/vanilla-tree.ps1)
+        # paper の作業ディレクトリのツリーと同じ作り方(tools/make/vanilla-tree.ps1)
         self.assertEqual(self.values("1.17")["VANILLA_TREE"], "'codebook'")
         self.assertEqual(self.values("1.20.2")["VANILLA_TREE"], "'vineflower'")
         self.assertEqual(self.values("1.20.4")["VANILLA_TREE"], "''")
 
     def test_paper_apply(self):
-        # paper の作業場が git am の結果だったバージョン(tools/make/setup-classic.sh)
+        # paper の作業ディレクトリが git am の結果だったバージョン(tools/make/setup-classic.sh)
         self.assertEqual(self.values("1.18")["PAPER_APPLY"], "'am'")
         self.assertEqual(self.values("1.18.1")["PAPER_APPLY"], "''")
 

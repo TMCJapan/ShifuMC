@@ -53,7 +53,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.16.1 の Paper に paper-world.yml は無い)。
  * 1.16.1 の vanilla は実体をチャンクと同じ region のファイルに書き、entities のフォルダを作らない。
@@ -62,8 +62,8 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まる。1.16.1 の createWorld の鍵は名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
- * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
+ * <p>前の置き場はキーで決まる。1.16.1 の createWorld のキーは名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
+ * 前の置き場はいつも同じ所にある。1.16.5 以降のように違うキーの前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
  * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
@@ -73,7 +73,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.16.1):
  * Paper-Server HEAD ebb4d167c src/main/java/org/bukkit/craftbukkit/CraftServer.java:1070-1090(actualDimension)、
- * 1142(次元の鍵)、
+ * 1142(次元のキー)、
  * Paper-Server HEAD ebb4d167c src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:229-232、234-244。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 6e52570):
  * net/minecraft/server/level/ChunkMap.java:131(region)、151(poi)、net/minecraft/server/level/ServerChunkCache.java:82(data)。
@@ -84,7 +84,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.16.2 の Paper に paper-world.yml は無い)。
  * 1.16.2 の vanilla は実体をチャンクと同じ region のファイルに書き、entities のフォルダを作らない。
@@ -93,8 +93,8 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まる。1.16.2 の createWorld の鍵は名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
- * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
+ * <p>前の置き場はキーで決まる。1.16.2 の createWorld のキーは名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
+ * 前の置き場はいつも同じ所にある。1.16.5 以降のように違うキーの前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
  * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
@@ -104,7 +104,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.16.2):
  * Paper-Server HEAD ded1d9161 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1076-1096(actualDimension)、
- * 1143(次元の鍵)、
+ * 1143(次元のキー)、
  * Paper-Server HEAD ded1d9161 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:254-257、259-269。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 934fd11):
  * net/minecraft/server/level/ChunkMap.java:131(region)、151(poi)、net/minecraft/server/level/ServerChunkCache.java:82(data)。
@@ -115,7 +115,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.16.3 の Paper に paper-world.yml は無い)。
  * 1.16.3 の vanilla は実体をチャンクと同じ region のファイルに書き、entities のフォルダを作らない。
@@ -124,8 +124,8 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まる。1.16.3 の createWorld の鍵は名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
- * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
+ * <p>前の置き場はキーで決まる。1.16.3 の createWorld のキーは名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
+ * 前の置き場はいつも同じ所にある。1.16.5 以降のように違うキーの前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
  * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
@@ -135,7 +135,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.16.3):
  * Paper-Server HEAD ea3fd8a86 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1078-1098(actualDimension)、
- * 1145(次元の鍵)、
+ * 1145(次元のキー)、
  * Paper-Server HEAD ea3fd8a86 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:254-257、259-269。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 59d891a):
  * net/minecraft/server/level/ChunkMap.java:131(region)、151(poi)、net/minecraft/server/level/ServerChunkCache.java:82(data)。
@@ -146,7 +146,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.16.4 の Paper に paper-world.yml は無い)。
  * 1.16.4 の vanilla は実体をチャンクと同じ region のファイルに書き、entities のフォルダを作らない。
@@ -155,8 +155,8 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まる。1.16.4 の createWorld の鍵は名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
- * 前の置き場はいつも同じ所にある。1.16.5 以降のように違う鍵の前の置き場を探して止めることはしない。
+ * <p>前の置き場はキーで決まる。1.16.4 の createWorld のキーは名前から作る(minecraft: と、名前を小文字にしたもの)ので、同じ名前の世界の
+ * 前の置き場はいつも同じ所にある。1.16.5 以降のように違うキーの前の置き場を探して止めることはしない。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
  * が、今は Paper と同じく {@code <名前>/uid.dat} を読む
@@ -166,7 +166,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.16.4):
  * Paper-Server HEAD 2b4f9f7b6 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1083-1103(actualDimension)、
- * 1150(次元の鍵)、
+ * 1150(次元のキー)、
  * Paper-Server HEAD 2b4f9f7b6 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:254-257、259-269。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 757e1e7):
  * net/minecraft/server/level/ChunkMap.java:131(region)、151(poi)、net/minecraft/server/level/ServerChunkCache.java:82(data)。
@@ -177,7 +177,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.16.5 の Paper に paper-world.yml は無い)。
  * 1.16.5 の vanilla は実体をチャンクと同じ region のファイルに書き、entities のフォルダを作らない。
@@ -186,9 +186,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -199,7 +199,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.16.5):
  * Paper-Server HEAD ce62a217e src/main/java/org/bukkit/craftbukkit/CraftServer.java:1106-1126(actualDimension)、
- * 1174-1182(次元の鍵)、
+ * 1174-1182(次元のキー)、
  * Paper-Server HEAD ce62a217e src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:227-237、267-268。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 53c718f):
  * net/minecraft/server/level/ChunkMap.java:131(region)、151(poi)、net/minecraft/server/level/ServerChunkCache.java:82(data)。
@@ -210,7 +210,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.17 の Paper に paper-world.yml は無い)。
  *
@@ -218,9 +218,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -231,7 +231,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.17):
  * Paper-Server HEAD ffe6e3ce7 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1098-1118(actualDimension)、
- * 1166-1174(次元の鍵)、
+ * 1166-1174(次元のキー)、
  * Paper-Server HEAD ffe6e3ce7 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:303-313、343-344。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 3a5901a):
  * net/minecraft/server/level/ChunkMap.java:139(region)、158(poi)、net/minecraft/server/level/ServerLevel.java:199(entities)、
@@ -243,7 +243,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.17.1 の Paper に paper-world.yml は無い)。
  *
@@ -251,9 +251,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -264,7 +264,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.17.1):
  * Paper-Server HEAD 267054901 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1154-1174(actualDimension)、
- * 1234-1242(次元の鍵)、
+ * 1234-1242(次元のキー)、
  * Paper-Server HEAD 267054901 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:311-321、357-358。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 6e6019f):
  * net/minecraft/server/level/ChunkMap.java:139(region)、159(poi)、net/minecraft/server/level/ServerLevel.java:199(entities)、
@@ -276,7 +276,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.18 の Paper に paper-world.yml は無い)。
  *
@@ -284,9 +284,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -297,7 +297,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.18):
  * Paper-Server HEAD 62e1ced1b src/main/java/org/bukkit/craftbukkit/CraftServer.java:1161-1181(actualDimension)、
- * 1239-1247(次元の鍵)、
+ * 1239-1247(次元のキー)、
  * Paper-Server HEAD 62e1ced1b src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:285-295、325-326。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 10df11b):
  * net/minecraft/server/level/ChunkMap.java:146(region)、166(poi)、net/minecraft/server/level/ServerLevel.java:206(entities)、
@@ -309,7 +309,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.18.1 の Paper に paper-world.yml は無い)。
  *
@@ -317,9 +317,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -330,7 +330,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.18.1):
  * Paper-Server HEAD 6ea5bcff5 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1164-1184(actualDimension)、
- * 1242-1250(次元の鍵)、
+ * 1242-1250(次元のキー)、
  * Paper-Server HEAD 6ea5bcff5 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:289-299、329-330。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 84fbdfb):
  * net/minecraft/server/level/ChunkMap.java:146(region)、166(poi)、net/minecraft/server/level/ServerLevel.java:209(entities)、
@@ -342,7 +342,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat は前も今も {@code <名前>/} にあるので移さない(1.18.2 の Paper に paper-world.yml は無い)。
  *
@@ -350,9 +350,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -363,7 +363,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.18.2):
  * Paper-Server HEAD 9c28dabcf src/main/java/org/bukkit/craftbukkit/CraftServer.java:1169-1189(actualDimension)、
- * 1243-1251(次元の鍵)、
+ * 1243-1251(次元のキー)、
  * Paper-Server HEAD 9c28dabcf src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:317-327、357-358。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java bed1f08):
  * net/minecraft/server/level/ChunkMap.java:151(region)、171(poi)、net/minecraft/server/level/ServerLevel.java:212(entities)、
@@ -375,7 +375,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -383,9 +383,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -396,7 +396,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.19):
  * Paper-Server HEAD bb5013d4e src/main/java/org/bukkit/craftbukkit/CraftServer.java:1171-1191(actualDimension)、
- * 1227-1235(次元の鍵)、
+ * 1227-1235(次元のキー)、
  * Paper-Server HEAD bb5013d4e src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:326-336、413-414。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 7f78e7a):
  * net/minecraft/server/level/ChunkMap.java:155(region)、185(poi)、net/minecraft/server/level/ServerLevel.java:213(entities)、
@@ -408,7 +408,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -416,9 +416,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -429,7 +429,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.19.1):
  * Paper-Server HEAD 9e796c70a src/main/java/org/bukkit/craftbukkit/CraftServer.java:1171-1191(actualDimension)、
- * 1227-1235(次元の鍵)、
+ * 1227-1235(次元のキー)、
  * Paper-Server HEAD 9e796c70a src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:326-336、413-414。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java b7c35bc):
  * net/minecraft/server/level/ChunkMap.java:156(region)、186(poi)、net/minecraft/server/level/ServerLevel.java:214(entities)、
@@ -441,7 +441,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -449,9 +449,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -462,7 +462,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.19.2):
  * Paper-Server HEAD 4d7b9a645 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1178-1198(actualDimension)、
- * 1234-1242(次元の鍵)、
+ * 1234-1242(次元のキー)、
  * Paper-Server HEAD 4d7b9a645 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:326-336、413-414。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java dbb10fb):
  * net/minecraft/server/level/ChunkMap.java:156(region)、186(poi)、net/minecraft/server/level/ServerLevel.java:214(entities)、
@@ -474,7 +474,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -482,9 +482,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -495,7 +495,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.19.3):
  * Paper-Server HEAD 42f369ca8 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1174-1194(actualDimension)、
- * 1244-1252(次元の鍵)、
+ * 1244-1252(次元のキー)、
  * Paper-Server HEAD 42f369ca8 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:342-352、429-430。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java ab30d06):
  * net/minecraft/server/level/ChunkMap.java:159(region)、188(poi)、net/minecraft/server/level/ServerLevel.java:217(entities)、
@@ -507,7 +507,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -515,9 +515,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -528,7 +528,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.19.4):
  * Paper-Server HEAD d24de6212 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1188-1208(actualDimension)、
- * 1258-1266(次元の鍵)、
+ * 1258-1266(次元のキー)、
  * Paper-Server HEAD d24de6212 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:341-351、428-429。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 184992ea):
  * net/minecraft/server/level/ChunkMap.java:162(region)、191(poi)、net/minecraft/server/level/ServerLevel.java:225(entities)、
@@ -540,7 +540,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -548,9 +548,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -561,7 +561,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.20):
  * Paper-Server HEAD 83ffe88a0 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1188-1208(actualDimension)、
- * 1259-1267(次元の鍵)、
+ * 1259-1267(次元のキー)、
  * Paper-Server HEAD 83ffe88a0 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:439-451、527-528。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 1879f27):
  * net/minecraft/server/level/ChunkMap.java:161(region)、190(poi)、net/minecraft/server/level/ServerLevel.java:230(entities)、
@@ -573,7 +573,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -581,9 +581,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -594,7 +594,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.20.1):
  * Paper-Server HEAD 72ea7217f src/main/java/org/bukkit/craftbukkit/CraftServer.java:1258-1278(actualDimension)、
- * 1329-1337(次元の鍵)、
+ * 1329-1337(次元のキー)、
  * Paper-Server HEAD 72ea7217f src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:439-451、527-528。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 009ddb7):
  * net/minecraft/server/level/ChunkMap.java:161(region)、190(poi)、net/minecraft/server/level/ServerLevel.java:230(entities)、
@@ -606,7 +606,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -614,9 +614,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -627,7 +627,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.20.2):
  * Paper-Server HEAD 5fcded562 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1262-1282(actualDimension)、
- * 1333-1341(次元の鍵)、
+ * 1333-1341(次元のキー)、
  * Paper-Server HEAD 5fcded562 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:465-477、557-558。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java f0efda1):
  * net/minecraft/server/level/ChunkMap.java:154(region)、183(poi)、net/minecraft/server/level/ServerLevel.java:230(entities)、
@@ -639,7 +639,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -647,9 +647,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -660,7 +660,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.20.4):
  * Paper-Server HEAD 2a3a710ac src/main/java/org/bukkit/craftbukkit/CraftServer.java:1275-1295(actualDimension)、
- * 1383-1391(次元の鍵)、
+ * 1383-1391(次元のキー)、
  * Paper-Server HEAD 2a3a710ac src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:453-465、565-566。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 6154b96):
  * net/minecraft/server/level/ChunkMap.java:154(region)、183(poi)、net/minecraft/server/level/ServerLevel.java:232(entities)、
@@ -672,7 +672,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -680,9 +680,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -693,7 +693,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.20.5):
  * Paper-Server HEAD 0d7eef2d7 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1276-1296(actualDimension)、
- * 1386-1394(次元の鍵)、
+ * 1386-1394(次元のキー)、
  * Paper-Server HEAD 0d7eef2d7 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:442-454、566-567。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 0aff186):
  * net/minecraft/server/level/ChunkMap.java:160(region)、192(poi)、net/minecraft/server/level/ServerLevel.java:242(entities)、
@@ -705,7 +705,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -713,9 +713,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -726,7 +726,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.20.6):
  * Paper-Server HEAD 17a604cf7 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1286-1306(actualDimension)、
- * 1391-1399(次元の鍵)、
+ * 1391-1399(次元のキー)、
  * Paper-Server HEAD 17a604cf7 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:442-454、566-567。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 194efd5):
  * net/minecraft/server/level/ChunkMap.java:160(region)、192(poi)、net/minecraft/server/level/ServerLevel.java:242(entities)、
@@ -738,7 +738,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -746,9 +746,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -759,7 +759,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21):
  * Paper-Server HEAD 15d8c54da src/main/java/org/bukkit/craftbukkit/CraftServer.java:1302-1322(actualDimension)、
- * 1407-1415(次元の鍵)、
+ * 1407-1415(次元のキー)、
  * Paper-Server HEAD 15d8c54da src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:442-454、566-567。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java b7d5bce):
  * net/minecraft/server/level/ChunkMap.java:161(region)、192-193(poi)、net/minecraft/server/level/ServerLevel.java:243(entities)、
@@ -771,7 +771,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat と paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -779,9 +779,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を、前の置き場の uid.dat から読んでいた
@@ -792,7 +792,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.1):
  * Paper-Server HEAD fb9c6c209 src/main/java/org/bukkit/craftbukkit/CraftServer.java:1304-1324(actualDimension)、
- * 1409-1417(次元の鍵)、
+ * 1409-1417(次元のキー)、
  * Paper-Server HEAD fb9c6c209 src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:442-454、566-567。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java 4fab464):
  * net/minecraft/server/level/ChunkMap.java:161(region)、192-193(poi)、net/minecraft/server/level/ServerLevel.java:243(entities)、
@@ -804,7 +804,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -812,9 +812,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -823,7 +823,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.3):
  * Paper-Server HEAD 5e54507af src/main/java/org/bukkit/craftbukkit/CraftServer.java:1318-1338(actualDimension)、
- * 1423-1431(次元の鍵)、
+ * 1423-1431(次元のキー)、
  * Paper-Server HEAD 5e54507af src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java:442-454、566-567。
  * vanilla が次元のフォルダの下に作るもの(vanilla-src/minecraft/java b9772da):
  * net/minecraft/server/level/ChunkMap.java:165(region)、194-195(poi)、net/minecraft/server/level/ServerLevel.java:236(entities)、
@@ -835,7 +835,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -843,9 +843,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -854,7 +854,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.4):
  * Paper HEAD 12d8fe0beb paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1321-1333(actualDimension)、
- * 1430-1438(次元の鍵)、
+ * 1430-1438(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java 564c867):
  * net/minecraft/server/level/ChunkMap.java:165(region)、194-195(poi)、net/minecraft/server/level/ServerLevel.java:237(entities)、
@@ -866,7 +866,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -874,9 +874,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -885,7 +885,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.5):
  * Paper HEAD 39203a65e0 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1289-1301(actualDimension)、
- * 1398-1406(次元の鍵)、
+ * 1398-1406(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java 30c5551):
  * net/minecraft/server/level/ChunkMap.java:170(region)、200-201(poi)、net/minecraft/server/level/ServerLevel.java:233(entities)、
@@ -897,7 +897,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -905,9 +905,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -916,7 +916,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.6):
  * Paper HEAD 4d854e66b8 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1261-1273(actualDimension)、
- * 1370-1378(次元の鍵)、
+ * 1370-1378(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java 1fa445f):
  * net/minecraft/server/level/ChunkMap.java:170(region)、200-201(poi)、net/minecraft/server/level/ServerLevel.java:236(entities)、
@@ -928,7 +928,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -936,9 +936,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -947,7 +947,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.7):
  * Paper HEAD e792779dd8 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1261-1273(actualDimension)、
- * 1370-1378(次元の鍵)、
+ * 1370-1378(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java bf87d7d):
  * net/minecraft/server/level/ChunkMap.java:170(region)、200-201(poi)、net/minecraft/server/level/ServerLevel.java:236(entities)、
@@ -959,7 +959,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -967,9 +967,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -978,7 +978,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.8):
  * Paper HEAD 29c8822d90 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1264-1276(actualDimension)、
- * 1373-1381(次元の鍵)、
+ * 1373-1381(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java 8041d97):
  * net/minecraft/server/level/ChunkMap.java:170(region)、200-201(poi)、net/minecraft/server/level/ServerLevel.java:236(entities)、
@@ -990,7 +990,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -998,9 +998,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -1009,7 +1009,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.9):
  * Paper HEAD 0ff899dae3 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1209-1221(actualDimension)、
- * 1279-1287(次元の鍵)、
+ * 1279-1287(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java 72cc240):
  * net/minecraft/server/level/ChunkMap.java:167(region)、196-197(poi)、net/minecraft/server/level/ServerLevel.java:242(entities)、
@@ -1021,7 +1021,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -1029,9 +1029,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -1040,7 +1040,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.10):
  * Paper HEAD 8043efd4d0 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1208-1220(actualDimension)、
- * 1278-1286(次元の鍵)、
+ * 1278-1286(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java e1fb6e8):
  * net/minecraft/server/level/ChunkMap.java:167(region)、196-197(poi)、net/minecraft/server/level/ServerLevel.java:242(entities)、
@@ -1052,7 +1052,7 @@ import org.slf4j.Logger;
  *
  * <p>Paper は createWorld の世界の region、entities、poi、data を、WorldCreator.environment() で決まるフォルダに置く。
  * NORMAL は {@code <名前>/}、NETHER は {@code <名前>/DIM-1}、THE_END は {@code <名前>/DIM1}。
- * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元の鍵から決めていたので、{@code <名前>/dimensions/minecraft/<鍵>} に
+ * 前の Shifu は vanilla の DimensionType.getStorageFolder で次元のキーから決めていたので、{@code <名前>/dimensions/minecraft/<キー>} に
  * 置いていた。置き場は patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules で Paper に合わせた。
  * level.dat、uid.dat、paper-world.yml は前も今も {@code <名前>/} にあるので移さない。
  *
@@ -1060,9 +1060,9 @@ import org.slf4j.Logger;
  * Paper の置き場に世界のデータ(region、entities、poi、data のどれか)か、移すものと同じ名前があれば、何も移さずに
  * 理由をログに出し、例外で createWorld を止める。どちらかを黙って使うことも、地形を作り直すこともしない。
  *
- * <p>前の置き場は鍵で決まるので、前と違う鍵で createWorld すると、今の鍵の前の置き場が見つからない。そのまま開くと
- * Paper の置き場に地形を作り直す。今の鍵の前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
- * Paper の置き場が空なら、別の鍵で作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
+ * <p>前の置き場はキーで決まるので、前と違うキーで createWorld すると、今のキーの前の置き場が見つからない。そのまま開くと
+ * Paper の置き場に地形を作り直す。今のキーの前の置き場が無く、{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+ * Paper の置き場が空なら、別のキーで作った前の Shifu の世界とみなし、何も移さずに理由をログに出して止める。
  * Paper の createWorld の世界は {@code dimensions} を使わない(置き場は {@code <名前>/}、{@code DIM-1}、{@code DIM1} のどれか)。
  *
  * <p>前の Shifu は createWorld の世界の UUID を uid.dat と次元の id から導いていた(ShifuBootstrap.dimensionUuid)。
@@ -1071,7 +1071,7 @@ import org.slf4j.Logger;
  *
  * <p>読んだ位置(Paper 1.21.11):
  * Paper HEAD c5eb0790f1 paper-server/src/main/java/org/bukkit/craftbukkit/CraftServer.java:1208-1220(actualDimension)、
- * 1278-1286(次元の鍵)、
+ * 1278-1286(次元のキー)、
  * Paper paper-server/patches/sources/net/minecraft/world/level/storage/LevelStorageSource.java.patch:39-51、73-75。
  * vanilla が次元のフォルダの下に作るもの(Paper paper-server/src/minecraft/java f546a19):
  * net/minecraft/server/level/ChunkMap.java:172(region)、202-203(poi)、net/minecraft/server/level/ServerLevel.java:248(entities)、
@@ -1442,7 +1442,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.11
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1278-1286)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1278-1286)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1456,7 +1456,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1407-1415)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1407-1415)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1470,7 +1470,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.1
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1409-1417)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1409-1417)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1484,7 +1484,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.3
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1423-1431)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1423-1431)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1498,7 +1498,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.4
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1430-1438)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1430-1438)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1512,7 +1512,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.5
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1398-1406)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1398-1406)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1526,7 +1526,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.6..1.21.7
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1370-1378)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1370-1378)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1540,7 +1540,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.8
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1373-1381)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1373-1381)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1554,7 +1554,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.9
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1279-1287)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1279-1287)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1568,7 +1568,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.21.10
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1278-1286)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1278-1286)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1582,7 +1582,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.20.6
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1391-1399)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1391-1399)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1597,7 +1597,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.19.3
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1244-1252)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1244-1252)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1612,7 +1612,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.19.4
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1258-1266)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1258-1266)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1627,7 +1627,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.20
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1259-1267)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1259-1267)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1642,7 +1642,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.20.1
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1329-1337)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1329-1337)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1657,7 +1657,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.20.2
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1333-1341)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1333-1341)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1672,7 +1672,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.20.4
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1383-1391)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1383-1391)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1687,7 +1687,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.20.5
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1386-1394)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1386-1394)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1702,7 +1702,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.16.5
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1174-1182)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1174-1182)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1717,7 +1717,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.17
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1166-1174)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1166-1174)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1732,7 +1732,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.17.1,1.19.2
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1234-1242)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1234-1242)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1747,7 +1747,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.18
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1239-1247)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1239-1247)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1762,7 +1762,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.18.1
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1242-1250)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1242-1250)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1777,7 +1777,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.18.2
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1243-1251)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1243-1251)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1792,7 +1792,7 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.19..1.19.1
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1227-1235)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1227-1235)。 */
     private static ResourceKey<Level> dimension(final String name, final NamespacedKey key, final String levelName) {
         if (name.equals(levelName + "_nether")) {
             return Level.NETHER;
@@ -1807,25 +1807,25 @@ public final class CreatedWorldLayout {
     }
 
 // CreatedWorldLayout.dimension @1.16.1
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1142)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1142)。 */
     private static ResourceKey<Level> dimension(final String name) {
         return ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation(name.toLowerCase(Locale.ENGLISH)));
     }
 
 // CreatedWorldLayout.dimension @1.16.2
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1143)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1143)。 */
     private static ResourceKey<Level> dimension(final String name) {
         return ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation(name.toLowerCase(Locale.ENGLISH)));
     }
 
 // CreatedWorldLayout.dimension @1.16.3
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1145)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1145)。 */
     private static ResourceKey<Level> dimension(final String name) {
         return ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation(name.toLowerCase(Locale.ENGLISH)));
     }
 
 // CreatedWorldLayout.dimension @1.16.4
-    /** CraftServer.createWorld が ServerLevel に渡す次元の鍵と同じもの(CraftServer.java:1150)。 */
+    /** CraftServer.createWorld が ServerLevel に渡す次元のキーと同じもの(CraftServer.java:1150)。 */
     private static ResourceKey<Level> dimension(final String name) {
         return ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation(name.toLowerCase(Locale.ENGLISH)));
     }
@@ -1931,7 +1931,7 @@ public final class CreatedWorldLayout {
 
 // CreatedWorldLayout.refuseOtherKey @1.16.5..1.21.11
     /**
-     * 今の鍵の前の置き場が無いときに呼ぶ(この型の注記)。{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
+     * 今のキーの前の置き場が無いときに呼ぶ(この型の注記)。{@code <名前>/dimensions} の下に世界のデータを持つフォルダがあり、
      * Paper の置き場に世界のデータが無ければ、何も移さずに ERROR でログに出し、IllegalStateException を投げる。
      * Paper の置き場に世界のデータがあれば(Paper の世界、前に移した世界)、{@code dimensions} が残っていても何もしない。
      */
@@ -1960,7 +1960,7 @@ public final class CreatedWorldLayout {
 // CreatedWorldLayout.findOldLayouts @1.16.5..1.21.11
     /**
      * {@code folder} の下で、世界のデータを持つフォルダを探す。見つけたフォルダの下は見ない。名前空間のフォルダ
-     * ({@code dimensions/<名前空間>})そのものは見ない。鍵は {@code dimensions} からの相対パスで、最初の / を : にしたもの。
+     * ({@code dimensions/<名前空間>})そのものは見ない。キーは {@code dimensions} からの相対パスで、最初の / を : にしたもの。
      */
     private static void findOldLayouts(final Path dimensions, final Path folder, final List<String> found) throws IOException {
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder)) {

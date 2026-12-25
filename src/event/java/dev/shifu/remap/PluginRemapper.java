@@ -37,16 +37,16 @@ import org.objectweb.asm.commons.Remapper;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * Spigot 向けに組んだプラグインのバイトコードを、読み込むときに mojang 名へ写す。
+ * Spigot 向けにビルドしたプラグインのバイトコードを、読み込むときに mojang 名へ写す。
  *
- * <p>Spigot のサーバーは NMS のクラスを Spigot の名前(EntityPlayer)、欄とメソッドを
+ * <p>Spigot のサーバーは NMS のクラスを Spigot の名前(EntityPlayer)、フィールドとメソッドを
  * 難読化名(b、fr)で持つ。Shifu は mojang 名(ServerPlayer、connection、getInventory)で
  * 動くので、そのままでは ClassNotFoundException / NoSuchMethodError になる。
  * Paper は 1.20.5 から同じことを起動時にやる(プラグイン jar を写して置き直す)。
  * ここではクラスを 1 つ定義する直前に写す(CraftMagicNumbers.processClass と、
  * 1.19.4 では PaperSimplePluginClassLoader.findClass)。
  *
- * <p>表は tools/make/make_plugin_mappings.py が組んで、jar の META-INF/mappings/shifu-plugin-remap.txt
+ * <p>表は tools/make/make_plugin_mappings.py が作って、jar の META-INF/mappings/shifu-plugin-remap.txt
  * に入る。無いときは何も写さず、SEVERE を 1 行出す。
  *
  * <p>メソッド名は宣言したクラスで引く必要がある(EntityPlayer.fr() の fr は Player の宣言)。
@@ -59,7 +59,7 @@ import org.yaml.snakeyaml.Yaml;
  * ClassRemapper は写さないので、難読化名の関数型 interface を実装した lambda が
  * AbstractMethodError になっていた。
  *
- * <p>reflection で欄やメソッドを名前で引くところ(Class.getDeclaredField("h")、
+ * <p>reflection でフィールドやメソッドを名前で引くところ(Class.getDeclaredField("h")、
  * MethodHandles.Lookup.findVirtual、Class.forName など)は、呼び出しを
  * {@link ReflectionProxy} に向け直して、実行時のクラスで名前を写す。
  *
@@ -78,12 +78,12 @@ public final class PluginRemapper {
     /** "所有クラス 名前 記述子"(spigot 名)→ mojang 名。 */
     static final Map<String, String> FIELDS = new HashMap<>();
     static final Map<String, String> METHODS = new HashMap<>();
-    /** reflection 用。"所有クラス 名前" → mojang 名(欄)、"所有クラス 名前 (引数)" → mojang 名(メソッド)。 */
+    /** reflection 用。"所有クラス 名前" → mojang 名(フィールド)、"所有クラス 名前 (引数)" → mojang 名(メソッド)。 */
     static final Map<String, String> FIELDS_BY_NAME = new HashMap<>();
     static final Map<String, String> METHODS_BY_PARAMS = new HashMap<>();
     /**
-     * 実行時の Field / Method から spigot 名を引く。鍵は "mojang 所有クラス mojang 名" と
-     * "mojang 所有クラス mojang 名 (spigot 引数)"。getDeclaredFields() で並べた欄の名前を
+     * 実行時の Field / Method から spigot 名を引く。キーは "mojang 所有クラス mojang 名" と
+     * "mojang 所有クラス mojang 名 (spigot 引数)"。getDeclaredFields() で並べたフィールドの名前を
      * 難読化名と突き合わせるプラグインのため。
      */
     static final Map<String, String> FIELDS_BACK = new HashMap<>();
@@ -252,7 +252,7 @@ public final class PluginRemapper {
     }
 
     /**
-     * 控えの鍵。yml の name そのままではなく、PluginDescriptionFile と同じ形に直す
+     * 控えのキー。yml の name そのままではなく、PluginDescriptionFile と同じ形に直す
      * (読んだ位置: Paper-API src/main/java/org/bukkit/plugin/PluginDescriptionFile.java の
      * loadMap、name.replace(' ', '_'))。直さないと、名前に空白のあるプラグイン
      * ("Multiverse-Core" ではなく "My Plugin" のような yml)の控えが引けず、

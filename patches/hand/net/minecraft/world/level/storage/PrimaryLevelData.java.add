@@ -2,9 +2,9 @@
 
 // PrimaryLevelData.shifuPutCustomDimensions @1.19.3..1.21.11
     // createWorld で作った世界の level.dat の WorldGenSettings を、その世界の次元(customDimensions)で書き直す。
-    // vanilla の setTagData はサーバーの登録(主世界の次元)から書くので、作った世界の生成器の設定が主世界のものになる。
+    // vanilla の setTagData はサーバーの登録(オーバーワールドの次元)から書くので、作った世界の生成器の設定がオーバーワールドのものになる。
     // 開き直すと CraftServer.createWorld はここに書いた次元から生成器を選ぶ。Paper は customDimensions があれば
-    // そちらを書く。customDimensions を入れるのは CraftServer.createWorld だけで、主世界の PrimaryLevelData では null。
+    // そちらを書く。customDimensions を入れるのは CraftServer.createWorld だけで、オーバーワールドの PrimaryLevelData では null。
     // 呼ぶ所は patches/wire/net-minecraft-world-level-storage-PrimaryLevelData.rules(vanilla が書いた直後)。
     void shifuPutCustomDimensions(final DynamicOps<Tag> dynamicOps, final CompoundTag tag) {
         if (this.customDimensions == null) {
@@ -22,17 +22,17 @@
 
 // PrimaryLevelData.shifuWorld @1.18.1..1.21.11
     // この世界データを使う世界。createWorld で作った世界は hand の ServerLevel.shifuLoadWorldPdc が入れる。
-    // per-world のときは主世界と地獄・果てにも ServerLevel.shifuAttachWorldData(PrimaryLevelData.shifuSetWorld)が入れる。
-    // world-data = vanilla(既定)のときも、主世界には ServerLevel.shifuAttachWorldData が入れる。
-    // Paper の欄 world(ServerLevel の構築子の setWorld で入る)にあたる。
+    // per-world のときはオーバーワールドとネザー・エンドにも ServerLevel.shifuAttachWorldData(PrimaryLevelData.shifuSetWorld)が入れる。
+    // world-data = vanilla(既定)のときも、オーバーワールドには ServerLevel.shifuAttachWorldData が入れる。
+    // Paper のフィールド world(ServerLevel のコンストラクタの setWorld で入る)にあたる。
     public net.minecraft.server.level.ServerLevel shifuWorld;
 
 // PrimaryLevelData.shifuStoreBukkitValues @1.18.1..1.21.11
     // この世界データを使う世界の World の PDC を、level.dat の Data に BukkitValues として入れる。Paper は setTagData の終わりで
     // this.world.getWorld().storeBukkitValues(…) を呼ぶ。CraftWorld.storeBukkitValues は PDC が空なら何も入れない。
     // 世界に渡す前の PDC(shifuPdc)があれば、それをそのまま書き戻す。vanilla の Main は世界を作る前に
-    // 主世界の level.dat を書き直すので、書き戻さないと主世界の BukkitValues がそこで消える。
-    // PDC が空で、書き戻す PDC も無ければ何も入れず、level.dat は vanilla と同じ中身のまま。world-data = vanilla(既定)の主世界も同じ。
+    // オーバーワールドの level.dat を書き直すので、書き戻さないとオーバーワールドの BukkitValues がそこで消える。
+    // PDC が空で、書き戻す PDC も無ければ何も入れず、level.dat は vanilla と同じ中身のまま。world-data = vanilla(既定)のオーバーワールドも同じ。
     // 呼ぶ所は patches/wire/net-minecraft-world-level-storage-PrimaryLevelData-pdc.rules(vanilla の setTagData の頭)。
     void shifuStoreBukkitValues(final CompoundTag tag) {
         if (this.shifuWorld != null) {
@@ -44,21 +44,21 @@
 
 // PrimaryLevelData.shifuPdc @1.18.1..1.21.11
     // level.dat から読んだ World の PDC(Data.BukkitValues)のうち、まだ世界に渡していないもの。
-    // 主世界は vanilla の Main が読んだ level.dat から(dev.shifu.event.ShifuBootstrap.keepWorldPdc)、地獄と果ては次元のフォルダの
-    // level.dat から(PrimaryLevelData.shifuLoadDimensionData)入れ、ServerLevel の構築子で世界に渡して null に戻す
-    // (PrimaryLevelData.shifuSetWorld)。Paper の欄 pdc にあたる。
+    // オーバーワールドは vanilla の Main が読んだ level.dat から(dev.shifu.event.ShifuBootstrap.keepWorldPdc)、ネザーとエンドは次元のフォルダの
+    // level.dat から(PrimaryLevelData.shifuLoadDimensionData)入れ、ServerLevel のコンストラクタで世界に渡して null に戻す
+    // (PrimaryLevelData.shifuSetWorld)。Paper のフィールド pdc にあたる。
     public Tag shifuPdc;
 
 // PrimaryLevelData.shifuDimensionFolder @1.19..1.21.1
-    // per-world の地獄・果ての世界データが持つ、次元のフォルダ(world/DIM-1、world/DIM1)。PrimaryLevelData.shifuLoadDimensionData が入れる。
-    // それ以外(vanilla のとき、主世界、createWorld の世界)の世界データでは null。
-    // 1.21.1 の Shifu は paper-world.yml を Level の構築子(patches/wire/net-minecraft-world-level-Level.rules)で読む。ServerLevel の
-    // 欄が入る前なので、世界データからフォルダを引く(dev.shifu.event.ShifuBootstrap.worldConfigFolder)。
+    // per-world のネザー・エンドの世界データが持つ、次元のフォルダ(world/DIM-1、world/DIM1)。PrimaryLevelData.shifuLoadDimensionData が入れる。
+    // それ以外(vanilla のとき、オーバーワールド、createWorld の世界)の世界データでは null。
+    // 1.21.1 の Shifu は paper-world.yml を Level のコンストラクタ(patches/wire/net-minecraft-world-level-Level.rules)で読む。ServerLevel の
+    // フィールドが入る前なので、世界データからフォルダを引く(dev.shifu.event.ShifuBootstrap.worldConfigFolder)。
     public java.nio.file.Path shifuDimensionFolder;
 
 // PrimaryLevelData.shifuSetWorld @1.18.1..1.21.11
     // per-world のとき、この世界データを使う世界を入れ、読んであった PDC を World へ渡す。2 回目からは何もしない。
-    // 呼ぶ所は hand の ServerLevel.shifuAttachWorldData(ServerLevel の構築子)。Paper の setWorld と同じ。
+    // 呼ぶ所は hand の ServerLevel.shifuAttachWorldData(ServerLevel のコンストラクタ)。Paper の setWorld と同じ。
     public void shifuSetWorld(final net.minecraft.server.level.ServerLevel world) {
         if (this.shifuWorld != null) {
             return;
@@ -70,7 +70,7 @@
     }
 
 // PrimaryLevelData.shifuLoadDimensionData @1.21.9..1.21.11
-    // per-world の地獄・果ての世界データ。次元のフォルダ(world/DIM-1、world/DIM1)の level.dat を読み、無ければサーバーの設定から
+    // per-world のネザー・エンドの世界データ。次元のフォルダ(world/DIM-1、world/DIM1)の level.dat を読み、無ければサーバーの設定から
     // 新しく作る。名前を Paper の世界の名前(world_nether など)にし、MOD の情報を入れる。Paper の PaperWorldLoader.loadInitialWorlds が
     // 世界ごとに行うことと同じで、Paper は世界ごとのフォルダ(world_nether)の level.dat を読む。level.dat の BukkitValues は
     // shifuPdc に控える(Paper は LevelStorageSource.getLevelDataAndDimensions で控える)。
@@ -229,7 +229,7 @@
     // Paper 1.17.1 が MinecraftServer.loadWorld で世界ごとに行うことと同じで、Paper は世界ごとのフォルダ(world_nether)の level.dat を読む。
     // 読み方も Paper 1.17.1 と同じで、LevelStorageAccess.getDataTag と同じ読み方(PrimaryLevelData.shifuReadLevelData)を、Paper と同じ
     // 引数で作った ops(vanilla の Main が作ったもの。dev.shifu.event.ShifuBootstrap.registryOps)とデータパックの設定
-    // (MinecraftServer.datapackconfiguration)で次元のフォルダに行う。1.17.1 の MinecraftServer に registryreadops の欄は無く、
+    // (MinecraftServer.datapackconfiguration)で次元のフォルダに行う。1.17.1 の MinecraftServer に registryreadops のフィールドは無く、
     // Paper は loadWorld の中で ops を作る。
     // 1.17.1 の getDataTag は lifecycle を取らない。
     // level.dat が読めなければ level.dat_old を読み、どちらも読めなければサーバーの設定から作る。Paper 1.17.1 も同じで、起動は止まらない。
@@ -401,7 +401,7 @@
 
 // PrimaryLevelData.shifuReadBukkitValues @1.18.1..1.20.2
     // file(level.dat)の Data.BukkitValues(World の PDC)。無ければ null。Paper は level.dat の読み手で、Data の compound の
-    // BukkitValues を世界データの欄 pdc に持たせる。vanilla の読み手は BukkitValues を見ないので、同じファイルを読み直す
+    // BukkitValues を世界データのフィールド pdc に持たせる。vanilla の読み手は BukkitValues を見ないので、同じファイルを読み直す
     // (hand の ServerLevel.shifuLoadWorldPdc と同じ読み方)。読めなければ、vanilla の getLevelData と同じく UncheckedIOException を投げる。
     public static Tag shifuReadBukkitValues(final java.nio.file.Path file) {
         try {
@@ -538,7 +538,7 @@
 // PrimaryLevelData.shifuSaveTo @1.20.4..1.21.11
     // この世界データを folder の level.dat に書く。vanilla の LevelStorageAccess.saveDataTag と同じ書き方で、書く先だけが違う
     // (一時ファイルに書いてから level.dat を置き換え、前の中身を level.dat_old に残す)。フォルダが無ければ作る。
-    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world のネザー・エンド)。
     public void shifuSaveTo(final java.nio.file.Path folder, final RegistryAccess registries, final @Nullable CompoundTag singlePlayerTag) {
         final CompoundTag root = new CompoundTag();
         root.put("Data", this.createTag(registries, singlePlayerTag));
@@ -605,7 +605,7 @@
     // Paper 1.16.5 が loadWorld に写したものと
     // 同じ式で、vanilla の Main とは bonusChest の見方だけが違う(Paper は起動の引数を名前で見る。中身は同じ)。
     // データパックの設定も Paper と同じく MinecraftServer.datapackconfiguration。1.16.5 の生成の設定は server.properties を読んだときに
-    // 作ってある DedicatedServerProperties.worldGenSettings の欄で、Paper も同じ欄を使う。
+    // 作ってある DedicatedServerProperties.worldGenSettings のフィールドで、Paper も同じフィールドを使う。
     private static PrimaryLevelData shifuCreateLevelData(final MinecraftServer server) {
         final LevelSettings settings;
         final net.minecraft.world.level.levelgen.WorldGenSettings generatorSettings;
@@ -630,7 +630,7 @@
     // Paper 1.16.1 が loadWorld に写したものと
     // 同じ式で、vanilla の Main とは bonusChest の見方だけが違う(Paper は起動の引数を名前で見る。中身は同じ)。
     // データパックの設定も Paper と同じく MinecraftServer.datapackconfiguration。1.16.1 の生成の設定は server.properties を読んだときに
-    // 作ってある DedicatedServerProperties.worldGenSettings の欄で、Paper も同じ欄を使う。
+    // 作ってある DedicatedServerProperties.worldGenSettings のフィールドで、Paper も同じフィールドを使う。
     private static PrimaryLevelData shifuCreateLevelData(final MinecraftServer server) {
         final LevelSettings settings;
         final net.minecraft.world.level.levelgen.WorldGenSettings generatorSettings;
@@ -652,7 +652,7 @@
 // PrimaryLevelData.shifuSaveTo @1.16.2..1.18.2
     // この世界データを folder の level.dat に書く。vanilla の LevelStorageAccess.saveDataTag と同じ書き方で、書く先だけが違う
     // (一時ファイルに書いてから level.dat を置き換え、前の中身を level.dat_old に残す)。フォルダが無ければ作る。
-    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world の地獄・果て)。
+    // 呼ぶ所は hand の ServerLevel.shifuSaveLevelDat(per-world のネザー・エンド)。
     // 1.18.2 の saveDataTag は File の API で書く。
     public void shifuSaveTo(final java.nio.file.Path folder, final RegistryAccess registries, final @Nullable CompoundTag singlePlayerTag) {
         final CompoundTag root = new CompoundTag();
@@ -686,11 +686,11 @@
     }
 
 // PrimaryLevelData.shifuDataFolder @1.16.1..1.21.11
-    // per-world の地獄・果ての世界データを読むフォルダ。次元のフォルダ(world/DIM-1、world/DIM1)に level.dat も level.dat_old も
-    // 無く、次元のフォルダと主世界の level.dat があるときは、主世界のフォルダ(次元のフォルダの親)を返す。それ以外は次元のフォルダ。
+    // per-world のネザー・エンドの世界データを読むフォルダ。次元のフォルダ(world/DIM-1、world/DIM1)に level.dat も level.dat_old も
+    // 無く、次元のフォルダとオーバーワールドの level.dat があるときは、オーバーワールドのフォルダ(次元のフォルダの親)を返す。それ以外は次元のフォルダ。
     // vanilla の世界を per-world に切り替えたときがこれに当たる。サーバーの設定から作ると、level-seed が空なら起動ごとに変わる
-    // 種になり、主世界の種で作ってあったチャンクと、新しく作るチャンクの種がずれる。Paper も同じとき(world_nether が無く、
-    // world/DIM-1 と world/level.dat がある)は、主世界の level.dat を世界のフォルダへ写して読む。
+    // 種になり、オーバーワールドの種で作ってあったチャンクと、新しく作るチャンクの種がずれる。Paper も同じとき(world_nether が無く、
+    // world/DIM-1 と world/level.dat がある)は、オーバーワールドの level.dat を世界のフォルダへ写して読む。
     // 読んだ世界データは次元のフォルダの level.dat に書く(ServerLevel.shifuSaveLevelDat)ので、次からはそちらを読む。
     public static java.nio.file.Path shifuDataFolder(final java.nio.file.Path folder) {
         if (java.nio.file.Files.isDirectory(folder)

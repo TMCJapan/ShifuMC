@@ -1,12 +1,12 @@
 # Paper が書き換えているが、Shifu では vanilla のまま使うファイル。
 #
 # rule が触らないファイルは Paper のファイルがそのまま compile に載る(tools/shifu.py env の TOUCHED_ONLY)。
-# ここに書いたものは、触っていなくても vanilla の木から写す(tools/make/env.sh の shifu_stage_tree)。
+# ここに書いたものは、触っていなくても vanilla のツリーから写す(tools/make/env.sh の shifu_stage_tree)。
 # Paper の書き換えが vanilla の宣言の型や返り値を替えていて、そのままでは Shifu の
 # vanilla のクラスと噛み合わないもの。tick の経路(湧き・AI・レッドストーン)は
 # 挙動の一致のためにも vanilla のまま。
 #
-#     <vanilla の木の相対パス>
+#     <vanilla のツリーの相対パス>
 #
 # 1.19.4 からの差:
 #   Services.java は 1.18.2 に無い(1.19.1 から)。
@@ -19,10 +19,10 @@ net/minecraft/network/CipherDecoder.java
 net/minecraft/network/CipherEncoder.java
 net/minecraft/server/dedicated/DedicatedPlayerList.java
 net/minecraft/server/dedicated/DedicatedServerSettings.java
-# CraftBukkit は WorldUpgrader に次元の型の鍵を渡す形に替えている。vanilla の Main.forceUpgrade は Level の鍵を渡す
+# CraftBukkit は WorldUpgrader に次元の型のキーを渡す形に替えている。vanilla の Main.forceUpgrade は Level のキーを渡す
 net/minecraft/util/worldupdate/WorldUpgrader.java
 net/minecraft/world/entity/Marker.java
-# 1.17.1 は rule が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のまま組む
+# 1.17.1 は rule が Goal を触らない。Paper の Goal.getFlags() は OptimizedSmallEnumSet で、vanilla のままコンパイルする
 # WrappedGoal(EnumSet を返す上書き)と噛み合わない
 net/minecraft/world/entity/ai/goal/Goal.java
 net/minecraft/world/entity/ai/goal/GoalSelector.java
@@ -33,7 +33,7 @@ net/minecraft/world/entity/ai/sensing/PlayerSensor.java
 net/minecraft/world/entity/ai/behavior/WorkAtComposter.java
 net/minecraft/world/entity/animal/Fox.java
 net/minecraft/world/level/NaturalSpawner.java
-# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数のメソッドが無い)。vanilla のまま組む
+# Paper の CaveVines.use は摘んだ相手を取る 4 引数に替えてある(1.17.1 は 3 引数のメソッドが無い)。vanilla のままコンパイルする
 # Fox / CaveVinesBlock / CaveVinesPlantBlock は vanilla の 3 引数のメソッドを呼ぶ
 net/minecraft/world/level/block/CaveVines.java
 net/minecraft/world/level/block/OreBlock.java
@@ -50,23 +50,23 @@ net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java
 net/minecraft/world/entity/ai/navigation/GroundPathNavigation.java
 net/minecraft/world/entity/ai/navigation/WallClimberNavigation.java
 # 1.16.5: Paper のファイルは、mojang の名前に写したときの重なり(局所変数とラムダの引数が同じ名前になる SummonCommand)や、
-# Paper が足した別名の上書き(EndPodiumFeature / SpikeFeature の place、LootPoolEntryContainer)で組めない。触らないので vanilla のまま組む
+# Paper が足した別名の上書き(EndPodiumFeature / SpikeFeature の place、LootPoolEntryContainer)でコンパイルできない。触らないので vanilla のままコンパイルする
 net/minecraft/server/commands/SummonCommand.java
 net/minecraft/world/level/levelgen/feature/EndPodiumFeature.java
 net/minecraft/world/level/levelgen/feature/SpikeFeature.java
 net/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer.java
 # 1.16.5: CraftBukkit は PortalShape の createPortalInfo に引数を足し、createPortalBlocks を createPortal(UseOnContext) に替えている。
-# vanilla の Entity と BaseFireBlock は vanilla のメソッドを呼ぶので、vanilla のまま組む
+# vanilla の Entity と BaseFireBlock は vanilla のメソッドを呼ぶので、vanilla のままコンパイルする
 net/minecraft/world/level/portal/PortalShape.java
 # 1.16.4: Paper のファイルは spigot の名前のまま残った ServerPlayer.b(ServerLevel, TeleportCause) を呼ぶ(生成器は 1 文字の名前を写さない)。
-# 触らないので vanilla のまま組む
+# 触らないので vanilla のままコンパイルする
 net/minecraft/world/level/block/EndPortalBlock.java
 # 1.16.4: Paper のファイルの PortalForcer は findPortal(BlockPos, int) を足し、findPortalAround を Paper の設定の半径で探す形に替えている。
-# rule が触らないと Paper のファイルで組まれて公式のバイトコードに戻るので、閉包が写した Entity.a(Paper の findOrCreatePortal)が呼ぶ
-# findPortal(BlockPos, int) が無いと LinkCheck が出した。vanilla のまま組み、足りない宣言は閉包に足させる
+# rule が触らないと Paper のファイルでコンパイルされて公式のバイトコードに戻るので、閉包が写した Entity.a(Paper の findOrCreatePortal)が呼ぶ
+# findPortal(BlockPos, int) が無いと LinkCheck が出した。vanilla のままコンパイルし、足りない宣言は閉包に足させる
 net/minecraft/world/level/portal/PortalForcer.java
-# Paper の RegionFile は mojang の名前に写すと Spigot の欄 file(File)と vanilla の欄 file(FileChannel)が重なり、
-# Paper のファイルのままでは組めない。
+# Paper の RegionFile は mojang の名前に写すと Spigot のフィールド file(File)と vanilla のフィールド file(FileChannel)が重なり、
+# Paper のファイルのままではコンパイルできない。
 net/minecraft/world/level/chunk/storage/RegionFile.java
-# 1.16.4: Paper のファイルは save() を消して b(boolean) に替えている。vanilla のまま組む DedicatedServer は save() を呼ぶ。
+# 1.16.4: Paper のファイルは save() を消して b(boolean) に替えている。vanilla のままコンパイルする DedicatedServer は save() を呼ぶ。
 net/minecraft/server/players/GameProfileCache.java

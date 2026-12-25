@@ -1,7 +1,7 @@
 # アダプタ層の書き換え。vanilla の行ではない。
 
-# 1.16.5 の CraftBukkit は ServerLevel に欄 worldDataServer(PrimaryLevelData)を足し、構築子で入れて読み書きする。
-# vanilla の ServerLevel に欄は無いので、vanilla の serverLevelData を読む形に戻す。下の rule はそのあとの形に当たる
+# 1.16.5 の CraftBukkit は ServerLevel にフィールド worldDataServer(PrimaryLevelData)を足し、コンストラクタで入れて読み書きする。
+# vanilla の ServerLevel にフィールドは無いので、vanilla の serverLevelData を読む形に戻す。下の rule はそのあとの形に当たる
 # (1.17.1 からは CraftBukkit も serverLevelData の型を狭めて使っていて、rule はその形に合わせて書いてある)。
 # 天気の setter は serverLevelData の側にもある(nether / end の DerivedLevelData では何もしない。vanilla と同じ)
 versions: 1.16.1..1.16.5
@@ -76,7 +76,7 @@ replace:
 with:
     ((world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) world.getServer().getWorldData()).worldGenOptions()
 
-# 同上。1.21.11 の vanilla は LevelSettings.hardcore が public な欄なので、そのまま書ける
+# 同上。1.21.11 の vanilla は LevelSettings.hardcore が public なフィールドなので、そのまま書ける
 versions: 1.16.1..1.20.1
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace @1.16.1:
@@ -114,7 +114,7 @@ with @1.21.3..1.21.8:
     net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
     // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
     // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
-    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // プレイヤーへの packet)をここで作る。ServerLevel.explode を通らないので、そこに差し込んだ
     // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
     // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
     // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
@@ -147,7 +147,7 @@ with @1.21.9..1.21.10:
     net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
     // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
     // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
-    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // プレイヤーへの packet)をここで作る。ServerLevel.explode を通らないので、そこに差し込んだ
     // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
     // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
     // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
@@ -180,7 +180,7 @@ with @1.21.11..26.2:
     net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
     // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
     // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
-    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // プレイヤーへの packet)をここで作る。ServerLevel.explode を通らないので、そこに差し込んだ
     // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
     // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
     // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
@@ -213,7 +213,7 @@ with @26.3:
     net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
     // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
     // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
-    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // プレイヤーへの packet)をここで作る。ServerLevel.explode を通らないので、そこに差し込んだ
     // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
     // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
     // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
@@ -247,7 +247,7 @@ with @26.4.1..:
     net.minecraft.world.entity.Entity entity = (source == null) ? null : ((CraftEntity) source).getHandle();
     // vanilla の explode は void で爆発を返さない。ServerExplosion を返す explode0 と wasCanceled は Paper の追加。
     // vanilla の ServerLevel.explode と同じ手順(BlockInteraction を決める、ServerExplosion.explode、近くの
-    // プレイヤーへの packet)をここで組む。ServerLevel.explode を通らないので、そこに差し込んだ
+    // プレイヤーへの packet)をここで作る。ServerLevel.explode を通らないので、そこに差し込んだ
     // explosionCancelled もここで読み、取り消されたら packet を送らず false を返す(Paper と同じ戻り値)。
     // BLOCK は上の STANDARD の置き換えからだけ来る(発生源が無く、壊す)。CraftBukkit の STANDARD は常に DESTROY で、
     // vanilla の BLOCK は blockExplosionDropDecay で DESTROY_WITH_DECAY になり、ドロップが減っていた。
@@ -292,7 +292,7 @@ with @1.21.3..:
 # 発生源が無く壊す爆発(上の BLOCK)。CraftBukkit の STANDARD は常に DESTROY だが、vanilla の Level.explode は
 # BLOCK を blockExplosionDropDecay で DESTROY_WITH_DECAY にするので、ドロップが減っていた。
 # vanilla の Level.explode(13 引数)と ServerLevel.explode と同じ手順(Explosion を作る、explode、
-# finalizeExplosion(false)、近くのプレイヤーへの packet)を DESTROY で組む。DESTROY は interactsWithBlocks が
+# finalizeExplosion(false)、近くのプレイヤーへの packet)を DESTROY で作る。DESTROY は interactsWithBlocks が
 # true なので clearToBlow は通らない。取り消しは Shifu が Explosion.finalizeExplosion に差し込んだ
 # ShifuEvents.explode が wasCanceled に書く。
 # 読んだ位置: vanilla-src/minecraft/java/net/minecraft/world/level/Level.java:641-671、
@@ -324,7 +324,7 @@ replace:
 with:
     Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
     // canCollide を取る clip は Paper が BlockGetter に足したもの。vanilla の clip(ClipContext) の走査を写して述語だけ足す。
-    // 1.21.4 の Paper も通り抜けられるブロックを無視するかの旗から ClipContext.Block を選ぶ(局所変数は nmsHitResult)
+    // 1.21.4 の Paper も通り抜けられるブロックを無視するかのフラグから ClipContext.Block を選ぶ(局所変数は nmsHitResult)
     final ClipContext clipContext = new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toNMS(fluidCollisionMode), CollisionContext.empty());
     final HitResult nmsHitResult;
     if (canCollide == null) {
@@ -356,7 +356,7 @@ replace:
 with:
     Vec3 endPos = startPos.add(dir.getX(), dir.getY(), dir.getZ());
     // canCollide を取る clip は Paper が BlockGetter に足したもの。vanilla の clip(ClipContext) の走査を写して述語だけ足す。
-    // 1.21.10 の Paper は通り抜けられるブロックを無視するかの旗から ClipContext.Block を選ぶ
+    // 1.21.10 の Paper は通り抜けられるブロックを無視するかのフラグから ClipContext.Block を選ぶ
     final ClipContext clipContext = new ClipContext(startPos, endPos, ignorePassableBlocks ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE, CraftFluidCollisionMode.toFluid(fluidCollisionMode), CollisionContext.empty());
     final HitResult hitResult;
     if (canCollide == null) {
@@ -389,13 +389,13 @@ replace:
 with @26.1.1..:
     public void setHardcore(boolean hardcore) {
         // ServerLevelData.setHardcore は Paper の追加。vanilla の ServerLevelData にも WritableLevelData にも無い。
-        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで組み直す。
+        // hardcore は PrimaryLevelData.settings(LevelSettings は record)の中にあるので、ここで作り直す。
         //
-        // vanilla の nether / end の serverLevelData は主世界の PrimaryLevelData を包んだ
+        // vanilla の nether / end の serverLevelData はオーバーワールドの PrimaryLevelData を包んだ
         // DerivedLevelData で、読み出しの isHardcore() も包んだ先(サーバーで 1 つ)を返す。
         // 書き込みだけ落とすと setHardcore(true) のあとの isHardcore() が false のままになるので、
         // 読み出しと同じ所へ書く。他の rule と同じ落とし方。
-        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world の地獄・果て)は、
+        // 自分の世界データ(PaperLevelOverrides)を持つ世界(createWorld で作った世界、world-data = per-world のネザー・エンド)は、
         // Paper と同じくその世界の難易度の設定へ書く(PaperLevelOverrides.setHardcore。読み出しの isHardcore も同じものを読む)。
         // 読んだ位置: paper-server/src/main/java/org/bukkit/craftbukkit/CraftWorld.java:1500
         if (this.world.serverLevelData instanceof io.papermc.paper.world.saveddata.PaperLevelOverrides overrides) {
@@ -439,7 +439,7 @@ with:
         });
     }
 
-# CraftWorld の構築子が this.world.paperConfig() を 4 回読む
+# CraftWorld のコンストラクタが this.world.paperConfig() を 4 回読む
 versions: 1.21.3..
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace @1.21.3..26.3:
@@ -484,7 +484,7 @@ with:
     ((this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) ? (net.minecraft.world.level.storage.PrimaryLevelData) this.world.serverLevelData : (net.minecraft.world.level.storage.PrimaryLevelData) this.world.getServer().getWorldData()).worldGenOptions()
 count @1.21.5..1.21.11: 2
 
-# 同上。1.21.11 の vanilla は LevelSettings.hardcore が public な欄なので、そのまま書ける
+# 同上。1.21.11 の vanilla は LevelSettings.hardcore が public なフィールドなので、そのまま書ける
 versions: 1.20.2..1.21.11
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -502,7 +502,7 @@ with:
     return this.world.bukkitName; // Shifu - vanilla は次元でフォルダを分けないので、名前は ServerLevel が持つ
 
 # 世界ごとのスポーン。vanilla の nether / end の serverLevelData は DerivedLevelData で、setSpawn / getSharedSpawnPos が
-# 主世界のものへ通る。主世界以外は ServerLevel の次元別ファイルに保存して読む。
+# オーバーワールドのものへ通る。オーバーワールド以外は ServerLevel の次元別ファイルに保存して読む。
 versions: ..1.21.8
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace @..1.15.2,1.17..1.21.8:
@@ -521,9 +521,9 @@ file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     world.levelData.setSpawn(new BlockPos(x, y, z));
 with @..1.15.2:
-    if (world.levelData instanceof net.minecraft.world.level.storage.DerivedLevelData) { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } else { world.levelData.setSpawn(new BlockPos(x, y, z)); } // Shifu - 主世界以外は次元フォルダへ永続化
+    if (world.levelData instanceof net.minecraft.world.level.storage.DerivedLevelData) { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } else { world.levelData.setSpawn(new BlockPos(x, y, z)); } // Shifu - オーバーワールド以外は次元フォルダへ永続化
 with @1.16.1:
-    if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.levelData.setSpawn(new BlockPos(x, y, z)); } else { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } // Shifu - 主世界以外は次元フォルダへ永続化
+    if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.levelData.setSpawn(new BlockPos(x, y, z)); } else { world.shifuSetSpawn(new BlockPos(x, y, z), 0.0F); } // Shifu - オーバーワールド以外は次元フォルダへ永続化
 
 # Paper 1.18.1 は向きを levelData から読む(getSharedSpawnAngle は 1.18.2 から)
 versions: 1.16.4..1.18.1
@@ -553,12 +553,12 @@ replace @1.19.3..1.20.1:
 replace @1.20.2..1.21.8:
     this.world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); // Paper - use ServerLevel#setDefaultSpawnPos
 with @1.16.2..1.20.1:
-    if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(world); world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(world, shifuBefore); } // Shifu - 主世界以外は次元フォルダへ永続化。SpawnChangeEvent は主世界なら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
+    if (world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(world); world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(world, shifuBefore); } // Shifu - オーバーワールド以外は次元フォルダへ永続化。SpawnChangeEvent はオーバーワールドなら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
 with @1.20.2..1.21.8:
-    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(this.world); this.world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(this.world, shifuBefore); } // Shifu - 主世界以外は次元フォルダへ永続化。SpawnChangeEvent は主世界なら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
+    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.setDefaultSpawnPos(new BlockPos(x, y, z), angle); } else { final Location shifuBefore = dev.shifu.event.PlayerEvents.spawnBefore(this.world); this.world.shifuSetSpawn(new BlockPos(x, y, z), angle); dev.shifu.event.PlayerEvents.spawnChanged(this.world, shifuBefore); } // Shifu - オーバーワールド以外は次元フォルダへ永続化。SpawnChangeEvent はオーバーワールドなら vanilla の setDefaultSpawnPos に差し込んだ所で出るので、こちらでも同じ 2 つを呼ぶ
 
-# setKeepSpawnInMemory も世界のスポーンから ticket を立てる。同じく主世界以外は ServerLevel の
-# 次元別ファイルの方を見る(見ないと、地獄の spawn を動かしたあとの外し方が主世界の座標になる)。
+# setKeepSpawnInMemory も世界のスポーンから ticket を立てる。同じくオーバーワールド以外は ServerLevel の
+# 次元別ファイルの方を見る(見ないと、ネザーの spawn を動かしたあとの外し方がオーバーワールドの座標になる)。
 versions: ..1.16.5
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace @..1.14:
@@ -572,8 +572,8 @@ with @..1.14:
 with @1.14.1..1.16.5:
     BlockPos prevSpawn = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.getSharedSpawnPos(); // Shifu
 
-# 難易度とハードコア。DerivedLevelData の setDifficulty は何もせず、getDifficulty と isHardcore は主世界のものを読む。
-# 主世界の LevelData(3 つの次元で 1 つ)に書く
+# 難易度とハードコア。DerivedLevelData の setDifficulty は何もせず、getDifficulty と isHardcore はオーバーワールドのものを読む。
+# オーバーワールドの LevelData(3 つの次元で 1 つ)に書く
 versions: ..1.15.2
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -589,7 +589,7 @@ with:
     (this.world.getLevelData() instanceof net.minecraft.world.level.storage.DerivedLevelData ? this.world.getServer().getLevel(net.minecraft.world.level.dimension.DimensionType.OVERWORLD).getLevelData() : this.world.getLevelData()).setHardcore(hardcore); // Shifu
 
 # CraftBukkit 1.15.1 の CraftWorld.dropItem は Level.getServer()(CraftBukkit が足した CraftServer を返すメソッド)を呼ぶ。
-# mojang の名前では vanilla の ServerLevel.getServer()(MinecraftServer)と重なるので、Shifu の木では getCraftServer
+# mojang の名前では vanilla の ServerLevel.getServer()(MinecraftServer)と重なるので、Shifu のツリーでは getCraftServer
 versions: ..1.15.1
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -597,20 +597,20 @@ replace:
 with:
     return new CraftItem(this.world.getCraftServer(), entity); // Shifu
 
-# World.getChunkAt(x, z) の返り値。Paper は LevelChunk の構築子が入れる欄 bukkitChunk をそのまま返すが、
-# Shifu の LevelChunk は vanilla の構築子のままで欄は null のまま。
+# World.getChunkAt(x, z) の返り値。Paper は LevelChunk のコンストラクタが入れるフィールド bukkitChunk をそのまま返すが、
+# Shifu の LevelChunk は vanilla のコンストラクタのままでフィールドは null のまま。
 # 初めて聞かれたときに作る getBukkitChunk(patches/hand の LevelChunk.java.add)を通す。
 versions: ..1.15.1
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     return this.world.getChunkSource().getChunk(x, z, true).bukkitChunk;
 with:
-    return this.world.getChunkSource().getChunk(x, z, true).getBukkitChunk(); // Shifu - 欄は構築子で入らない
+    return this.world.getChunkSource().getChunk(x, z, true).getBukkitChunk(); // Shifu - フィールドはコンストラクタで入らない
 
-# 1.14.3 の Paper の getChunkAtAsync は getChunkAtGen を通し、欄を直に読まないので rule は要らない
+# 1.14.3 の Paper の getChunkAtAsync は getChunkAtGen を通し、フィールドを直に読まないので rule は要らない
 
 # 1.14.2 の Paper は GameRules の型の表を LinkedHashMap に替え、それを返す getGameRules() を足している(Optimize GameRules)。
-# GameRules は後処理で公式に戻り、その宣言が消える(LinkCheck)。GameRules は vanilla の木から組み(versions/<バージョン>/vanilla-files.txt)、
+# GameRules は後処理で公式に戻り、その宣言が消える(LinkCheck)。GameRules は vanilla のツリーからコンパイルし(versions/<バージョン>/vanilla-files.txt)、
 # 3 つとも keySet / containsKey / get しか使わないので、vanilla の表(method_8354、TreeMap)を読む
 versions: ..1.14.2
 file: org/bukkit/craftbukkit/CraftWorld.java
@@ -633,7 +633,7 @@ replace:
 with:
     return this.convert(rule, GameRules.method_8354().get(rule.getName()).method_8368()); // Shifu
 
-# getChunkAtAsync も欄を直に読む(1.15.1)
+# getChunkAtAsync もフィールドを直に読む(1.15.1)
 versions: 1.14.4..1.15.1
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -648,8 +648,8 @@ replace:
 with:
     ret.complete(chunk == null ? null : chunk.getBukkitChunk()); // Shifu
 
-# setKeepSpawnInMemory も世界のスポーンから ticket を立てる。同じく主世界以外は ServerLevel の
-# 次元別ファイルの方を見る(見ないと、地獄の spawn を動かしたあとの外し方が主世界の座標になる)。
+# setKeepSpawnInMemory も世界のスポーンから ticket を立てる。同じくオーバーワールド以外は ServerLevel の
+# 次元別ファイルの方を見る(見ないと、ネザーの spawn を動かしたあとの外し方がオーバーワールドの座標になる)。
 versions: 1.17..1.19.4
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -675,7 +675,7 @@ with:
 # loadChunk(x, z, generate=false) の「ディスクにあるか」の下見。Paper は ChunkMap.regionFileCache(RegionFileStorage)から
 # RegionFile を取って hasChunk を見るが、Shifu の ChunkStorage.regionFileCache は宣言(shim)だけで誰も入れないので null で、
 # 読み込まれていないチャンクでここに来ると NullPointerException で落ちていた。入れたとしても、vanilla の RegionFileStorage は
-# IOWorker の糸だけが触る前提で鍵が無く、main から regionCache を触ると IOWorker と重なる(Paper は自分のメソッドを synchronized にしている)。
+# IOWorker のスレッドだけが触る前提でロックが無く、main から regionCache を触ると IOWorker と重なる(Paper は自分のメソッドを synchronized にしている)。
 # 下見は外し、すぐ下の getChunk(x, z, EMPTY, true) の結果で決める。vanilla の EMPTY の段はディスクから読むだけで
 # (無ければ空の ProtoChunk)、ImposterProtoChunk / LevelChunk でなければ false を返すところは Paper の行のまま残る。
 # 読んだ位置: Paper-Server HEAD src/main/java/org/bukkit/craftbukkit/CraftWorld.java:612
@@ -720,15 +720,15 @@ replace @1.19.3..1.20.6:
 with:
     // Shifu - RegionFile の下見は外す(regionFileCache は null。下の EMPTY の読み込みで決まる)
 
-# World.getChunkAt(x, z) の返り値。Paper は LevelChunk の構築子が入れる欄 bukkitChunk をそのまま返すが、
-# Shifu の LevelChunk は vanilla の構築子のままで欄は null のまま(null の Chunk が返っていた)。
+# World.getChunkAt(x, z) の返り値。Paper は LevelChunk のコンストラクタが入れるフィールド bukkitChunk をそのまま返すが、
+# Shifu の LevelChunk は vanilla のコンストラクタのままでフィールドは null のまま(null の Chunk が返っていた)。
 # 初めて聞かれたときに作る getBukkitChunk(patches/hand の LevelChunk.java.add)を通す。
 versions: 1.15.2..1.19.3
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     return chunk.bukkitChunk;
 with:
-    return chunk.getBukkitChunk(); // Shifu - 欄は構築子で入らない
+    return chunk.getBukkitChunk(); // Shifu - フィールドはコンストラクタで入らない
 
 # Paper は世界ごとに LevelStorage を持ち、その uid.dat を読む。vanilla は 3 つの次元で 1 つの LevelStorage なので
 # UUID が同じになり、addWorld が重複として弾く。次元ごとに作った ServerLevel.uuid を読む(patches/wire)。
@@ -790,7 +790,7 @@ with:
     return this.world.shifuPvpSet ? this.world.pvpMode : this.world.getServer().isPvpAllowed(); // Shifu - 印の無い世界はサーバーの pvp
 
 # 世界ごとのスポーン。vanilla の nether / end の serverLevelData は DerivedLevelData で、setSpawn / getRespawnData が
-# 主世界のものへ通る(次元ごと書き換わり、新しいプレイヤーが nether に参加した)。主世界以外は次元別ファイルへ保存する。
+# オーバーワールドのものへ通る(次元ごと書き換わり、新しいプレイヤーが nether に参加した)。オーバーワールド以外は次元別ファイルへ保存する。
 versions: 1.21.9..1.21.11
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
@@ -820,17 +820,17 @@ with:
         Mth.wrapDegrees(yaw),
         Mth.wrapDegrees(pitch)
     );
-    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(shifuRespawn); } else { this.world.shifuSetSpawn(shifuRespawn); } // Shifu - 主世界以外は次元フォルダへ永続化
+    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(shifuRespawn); } else { this.world.shifuSetSpawn(shifuRespawn); } // Shifu - オーバーワールド以外は次元フォルダへ永続化
 
 versions: 1.21.11
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
 with:
-    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - 主世界以外は次元フォルダへ永続化
+    if (this.world.serverLevelData instanceof net.minecraft.world.level.storage.PrimaryLevelData) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - オーバーワールド以外は次元フォルダへ永続化
 
 # 世界ごとのスポーン。vanilla の nether / end の serverLevelData は DerivedLevelData で、setSpawn / getRespawnData が
-# 主世界のものへ通る。Multiverse-Core が起動時に世界ごとに setSpawnLocation するので、主世界のスポーンが
+# オーバーワールドのものへ通る。Multiverse-Core が起動時に世界ごとに setSpawnLocation するので、オーバーワールドのスポーンが
 # nether(0, 128, 0)に書き換わり、新しいプレイヤーが nether に参加していた(9-25 の 26.2 の bot。level.dat の
 # spawn.dimension が minecraft:the_nether)。DerivedLevelData の世界だけ ServerLevel.shifuSpawn(hand)へ置き、
 # 次元フォルダへ保存する。CraftServer.createWorld で作った世界は PaperLevelOverrides(世界ごとの SavedData)を
@@ -845,18 +845,18 @@ with:
     final var respawnData = this.world.shifuGetSpawn() != null ? this.world.shifuGetSpawn() : this.world.serverLevelData.getRespawnData(); // Shifu
 
 # 26.1.1 の Paper は ServerLevel.setRespawnData を呼び、それを世界ごとに書く形へ書き換えている。vanilla の
-# ServerLevel.setRespawnData は主世界の欄(worldData.overworldData())を書くので、主世界だけそちらへ通し
-# (SpawnChangeEvent はそこに差し込んである)、ほかは 26.2 と同じく世界ごとの欄へ書く
+# ServerLevel.setRespawnData はオーバーワールドのフィールド(worldData.overworldData())を書くので、オーバーワールドだけそちらへ通し
+# (SpawnChangeEvent はそこに差し込んである)、ほかは 26.2 と同じく世界ごとのフィールドへ書く
 versions: 26.1.1
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
 with:
-    if (this.world == this.world.getServer().overworld()) { this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとの欄へ
+    if (this.world == this.world.getServer().overworld()) { this.world.setRespawnData(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとのフィールドへ
 
 versions: 26.1.2..
 file: org/bukkit/craftbukkit/CraftWorld.java
 replace:
     this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
 with:
-    if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとの欄へ
+    if (!(this.world.serverLevelData instanceof net.minecraft.world.level.storage.DerivedLevelData)) { this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } else { this.world.shifuSetSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch)); } // Shifu - nether / end は世界ごとのフィールドへ

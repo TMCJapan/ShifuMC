@@ -6,7 +6,7 @@
 #
 # 告知の文を組み立てる式を引数に渡すと、登録が無くても必ず評価される。
 # silentJoin / silentQuit を先に見て短絡させ、登録が無いときは
-# vanilla と同じ命令列にする。
+# vanilla と同じバイトコードにする。
 
 # PlayerJoinEvent
 file: net/minecraft/server/players/PlayerList.java
@@ -216,7 +216,7 @@ anchor:
 insert:
     dev.shifu.event.ShifuEvents.silentTeleport(this.connection);
 
-# PlayerTeleportEvent(別の世界へ)と PlayerTeleportEndGatewayEvent。門・エンダーパールで次元を移る直前。
+# PlayerTeleportEvent(別の世界へ)と PlayerTeleportEndGatewayEvent。ポータル・エンダーパールで次元を移る直前。
 # 取り消されたら何もせずに null を返す。行き先が変われば、作り直した行き先で changeDimension を呼び直す。
 # teleportTo(ServerLevel, ...) から来たときは先の rule で出し終えているので、発火層が出さない。
 # 読んだ位置(Paper 1.21.1): Paper-Server の net/minecraft/server/level/ServerPlayer.java(changeDimension)
@@ -1083,7 +1083,7 @@ insert @1.21.3..:
 #
 # changeGameModeForPlayer の先頭、「同じモードなら何もしない」の判定の手前。同じモードなら
 # 発火しない(Paper と同じ。Paper は判定のあとで出す)。判定のあとに置いていたときは、同じモードへの
-# /gamemode や CraftPlayer.setGameMode で、置いた理由と ServerPlayer が欄に残った。
+# /gamemode や CraftPlayer.setGameMode で、置いた理由と ServerPlayer がフィールドに残った。
 # 理由は CraftPlayer.setGameMode(PLUGIN)と /gamemode(COMMAND)が呼ぶ直前に置く。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/level/ServerPlayerGameMode.java.patch(PlayerGameModeChangeEvent)

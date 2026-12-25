@@ -1,11 +1,11 @@
-// 1.17.1 以前の Shifu のサーバー(shifu-server.jar)を組む。dist.sh が -I で渡す。
+// 1.17.1 以前の Shifu のサーバー(shifu-server.jar)をビルドする。dist.sh が -I で渡す。
 //
 //     ./gradlew -I tools/make/prebundler.gradle :Paper-Server:shifuPrebundlerJar -x :Paper-Server:compileJava
 //
-// 1.18 からは paperweight の createMojmapPaperclipJar が paperclip 3 の jar を組む。paperclip 3 は
+// 1.18 からは paperweight の createMojmapPaperclipJar が paperclip 3 の jar をビルドする。paperclip 3 は
 // vanilla の bundler の中の server-<バージョン>.jar に差分を当てる作りで、1.17.1 以前の server.jar
-// (ライブラリを抱えた 1 つの jar)には当てる先が無い。paperweight 1.2.0 にも組む段が無い。
-// ここでは paperclip 3 と同じ並べ方の jar を組み、差分の元だけを「落とした server.jar の全体」
+// (ライブラリを抱えた 1 つの jar)には当てる先が無い。paperweight 1.2.0 にもビルドする段が無い。
+// ここでは paperclip 3 と同じ並べ方の jar をビルドし、差分の元だけを「落とした server.jar の全体」
 // (patches.list の元のパスが *)にする。当てるのは起動側の dev.shifu.launcher.PreBundler。
 //
 // 中身:
@@ -16,7 +16,7 @@
 //
 // paper-<バージョン>.jar は、後処理(tools/make/postcompile.sh)を済ませた classes と resources、
 // paperweight が mojang の名前に写した公式の jar(minecraft.jar。vanilla の資源も入っている)のうち
-// 組んでいないクラスを重ね、CraftBukkit をバージョン付きのパッケージに写したもの。
+// コンパイルしていないクラスを重ね、CraftBukkit をバージョン付きのパッケージに写したもの。
 
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
@@ -50,7 +50,7 @@ gradle.projectsEvaluated {
         group = 'shifu'
         archiveFileName.set("paper-${mcVersion}.jar")
         destinationDirectory.set(server.layout.buildDirectory.dir('shifu'))
-        // 組んだクラスが先。公式のクラスは組んでいないものだけが入る
+        // コンパイルしたクラスが先。公式のクラスはコンパイルしていないものだけが入る
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         from(server.sourceSets.main.output)
         // paperweight 1.2.0 の minecraft.jar は mojang の名前のクラスと vanilla の資源(data/、assets/、version.json)を持つ
@@ -58,7 +58,7 @@ gradle.projectsEvaluated {
         configurations = []
         exclude('META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
 
-        // Bukkit.getVersion() の前半。BUILD_NUMBER の無い手元の Paper 1.17.1 と同じ形の git-Paper-"<Paper の木の HEAD の 7 桁>"
+        // Bukkit.getVersion() の前半。BUILD_NUMBER の無い手元の Paper 1.17.1 と同じ形の git-Paper-"<Paper のツリーの HEAD の 7 桁>"
         // (CraftServer がこの jar の manifest から読む。patches/adapter/org-bukkit-craftbukkit-CraftServer-version.rules)
         def git = new ProcessBuilder('git', 'rev-parse', '--short=7', 'HEAD').directory(root.projectDir).start()
         def gitHash = git.inputStream.text.trim()
@@ -119,7 +119,7 @@ gradle.projectsEvaluated {
         dependsOn(root.project(':Paper-API').tasks.named('jar'))
         dependsOn(root.project(':Paper-MojangAPI').tasks.named('jar'))
         def out = server.layout.buildDirectory.file("shifu/shifu-server-${mcVersion}.jar")
-        // 入力を書かないと、出力が残っている間は最新とみなされて組み直さない(1.16.5 で古いクラスのまま配った)
+        // 入力を書かないと、出力が残っている間は最新とみなされてコンパイルし直さない(1.16.5 で古いクラスのまま配った)
         inputs.file(server.tasks.named('shifuServerJar').flatMap { it.archiveFile })
         inputs.files(server.configurations.runtimeClasspath)
         outputs.file(out)

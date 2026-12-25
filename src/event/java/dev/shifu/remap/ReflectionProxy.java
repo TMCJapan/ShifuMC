@@ -16,7 +16,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * Spigot 向けのプラグインが reflection で欄・メソッド・クラスを名前で引くところの代わり。
+ * Spigot 向けのプラグインが reflection でフィールド・メソッド・クラスを名前で引くところの代わり。
  * {@link PluginRemapper} が Class.getDeclaredField("h")、MethodHandles.Lookup.findVirtual、
  * Class.forName、Field.getName などの呼び出しをここへ向け直す。
  * 名前が難読化名(spigot 側)なら mojang 名に写してから引き、写せなければそのまま引く
@@ -24,7 +24,7 @@ import org.objectweb.asm.Type;
  *
  * <p>親を辿って候補を出すところは、候補を 1 つ選んで終わりにせず、順に引いてみて
  * 通ったものを返す。getField / getMethod / find* は public なものしか返さないので、
- * 先に当たった親の非 public な同名の欄を選ぶと、実際には継承している public な方を
+ * 先に当たった親の非 public な同名のフィールドを選ぶと、実際には継承している public な方を
  * 取り逃がす。
  */
 public final class ReflectionProxy {
@@ -146,7 +146,7 @@ public final class ReflectionProxy {
 
     // ------------------------------------------------------------ Field / Method の名前
 
-    /** getDeclaredFields() で並べた欄の名前を難読化名と突き合わせるプラグインのため。 */
+    /** getDeclaredFields() で並べたフィールドの名前を難読化名と突き合わせるプラグインのため。 */
     public static String getName(final Field field) {
         final String owner = field.getDeclaringClass().getName().replace('.', '/');
         if (!server(owner)) {
@@ -166,7 +166,7 @@ public final class ReflectionProxy {
         return spigot != null ? spigot : method.getName();
     }
 
-    /** サーバーのクラスか。プラグイン自身のメソッドを並べるだけの呼び出しで引数の記述子を組まないため。 */
+    /** サーバーのクラスか。プラグイン自身のメソッドを並べるだけの呼び出しで引数の記述子を作らないため。 */
     private static boolean server(final String internalName) {
         return internalName.startsWith("net/minecraft/") || internalName.startsWith("com/mojang/")
                 || internalName.startsWith("org/bukkit/craftbukkit/");

@@ -4,7 +4,7 @@
 # 形は player.rules と同じ。vanilla の行は残し、前後に差し込む。
 # 「囲む」形では、アンカーの最初の行の前に `if (...) {`、最後の行の後に `}` を置く。
 # 囲みたい文の直後が vanilla の `}` だけのときは、その `}` に自分の if を閉じさせ、
-# insert-after で vanilla の塊を閉じ直す(Bat.hurtServer)。
+# insert-after で vanilla のコードブロックを閉じ直す(Bat.hurtServer)。
 
 # ============================================================ Entity
 
@@ -704,7 +704,7 @@ insert-after:
     }
 count: 2
 
-# 眠る。setResting(true) は構築子にもあるので、if の行から 3 行で定める。
+# 眠る。setResting(true) はコンストラクタにもあるので、if の行から 3 行で定める。
 # 閉じ `}` を先に足し、開き `if (...) {` をあとで足す(先に開きを足すと 3 行のアンカーが崩れる)。
 file: net/minecraft/world/entity/ambient/Bat.java
 vars: level above
@@ -1828,8 +1828,8 @@ insert-after:
 # ============================================================ ポーション
 
 # WaterBottleSplashEvent・PotionSplashEvent・LingeringPotionSplashEvent。割れた位置を置いてから、
-# applyWater の本体、applySplash の効果を与える塊、雲を世界に入れる行を囲む。1.21.4 は ThrownPotion が
-# 水・飛沫・残留の 3 つを持ち、applySplash も makeAreaOfEffectCloud も割れた位置を受けないので、枝の前で置く。
+# applyWater の本体、applySplash の効果を与えるコードブロック、雲を世界に入れる行を囲む。1.21.4 は ThrownPotion が
+# 水・飛沫・残留の 3 つを持ち、applySplash も makeAreaOfEffectCloud も割れた位置を受けないので、分岐の前で置く。
 #
 # 読んだ位置(Paper 1.21.4): paper-server patches/sources/net/minecraft/world/entity/projectile/ThrownPotion.java.patch
 # hand の splash(...)(vanilla の onHit の本体の写し)と取り違えないよう、
@@ -2026,7 +2026,7 @@ insert-after @26.3..:
         return;
     }
 
-# PotionSplashEvent。効果を与える塊を囲む。
+# PotionSplashEvent。効果を与えるコードブロックを囲む。
 versions: ..1.21.4
 file: net/minecraft/world/entity/projectile/ThrownPotion.java
 vars: entitiesOfClass effectSource
@@ -2065,7 +2065,7 @@ insert @1.21.4:
     if (!dev.shifu.event.EntityEvents.potionSplashListening()
         || dev.shifu.event.EntityEvents.potionSplash(this, level, effects, $entitiesOfClass, entity, this.getEffectSource())) {
 
-# PotionSplashEvent。効果を与える塊を囲む。
+# PotionSplashEvent。効果を与えるコードブロックを囲む。
 versions: 1.21.5..
 file @1.21.5..1.21.10: net/minecraft/world/entity/projectile/ThrownSplashPotion.java
 file @1.21.11..: net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java
@@ -2280,7 +2280,7 @@ insert:
     }
 
 # EntityCombustByBlockEvent に載せる「燃やしたブロック」を覚える。
-# Paper は Entity.lastLavaContact という欄に同じものを入れる。入れるのは登録があるときだけ。
+# Paper は Entity.lastLavaContact というフィールドに同じものを入れる。入れるのは登録があるときだけ。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/Entity.java.patch:1708
 versions: 1.16.1..1.21.11
@@ -2310,7 +2310,7 @@ insert-after:
     }
 
 # EntityCombustByBlockEvent に載せる「燃やしたブロック」を覚える。
-# Paper は Entity.lastLavaContact という欄に同じものを入れる。入れるのは登録があるときだけ。
+# Paper は Entity.lastLavaContact というフィールドに同じものを入れる。入れるのは登録があるときだけ。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/world/entity/EntityFluidInteraction.java.patch
 versions: 26.1.1..

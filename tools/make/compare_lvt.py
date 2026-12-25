@@ -47,7 +47,7 @@ def skip_attributes(data, at, pool, want=None):
 def method_tables(data, with_code=False):
     """class ファイル -> {(メソッド名, 署名): (局所変数の表, 行番号の一覧)}。
 
-    with_code を真にすると、値の 3 つ目に命令列(Code 属性の code)を足す。
+    with_code を真にすると、値の 3 つ目にバイトコード(Code 属性の code)を足す。
     """
     pool = parse_constant_pool(data)
     count = struct.unpack_from(">H", data, 8)[0]

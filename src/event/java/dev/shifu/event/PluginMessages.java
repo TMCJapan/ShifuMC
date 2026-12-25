@@ -46,7 +46,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
  * <p>このバージョンの {@code ServerboundCustomPayloadPacket} は本文を自分で持っている({@code getData})ので、
  * 新しいバージョンのように復号の途中で本文の控えを取る仕組みは要らない。
  *
- * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行される命令列は vanilla と同じ。
+ * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行されるバイトコードは vanilla と同じ。
  */
 // dev.shifu.event.PluginMessages @1.20.2..1.20.4
 /**
@@ -64,7 +64,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
  * 順番だけで対応させていたときは、取り出さずに戻る経路(設定フェーズ、本文 0 バイト)があるたびに
  * 以降の本文が 1 つずつずれていた。
  *
- * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行される命令列は vanilla と同じ。
+ * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行されるバイトコードは vanilla と同じ。
  */
 // dev.shifu.event.PluginMessages @1.20.5..
 /**
@@ -82,7 +82,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
  * 順番だけで対応させていたときは、取り出さずに戻る経路(設定フェーズ、本文 0 バイト)があるたびに
  * 以降の本文が 1 つずつずれていた。
  *
- * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行される命令列は vanilla と同じ。
+ * <p><b>プラグインが 1 つも入っていなければ何もしない。</b>そのときに実行されるバイトコードは vanilla と同じ。
  */
 public final class PluginMessages {
 // PluginMessages.REGISTER @1.21.11..
@@ -227,7 +227,7 @@ public final class PluginMessages {
     /**
      * 設定フェーズで受けたクライアントの名乗り。設定フェーズの listener に入れた値は本編の listener に
      * 移らないので、本編の {@code Player#getClientBrandName} が null になっていた。Paper は cookie に
-     * 成分を足して引き継ぐが、vanilla の CommonListenerCookie には無いので、接続ごとに持って構築子で入れる。
+     * 成分を足して引き継ぐが、vanilla の CommonListenerCookie には無いので、接続ごとに持ってコンストラクタで入れる。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
      * ({@code this.playerBrand = cookie.brandName()} と {@code createCookie})
@@ -240,7 +240,7 @@ public final class PluginMessages {
     /**
      * 設定フェーズで受けたクライアントの名乗り。設定フェーズの listener に入れた値は本編の listener に
      * 移らないので、本編の {@code Player#getClientBrandName} が null になっていた。Paper は cookie に
-     * 成分を足して引き継ぐが、vanilla の CommonListenerCookie には無いので、接続ごとに持って構築子で入れる。
+     * 成分を足して引き継ぐが、vanilla の CommonListenerCookie には無いので、接続ごとに持ってコンストラクタで入れる。
      *
      * <p>読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch
      * ({@code this.clientBrand = cookie.clientBrand()} と {@code createCookie})
@@ -251,7 +251,7 @@ public final class PluginMessages {
 
 // PluginMessages.joined @1.20.2..1.20.4
     /**
-     * 本編の listener ができたところ(構築子で {@code player.connection} を入れた直後)。
+     * 本編の listener ができたところ(コンストラクタで {@code player.connection} を入れた直後)。
      * 設定フェーズで受けたチャンネルの登録と名乗りを、プレイヤーに入れる。
      *
      * <p>Paper 1.20.4 は設定フェーズの時点で ServerPlayer を作っていて、その CraftPlayer に直に
@@ -288,7 +288,7 @@ public final class PluginMessages {
 
 // PluginMessages.joined @1.20.5..1.21.1
     /**
-     * 本編の listener ができたところ(構築子で {@code player.connection} を入れた直後)。
+     * 本編の listener ができたところ(コンストラクタで {@code player.connection} を入れた直後)。
      * 設定フェーズで受けたチャンネルの登録と名乗りを、プレイヤーに入れる。
      *
      * <p>Paper 1.20.6 は設定フェーズの時点で ServerPlayer を作っていて、その CraftPlayer に直に
@@ -325,7 +325,7 @@ public final class PluginMessages {
 
 // PluginMessages.joined @1.21.3
     /**
-     * 本編の listener ができたところ(構築子で {@code player.connection} を入れた直後)。
+     * 本編の listener ができたところ(コンストラクタで {@code player.connection} を入れた直後)。
      * 設定フェーズで受けたチャンネルの登録と名乗りを、プレイヤーに入れる。
      *
      * <p>Paper 1.21.6 も 1.20.6 と同じく設定フェーズの時点で ServerPlayer を作っていて、その CraftPlayer に直に
@@ -362,7 +362,7 @@ public final class PluginMessages {
 
 // PluginMessages.joined @1.21.4..1.21.6
     /**
-     * 本編の listener ができたところ(構築子で {@code player.connection} を入れた直後)。
+     * 本編の listener ができたところ(コンストラクタで {@code player.connection} を入れた直後)。
      * 設定フェーズで受けたチャンネルの登録と名乗りを、プレイヤーに入れる。
      *
      * <p>Paper 1.21.6 も 1.20.6 と同じく設定フェーズの時点で ServerPlayer を作っていて、その CraftPlayer に直に
@@ -765,7 +765,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>vanilla の {@code ServerCommonPacketListenerImpl} は自分では人を持たない
-     * (欄は本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
+     * (フィールドは本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
      * チャンネルの登録と名乗りは接続ごとに持っておき、{@link #joined} で入れる。
      * それ以外のチャンネルは渡す先の Player が無いので捨てる。
      */
@@ -858,7 +858,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>vanilla 1.20.4 の {@code ServerCommonPacketListenerImpl} は自分では人を持たない
-     * (欄は本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
+     * (フィールドは本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
      * チャンネルの登録と名乗りは接続ごとに持っておき、{@link #joined} で入れる。
      * それ以外のチャンネルは渡す先の Player が無いので捨てる。
      */
@@ -951,7 +951,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>1.20.6 の {@code ServerCommonPacketListenerImpl} は自分では人を持たない
-     * (欄は本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
+     * (フィールドは本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
      * チャンネルの登録と名乗りは接続ごとに持っておき、{@link #joined} で入れる。
      * それ以外のチャンネルは渡す先の Player が無いので捨てる。
      */
@@ -1044,7 +1044,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>vanilla の {@code ServerCommonPacketListenerImpl} は自分では人を持たない
-     * (欄は本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
+     * (フィールドは本編の listener 側にある)ので、そちらから取る。設定フェーズはまだ人がいないので、
      * チャンネルの登録と名乗りは接続ごとに持っておき、{@link #joined} で入れる。
      * それ以外のチャンネルは渡す先の Player が無いので捨てる。
      */
@@ -1598,7 +1598,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>{@code minecraft:brand} は、Messenger へ渡す前にクライアントの名乗りとして Paper の
-     * {@code clientBrandName} に入れる(Paper と同じ)。欄は private なので、listener に足した
+     * {@code clientBrandName} に入れる(Paper と同じ)。フィールドは private なので、listener に足した
      * {@code shifuClientBrandName} から書く(patches/hand/net/minecraft/server/network/ServerGamePacketListenerImpl.java.add)。
      * 読み方も Paper と同じ {@code readUtf(256)} で、{@code StringIndexOutOfBoundsException} なら {@code "illegal"} を入れる。
      * ほかの例外は外側の catch へ行き、Messenger へは渡さない(Paper はここで切る)。
@@ -1648,7 +1648,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>{@code minecraft:brand} は、Messenger へ渡す前にクライアントの名乗りとして Paper の
-     * {@code clientBrandName} に入れる(Paper と同じ)。欄は private なので、listener に足した
+     * {@code clientBrandName} に入れる(Paper と同じ)。フィールドは private なので、listener に足した
      * {@code shifuClientBrandName} から書く(patches/hand/net/minecraft/server/network/ServerGamePacketListenerImpl.java.add)。
      * 読み方も Paper と同じ {@code readUtf(256)} で、{@code StringIndexOutOfBoundsException} なら {@code "illegal"} を入れる。
      * ほかの例外は外側の catch へ行き、Messenger へは渡さない(Paper はここで切る)。
@@ -1697,7 +1697,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>{@code minecraft:brand} は、Messenger へ渡す前にクライアントの名乗りとして Paper の
-     * {@code clientBrandName} に入れる(Paper と同じ)。欄は private なので、listener に足した
+     * {@code clientBrandName} に入れる(Paper と同じ)。フィールドは private なので、listener に足した
      * {@code shifuClientBrandName} から書く(patches/hand/net/minecraft/server/network/ServerGamePacketListenerImpl.java.add)。
      * 読み方も Paper と同じ {@code readUtf(256)} で、{@code StringIndexOutOfBoundsException} なら {@code "illegal"} を入れる。
      * ほかの例外は外側の catch へ行き、Messenger へは渡さない(Paper はここで切る)。
@@ -1747,7 +1747,7 @@ public final class PluginMessages {
      * <p>Paper は読めない本文で接続を切るが、vanilla は何もしないので切らずに記録だけ残す。
      *
      * <p>{@code minecraft:brand} は、Messenger へ渡す前にクライアントの名乗りとして Paper の
-     * {@code clientBrandName} に入れる(Paper と同じ)。欄は private なので、listener に足した
+     * {@code clientBrandName} に入れる(Paper と同じ)。フィールドは private なので、listener に足した
      * {@code shifuClientBrandName} から書く(patches/hand/net/minecraft/server/network/ServerGamePacketListenerImpl.java.add)。
      * 読み方も Paper と同じ {@code readUtf(256)}。Paper 1.16.1 には {@code "illegal"} を入れる catch が無く(1.16.2 から)、
      * 例外は外側の catch へ行き、Messenger へは渡さない(Paper はここで切る)。

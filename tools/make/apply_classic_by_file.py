@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""1.21.4 より前の Paper のパッチを、ファイルごとの塊に割って当てる。
+"""1.21.4 より前の Paper のパッチを、ファイルごとのブロックに割って当てる。
 
     python tools/make/apply_classic_by_file.py <パッチの置き場> <当てる git リポジトリ>
 
@@ -10,8 +10,8 @@
 積み順がリポジトリから読めないので、どう並べても 2 割で止まる。
 
 こちらは 1053 件を並べるのをやめる。パッチを `diff --git` で割って**対象ファイルごとの
-塊**にし、当たるものから当てて、当たらなかったものを次の周回に回す。塊が要る文脈行を
-別の塊が足すなら、その塊が当たった次の周回で当たる。
+ブロック**にし、当たるものから当てて、当たらなかったものを次の周回に回す。ブロックが要る文脈行を
+別のブロックが足すなら、そのブロックが当たった次の周回で当たる。
 
 統一 diff は他のファイルを見ないので、依存は同じファイルの中で閉じている。
 並べるのは 3426 件を通してではなく、1 ファイルあたり数件で済む。
@@ -28,12 +28,12 @@
 * j が足す行を i が要る -> j が先
 * i が消す行を j が要る -> j が先
 
-そのうえで、**貸し借りの相手が当たるまで手を出さない**。落ちた塊を飛ばして次を当てると、
-次の塊が文脈行を書き換えて、落ちた塊が二度と当たらなくなる。
+そのうえで、**貸し借りの相手が当たるまで手を出さない**。落ちたブロックを飛ばして次を当てると、
+次のブロックが文脈行を書き換えて、落ちたブロックが二度と当たらなくなる。
 
 ## ハンクまで割る
 
-塊のままだと、同じパッチの中で貸し借りの向きが逆のハンクが混ざったときに輪になる。
+ブロックのままだと、同じパッチの中で貸し借りの向きが逆のハンクが混ざったときに輪になる。
 1.20.6 の MinecraftServer では `Timings-v2` と `Server-Tick-Events` が互いを待って
 10 件落ちた。落ちたファイルだけハンクまで割ってやり直すと、124 ハンク全部が入る。
 
@@ -42,8 +42,8 @@
 | 当て方 | 当たった件数 |
 |---|---|
 | `git am` に 1 件ずつ(`apply_classic_patches.py`) | パッチ 218 / 1053 |
-| ファイルごとの塊、当たる順 | 塊 3407 / 3425 |
-| 貸し借りで並べる | 塊 3413 / 3425 |
+| ファイルごとのブロック、当たる順 | ブロック 3407 / 3425 |
+| 貸し借りで並べる | ブロック 3413 / 3425 |
 | 相手を待つ + 落ちたファイルはハンクまで割る | 3499 / 3501 |
 
 `patches/api`(1274 件)は全部入る。残る 2 件は `ServerGamePacketListenerImpl` の
@@ -70,7 +70,7 @@ BINARY = re.compile(r"^GIT binary patch\s*$", re.M)
 
 
 def chunks(path):
-    """パッチを (対象ファイル, その塊の本文) に割る。"""
+    """パッチを (対象ファイル, そのブロックの本文) に割る。"""
     lines = io.open(path, encoding="utf-8", errors="replace", newline="").read().split("\n")
     out = []
     current = None
@@ -109,7 +109,7 @@ def chunks(path):
 
 
 def split_hunks(text):
-    """塊を 1 ハンクずつの差分に割る。
+    """ブロックを 1 ハンクずつの差分に割る。
 
     `git apply` はファイル単位で全か無かなので、8 個中 1 個が当たらないと残り 7 個も
     落ちる。1.20.6 の MinecraftServer では、別のパッチが文脈行を書き換えたせいで
@@ -140,7 +140,7 @@ def split_hunks(text):
 
 
 def sides(text):
-    """塊の (足す行, 消す行, 要る行)。要る行 = 文脈行と消す行。"""
+    """ブロックの (足す行, 消す行, 要る行)。要る行 = 文脈行と消す行。"""
     adds = set()
     dels = set()
     needs = set()
@@ -177,7 +177,7 @@ def sides(text):
 
 
 def deps(items):
-    """塊どうしの貸し借り。i -> i より先に当てるものの番号。
+    """ブロックどうしの貸し借り。i -> i より先に当てるものの番号。
 
     * j が足す行を i が要る  -> j が先
     * i が消す行を j が要る  -> j が先
@@ -199,7 +199,7 @@ def deps(items):
 
 
 def in_file_order(items):
-    """1 つのファイルに当たる塊を、行の貸し借りで並べる。
+    """1 つのファイルに当たるブロックを、行の貸し借りで並べる。
 
     items は (履歴での順番, パッチ名, 本文) の並び。輪になったものは元の順に残す。
     """
@@ -241,7 +241,7 @@ def in_file_order(items):
 
 def git(repo, *args):
     # Windows で git の起動が WinError 5(アクセス拒否)で落ちることがある。
-    # 1.19.4 の API パッチで 993 塊のうち 1 回だけ出た。少し待って掛け直す。
+    # 1.19.4 の API パッチで 993 ブロックのうち 1 回だけ出た。少し待って掛け直す。
     for attempt in range(5):
         try:
             return subprocess.run(["git", "-C", repo] + list(args), env=ENV,
@@ -282,10 +282,10 @@ def restore(repo, path):
 
 
 def run_units(repo, path, units):
-    """1 つのファイルに差分の塊を当てる。
+    """1 つのファイルに差分のブロックを当てる。
 
-    貸し借りの相手が当たるまでは手を出さない。**当たらなかった塊を飛ばして次を当てると、
-    次の塊が文脈行を書き換えてしまい、先の塊が二度と当たらなくなる。**1.20.6 の
+    貸し借りの相手が当たるまでは手を出さない。**当たらなかったブロックを飛ばして次を当てると、
+    次のブロックが文脈行を書き換えてしまい、先のブロックが二度と当たらなくなる。**1.20.6 の
     MinecraftServer では `Timings-v2` の文脈行を
     `Throw-exception-on-world-create-while-being-ticked` が書き換えて、10 件落ちた。
 
@@ -331,7 +331,7 @@ def run_units(repo, path, units):
 
 
 def hunk_units(items):
-    """塊をハンクごとに割って、同じ形の並びにする。"""
+    """ブロックをハンクごとに割って、同じ形の並びにする。"""
     out = []
 
     for order, name, text in items:
@@ -344,9 +344,9 @@ def hunk_units(items):
 
 
 def run_file(repo, path, items):
-    """1 つのファイルに塊を当てる。落ちたらハンクまで割ってやり直す。
+    """1 つのファイルにブロックを当てる。落ちたらハンクまで割ってやり直す。
 
-    塊のままだと、同じパッチの中で貸し借りの向きが逆のハンクが混ざったときに輪になる。
+    ブロックのままだと、同じパッチの中で貸し借りの向きが逆のハンクが混ざったときに輪になる。
     1.20.6 の MinecraftServer では `Timings-v2` と `Server-Tick-Events` が互いを待って
     10 件落ちた。ハンクまで割ると輪がほどける。
     """
@@ -386,7 +386,7 @@ def main():
                 work[target].append((rank.get(name, len(rank)), name, text))
                 total += 1
 
-    print(f"塊 {total} 件 / ファイル {len(work)} 件")
+    print(f"ブロック {total} 件 / ファイル {len(work)} 件")
     done = 0
     seen = 0
     stuck = {}
@@ -405,7 +405,7 @@ def main():
         if n % 200 == 0:
             print(f"  {n} / {len(work)} ファイル: 当たった {done} / {seen}")
 
-    print(f"  当たった {done} / {seen}(塊 {total} 件をハンクまで割った数)")
+    print(f"  当たった {done} / {seen}(ブロック {total} 件をハンクまで割った数)")
 
     if binaries:
         print(f"二値差分なので当てていない: {len(binaries)} 件 "
@@ -414,7 +414,7 @@ def main():
     left = [(t, n) for t, v in sorted(work.items()) for _, n, _ in v]
 
     if left:
-        print(f"\n当たらなかった塊: {len(left)} 件 / ファイル {len({t for t, _ in left})} 件")
+        print(f"\n当たらなかったブロック: {len(left)} 件 / ファイル {len({t for t, _ in left})} 件")
 
         for target, name in left[:30]:
             print(f"  {target}\n    {name}\n    {stuck.get((target, name), '')[:200]}")

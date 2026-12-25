@@ -1,4 +1,4 @@
-# 足したが誰も代入しない欄への配線。Paper が別のファイルや別の形で代入しているもの。
+# 足したが誰も代入しないフィールドへの配線。Paper が別のファイルや別の形で代入しているもの。
 # vanilla の行は変えていない。
 
 # Connection.protocolVersion / virtualHost。Paper は handleIntention の switch のあとで入れる。
@@ -20,7 +20,7 @@ insert-after @1.17..1.20.1:
     this.connection.protocolVersion = $packet.getProtocolVersion();
     this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost($packet.getHostName(), $packet.getPort());
 
-# 足したが誰も代入しない欄への配線。Paper が別のファイルや別の形で代入しているもの。
+# 足したが誰も代入しないフィールドへの配線。Paper が別のファイルや別の形で代入しているもの。
 # vanilla の行は変えていない。
 
 # Connection.protocolVersion / virtualHost。Paper は handleIntention の switch のあとで入れる。
@@ -86,7 +86,7 @@ anchor @1.20.5..1.21.4:
 insert:
     $mapData.id = $mapId;
 
-# LootDataManager.lootTableToKey(戦利品表から鍵を引く逆引き。CraftLootTable の鍵を探すときに読む)
+# LootDataManager.lootTableToKey(戦利品表からキーを引く逆引き。CraftLootTable のキーを探すときに読む)
 # 1.20.1 の Paper は LootTable.craftLootTable(1.20.2 から)ではなく、読み込みの終わりに逆引きの表を作る
 # 読んだ位置: Paper-Server(HEAD)src/main/java/net/minecraft/world/level/storage/loot/LootDataManager.java:108-113
 versions: 1.20..1.20.1
@@ -136,8 +136,8 @@ insert-after @1.21.11..:
         lootTable.craftLootTable = new org.bukkit.craftbukkit.CraftLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(key.identifier()), lootTable);
     }
 
-# TransientCraftingContainer.resultInventory(作業台の結果欄。CraftInventoryCrafting が読む)
-# 1.20.6 は AbstractCraftingMenu が無く、CraftingMenu が欄で作る
+# TransientCraftingContainer.resultInventory(作業台の結果スロット。CraftInventoryCrafting が読む)
+# 1.20.6 は AbstractCraftingMenu が無く、CraftingMenu がフィールドで作る
 versions: 1.20..1.21.1
 file: net/minecraft/world/inventory/CraftingMenu.java
 anchor:
@@ -147,7 +147,7 @@ insert:
 
 # InventoryMenu.player。shim の getBukkitView が読む。繋がないと
 # CraftHumanEntity.getOpenInventory() が NPE になる。
-# 2x2 の格子の持ち主と結果欄は menu-owners.rules。
+# 2x2 の格子の持ち主と結果スロットは menu-owners.rules。
 versions: ..1.21.1
 file: net/minecraft/world/inventory/InventoryMenu.java
 anchor @..1.15.2:
@@ -157,7 +157,7 @@ anchor @1.16.1..1.21.1:
 insert-after:
     this.player = inventory;
 
-# ChestMenu.player。同じく getBukkitView が読む。1.21.5 から欄の名前は inventory。
+# ChestMenu.player。同じく getBukkitView が読む。1.21.5 からフィールドの名前は inventory。
 # 読んだ位置: Paper 1.21.3 net/minecraft/world/inventory/ChestMenu.java:84、
 #   1.21.4、1.21.5、26.4.1 patches/sources/net/minecraft/world/inventory/ChestMenu.java.patch:45
 file: net/minecraft/world/inventory/ChestMenu.java
@@ -182,7 +182,7 @@ anchor:
 insert-after:
     this.player = inventory;
 
-# ShulkerBoxMenu.player。同じく getBukkitView が読む。1.21.5 から欄の名前は inventory。
+# ShulkerBoxMenu.player。同じく getBukkitView が読む。1.21.5 からフィールドの名前は inventory。
 # 読んだ位置: Paper 1.21.3 net/minecraft/world/inventory/ShulkerBoxMenu.java:41、
 #   1.21.4、1.21.5、26.4.1 patches/sources/net/minecraft/world/inventory/ShulkerBoxMenu.java.patch:34
 versions: 1.16.1..
@@ -216,7 +216,7 @@ anchor:
 insert-after:
     this.level = world;
 
-# TransientCraftingContainer.resultInventory(作業台の結果欄。CraftInventoryCrafting が読む)
+# TransientCraftingContainer.resultInventory(作業台の結果スロット。CraftInventoryCrafting が読む)
 # 読んだ位置: patches/sources/net/minecraft/world/inventory/AbstractCraftingMenu.java.patch
 versions: 1.21.3..
 file: net/minecraft/world/inventory/AbstractCraftingMenu.java

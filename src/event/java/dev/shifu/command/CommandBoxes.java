@@ -24,19 +24,19 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 26.4.1 の vanilla が構文の解析用({@code ParseBox})と補完用({@code SuggestionBox})に分けたコマンドの木に、
+ * 26.4.1 の vanilla が構文の解析用({@code ParseBox})と補完用({@code SuggestionBox})に分けたコマンドツリーに、
  * プラグインのコマンドを後から足せるようにする。
  *
- * <p>分けた木の述語と補完は {@code CommandSourceStack} を受け取らない。vanilla は {@code PermissionProviderCheck} と
+ * <p>分けたツリーの述語と補完は {@code CommandSourceStack} を受け取らない。vanilla は {@code PermissionProviderCheck} と
  * {@code CustomSuggestion} のほかを例外にする。Paper は解析の文脈に {@code CommandSourceStack} を持たせて渡す。
- * 文脈は record なので、Shifu は欄を足さずに、文脈ごとの送り手をここで持つ。プラグインの述語を 1 つも
+ * 文脈は record なので、Shifu はフィールドを足さずに、文脈ごとの送り手をここで持つ。プラグインの述語を 1 つも
  * 変換していなければ何も持たない。
  *
  * <p>読んだ位置(Paper 26.4.1): paper-server patches/sources/net/minecraft/commands/CommandBox.java.patch、
  * ParseContext.java.patch、suggestions/CustomSuggestion.java.patch
  */
 public final class CommandBoxes {
-    /** 変換したばかりの木の根と変換器。{@code CommandBox} の構築子が取り出す。 */
+    /** 変換したばかりのツリーの根と変換器。{@code CommandBox} のコンストラクタが取り出す。 */
     private record Converted(RootCommandNode<?> root, CommandBox.NodeConverter<?, ?> converter) {
     }
 
@@ -61,7 +61,7 @@ public final class CommandBoxes {
         CONVERTED.set(new Converted(root, converter));
     }
 
-    /** {@code CommandBox} の構築子から。その根を作った変換器。packet から作った木なら null。 */
+    /** {@code CommandBox} のコンストラクタから。その根を作った変換器。packet から作ったツリーなら null。 */
     @SuppressWarnings("unchecked")
     public static <I extends PermissionSetSupplier, O extends PermissionSetSupplier> CommandBox.NodeConverter<I, O> converterOf(final RootCommandNode<O> root) {
         final Converted last = CONVERTED.get();
@@ -99,7 +99,7 @@ public final class CommandBoxes {
         }
     }
 
-    /** {@code ParseContext.Simple} の構築子から。 */
+    /** {@code ParseContext.Simple} のコンストラクタから。 */
     public static void bind(final ParseContext context) {
         final CommandSourceStack sender = SENDER.get();
 

@@ -36,7 +36,7 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 			# 何を戻しているかは docs/VANILLA-PARITY.md を参照。
 			vanilla-parity = true
 
-			# 世界データの持ち方。vanilla は主世界の世界データを全ての世界で使う。
+			# 世界データの持ち方。vanilla はオーバーワールドの世界データを全ての世界で使う。
 			# per-world は Paper と同じく世界ごとに持つ。Paper の世界を持ち込むと per-world に書き換える。
 			world-data = vanilla
 
@@ -86,7 +86,7 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 	}
 
 	/**
-	 * 値を選ぶ鍵に認めない値が書かれていたら、警告を出して既定の値(並びの最初)にする。
+	 * 値を選ぶキーに認めない値が書かれていたら、警告を出して既定の値(並びの最初)にする。
 	 * これまでは黙って既定の扱いになり({@code vanilla-parity = yes} は false、{@code world-data = per_world} は vanilla)、
 	 * 書いた設定が効いていないことに気づけなかった。vanilla-parity は Boolean.parseBoolean と同じく大文字小文字を見ない。
 	 */
@@ -118,8 +118,8 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 
 	/**
 	 * Paper の世界を持ち込んだあとで {@code world-data = per-world} にする。
-	 * 鍵があればその行を書き換え、無ければ末尾に足す(この鍵が入る前のランチャが書いた shifu.properties)。
-	 * 鍵の見分け方は {@link #read} と同じ。書き換える前の値を返す(鍵が無ければ null)。
+	 * キーがあればその行を書き換え、無ければ末尾に足す(このキーが入る前のランチャが書いた shifu.properties)。
+	 * キーの見分け方は {@link #read} と同じ。書き換える前の値を返す(キーが無ければ null)。
 	 */
 	static String usePerWorldData(Path serverDir) throws IOException {
 		Path file = serverDir.resolve("shifu.properties");
@@ -156,7 +156,7 @@ record LauncherConfig(String minecraftVersion, String paperBuild, String loaderV
 	 * Windows のパスを見たままに書けるよう、エスケープを解釈しない読み方にする。
 	 *
 	 * <p>行の形はこれまで書いてきた shifu.properties と同じで、
-	 * {@code #} か {@code !} で始まる行は注記、最初の {@code =} か {@code :} までが鍵。
+	 * {@code #} か {@code !} で始まる行は注記、最初の {@code =} か {@code :} までがキー。
 	 * 行をまたぐ値(末尾のバックスラッシュ)は読まない。
 	 */
 	private static Map<String, String> read(Path file) throws IOException {

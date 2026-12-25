@@ -1,26 +1,26 @@
 # -*- coding: utf-8 -*-
-"""paperweight 1.2.0 が作った spigot → mojang の対応表に、1.16.5 以前の spigot の欄の名前を入れる。
+"""paperweight 1.2.0 が作った spigot → mojang の対応表に、1.16.5 以前の spigot のフィールドの名前を入れる。
 
     python tools/make/fix_spigot_fields.py <Paper のクローン>
 
-paperweight 1.2.0 の generateSpigotMappings は、欄の spigot の名前に mojang の名前を入れる
-(1.17 の Spigot は欄に mojang の名前を使う)。1.16.5 以前の Spigot の jar の欄は、
+paperweight 1.2.0 の generateSpigotMappings は、フィールドの spigot の名前に mojang の名前を入れる
+(1.17 の Spigot はフィールドに mojang の名前を使う)。1.16.5 以前の Spigot の jar のフィールドは、
 BuildData の members.csrg が名前を付けたものだけが spigot の名前で、残りは難読化名のまま
 (SpecialSource の --auto-member LOGGER と TOKENS が付け直すものを除く)。CraftBukkit と Paper の
-ソースもその名前で書いてある(Util.NIL_UUID は SystemUtils.b)。対応表に spigot の名前の欄が
-無いので、remapSpigotSources(Mercury)は欄を付け直さずに通し、1.16.5 の Paper-Server に
-難読化名の欄の参照が 400 件ほど残った。
+ソースもその名前で書いてある(Util.NIL_UUID は SystemUtils.b)。対応表に spigot の名前のフィールドが
+無いので、remapSpigotSources(Mercury)はフィールドを付け直さずに通し、1.16.5 の Paper-Server に
+難読化名のフィールドの参照が 400 件ほど残った。
 
-ここでは generateSpigotMappings の 2 つの出力の欄を、spigot の jar と同じ名前で書き直す。
+ここでは generateSpigotMappings の 2 つの出力のフィールドを、spigot の jar と同じ名前で書き直す。
 
 * official-spigot.tiny: 難読化名 → spigot の名前
-* spigot-mojang+yarn.tiny: spigot の名前 → mojang の名前(欄を 1 つも持たないクラスの行も足す)
+* spigot-mojang+yarn.tiny: spigot の名前 → mojang の名前(フィールドを 1 つも持たないクラスの行も足す)
 
 書き直したあとは generateSpigotMappings を飛ばして(-x generateSpigotMappings)回す。
 下流の cleanupMappings から先は入力が変わったので回り直す。
 読んだ位置: PaperMC/paperweight@v1.2.0 paperweight-lib/src/main/kotlin/tasks/GenerateSpigotMappings.kt
-(SpigotMappingsMergerHandler.addLeftFieldMapping が spigot の欄を捨て、右の mojang の欄がそのまま入る)、
-paperweight-lib/src/main/kotlin/tasks/SpigotRemapJar.kt(欄の mojang の対応を渡すのは 1.17 だけ)
+(SpigotMappingsMergerHandler.addLeftFieldMapping が spigot のフィールドを捨て、右の mojang のフィールドがそのまま入る)、
+paperweight-lib/src/main/kotlin/tasks/SpigotRemapJar.kt(フィールドの mojang の対応を渡すのは 1.17 だけ)
 """
 
 import io
@@ -34,7 +34,7 @@ TOKENS = ("if", "do")
 
 
 def read_tiny(path):
-    """tiny v2 を (見出し, [(クラスの行, [欄の行の列]) ...], その他の行) に分ける。"""
+    """tiny v2 を (見出し, [(クラスの行, [フィールドの行の列]) ...], その他の行) に分ける。"""
     lines = io.open(path, encoding="utf-8").read().split("\n")
     header = lines[0]
     classes = []
@@ -71,7 +71,7 @@ def main():
     if not os.path.exists(members):
         members = os.path.join(pw, "work", "BuildData", "mappings", info["memberMappings"])
 
-    # spigot のクラス名と難読化名の欄 → spigot の欄の名前
+    # spigot のクラス名と難読化名のフィールド → spigot のフィールドの名前
     spigot_fields = {}
 
     for line in io.open(members, encoding="utf-8"):
@@ -109,7 +109,7 @@ def main():
 
         return notch
 
-    # 難読化名 → mojang の名前(欄の型は難読化名で書いてある)
+    # 難読化名 → mojang の名前(フィールドの型は難読化名で書いてある)
     _, mojang_classes = read_tiny(os.path.join(maps, "official-mojang+yarn.tiny"))
     mojang = {}
 
@@ -137,7 +137,7 @@ def main():
                     changed += 1
 
     write_tiny(notch_spigot, header, classes)
-    print(f"official-spigot.tiny: 欄 {changed} 件を spigot の jar の名前にした")
+    print(f"official-spigot.tiny: フィールド {changed} 件を spigot の jar の名前にした")
 
     spigot_named = os.path.join(maps, "spigot-mojang+yarn.tiny")
     header, named = read_tiny(spigot_named)
@@ -157,7 +157,7 @@ def main():
             blocks[spigot_class] = block
 
         body = blocks[spigot_class][1]
-        # 元の欄の行は spigot の名前に mojang の名前が入っているので、全部作り直す
+        # 元のフィールドの行は spigot の名前に mojang の名前が入っているので、全部作り直す
         body[:] = [line for line in body if not line.startswith("\tf\t")]
 
         for (notch, desc), (name, _) in sorted(fields.items()):
@@ -165,7 +165,7 @@ def main():
             added += 1
 
     write_tiny(spigot_named, header, named)
-    print(f"spigot-mojang+yarn.tiny: 欄 {added} 件を spigot の jar の名前で書いた")
+    print(f"spigot-mojang+yarn.tiny: フィールド {added} 件を spigot の jar の名前で書いた")
     return 0
 
 

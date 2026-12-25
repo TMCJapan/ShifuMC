@@ -103,7 +103,7 @@ insert:
         self.assertEqual(entry.sha1, anchors.sha1_of(JAVA))
 
     def test_later_stage_sees_earlier_inserts(self):
-        # wire の anchor は anon を当てた後の木で照合する
+        # wire の anchor は anon を当てた後のツリーで照合する
         entries, problems = self.resolve(
             anon="file: a/A.java\nanchor:\n    void b() {\ninsert-after:\n    marker();\n",
             wire="file: a/A.java\nanchor:\n    marker();\ninsert:\n    wired();\n")
@@ -313,7 +313,7 @@ with:
 """)
         anchors.apply(self.tree, rules, entries, "26.2")
 
-        # with の共通の字下げは落とし、空行は字下げを数えるときに見ない
+        # with の共通のインデントは落とし、空行はインデントを数えるときに見ない
         self.assertEqual(self.read("a/A.java"), JAVA.replace(
             "        level.setBlock(blockPos, blockState, 3);\n",
             "        if (x) {\n            level.setBlock(blockPos, blockState, 3);\n        }\n").replace(
@@ -326,7 +326,7 @@ with:
         text = "file: b/B.java\nreplace:\n    A.SLOT\nwith:\n    A.SHIFU_SLOT\n"
 
         _, problems = self.resolve(adapter=text)
-        self.assertIn("アダプタ層の木が無い", problems[0])
+        self.assertIn("アダプタ層のツリーが無い", problems[0])
 
         rules, entries = self.lock(adapter_root=adapter, adapter=text)
         anchors.apply(self.tree, rules, entries, "26.2", adapter)

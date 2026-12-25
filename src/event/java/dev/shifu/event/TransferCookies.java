@@ -29,7 +29,7 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
  */
 public final class TransferCookies implements CraftPlayer.TransferCookieConnection {
     /**
-     * ログインの段の ServerPlayer は接続を鍵にした WeakHashMap(LOGIN_STAGE)の値になる。直に持つと、参加の前に切れた接続が
+     * ログインの段の ServerPlayer は接続をキーにした WeakHashMap(LOGIN_STAGE)の値になる。直に持つと、参加の前に切れた接続が
      * いつまでも残る。
      */
     private final WeakReference<Connection> connection;

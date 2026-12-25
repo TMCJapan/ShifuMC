@@ -1,12 +1,12 @@
-"""全バージョン共通の Java のソース(src/event、src/paper、shifu-bootstrap、shifu-events)から、バージョンごとの木を書き出す。
+"""全バージョン共通の Java のソース(src/event、src/paper、shifu-bootstrap、shifu-events)から、バージョンごとのツリーを書き出す。
 
     python tools/shifu.py src <バージョン> <出力>
 
 置き場所は unify の src/event、src/paper、shifu-bootstrap、shifu-events。どのファイルも 1 つにまとめてあり、
 バージョンで違うところに目印を付ける。目印は書式 D(.add)と同じく `// <所有クラス>.<名前> @<範囲>` の形で、
-範囲の書き方は欄の version range と同じ(tools/rules/rulefile.py の Range)。
+範囲の書き方はフィールドの version range と同じ(tools/rules/rulefile.py の Range)。
 
-ファイルの読み方。Java のファイルは、クラスの直下のメンバー(メソッド、欄、コンストラクタ、初期化子、入れ子の
+ファイルの読み方。Java のファイルは、クラスの直下のメンバー(メソッド、フィールド、コンストラクタ、初期化子、入れ子の
 クラス)と、それ以外の行に分ける。メンバーは、すぐ前の空行と、空行を挟まずに続く説明のコメントから、宣言の
 終わり(中括弧と丸括弧が閉じ、行末が `;` か `}` の行)まで。一番外の型の説明のコメント(型の宣言の行のすぐ前の
 コメント)は「型の頭」として別に扱う。
@@ -288,7 +288,7 @@ def segments(path, lines):
 
 
 class Block:
-    """統合したファイルの塊 1 つ。range が None なら全部のバージョン。lines は目印の行を除いた行。"""
+    """統合したファイルのブロック 1 つ。range が None なら全部のバージョン。lines は目印の行を除いた行。"""
 
     def __init__(self, kind, lines, range_=None, owner=None, name=None):
         # kind は member、header、line
@@ -315,7 +315,7 @@ class Source:
 
 
 def split_lines(lines, where):
-    """メンバーの外の行を、`// @<範囲>` と `// @end` で塊に分ける。"""
+    """メンバーの外の行を、`// @<範囲>` と `// @end` でブロックに分ける。"""
     blocks = [Block("line", [])]
 
     for line in lines:
@@ -359,7 +359,7 @@ def read_source(path, text):
         marks = [k for k, line in enumerate(body) if MEMBER_MARK.match(line.strip())]
 
         if segment.kind == "header":
-            # 型の頭は目印ごとに塊にする。目印が無ければ全部のバージョン
+            # 型の頭は目印ごとにブロックにする。目印が無ければ全部のバージョン
             if marks and marks[0] != 0:
                 raise ValueError(f"{where}: 型の頭の目印は、型の説明のコメントの最初の行に書く")
 
@@ -420,7 +420,7 @@ def load_sources(root):
     return out
 
 
-# バージョンの木を書き出す ----------------------------------------------------------------------
+# バージョンのツリーを書き出す ----------------------------------------------------------------------
 
 
 def render(source, version, mc):
@@ -434,7 +434,7 @@ def render(source, version, mc):
 
 
 def write_tree(root, version, mc, out):
-    """version のソースの木を out に書く。書いたファイルの数。"""
+    """version のソースツリーを out に書く。書いたファイルの数。"""
     sources = load_sources(root)
     count = 0
 

@@ -88,7 +88,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  * </ul>
@@ -115,7 +115,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
@@ -143,7 +143,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
@@ -171,7 +171,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
@@ -200,7 +200,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
@@ -229,7 +229,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper.yml の {@code settings.velocity-support.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
@@ -259,7 +259,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の {@code proxies.velocity.enabled} が true なら
  *       Velocity の modern forwarding。false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
  *   <li>{@code proxyOnline}: プロキシの online-mode。rule が名前から引けなかったときのオフラインの UUID の判定に足す</li>
@@ -289,7 +289,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -325,7 +325,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -364,7 +364,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -403,7 +403,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -442,7 +442,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -481,7 +481,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -517,7 +517,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -553,7 +553,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -589,7 +589,7 @@ import org.spigotmc.SpigotConfig;
  * <p>何で動くか:
  * <ul>
  *   <li>{@code handshake}: PlayerHandshakeEvent に登録があれば出す。spigot.yml の {@code settings.bungeecord} が true なら
- *       ホスト名に載った転送の値(ホスト名、住所、UUID、プロパティ)を接続に入れる</li>
+ *       ホスト名に載った転送の値(ホスト名、IP アドレス、UUID、プロパティ)を接続に入れる</li>
  *   <li>{@code offlineLogin} / {@code queryAnswer} / {@code onlineLogin}: paper-global.yml の
  *       {@code proxies.velocity.enabled} が true なら Velocity の modern forwarding。
  *       false でも、上で UUID かプロパティが入っていれば、それでプロフィールを作る</li>
@@ -1052,8 +1052,8 @@ public final class ProxyForwarding {
      * ({@code beginLogin} の末尾。LOGIN と TRANSFER の両方)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、ホスト名・住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、ホスト名・IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
      * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
@@ -1127,8 +1127,8 @@ public final class ProxyForwarding {
      * ({@code beginLogin} の末尾。LOGIN と TRANSFER の両方)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない(このバージョンの Paper はホスト名を接続に入れない)。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない(このバージョンの Paper はホスト名を接続に入れない)。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
      * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
@@ -1197,8 +1197,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後({@code handleIntention} の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
      * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
@@ -1266,8 +1266,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後({@code beginLogin} の末尾。LOGIN と TRANSFER の両方)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
      * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
@@ -1335,8 +1335,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後({@code handleIntention} の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
      * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
@@ -1404,8 +1404,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は Connection.hostname を handleIntention の頭で入れ、転送では書き換えない(挨拶の packet のホスト名だけを書き換える)。
@@ -1483,8 +1483,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
@@ -1566,8 +1566,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
@@ -1649,8 +1649,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
@@ -1732,8 +1732,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
@@ -1806,8 +1806,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
@@ -1876,8 +1876,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
@@ -1939,8 +1939,8 @@ public final class ProxyForwarding {
      * PlayerHandshakeEvent と BungeeCord の IP 転送。vanilla が login の listener を置いた直後(handleIntention の LOGIN)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      *
      * <p>このバージョンの Paper は、そのあとで ServerLoginPacketListenerImpl.hostname に(書き換えたホスト名):port を入れる。
@@ -2003,8 +2003,8 @@ public final class ProxyForwarding {
      * ({@code beginLogin} の末尾。LOGIN と TRANSFER の両方)。
      *
      * <p>PlayerHandshakeEvent は、BungeeCord が無効なら取り消した状態で出す(Paper と同じ)。プラグインが取り消しを
-     * 外したら、ホスト名・住所・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
-     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、住所、UUID、プロパティの JSON)を読み、
+     * 外したら、ホスト名・IP アドレス・UUID・プロパティを受け取り、BungeeCord の読み取りはしない。
+     * BungeeCord が有効なら、ホスト名を {@code \0} で分けた 3 つか 4 つ(ホスト名、IP アドレス、UUID、プロパティの JSON)を読み、
      * 形が違えば Paper と同じ文で切る。
      * PlayerHandshakeEvent に登録があって BungeeCord の読み取りをしなかったときは、ホスト名(プラグインが入れたならその値)が
      * 転送の形なら Paper と同じ文("Unknown data in login hostname")で切る。ただしイベントが受けなかった(取り消したまま)
@@ -2271,8 +2271,8 @@ public final class ProxyForwarding {
 // ProxyForwarding.query @..1.16.5
     /**
      * Velocity への問い合わせ。Paper と同じく本文は空(このバージョンの Paper は転送のバージョンを求めない)。
-     * このバージョンの vanilla の packet には番号と channel を渡す構築子が無い(Paper が足している)ので、
-     * vanilla の read に同じバイトを読ませて組む。送るバイトは Paper と同じ。
+     * このバージョンの vanilla の packet には番号と channel を渡すコンストラクタが無い(Paper が足している)ので、
+     * vanilla の read に同じバイトを読ませて作る。送るバイトは Paper と同じ。
      */
     private static ClientboundCustomQueryPacket query(final int transactionId) {
         final FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
@@ -2424,7 +2424,7 @@ public final class ProxyForwarding {
     }
 
 // ProxyForwarding.forwarded @1.19.3..1.21.1
-    /** Velocity の返事の本文を確かめ、住所を入れてプロフィールを読む。切ったら null。 */
+    /** Velocity の返事の本文を確かめ、IP アドレスを入れてプロフィールを読む。切ったら null。 */
     private static GameProfile forwarded(final ServerLoginPacketListenerImpl listener, final FriendlyByteBuf buf) {
         if (!VelocityProxy.checkIntegrity(buf)) {
             listener.disconnect(Component.literal("Unable to verify player details"));
@@ -2536,7 +2536,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.21.3..26.3
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2586,7 +2586,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.20.2..1.21.1
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2624,7 +2624,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.19.3..1.20.1
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2655,7 +2655,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.19.2
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2708,7 +2708,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.19.1
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2758,7 +2758,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.19
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2808,7 +2808,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.17..1.18.2
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2845,7 +2845,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @1.16.5
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2895,7 +2895,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @..1.16.4
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、受け入れへ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが合わなければ Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *
@@ -2945,7 +2945,7 @@ public final class ProxyForwarding {
 // ProxyForwarding.queryAnswer @26.4.1..
     /**
      * 問い合わせの返事({@code handleCustomQueryPacket} の頭)。Velocity の問い合わせへの返事なら、
-     * 署名を確かめて住所とプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
+     * 署名を確かめて IP アドレスとプロフィールを入れ、先へ進める。Paper と同じ文で切るのは、本文が無いとき
      * ("This server requires you to connect with Velocity.")と、署名が合わないとき("Unable to verify player details")。
      * 転送のバージョンが新しすぎれば Paper と同じく例外を投げる(vanilla の接続の例外処理が切る)。
      *

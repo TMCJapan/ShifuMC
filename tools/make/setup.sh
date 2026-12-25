@@ -1,5 +1,5 @@
 #!/bin/sh
-# mache(1.21.4 以降)の Paper の作業場を 1 から用意する。Paper のクローンと、逆コンパイルした vanilla のソースまで。
+# mache(1.21.4 以降)の Paper の作業ディレクトリを 1 から用意する。Paper のクローンと、逆コンパイルした vanilla のソースまで。
 #
 #     SHIFU_VERSION=<バージョン> sh tools/make/setup.sh            # 無ければ用意する。あれば状態だけ見る
 #     SHIFU_VERSION=<バージョン> sh tools/make/setup.sh --check    # 用意はせず、状態だけ見る

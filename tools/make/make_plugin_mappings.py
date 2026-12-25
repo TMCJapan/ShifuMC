@@ -1,11 +1,11 @@
-"""spigot 名 → mojang 名の対応表を組む(実行時にプラグインのバイトコードを写すための表)。
+"""spigot 名 → mojang 名の対応表を作る(実行時にプラグインのバイトコードを写すための表)。
 
     python tools/make/make_plugin_mappings.py <Paper の置き場> <出力ファイル>
 
-Spigot 向けに組んだプラグインのバイトコードは、クラスは Spigot の名前
-(BuildData の bukkit-<バージョン>-cl.csrg)、欄とメソッドは難読化名(official)のままで書かれている
+Spigot 向けにビルドしたプラグインのバイトコードは、クラスは Spigot の名前
+(BuildData の bukkit-<バージョン>-cl.csrg)、フィールドとメソッドは難読化名(official)のままで書かれている
 (1.18.2 の BuildData に members.csrg は無い)。Shifu は mojang 名で動く。
-official を鍵に、cl.csrg と paperweight の official-mojang+yarn.tiny を合わせて
+official をキーに、cl.csrg と paperweight の official-mojang+yarn.tiny を合わせて
 spigot 名 → mojang 名の表にする。
 
 読むもの:
@@ -14,11 +14,11 @@ spigot 名 → mojang 名の表にする。
 cl.csrg に無いクラスは official のまま(内部クラスは外側の名前から導く)。
 
 1.17.1 以前は次も読む。
-  info.json の memberMappings(members.csrg)  欄とメソッドの spigot 名。載っているものは
+  info.json の memberMappings(members.csrg)  フィールドとメソッドの spigot 名。載っているものは
       プラグインのバイトコードも spigot 名で書かれている(載っていないものは official のまま)
   info.json の packageMappings(package.srg の `./ <package>`)  既定パッケージのクラスを
       その package に移す(1.16.5 以前。cl.csrg に無い難読化名のクラスもそこに入る)
-  work/Spigot/Spigot-Server/pom.xml の relocation  Spigot は組むときに NMS をバージョン付きの
+  work/Spigot/Spigot-Server/pom.xml の relocation  Spigot はビルドするときに NMS をバージョン付きの
       package へ移す。1.16.5 は net/minecraft/(.+/)*(.*) を net/minecraft/server/v1_16_R3/$2 に
       (package を潰す)、1.15.2 以前は net.minecraft.server を net.minecraft.server.v1_15_R1 に。
       プラグインはその名前で書かれている。1.17.1 からは移さない
@@ -32,7 +32,7 @@ Spigot はその .exclude のクラスを server jar から外すのでプラグ
 
 出力(tab 区切り。名前が同じものは書かない):
   c  <spigot クラス>  <mojang クラス>
-  f  <spigot 所有クラス>  <spigot 欄名>  <spigot 記述子>  <mojang 欄名>
+  f  <spigot 所有クラス>  <spigot フィールド名>  <spigot 記述子>  <mojang フィールド名>
   m  <spigot 所有クラス>  <spigot メソッド名>  <spigot 記述子>  <mojang メソッド名>
 記述子は spigot 名で書く(プラグインの呼び出し箇所と同じ形)。
 読むのは dev.shifu.remap.PluginRemapper。
@@ -58,7 +58,7 @@ CRAFTBUKKIT_METHODS = [
 
 
 def read_tiny(path):
-    """tiny v2(official が先頭)を {official クラス: (名前, {(欄名, 記述子): 名前}, {(メソッド名, 記述子): 名前})} に読む。"""
+    """tiny v2(official が先頭)を {official クラス: (名前, {(フィールド名, 記述子): 名前}, {(メソッド名, 記述子): 名前})} に読む。"""
     classes = {}
     current = None
     with open(path, encoding="utf-8") as f:
@@ -90,7 +90,7 @@ def read_csrg(path):
 
 def read_members(path):
     """members.csrg を {(spigot 所有クラス, official 名, spigot 記述子 か None): spigot 名} に読む。
-    欄の行は記述子を持たない(所有クラス 名前 spigot 名)。"""
+    フィールドの行は記述子を持たない(所有クラス 名前 spigot 名)。"""
     members = {}
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -160,7 +160,7 @@ def main():
         return official
 
     def plugin_class(raw):
-        """プラグインが見る名前(Spigot が組むときに移したあと)。"""
+        """プラグインが見る名前(Spigot がビルドするときに移したあと)。"""
         if reloc and raw.startswith("net/minecraft/"):
             kind, prefix = reloc
             if kind == "flatten":

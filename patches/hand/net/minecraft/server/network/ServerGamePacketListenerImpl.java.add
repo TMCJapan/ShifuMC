@@ -11,7 +11,7 @@
     // internalTeleport に改名して、teleport の側に PlayerTeleportEvent を入れている。
     // Shifu は vanilla の teleport をそのまま残し、その中に発火を差し込んでいるので、
     // 発火しない印を付けてから vanilla のメソッドへ渡す。
-    // justTeleported は Paper の internalTeleport が立てる旗で、PlayerMoveEvent の中で
+    // justTeleported は Paper の internalTeleport が立てるフラグで、PlayerMoveEvent の中で
     // プラグインがテレポートさせたかの判定に使う(Paper と同じ)。
     public void internalTeleport(final PositionMoveRotation destination, final Set<Relative> relatives) {
         dev.shifu.event.ShifuEvents.silentTeleport(this);
@@ -40,7 +40,7 @@
     }
 
 // ServerGamePacketListenerImpl.hasMoved
-    // Paper が PlayerMoveEvent のために持つ欄。直前に発火した to を控え、次の from にする。
+    // Paper が PlayerMoveEvent のために持つフィールド。直前に発火した to を控え、次の from にする。
     // 生成した rule(PlayerJumpEvent)もここを読む。
     private boolean hasMoved = false;
 
@@ -108,7 +108,7 @@
     }
 
 // ServerGamePacketListenerImpl.shifuTakeJustTeleported
-    // イベントの中でテレポートしたかの旗を読んで消す。
+    // イベントの中でテレポートしたかのフラグを読んで消す。
     public boolean shifuTakeJustTeleported() {
         final boolean teleported = this.justTeleported;
         this.justTeleported = false;
@@ -153,7 +153,7 @@
     // internalTeleport に改名して、teleport の側に PlayerTeleportEvent を入れている。
     // Shifu は vanilla の teleport をそのまま残し、その中に発火を差し込んでいるので、
     // 発火しない印を付けてから vanilla のメソッドへ渡す。
-    // justTeleported は Paper の internalTeleport が立てる旗で、PlayerMoveEvent の中で
+    // justTeleported は Paper の internalTeleport が立てるフラグで、PlayerMoveEvent の中で
     // プラグインがテレポートさせたかの判定に使う(Paper と同じ)。
     public void internalTeleport(final double x, final double y, final double z,
                                  final float yRot, final float xRot,
@@ -190,7 +190,7 @@
 // ServerGamePacketListenerImpl.teleport @1.17..1.17.1
     // CraftBukkit の teleport(Location)。CraftPlayer.teleport(同じ世界の中)と Paper の PlayerList が呼ぶ。
     // vanilla にも teleport があるので shim は拾わない。Paper のメソッドは発火せずに internalTeleport で動かし、
-    // 乗り物から降ろす(最後の旗が true)。
+    // 乗り物から降ろす(最後のフラグが true)。
     public void teleport(final org.bukkit.Location dest) {
         this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(),
                 java.util.Collections.emptySet(), true);
@@ -205,7 +205,7 @@
 // ServerGamePacketListenerImpl.a @1.17..1.17.1
     // CraftBukkit 1.17.1 の理由付きのテレポート(1.18.2 からは teleport と呼ぶ)。PlayerTeleportEvent を
     // 出してから internalTeleport で動かす。shim はこの名前を写さないので、Paper と同じ本体をここに書く。
-    // Paper はイベントを cserver(構築子で入れる欄)から出すが、Shifu の構築子は vanilla のままでその欄は
+    // Paper はイベントを cserver(コンストラクタで入れるフィールド)から出すが、Shifu のコンストラクタは vanilla のままでそのフィールドは
     // 空なので Bukkit.getPluginManager() から出す。
     // 呼ぶのは ShifuEvents.playerTeleport だけ(vanilla の teleport の先頭で、登録があるとき)。
     public boolean a(double d0, double d1, double d2, float f, float f1, Set<ClientboundPlayerPositionPacket.RelativeArgument> set,
@@ -244,7 +244,7 @@
     }
 
 // ServerGamePacketListenerImpl.a @..1.16.5
-    // CraftBukkit 1.16.5 / 1.17.1 の理由付きのテレポート(1.18.2 からは teleport と呼ぶ。1.16.5 は降ろすかの旗を取らない)。PlayerTeleportEvent を
+    // CraftBukkit 1.16.5 / 1.17.1 の理由付きのテレポート(1.18.2 からは teleport と呼ぶ。1.16.5 は降ろすかのフラグを取らない)。PlayerTeleportEvent を
     // 出してから internalTeleport で動かす。shim はこの名前を写さないので、Paper と同じ本体をここに書く。
     public boolean a(double d0, double d1, double d2, float f, float f1, Set<ClientboundPlayerPositionPacket.RelativeArgument> set,
                      org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) { // CraftBukkit - Return event status
@@ -286,9 +286,9 @@
     // internalTeleport に改名して、teleport の側に PlayerTeleportEvent を入れている。
     // Shifu は vanilla の teleport をそのまま残し、その中に発火を差し込んでいるので、
     // 発火しない印を付けてから vanilla のメソッドへ渡す。
-    // justTeleported は Paper の internalTeleport が立てる旗で、PlayerMoveEvent の中で
+    // justTeleported は Paper の internalTeleport が立てるフラグで、PlayerMoveEvent の中で
     // プラグインがテレポートさせたかの判定に使う(Paper と同じ)。
-    // 1.19.3 の相対移動の旗は ClientboundPlayerPositionPacket.RelativeArgument
+    // 1.19.3 の相対移動のフラグは ClientboundPlayerPositionPacket.RelativeArgument
     // (net.minecraft.world.entity.RelativeMovement は 1.19.4 から)。
     public void internalTeleport(final double x, final double y, final double z,
                                  final float yRot, final float xRot,
@@ -299,7 +299,7 @@
     }
 
     // Paper は「乗り物から降ろすか」(ClientboundPlayerPositionPacket の最後の引数)も取る。
-    // vanilla の teleport にも同じ旗を取るメソッドがあるので、そこへ渡す。
+    // vanilla の teleport にも同じフラグを取るメソッドがあるので、そこへ渡す。
     public void internalTeleport(final double x, final double y, final double z,
                                  final float yRot, final float xRot,
                                  final java.util.Set<ClientboundPlayerPositionPacket.RelativeArgument> relatives,
@@ -390,7 +390,7 @@
     }
 
 // ServerGamePacketListenerImpl.shifuClientBrandName @1.16.1..1.20.1
-    // クライアントの名乗り(minecraft:brand)を Paper の欄 clientBrandName へ入れる。欄は private なので、
+    // クライアントの名乗り(minecraft:brand)を Paper のフィールド clientBrandName へ入れる。フィールドは private なので、
     // 発火層(dev.shifu.event.PluginMessages.handle)が書くための口。
     public void shifuClientBrandName(final String brand) {
         this.clientBrandName = brand;

@@ -6,8 +6,8 @@
 # UnknownCommandEvent
 #
 # 登録があるときは vanilla の 2 つの送信(生の失敗文、位置の文)を飛ばし、
-# 位置の文を組み終えたところで 1 つにまとめて発火する(Paper と同じ文)。
-# 位置の文を組まない経路(入力が無い例外)では、その分岐に入らないときに発火する。
+# 位置の文を作り終えたところで 1 つにまとめて発火する(Paper と同じ文)。
+# 位置の文を作らない経路(入力が無い例外)では、その分岐に入らないときに発火する。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(UnknownCommandEvent)
 file: net/minecraft/commands/Commands.java
@@ -99,7 +99,7 @@ insert-after @26.4.1..:
         dev.shifu.event.PlayerEvents.unknownCommand($sender, command.commandString(), e, $context);
     }
 
-# AsyncPlayerSendCommandsEvent / PlayerCommandSendEvent。木を送る直前(同期)
+# AsyncPlayerSendCommandsEvent / PlayerCommandSendEvent。ツリーを送る直前(同期)
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(PlayerCommandSendEvent)
 file @..26.3: net/minecraft/commands/Commands.java
@@ -1445,7 +1445,7 @@ insert @1.21.4..1.21.11:
 # 以前は PlayerHandshakeEvent の登録があるときだけ PlayerEvents.handshake が入れていたので、
 # ふだんは空のままだった。
 # 読むのは ShifuEvents の AsyncPlayerPreLoginEvent と PlayerLoginEvent の発火だけなので、
-# どちらかに登録があるときに入れる。登録が無ければ handleIntention は vanilla の命令列のまま。
+# どちらかに登録があるときに入れる。登録が無ければ handleIntention は vanilla のバイトコードのまま。
 #
 # 読んだ位置: paper-server patches/sources/net/minecraft/server/network/ServerHandshakePacketListenerImpl.java.patch:28
 file: net/minecraft/server/network/ServerHandshakePacketListenerImpl.java

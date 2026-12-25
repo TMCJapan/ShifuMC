@@ -134,7 +134,7 @@ public final class FrameFix {
                 try {
                     ClassReader reader = new ClassReader(before);
                     // reader を渡すと、触っていないメソッドは元の bytes(元の frame ごと)を写して済ませるので、
-                    // frame が計算し直されない。渡さずに組み直す
+                    // frame が計算し直されない。渡さずにコンパイルし直す
                     ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES) {
                         @Override
                         protected String getCommonSuperClass(String a, String b) {

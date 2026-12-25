@@ -1,13 +1,13 @@
 # アダプタ層の書き換え。vanilla の行ではない。
 
 # 以下は、Paper が「vanilla の Component を null にした packet を作り、
-# Paper が足した欄に BaseComponent[] の文を入れて write に読ませる」形。
-# Shifu の write は vanilla なので欄は読まれず、文が null のまま飛ぶ。
-# ClientboundChatPacket は patches/hand で構築子を足し、呼ぶ側をそちらへ向ける。
+# Paper が足したフィールドに BaseComponent[] の文を入れて write に読ませる」形。
+# Shifu の write は vanilla なのでフィールドは読まれず、文が null のまま飛ぶ。
+# ClientboundChatPacket は patches/hand でコンストラクタを足し、呼ぶ側をそちらへ向ける。
 # ChatType と送り主の UUID は元のまま。
 #
 # 1.16.5 にある adventure の sendMessage / sendActionBar / タブ一覧の頭と足 / showTitle の rule は、ここには無い。
-# 1.16.4 の Paper に adventure は無く、タブ一覧は欄 header / footer に vanilla の Component を入れる
+# 1.16.4 の Paper に adventure は無く、タブ一覧はフィールド header / footer に vanilla の Component を入れる
 
 # 1.16.4 の Paper は IChatBaseComponent.ChatSerializer の別名 jsonToComponent を呼ぶ。写すと
 # BaseComponent.ChatSerializer の形で残り、どちらも mojang の名前では見つからない。vanilla の Component.Serializer.fromJson へ向ける
@@ -19,8 +19,8 @@ with:
     net.minecraft.network.chat.Component.Serializer.fromJson(
 count: 2
 
-# BaseComponent[] を送る 2 つ。Paper 1.15.2 は欄(components)に入れて write を書き換えるが、Shifu の write は vanilla なので、
-# patches/hand の構築子で vanilla の Component へ直してから送る
+# BaseComponent[] を送る 2 つ。Paper 1.15.2 はフィールド(components)に入れて write を書き換えるが、Shifu の write は vanilla なので、
+# patches/hand のコンストラクタで vanilla の Component へ直してから送る
 versions: ..1.15.2
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 replace:
@@ -48,9 +48,9 @@ with:
 # アダプタ層の書き換え。vanilla の行ではない。
 
 # 以下 14 件は、Paper が「vanilla の Component を null にした packet を作り、
-# Paper が足した欄に adventure / BaseComponent[] の文を入れて write に読ませる」形。
-# Shifu の write は vanilla なので欄は読まれず、文が null のまま飛ぶ。
-# patches/hand で packet に構築子を足し、呼ぶ側をそちらへ向ける。
+# Paper が足したフィールドに adventure / BaseComponent[] の文を入れて write に読ませる」形。
+# Shifu の write は vanilla なのでフィールドは読まれず、文が null のまま飛ぶ。
+# patches/hand で packet にコンストラクタを足し、呼ぶ側をそちらへ向ける。
 # ChatType と送り主の UUID、title の位置は元のまま。
 
 # sendActionBar(BaseComponent[])
@@ -212,11 +212,11 @@ replace:
 with:
     ClientboundChatPacket packet = new ClientboundChatPacket(components, net.minecraft.network.chat.ChatType.getForIndex((byte) position.ordinal()), sender == null ? Util.NIL_UUID : sender);
 
-# 1.18.2 ではここで仮想の境界(Player.setWorldBorder)の入れ外しを ServerPlayer の欄に写していた。
+# 1.18.2 ではここで仮想の境界(Player.setWorldBorder)の入れ外しを ServerPlayer のフィールドに写していた。
 # 1.17.1 の Paper にその API は無い
 
-# 1.16.5 の BaseComponent[] の表題と行動の文。Paper は ClientboundSetTitlesPacket に BaseComponent[] の構築子を足すが、
-# Shifu はそれを static の shifuOf として足している(patches/hand。構築子にすると vanilla の構築子の行が曖昧になる)
+# 1.16.5 の BaseComponent[] の表題と行動の文。Paper は ClientboundSetTitlesPacket に BaseComponent[] のコンストラクタを足すが、
+# Shifu はそれを static の shifuOf として足している(patches/hand。コンストラクタにすると vanilla のコンストラクタの行が曖昧になる)
 versions: 1.16.1..1.16.5
 file: org/bukkit/craftbukkit/entity/CraftPlayer.java
 replace:
@@ -269,7 +269,7 @@ with:
 
 # ServerPlayer.shifuClientWorldBorder(patches/hand)を、仮想の境界(Player.setWorldBorder)の
 # 入れ外しと同じところで書く。ServerPlayer.tick は Paper の hasClientWorldBorder() の代わりに
-# この欄を見て境界を進める(patches/events/generated の ServerPlayer)。
+# このフィールドを見て境界を進める(patches/events/generated の ServerPlayer)。
 # clientWorldBorder を書き換えるのは setWorldBorder の 2 か所だけ。
 # 読んだ位置: paper-server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java:1152,1155
 versions: 1.18.2..
@@ -302,7 +302,7 @@ with:
     net.minecraft.server.players.PlayerList.shifuVisibilityChanged = true; // Shifu
 
 # リスポーンでは ShifuEvents.playerRespawned がこの CraftPlayer を新しい ServerPlayer へ
-# 付け替える(craft.setHandle(fresh))。clientWorldBorder は CraftPlayer に残るので、新しい方の欄にも写す。
+# 付け替える(craft.setHandle(fresh))。clientWorldBorder は CraftPlayer に残るので、新しい方のフィールドにも写す。
 # 写さないと、仮想の境界を入れたまま死んだプレイヤーの境界がリスポーン後に進まなくなる。
 # CraftPlayer は setHandle を持たず、CraftHumanEntity.setHandle(Player) が呼ばれる。
 # 読んだ位置: paper-server HEAD src/main/java/org/bukkit/craftbukkit/entity/CraftHumanEntity.java:100

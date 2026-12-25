@@ -1,15 +1,15 @@
 """patches の .rules と .java.add の書き方をそろえる(tools/shifu.py fmt)。
 
-.rules で直すもの: rule の間の空行(1 つ)、欄の順(ORDER)、variant の順(バージョンの古い順)、同じ中身の variant
-(1 つにまとめる)、version range の書き方、anchor / replace / with の余分な字下げ、行末の空白、ファイルの前後の空行。
-rule の順は変えない(id がファイルの中の番号)。コメントは後に続く欄と一緒に動かし、rule の頭のコメントは頭に残す。
+.rules で直すもの: rule の間の空行(1 つ)、フィールドの順(ORDER)、variant の順(バージョンの古い順)、同じ中身の variant
+(1 つにまとめる)、version range の書き方、anchor / replace / with の余分なインデント、行末の空白、ファイルの前後の空行。
+rule の順は変えない(id がファイルの中の番号)。コメントは後に続くフィールドと一緒に動かし、rule の頭のコメントは頭に残す。
 
-insert / insert-after の字下げは、そのまま木に入る字下げなので変えない(anchor の行の字下げに足される)。
-書式 C(line / unfinal / implements)の字下げは照合に使うので変えない。
+insert / insert-after のインデントは、そのままツリーに入るインデントなので変えない(anchor の行のインデントに足される)。
+書式 C(line / unfinal / implements)のインデントは照合に使うので変えない。
 method は 1 つのバージョンに何行でも当たるので、並べ替えもまとめもしない。
 
-.java.add で直すもの: 目印の行と、塊の間の空行(続いていれば 1 つ、無ければ足す)。塊の順は変えない。
-塊の後ろの空行は木に入るので、塊の間の空行が変わると、そのバージョンの lock を resolve し直すことになる。
+.java.add で直すもの: 目印の行と、ブロックの間の空行(続いていれば 1 つ、無ければ足す)。ブロックの順は変えない。
+ブロックの後ろの空行はツリーに入るので、ブロックの間の空行が変わると、そのバージョンの lock を resolve し直すことになる。
 
 書き直す前と後を読み比べ、どれかのバージョンで rule の id か中身が変わるなら ValueError。
 """
@@ -18,7 +18,7 @@ import rulefile
 
 ORDER = ("versions", "file", "vars", "method", "anchor", "replace", "line", "unfinal", "insert", "insert-after",
          "with", "implements", "count")
-# rule の頭(照合する欄)より前に書く欄
+# rule の頭(照合するフィールド)より前に書くフィールド
 BEFORE = ("versions", "file", "vars", "method")
 DEDENT = ("anchor", "replace", "with")
 
@@ -29,7 +29,7 @@ class Field:
         self.range = range_
         self.value = value
         self.body = []
-        # 欄の前のコメントの行と、その間の空行
+        # フィールドの前のコメントの行と、その間の空行
         self.notes = notes
 
 
@@ -56,7 +56,7 @@ def squeeze(lines):
 
 
 def read_rules(text, source):
-    """(rule ごとの欄の並び, 終わりのコメント)。欄と rule の区切り方は rulefile.parse と同じ。"""
+    """(rule ごとのフィールドの並び, 終わりのコメント)。フィールドと rule の区切り方は rulefile.parse と同じ。"""
     rules = []
     notes = []
     body = None
@@ -150,7 +150,7 @@ def format_rules(text, source, versions):
 
 def format_add(text, versions):
     out = []
-    # 塊の終わりかもしれない行(空行と、1 文字目からの説明)
+    # ブロックの終わりかもしれない行(空行と、1 文字目からの説明)
     gap = []
 
     for line in text.split("\n"):
@@ -196,7 +196,7 @@ def view_rules(text, source, versions):
 
 
 def view_add(text, source, versions):
-    """view_rules と同じ。塊の後ろの空行は見ない。"""
+    """view_rules と同じ。ブロックの後ろの空行は見ない。"""
     return {(block.id, version): rulefile.trim(block.lines[:]) if block.covers(version) else None
             for block in rulefile.parse_add(text, source) for version in versions}
 

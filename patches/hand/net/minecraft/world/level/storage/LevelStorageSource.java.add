@@ -5,7 +5,7 @@
     // 呼ぶのは CraftServer.createWorld(作った世界の WorldGenSettings を読む)と、Shifu では使わない
     // PaperWorldLoader.loadWorldGenSettings。Paper と同じく次元のフォルダの data から読む。本体は vanilla の 3 引数のメソッドの写しで、
     // 読む場所の式だけを Paper の式にした。vanilla のメソッド(world/data を読む)を呼んでいたときは、作った世界でも
-    // 主世界の WorldGenSettings が返り、createWorld が WorldCreator の種・構造物・型を使わなかった。
+    // オーバーワールドの WorldGenSettings が返り、createWorld が WorldCreator の種・構造物・型を使わなかった。
     // 宣言は 1 行に畳んである。改行すると先頭行が vanilla の 3 引数のメソッドと同じ文字列になり、
     // apply_shim_adds の二重挿入判定に掛かって入らない。
     public static <T extends SavedData> DataResult<T> readExistingSavedData(final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType) {
@@ -51,14 +51,14 @@
 
 // LevelStorageAccess.LevelStorageAccess @1.20..1.21.1
     // CraftBukkit は次元ごとに別のフォルダを持つ。どの次元かを持たせるだけなので、
-    // vanilla の 2 引数の構築子へ渡してから入れる
+    // vanilla の 2 引数のコンストラクタへ渡してから入れる
         LevelStorageAccess(final String directoryName, final Path path, final ResourceKey<LevelStem> dimensionType) throws IOException {
             this(directoryName, path);
             this.dimensionType = dimensionType;
         }
 
 // LevelStorageSource.getStorageFolder @1.20.6..1.21.8
-    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem の鍵)から次元のフォルダを決める。
+    // Paper の LevelStorageSource.getStorageFolder の写し。種別(LevelStem のキー)から次元のフォルダを決める。
     // 呼ぶのは種別を入れた LevelStorageAccess の getDimensionPath(patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。
     // make_shim はアダプタ層が呼ぶメンバーだけを Paper のパッチから足し、1.21.8 のアダプタ層はこれを呼ばないので、ここで足す。
     public static Path getStorageFolder(Path path, ResourceKey<LevelStem> dimensionType) {
@@ -76,7 +76,7 @@
 // LevelStorageSource.validateAndCreateAccess @1.21.3..1.21.11
     // CraftBukkit は世界ごとにフォルダを分けるので、開くときに次元の種別を渡す
     // (LevelStorageSource.java.patch:339)。vanilla の 1 引数のメソッドは種別を持たないので、
-    // 開いたあとに欄へ入れるだけにする。欄は make_shim が Paper のパッチから足している。
+    // 開いたあとにフィールドへ入れるだけにする。フィールドは make_shim が Paper のパッチから足している。
     //
     // 種別を入れた LevelStorageAccess(createWorld の世界)の getDimensionPath は、Paper と同じく種別で決める
     // (patches/wire/net-minecraft-world-level-storage-LevelStorageSource-cwlayout.rules)。

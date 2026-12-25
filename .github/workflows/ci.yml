@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   tools:
-    name: 道具の試験と構文
+    name: ツールの試験と構文
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -80,7 +80,7 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      # 起動側は Paper にも Minecraft にも依存しないので、全バージョンを単体で組める。
+      # 起動側は Paper にも Minecraft にも依存しないので、全バージョンを単体でビルドできる。
       # 中身はバージョンごとに切り出したもの(tools/make/dist.sh の「起動側」の段と同じ手順)。
       - name: 全バージョンの :shifu-bootstrap:jar
         run: |
@@ -92,16 +92,16 @@ jobs:
                   && (cd "$src" && ./gradlew -q :shifu-bootstrap:jar); then
                   echo "$version OK"
               else
-                  echo "::error::$version の起動側が組めない"
+                  echo "::error::$version の起動側がビルドできない"
                   bad=1
               fi
           done
           [ -z "$bad" ]
 
-  # 作業場の作り方が違うものから 1 つずつ選んだ 7 本。全バージョンはリリースのときに組む。
+  # 作業ディレクトリの作り方が違うものから 1 つずつ選んだ 7 本。全バージョンはリリースのときにビルドする。
   server:
     name: サーバー
-    # unify への push でも組むのは、main に入れる前に runner で動くかを見るため。main に入れたら外す
+    # unify への push でもビルドするのは、main に入れる前に runner で動くかを見るため。main に入れたら外す
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/unify'
     uses: ./.github/workflows/build.yml
     with:

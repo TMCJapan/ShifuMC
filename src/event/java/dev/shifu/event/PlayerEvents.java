@@ -225,9 +225,9 @@ public final class PlayerEvents {
 
 // PlayerEvents.commandSend @1.21.6..26.3
     /**
-     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。木を組み終えて packet を送る直前。
-     * Paper は別スレッドで組んで 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
-     * 外された名前は木から消す。
+     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。ツリーを作り終えて packet を送る直前。
+     * Paper は別スレッドで作って 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
+     * 外された名前はツリーから消す。
      *
      */
     public static void commandSend(final ServerPlayer player, final RootCommandNode<CommandSourceStack> root) {
@@ -256,9 +256,9 @@ public final class PlayerEvents {
 
 // PlayerEvents.commandSend @1.21.3
     /**
-     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。木を組み終えて packet を送る直前。
-     * Paper は別スレッドで組んで 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
-     * 外された名前は木から消す。
+     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。ツリーを作り終えて packet を送る直前。
+     * Paper は別スレッドで作って 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
+     * 外された名前はツリーから消す。
      *
      * 読んだ位置: paper-server patches/sources/net/minecraft/commands/Commands.java.patch(PlayerCommandSendEvent)
      */
@@ -288,9 +288,9 @@ public final class PlayerEvents {
 
 // PlayerEvents.commandSend @1.21.4..1.21.5
     /**
-     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。木を組み終えて packet を送る直前。
-     * Paper は別スレッドで組んで 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
-     * 外された名前は木から消す。
+     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。ツリーを作り終えて packet を送る直前。
+     * Paper は別スレッドで作って 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
+     * 外された名前はツリーから消す。
      *
      */
     public static void commandSend(final ServerPlayer player, final RootCommandNode<net.minecraft.commands.SharedSuggestionProvider> root) {
@@ -378,7 +378,7 @@ public final class PlayerEvents {
      * PlayerCommandPreprocessEvent。コマンドを実行する直前。
      *
      * <p>文が差し替えられたら、差し替えた文で vanilla の私有メソッドを呼び直して false を返す。
-     * 呼び直しの中でもう 1 度発火しないように旗で止める(Paper も同じ形)。
+     * 呼び直しの中でもう 1 度発火しないようにフラグで止める(Paper も同じ形)。
      *
      * @return vanilla の実行へ進んでよいか
      */
@@ -421,7 +421,7 @@ public final class PlayerEvents {
      * PlayerCommandPreprocessEvent。コマンドを実行する直前。
      *
      * <p>文が差し替えられたら、差し替えた文で vanilla の私有メソッドを呼び直して false を返す。
-     * 呼び直しの中でもう 1 度発火しないように旗で止める(Paper も同じ形)。
+     * 呼び直しの中でもう 1 度発火しないようにフラグで止める(Paper も同じ形)。
      *
      * @return vanilla の実行へ進んでよいか
      */
@@ -466,7 +466,7 @@ public final class PlayerEvents {
      * PlayerCommandPreprocessEvent。コマンドを実行する直前。
      *
      * <p>文が差し替えられたら、差し替えた文で vanilla の私有メソッドを呼び直して false を返す。
-     * 呼び直しの中でもう 1 度発火しないように旗で止める(Paper も同じ形)。
+     * 呼び直しの中でもう 1 度発火しないようにフラグで止める(Paper も同じ形)。
      *
      * @return vanilla の実行へ進んでよいか
      */
@@ -814,10 +814,10 @@ public final class PlayerEvents {
      * PlayerSpawnLocationEvent。参加で出る場所が決まった直後。プラグインが直した場所へ移す。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の {@code setServerLevel} はもう済んでいて、
-     * そこを戻すと木の中の並びが変わる(1.20.6 と同じ)。
+     * そこを戻すとツリーの中の並びが変わる(1.20.6 と同じ)。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -850,10 +850,10 @@ public final class PlayerEvents {
      * PlayerSpawnLocationEvent。参加で出る場所が決まった直後。プラグインが直した場所へ移す。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の {@code setServerLevel} はもう済んでいて、
-     * そこを戻すと木の中の並びが変わる(1.20.6 と同じ)。
+     * そこを戻すとツリーの中の並びが変わる(1.20.6 と同じ)。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -884,10 +884,10 @@ public final class PlayerEvents {
      * PlayerSpawnLocationEvent。参加で出る場所が決まった直後。プラグインが直した場所へ移す。
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の {@code setServerLevel} はもう済んでいて、
-     * そこを戻すと木の中の並びが変わる(1.20.6 と同じ)。
+     * そこを戻すとツリーの中の並びが変わる(1.20.6 と同じ)。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の snapTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -2212,7 +2212,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        // 1.20.1 の Paper は鍵の名前で Bukkit の型を引き、無ければ発火しない(CraftEntityType は 1.20.2 から)
+        // 1.20.1 の Paper はキーの名前で Bukkit の型を引き、無ければ発火しない(CraftEntityType は 1.20.2 から)
         final org.bukkit.entity.EntityType bukkitType =
                 org.bukkit.entity.EntityType.fromName(EntityType.getKey(type).getPath());
 
@@ -2820,7 +2820,7 @@ public final class PlayerEvents {
 // PlayerEvents.borderFinish @1.21.3..1.21.8
     /** WorldBorderBoundsChangeFinishEvent。動きが終わった tick。 */
     public static void borderFinish(final WorldBorder border, final double from, final double to, final double duration, final long remaining) {
-        // 1.21.8 の Paper は update の中で残り時間が 0 以下のときに出す(1.21.9 は終わりの枝の中)
+        // 1.21.8 の Paper は update の中で残り時間が 0 以下のときに出す(1.21.9 は終わりの分岐の中)
         if (remaining > 0L || border.world == null || !listening(io.papermc.paper.event.world.border.WorldBorderBoundsChangeFinishEvent.getHandlerList())) {
             return;
         }
@@ -4479,7 +4479,7 @@ public final class PlayerEvents {
 // PlayerEvents.mapInitialize @1.20.5..1.21.1
     /**
      * MapInitializeEvent。{@code setMapData} で置く前。
-     * 1.20.6 の {@code MapItemSavedData.mapView} は欄の初期化子で作られるので、ここでは作らない。
+     * 1.20.6 の {@code MapItemSavedData.mapView} はフィールドの初期化子で作られるので、ここでは作らない。
      */
     public static void mapInitialize(final net.minecraft.world.level.saveddata.maps.MapId id,
                                      final net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
@@ -4495,7 +4495,7 @@ public final class PlayerEvents {
 // PlayerEvents.mapInitialize @1.17..1.19.4
     /**
      * MapInitializeEvent。{@code setMapData} で置く前。
-     * 1.19.4 の {@code MapItemSavedData.mapView} は欄の初期化子で作られるので、ここでは作らない。
+     * 1.19.4 の {@code MapItemSavedData.mapView} はフィールドの初期化子で作られるので、ここでは作らない。
      */
     public static void mapInitialize(final String id,
                                      final net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
@@ -4511,8 +4511,8 @@ public final class PlayerEvents {
 // PlayerEvents.mapInitialize @1.20..1.20.4
     /**
      * MapInitializeEvent。{@code setMapData} で置く前。
-     * 1.20.4 の {@code MapItemSavedData.mapView} は欄の初期化子で作られるので、ここでは作らない。
-     * 1.20.4 の地図の鍵は MapId ではなく String。
+     * 1.20.4 の {@code MapItemSavedData.mapView} はフィールドの初期化子で作られるので、ここでは作らない。
+     * 1.20.4 の地図のキーは MapId ではなく String。
      */
     public static void mapInitialize(final String id,
                                      final net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
@@ -4528,7 +4528,7 @@ public final class PlayerEvents {
 // PlayerEvents.mapInitialize @..1.16.5
     /**
      * MapInitializeEvent。{@code setMapData} で置く前。
-     * 1.19.4 の {@code MapItemSavedData.mapView} は欄の初期化子で作られるので、ここでは作らない。
+     * 1.19.4 の {@code MapItemSavedData.mapView} はフィールドの初期化子で作られるので、ここでは作らない。
      */
     public static void mapInitialize(final String id,
                                      final net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
@@ -4537,7 +4537,7 @@ public final class PlayerEvents {
             return;
         }
 
-        // 1.16.5 の地図は自分の id を持つ(SavedData の構築子)。1.17.1 はここで欄に入れていた
+        // 1.16.5 の地図は自分の id を持つ(SavedData のコンストラクタ)。1.17.1 はここでフィールドに入れていた
         new org.bukkit.event.server.MapInitializeEvent(data.mapView).callEvent();
     }
 
@@ -5472,7 +5472,7 @@ public final class PlayerEvents {
         return new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent(
                 (org.bukkit.entity.Player) user.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack),
-                (org.bukkit.entity.Firework) firework.getBukkitEntity()).callEvent(); // 1.20.2 の構築子は手を取らない
+                (org.bukkit.entity.Firework) firework.getBukkitEntity()).callEvent(); // 1.20.2 のコンストラクタは手を取らない
     }
 
 
@@ -5481,7 +5481,7 @@ public final class PlayerEvents {
     /**
      * PlayerElytraBoostEvent。エリトラ中に花火を使う直前。
      *
-     * <p>1.19.4 の構築子は手を取らないので、{@code hand} は渡していない。
+     * <p>1.19.4 のコンストラクタは手を取らないので、{@code hand} は渡していない。
      */
     public static boolean elytraBoost(final net.minecraft.world.entity.player.Player user,
                                       final net.minecraft.world.item.ItemStack stack,
@@ -5502,7 +5502,7 @@ public final class PlayerEvents {
     /**
      * PlayerElytraBoostEvent。エリトラ中に花火を使う直前。
      *
-     * <p>1.19.4 の構築子は手を取らないので、{@code hand} は渡していない。
+     * <p>1.19.4 のコンストラクタは手を取らないので、{@code hand} は渡していない。
      */
     public static boolean elytraBoost(final net.minecraft.world.entity.player.Player user,
                                       final net.minecraft.world.item.ItemStack stack,
@@ -5639,7 +5639,7 @@ public final class PlayerEvents {
      * PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
      * 状態は登録が無くても控える(getResourcePackStatus が読む)。
      *
-     * <p>1.19.4 の構築子はパックの id を取らない。受け側も 1.19.4 に
+     * <p>1.19.4 のコンストラクタはパックの id を取らない。受け側も 1.19.4 に
      * {@code ServerCommonPacketListenerImpl} が無いので、{@code ServerPlayer} で受ける。
      */
     public static void resourcePackStatus(final ServerPlayer player, final int action) {
@@ -5661,7 +5661,7 @@ public final class PlayerEvents {
      * PlayerResourcePackStatusEvent。リソースパックの結果を受け取った直後。
      * 状態は登録が無くても控える(getResourcePackStatus が読む)。
      *
-     * <p>1.19.4 の構築子はパックの id を取らない。受け側も 1.19.4 に
+     * <p>1.19.4 のコンストラクタはパックの id を取らない。受け側も 1.19.4 に
      * {@code ServerCommonPacketListenerImpl} が無いので、{@code ServerPlayer} で受ける。
      */
     public static void resourcePackStatus(final ServerPlayer player, final int action) {
@@ -5711,7 +5711,7 @@ public final class PlayerEvents {
             return;
         }
 
-        // 1.20.2 の構築子はパックの id を取らない(1 つのパックだけを扱う。複数は 1.20.3 から)
+        // 1.20.2 のコンストラクタはパックの id を取らない(1 つのパックだけを扱う。複数は 1.20.3 から)
         new org.bukkit.event.player.PlayerResourcePackStatusEvent(player.getBukkitEntity(),
                 status).callEvent();
     }
@@ -5754,7 +5754,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        // 1.20.1 の Advancement は CraftBukkit の bukkit の欄を持つ(AdvancementHolder.toBukkit は 1.20.2 から)
+        // 1.20.1 の Advancement は CraftBukkit の bukkit のフィールドを持つ(AdvancementHolder.toBukkit は 1.20.2 から)
         return new com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent(
                 player.getBukkitEntity(), advancement.bukkit, criterionName).callEvent();
     }
@@ -5925,7 +5925,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        // 1.18.2 の構築子は使った手を取らない
+        // 1.18.2 のコンストラクタは使った手を取らない
         return new org.bukkit.event.player.PlayerArmorStandManipulateEvent(serverPlayer.getBukkitEntity(),
                 (org.bukkit.entity.ArmorStand) stand.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(held),
@@ -5951,7 +5951,7 @@ public final class PlayerEvents {
             return true;
         }
 
-        // 1.19.1 の構築子は使った手を取らない
+        // 1.19.1 のコンストラクタは使った手を取らない
         return new org.bukkit.event.player.PlayerArmorStandManipulateEvent(serverPlayer.getBukkitEntity(),
                 (org.bukkit.entity.ArmorStand) stand.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(held),
@@ -5966,7 +5966,7 @@ public final class PlayerEvents {
      * コマンドの一覧を送る直前。
      *
      * <p>Paper は消された名前を根から抜く。抜く口({@code removeCommand})が
-     * 1.18.2 の木に無いので、<b>出しているだけで反映はしていない。</b>
+     * 1.18.2 のツリーに無いので、<b>出しているだけで反映はしていない。</b>
      */
     public static void commandSend(final ServerPlayer player,
                                    final com.mojang.brigadier.tree.RootCommandNode<
@@ -5999,7 +5999,7 @@ public final class PlayerEvents {
      * コマンドの一覧を送る直前。
      *
      * <p>Paper は消された名前を根から抜く。抜く口({@code removeCommand})が
-     * 1.18.2 の木に無いので、<b>出しているだけで反映はしていない。</b>
+     * 1.18.2 のツリーに無いので、<b>出しているだけで反映はしていない。</b>
      */
     public static void commandSend(final ServerPlayer player,
                                    final com.mojang.brigadier.tree.RootCommandNode<
@@ -6032,7 +6032,7 @@ public final class PlayerEvents {
      * コマンドの一覧を送る直前。
      *
      * <p>Paper は消された名前を根から抜く。抜く口({@code removeCommand})が
-     * 1.20.6 の木に無いので、<b>出しているだけで反映はしていない。</b>
+     * 1.20.6 のツリーに無いので、<b>出しているだけで反映はしていない。</b>
      */
     public static void commandSend(final ServerPlayer player,
                                    final com.mojang.brigadier.tree.RootCommandNode<
@@ -6064,7 +6064,7 @@ public final class PlayerEvents {
      * コマンドの一覧を送る直前。
      *
      * <p>Paper は消された名前を根から抜く。抜く口({@code removeCommand})が
-     * 1.18.2 の木に無いので、<b>出しているだけで反映はしていない。</b>
+     * 1.18.2 のツリーに無いので、<b>出しているだけで反映はしていない。</b>
      *
      * <p>AsyncPlayerSendCommandsEvent は Paper-API に無いので出さない。
      */
@@ -6087,9 +6087,9 @@ public final class PlayerEvents {
 
 // PlayerEvents.commandSend @26.4.1..
     /**
-     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。木を組み終えて packet を送る直前。
-     * Paper は別スレッドで組んで 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
-     * 外された名前は木から消す。
+     * AsyncPlayerSendCommandsEvent と PlayerCommandSendEvent。ツリーを作り終えて packet を送る直前。
+     * Paper は別スレッドで作って 2 回発火するが、vanilla は同期なので 1 回(hasFiredAsync = false)。
+     * 外された名前はツリーから消す。
      *
      */
     public static void commandSend(final ServerPlayer player, final RootCommandNode<net.minecraft.commands.suggestions.SuggestionContext> root) {
@@ -6382,7 +6382,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // realAddress は Paper と同じく接続そのものの住所(プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -6456,7 +6456,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // realAddress は Paper と同じく接続そのものの住所(プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -6513,7 +6513,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // realAddress は Paper と同じく接続そのものの住所(プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -6573,7 +6573,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -6637,7 +6637,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@9c28dabcf src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:62)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -6701,7 +6701,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@bb5013d4e src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:71)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -6765,7 +6765,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@9e796c70a src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:72)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -6829,7 +6829,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@0e30dff4a src/main/java/net/minecraft/server/network/LoginListener.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.16.5): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -6894,7 +6894,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@ffe6e3ce7 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.17): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -6959,7 +6959,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@267054901 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.17.1): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7024,7 +7024,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@62e1ced1b src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -7088,7 +7088,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@6ea5bcff5 src/main/java/net/minecraft/server/network/ServerLoginPacketListenerImpl.java:66)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -7152,7 +7152,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@9ab4078f5 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.16.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7217,7 +7217,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@a3b9a785d src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.16.3): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7282,7 +7282,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@4be514f52 src/main/java/net/minecraft/server/LoginListener.java:45)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.16.4): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7347,7 +7347,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@c3c13878 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.14): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7412,7 +7412,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@58f5b531 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.14.1): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7477,7 +7477,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@35d7c2da src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.14.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7542,7 +7542,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@0ba76c16 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.14.3): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7607,7 +7607,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@528ae252 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.14.4): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7672,7 +7672,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@b30540d1 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.15): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7737,7 +7737,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@51eec28a src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.15.1): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7802,7 +7802,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@40e70e6a src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.15.2): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7867,7 +7867,7 @@ public final class PlayerEvents {
         // (読んだ位置: Paper-Server@ff20d906 src/main/java/net/minecraft/server/LoginListener.java:44)
         final String hostname = connection.getPacketListener()
                 instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl login ? login.hostname : "";
-        // realAddress は Paper と同じく接続そのものの住所(Connection.getRawAddress。プロキシを通すと address は転送された住所になる)。
+        // realAddress は Paper と同じく接続そのものの IP アドレス(Connection.getRawAddress。プロキシを通すと address は転送された IP アドレスになる)。
         // 読んだ位置(Paper 1.16.1): Paper-Server の HEAD:src/main/java/net/minecraft/server/players/PlayerList.java(canPlayerLogin)
         final java.net.InetAddress realAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
@@ -7954,7 +7954,7 @@ public final class PlayerEvents {
      * 持ち回りの入口、placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8044,7 +8044,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8133,7 +8133,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8223,7 +8223,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8315,7 +8315,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8406,7 +8406,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8497,7 +8497,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8589,7 +8589,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8681,7 +8681,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -8773,7 +8773,7 @@ public final class PlayerEvents {
      * (getPlayerForLogin)と placeNewPlayer の頭の {@link #playerLogin} の口が素通りになり、PlayerLoginEvent は
      * playerLogin が出す。
      *
-     * <p>結果の初期値は vanilla の判定。断る文の翻訳の鍵で KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
+     * <p>結果の初期値は vanilla の判定。断る文の翻訳のキーで KICK_BANNED / KICK_WHITELIST / KICK_FULL を選び、
      * 文は vanilla の文を入れる(Paper は満員とホワイトリストに spigot.yml の文を入れる)。プラグインが結果も文も
      * 変えなければ vanilla の文をそのまま返す。断れば返した文で vanilla の行が login の disconnect で切り、
      * 許せば vanilla が断る相手も先へ進む。
@@ -9569,10 +9569,10 @@ public final class PlayerEvents {
     }
 
 // PlayerEvents.loginKind @1.19..1.21.1
-    /** vanilla の canPlayerLogin が返した断る文の種類。翻訳の鍵で見分ける(vanilla の文でなければ KICK_OTHER)。 */
+    /** vanilla の canPlayerLogin が返した断る文の種類。翻訳のキーで見分ける(vanilla の文でなければ KICK_OTHER)。 */
     private static org.bukkit.event.player.PlayerLoginEvent.Result loginKind(
             final net.minecraft.network.chat.Component reason) {
-        // ProfileWhitelistVerifyEvent のプラグインが差し替えた文(vanilla の翻訳の鍵ではない)
+        // ProfileWhitelistVerifyEvent のプラグインが差し替えた文(vanilla の翻訳のキーではない)
         if (reason != null && reason == whitelistKickGiven) {
             return org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST;
         }
@@ -9589,10 +9589,10 @@ public final class PlayerEvents {
     }
 
 // PlayerEvents.loginKind @..1.18.2
-    /** vanilla の canPlayerLogin が返した断る文の種類。翻訳の鍵で見分ける(vanilla の文でなければ KICK_OTHER)。 */
+    /** vanilla の canPlayerLogin が返した断る文の種類。翻訳のキーで見分ける(vanilla の文でなければ KICK_OTHER)。 */
     private static org.bukkit.event.player.PlayerLoginEvent.Result loginKind(
             final net.minecraft.network.chat.Component reason) {
-        // ProfileWhitelistVerifyEvent のプラグインが差し替えた文(vanilla の翻訳の鍵ではない)
+        // ProfileWhitelistVerifyEvent のプラグインが差し替えた文(vanilla の翻訳のキーではない)
         if (reason != null && reason == whitelistKickGiven) {
             return org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST;
         }
@@ -9838,7 +9838,7 @@ public final class PlayerEvents {
                 ? net.minecraft.core.Direction.UP : hit.getDirection();
 
         // clicked は当てたブロック。Paper の BucketItem.use も hit の位置を渡す
-        // (読んだ位置: <Paper の作業場>/paper-head/src/main/java/net/minecraft/world/item/BucketItem.java:167)
+        // (読んだ位置: <Paper の作業ディレクトリ>/paper-head/src/main/java/net/minecraft/world/item/BucketItem.java:167)
         final net.minecraft.core.BlockPos clicked = hit == null ? pos : hit.getBlockPos();
 
         return !org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(
@@ -9950,7 +9950,7 @@ public final class PlayerEvents {
                 ? net.minecraft.core.Direction.UP : hit.getDirection();
 
         // clicked は当てたブロック。Paper の BucketItem.use も hit の位置を渡す
-        // (読んだ位置: <Paper の作業場>/paper-head/src/main/java/net/minecraft/world/item/BucketItem.java:167)
+        // (読んだ位置: <Paper の作業ディレクトリ>/paper-head/src/main/java/net/minecraft/world/item/BucketItem.java:167)
         final net.minecraft.core.BlockPos clicked = hit == null ? pos : hit.getBlockPos();
 
         // 1.14.3 の callPlayerBucketEmptyEvent は世界と置く位置を取らず、当てた位置と向きだけを取る
@@ -9993,7 +9993,7 @@ public final class PlayerEvents {
      * <p>差し替えた文({@code setMessage})と差し替えた本人({@code setPlayer})は
      * vanilla の行が持つので使っていない。
      *
-     * <p>1.19.4 の看板に裏表は無く、構築子も面を取らないので {@code front} は渡していない。
+     * <p>1.19.4 の看板に裏表は無く、コンストラクタも面を取らないので {@code front} は渡していない。
      */
     public static boolean signCommand(final net.minecraft.world.entity.player.Player player,
                                       final net.minecraft.world.level.block.entity.SignBlockEntity sign,
@@ -10022,8 +10022,8 @@ public final class PlayerEvents {
      * オンライン認証なら vanilla の認証のスレッド、平文とプロキシの問い合わせの答えならここで立てるスレッド
      * (「User Authenticator (Shifu) #n」)。Paper はどちらも認証のスレッドの溜まり(authenticatorPool)で出す。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値で vanilla の続き(startClientVerification)へ入り直し、false を返す。
@@ -10031,7 +10031,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.20.4):
-     *   patches/server/0175-Add-more-fields-to-AsyncPreLoginEvent.patch:46(構築子)、
+     *   patches/server/0175-Add-more-fields-to-AsyncPreLoginEvent.patch:46(コンストラクタ)、
      *   patches/server/0175-Add-more-fields-to-AsyncPreLoginEvent.patch:44(rawAddress)、
      *   patches/server/0176-Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/0176-Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -10074,9 +10074,9 @@ public final class PlayerEvents {
      * オンライン認証なら vanilla の認証のスレッド、平文とプロキシの問い合わせの答えならここで立てるスレッド
      * (「User Authenticator (Shifu) #n」)。Paper はどちらも認証のスレッドの溜まり(authenticatorPool)で出す。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, 転送の有無, プロフィール, hostname)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, 転送の有無, プロフィール, hostname)}。
      * 転送の有無は login の transferred。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値で vanilla の続き(startClientVerification)へ入り直し、false を返す。
@@ -10084,7 +10084,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.20.5):
-     *   patches/server/0179-Add-more-fields-to-AsyncPreLoginEvent.patch:46(構築子)、
+     *   patches/server/0179-Add-more-fields-to-AsyncPreLoginEvent.patch:46(コンストラクタ)、
      *   patches/server/0179-Add-more-fields-to-AsyncPreLoginEvent.patch:44(rawAddress)、
      *   patches/server/0180-Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/0180-Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -10127,9 +10127,9 @@ public final class PlayerEvents {
      * オンライン認証なら vanilla の認証のスレッド、平文とプロキシの問い合わせの答えならここで立てるスレッド
      * (「User Authenticator (Shifu) #n」)。Paper はどちらも認証のスレッドの溜まり(authenticatorPool)で出す。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, 転送の有無, プロフィール, hostname)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, 転送の有無, プロフィール, hostname)}。
      * 転送の有無は login の transferred。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値で vanilla の続き(startClientVerification)へ入り直し、false を返す。
@@ -10137,7 +10137,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.20.6):
-     *   patches/server/Add-more-fields-to-AsyncPreLoginEvent.patch:46(構築子)、
+     *   patches/server/Add-more-fields-to-AsyncPreLoginEvent.patch:46(コンストラクタ)、
      *   patches/server/Add-more-fields-to-AsyncPreLoginEvent.patch:44(rawAddress)、
      *   patches/server/Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -10180,9 +10180,9 @@ public final class PlayerEvents {
      * オンライン認証なら vanilla の認証のスレッド、平文とプロキシの問い合わせの答えならここで立てるスレッド
      * (「User Authenticator (Shifu) #n」)。Paper はどちらも認証のスレッドの溜まり(authenticatorPool)で出す。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, 転送の有無, プロフィール, hostname)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, 転送の有無, プロフィール, hostname)}。
      * 転送の有無は login の transferred。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値で vanilla の続き(startClientVerification)へ入り直し、false を返す。
@@ -10190,7 +10190,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置:
-     *   patches/server/0175-Add-more-fields-to-AsyncPreLoginEvent.patch:46(構築子)、
+     *   patches/server/0175-Add-more-fields-to-AsyncPreLoginEvent.patch:46(コンストラクタ)、
      *   patches/server/0175-Add-more-fields-to-AsyncPreLoginEvent.patch:44(rawAddress)、
      *   patches/server/0176-Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/0176-Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -10233,8 +10233,8 @@ public final class PlayerEvents {
      * オンライン認証なら vanilla の認証のスレッド、平文とプロキシの問い合わせの答えならここで立てるスレッド
      * (「User Authenticator (Shifu) #n」)。Paper はどちらも認証のスレッドの溜まり(authenticatorPool)で出す。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値で vanilla の続き(startClientVerification)へ入り直し、false を返す。
@@ -10242,7 +10242,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.20.2):
-     *   patches/server/0749-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0749-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0591-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0182-Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/0182-Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -10318,7 +10318,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -10457,7 +10457,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -10593,7 +10593,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11034,8 +11034,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11043,7 +11043,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.19.3):
-     *   patches/server/0785-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0785-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0613-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0184-Player.setPlayerProfile-API.patch:20(asBukkitMirror)、
      *   patches/server/0184-Player.setPlayerProfile-API.patch:25(complete(true))、
@@ -11063,7 +11063,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11167,8 +11167,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11176,7 +11176,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.19.4):
-     *   patches/server/Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -11196,7 +11196,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11300,8 +11300,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11309,7 +11309,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.20):
-     *   patches/server/0769-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0769-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0599-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0182-Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/0182-Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -11329,7 +11329,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11433,8 +11433,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11442,7 +11442,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.20.1):
-     *   patches/server/0764-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0764-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0597-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0182-Player.setPlayerProfile-API.patch:33(asBukkitMirror)、
      *   patches/server/0182-Player.setPlayerProfile-API.patch:38(complete(true))、
@@ -11462,7 +11462,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.channel.remoteAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11566,8 +11566,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11575,7 +11575,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.19.2):
-     *   patches/server/0796-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0796-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0621-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0183-Player.setPlayerProfile-API.patch:20(asBukkitMirror)、
      *   patches/server/0183-Player.setPlayerProfile-API.patch:25(complete(true))、
@@ -11595,7 +11595,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11699,8 +11699,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11708,7 +11708,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.18.2):
-     *   patches/server/Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
      *   patches/server/Player.setPlayerProfile-API.patch:22(complete(true))、
@@ -11728,7 +11728,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11835,8 +11835,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11844,7 +11844,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.19):
-     *   patches/server/0832-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0832-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0637-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0181-Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
      *   patches/server/0181-Player.setPlayerProfile-API.patch:22(complete(true))、
@@ -11864,7 +11864,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -11971,8 +11971,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlibCopy} で写した値を login の gameProfile に入れる。
@@ -11980,7 +11980,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.19.1):
-     *   patches/server/0831-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0831-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0636-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0181-Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
      *   patches/server/0181-Player.setPlayerProfile-API.patch:22(complete(true))、
@@ -12000,7 +12000,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -12107,8 +12107,8 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール, hostname)}。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール, hostname)}。
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、hostname は PlayerLoginEvent と同じ値、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -12116,7 +12116,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.18.1):
-     *   patches/server/0851-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(構築子)、
+     *   patches/server/0851-Added-getHostname-to-AsyncPlayerPreLoginEvent.patch:16(コンストラクタ)、
      *   patches/server/0648-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0184-Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
      *   patches/server/0184-Player.setPlayerProfile-API.patch:23(complete(true))、
@@ -12136,7 +12136,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -12243,9 +12243,9 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール)}。
      * このバージョンの API に hostname は無い。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -12253,7 +12253,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.16.5):
-     *   Spigot-Server-Patches/0725-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(構築子)、
+     *   Spigot-Server-Patches/0725-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(コンストラクタ)、
      *   Spigot-Server-Patches/0725-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   Spigot-Server-Patches/0199-Player.setPlayerProfile-API.patch:26(asBukkitMirror)、
      *   Spigot-Server-Patches/0199-Player.setPlayerProfile-API.patch:32(complete(true))、
@@ -12273,7 +12273,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -12377,9 +12377,9 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール)}。
      * このバージョンの API に hostname は無い。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -12387,7 +12387,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.17):
-     *   patches/server/0677-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(構築子)、
+     *   patches/server/0677-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(コンストラクタ)、
      *   patches/server/0677-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0186-Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
      *   patches/server/0186-Player.setPlayerProfile-API.patch:23(complete(true))、
@@ -12407,7 +12407,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -12511,9 +12511,9 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール)}。
      * このバージョンの API に hostname は無い。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -12521,7 +12521,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.17.1):
-     *   patches/server/0672-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(構築子)、
+     *   patches/server/0672-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(コンストラクタ)、
      *   patches/server/0672-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0186-Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
      *   patches/server/0186-Player.setPlayerProfile-API.patch:23(complete(true))、
@@ -12541,7 +12541,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -12645,9 +12645,9 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, rawAddress, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, rawAddress, UUID, プロフィール)}。
      * このバージョンの API に hostname は無い。
-     * rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)、
+     * rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)、
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
      * 欠けを埋め、{@code asAuthlib} で取り出した値(写さない)を login の gameProfile に入れる。
@@ -12655,7 +12655,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.18):
-     *   patches/server/0652-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(構築子)、
+     *   patches/server/0652-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:22(コンストラクタ)、
      *   patches/server/0652-Add-raw-address-to-AsyncPlayerPreLoginEvent.patch:15(rawAddress)、
      *   patches/server/0184-Player.setPlayerProfile-API.patch:17(asBukkitMirror)、
      *   patches/server/0184-Player.setPlayerProfile-API.patch:23(complete(true))、
@@ -12675,7 +12675,7 @@ public final class PlayerEvents {
                 connection.getRemoteAddress() instanceof java.net.InetSocketAddress socket
                         && socket.getAddress() != null
                         ? socket.getAddress() : java.net.InetAddress.getLoopbackAddress();
-        // rawAddress は接続そのものの住所(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
+        // rawAddress は接続そのものの IP アドレス(プロキシの転送で差し替わる前)。PlayerLoginEvent の realAddress と同じ取り方
         final java.net.InetAddress rawAddress =
                 connection.getRawAddress() instanceof java.net.InetSocketAddress real
                         && real.getAddress() != null
@@ -12779,7 +12779,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -12788,7 +12788,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.16.2):
-     *   Spigot-Server-Patches/0201-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0201-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0202-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0202-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0202-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -12906,7 +12906,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -12915,7 +12915,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.16.3):
-     *   Spigot-Server-Patches/0199-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0199-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0200-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0200-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0200-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13033,7 +13033,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13042,7 +13042,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.16.4):
-     *   Spigot-Server-Patches/0198-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0198-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0199-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0199-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0199-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13160,7 +13160,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13169,7 +13169,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.14):
-     *   Spigot-Server-Patches/0210-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0210-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0211-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0211-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0211-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13287,7 +13287,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13296,7 +13296,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置:
-     *   Spigot-Server-Patches/0211-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0211-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0212-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0212-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0212-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13414,7 +13414,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13423,7 +13423,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.14.3):
-     *   Spigot-Server-Patches/0209-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0209-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0210-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0210-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0210-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13541,7 +13541,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13550,7 +13550,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.14.4):
-     *   Spigot-Server-Patches/0208-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0208-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0209-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0209-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0209-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13668,7 +13668,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13677,7 +13677,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置:
-     *   Spigot-Server-Patches/0205-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0205-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0206-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0206-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0206-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13795,7 +13795,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13804,7 +13804,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.15.2):
-     *   Spigot-Server-Patches/0203-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0203-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0204-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0204-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0204-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -13922,7 +13922,7 @@ public final class PlayerEvents {
      * {@code PlayerLoginEvent} で参加を断る。呼ばれるのは {@link #preLoginDeferred} が立てた
      * スレッド(「User Authenticator (Shifu) #n」)で、主スレッドではない。
      *
-     * <p>作り方は Paper と同じにする。構築子は {@code (名前, 住所, UUID, プロフィール)}。
+     * <p>作り方は Paper と同じにする。コンストラクタは {@code (名前, IP アドレス, UUID, プロフィール)}。
      * このバージョンの API に rawAddress と hostname は無い。
      * プロフィールは login のプロフィールの mirror({@code CraftPlayerProfile.asBukkitMirror})。
      * 発火のあとプロフィールを読み戻し、プラグインが名前・UUID・プロパティを変えていたら {@code complete(true)} で
@@ -13931,7 +13931,7 @@ public final class PlayerEvents {
      * {@code complete(true)} は Paper と同じく、プラグインが変えていなくても通す。それで値が変われば、変えられたときと
      * 同じに扱う。どれも変わらなければ vanilla のプロフィールのまま進む。
      * 読んだ位置(Paper 1.16.1):
-     *   Spigot-Server-Patches/0201-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(構築子)、
+     *   Spigot-Server-Patches/0201-Ability-to-change-PlayerProfile-in-AsyncPreLoginEven.patch:35(コンストラクタ)、
      *   Spigot-Server-Patches/0202-Player.setPlayerProfile-API.patch:39(asBukkitMirror)、
      *   Spigot-Server-Patches/0202-Player.setPlayerProfile-API.patch:45(complete(true))、
      *   Spigot-Server-Patches/0202-Player.setPlayerProfile-API.patch:46(読み戻し)
@@ -14129,7 +14129,7 @@ public final class PlayerEvents {
     /**
      * PlayerUseUnknownEntityEvent。相手が見つからないまま触ったとき。
      *
-     * <p>1.19.4 の構築子は触った位置を取らない。
+     * <p>1.19.4 のコンストラクタは触った位置を取らない。
      */
     public static void useUnknownEntity(final ServerPlayer player,
                                         final net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
@@ -14149,7 +14149,7 @@ public final class PlayerEvents {
     /**
      * PlayerUseUnknownEntityEvent。相手が見つからないまま触ったとき。
      *
-     * <p>1.20 の構築子は触った位置を取らない。
+     * <p>1.20 のコンストラクタは触った位置を取らない。
      */
     public static void useUnknownEntity(final ServerPlayer player,
                                         final net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
@@ -14169,7 +14169,7 @@ public final class PlayerEvents {
     /**
      * PlayerUseUnknownEntityEvent。相手が見つからないまま触ったとき。
      *
-     * <p>1.19.4 の構築子は触った位置を取らない。
+     * <p>1.19.4 のコンストラクタは触った位置を取らない。
      */
     public static void useUnknownEntity(final ServerPlayer player,
                                         final net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
@@ -14193,10 +14193,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14233,10 +14233,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14272,10 +14272,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
      * 揃えないので、Paper では新しいプレイヤーが乱数の向きで出る。
@@ -14309,10 +14309,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14348,10 +14348,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14387,10 +14387,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14426,10 +14426,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14465,10 +14465,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14504,10 +14504,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14543,10 +14543,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14582,10 +14582,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14621,10 +14621,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14660,10 +14660,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14699,10 +14699,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14738,10 +14738,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14777,10 +14777,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14816,10 +14816,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14855,10 +14855,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code getYRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡すが、Paper の moveTo は頭の向きも体の向きに
      * 揃えるので、渡す yaw は体の向きと同じになる。
@@ -14894,10 +14894,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code yRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
      * 揃えないので、Paper では新しいプレイヤーが乱数の向きで出る。
@@ -14930,10 +14930,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code yRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * PlayerInitialSpawnEvent には Paper も体の向き(yRot)を渡す。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
@@ -14970,10 +14970,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code yRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * PlayerInitialSpawnEvent には Paper も体の向き(yRot)を渡す。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
@@ -15011,10 +15011,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code yRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * PlayerInitialSpawnEvent には Paper も体の向き(yRot)を渡す。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
@@ -15052,10 +15052,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code yRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * PlayerInitialSpawnEvent には Paper も体の向き(yRot)を渡す。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
@@ -15093,10 +15093,10 @@ public final class PlayerEvents {
      *
      * <p>世界をまたぐ差し替えには対応していない。vanilla の
      * {@code setServerLevel} はもう済んでいて、そこを戻すと
-     * 木の中の並びが変わる。
+     * ツリーの中の並びが変わる。
      *
      * <p>場所の yaw は頭の向き({@code getLocation} の yaw)ではなく体の向き({@code yRot})にする。新しいプレイヤー
-     * (保存データ無し)は頭の向きが LivingEntity の構築子の乱数のまま残っていて、変えられていなくても書き戻すと
+     * (保存データ無し)は頭の向きが LivingEntity のコンストラクタの乱数のまま残っていて、変えられていなくても書き戻すと
      * 体の向きが変わり、登録があるだけで vanilla と違う向きになっていた。
      * PlayerInitialSpawnEvent には Paper も体の向き(yRot)を渡す。
      * Paper は PlayerSpawnLocationEvent に getLocation を渡して体の向きへ書き戻し、Paper の moveTo は頭の向きを
@@ -15336,7 +15336,7 @@ public final class PlayerEvents {
     }
 
 // PlayerEvents.moveToSpawn @..1.14.4
-    /** 参加の位置を差し替える。Paper 1.14.4 と同じく欄に直に入れる。別の世界への差し替えは通さない。 */
+    /** 参加の位置を差し替える。Paper 1.14.4 と同じくフィールドに直に入れる。別の世界への差し替えは通さない。 */
     private static void moveToSpawn(final ServerPlayer player, final org.bukkit.Location to) {
         if (to == null || to.getWorld() != player.getBukkitEntity().getWorld()) {
             return;
@@ -17356,7 +17356,7 @@ public final class PlayerEvents {
 // PlayerEvents.asyncTabComplete @26.3..
     /**
      * AsyncTabCompleteEvent。補完の要求が届いた直後(受信の担い手の上)。プラグインが答えを出したら
-     * Paper と同じく補完を組んで AsyncPlayerSendSuggestionsEvent を出して送る。
+     * Paper と同じく補完を作って AsyncPlayerSendSuggestionsEvent を出して送る。
      *
      * <p>読んだ位置(Paper 26.3): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
      *   (callAndHandleAsyncTabCompleteEvent)
@@ -17419,7 +17419,7 @@ public final class PlayerEvents {
 // PlayerEvents.asyncTabComplete @1.21.3..26.2
     /**
      * AsyncTabCompleteEvent。補完の要求が届いた直後、main へ渡す前(受信の担い手の上)。main で呼び直された
-     * ときは出さずに通す。プラグインが答えを出したら Paper と同じく補完を組んで
+     * ときは出さずに通す。プラグインが答えを出したら Paper と同じく補完を作って
      * AsyncPlayerSendSuggestionsEvent を出して送る。
      *
      * <p>読んだ位置(Paper 26.2): paper-server patches/sources/net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch
@@ -18768,7 +18768,7 @@ public final class PlayerEvents {
 // PlayerEvents.clientOptions @1.21.3..
     /**
      * PlayerClientOptionsChangeEvent・PlayerChangedMainHandEvent・PlayerLocaleChangeEvent。クライアントの設定を
-     * 書き換える直前。ログインのとき(構築子から呼ばれ、接続がまだ無い)は出さない(Paper と同じ)。
+     * 書き換える直前。ログインのとき(コンストラクタから呼ばれ、接続がまだ無い)は出さない(Paper と同じ)。
      *
      */
     public static void clientOptions(final ServerPlayer player, final net.minecraft.server.level.ClientInformation information,
@@ -20876,7 +20876,7 @@ public final class PlayerEvents {
 // PlayerEvents.SpawnPrepare @1.21.9..
     /** 参加の位置を決めるタスク(PrepareSpawnTask)ごとの控え。 */
     private static final class SpawnPrepare {
-        /** 設定の相手。相手がタスクを持つので弱い参照にする(強い参照だと WeakHashMap の鍵が消えない)。 */
+        /** 設定の相手。相手がタスクを持つので弱い参照にする(強い参照だと WeakHashMap のキーが消えない)。 */
         private java.lang.ref.WeakReference<ServerConfigurationPacketListenerImpl> listener;
         private com.mojang.authlib.GameProfile profile;
         private boolean newPlayer;
@@ -20919,10 +20919,10 @@ public final class PlayerEvents {
      * PlayerSpawnLocationEvent と AsyncPlayerSpawnLocationEvent。出る位置が決まり、まわりのチャンクを読む前(Paper と同じ位置)。
      * Spigot の方を先に主スレッドで、Paper の方をそのあと設定フェーズのスレッドで出し、終わるまで待つ(Paper と同じ)。
      * 位置が変わったら true を返し、呼ぶ側は {@link #spawnMoved} の位置で Preparing を作り直す
-     * (vanilla の Preparing の欄は final なので。Paper は final を外して書き換える)。作り直しのぶん 1 tick 遅れる。
+     * (vanilla の Preparing のフィールドは final なので。Paper は final を外して書き換える)。作り直しのぶん 1 tick 遅れる。
      *
-     * <p>Spigot の方に渡すプレイヤーは、Paper と同じく主世界に作った ServerPlayer。Paper はそれを参加するプレイヤーに使い回すが、
-     * Shifu は使い回さない(vanilla は spawn で作り直し、使い回すには final の欄を書き換える)。
+     * <p>Spigot の方に渡すプレイヤーは、Paper と同じくオーバーワールドに作った ServerPlayer。Paper はそれを参加するプレイヤーに使い回すが、
+     * Shifu は使い回さない(vanilla は spawn で作り直し、使い回すには final のフィールドを書き換える)。
      * このイベントで持ったプレイヤーは、参加したプレイヤーとは別のものになる。
      *
      *
