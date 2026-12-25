@@ -4,28 +4,39 @@ Fabric の MOD と Bukkit / Paper のプラグインを同時に動かす Minecr
 
 名前は「紙(Paper)」と「布(Fabric)」から。
 
-Lithium や Carpet のような Fabric MOD と、WorldEdit や EssentialsX のような Bukkit
+Lithium や Carpet のような Fabric MOD と、CoreProtect や EssentialsX のような Bukkit
 プラグインを、1 つのサーバーに入れて同時に使える。ゲームの中身は逆コンパイルした
-vanilla そのままで、プラグインを入れていなければ処理順まで vanilla と同じになる。
+vanilla そのままで、プラグインを入れていなければ処理順まで vanilla と一致する。
 
 ## 対応バージョン
 
 検証段階。Paper の正式版がある 45 のバージョン(1.14〜26.4.1)を、1 つのブランチで管理している。
-Paper の無い 1.16、1.20.3、1.21.2、26.1 は対象にしていない。
+Paper の無い 1.16、1.20.3、1.21.2、26.1 は対象外。
 
-| Minecraft | 試した Java | MOD の名前空間 |
+| MCバージョン | 検証に使った Java | MOD の名前空間 |
 |---|---|---|
 | 26.1.1、26.1.2、26.2、26.3、26.4.1 | 25 | mojmap(26.1 で難読化が無くなった) |
 | 1.21.3〜1.21.11 の 9 バージョン | 25 | intermediary |
 | 1.14〜1.21.1 の 31 バージョン | 22 | intermediary |
 
-設定の項目と既定値はバージョンによって違う。設定の説明、設計、測った数字、vanilla との差は、以前のバージョンごとのブランチ
-`ver/<バージョン>` の `README.md` と `docs/` にある(例: [ver/26.3 の README](https://github.com/TMCJapan/ShifuMC/blob/ver/26.3/README.md))。
+使い方、設定、バージョンごとの結果は、以前のバージョンごとのブランチ `ver/<バージョン>` の次の文書にある。設定の項目と既定値はバージョンごとに違う。
 `ver/<バージョン>` は 26.3 までで、更新は止めている。
+
+| | |
+|---|---|
+| `README.md` | 使い方と設定 |
+| `docs/ARCHITECTURE.md` | アーキテクチャと選定理由 |
+| `docs/STATUS.md` | 検証結果、Paper と差異がある箇所 |
+| `docs/VANILLA-PARITY.md` | vanilla との差 |
+| `docs/FOUNDATION-OPTIONS.md` | 土台の選択肢と選定理由 |
+
+例: [ver/26.3 の README](https://github.com/TMCJapan/ShifuMC/blob/ver/26.3/README.md)
+
+PR は `main` に出す。
 
 ## 配布物
 
-[Releases](https://github.com/TMCJapan/ShifuMC/releases) に、全バージョンの分を 1 つのリリースにまとめて置いている。0.2.0 は 26.3 までの 44 バージョンで、26.4.1 はまだ無い。
+[Releases](https://github.com/TMCJapan/ShifuMC/releases) に、すべてのバージョンの分を 1 つのリリースにまとめて置いている。0.2.0 は 26.3 までの 44 バージョンで、26.4.1 はまだ無い。
 使うバージョンの `shifu-<バージョン>.jar`(起動側)と `shifu-server-<バージョン>.jar`(サーバー本体)を落として、空のフォルダに置く。
 
 ```
@@ -33,10 +44,10 @@ java -jar shifu-<バージョン>.jar nogui
 ```
 
 起動側(`shifu.jar`)は Java 21 向けにビルドしている。サーバーは `shifu.jar` を動かした Java で
-動くので、古いバージョンも Java 21 以上で動かす。
+動くので、古いバージョンでも Java 21 以上で動かす。
 
-Minecraft のサーバー本体は入っていない。初回の起動時に Mojang の公式 server.jar を
-取ってきて、手元で組み立てる。
+Minecraft のサーバー本体は入っていない。
+初回の起動時に Mojang の公式 server.jar をDLして、ローカルで合成する。
 
 ## 構成
 
@@ -48,7 +59,7 @@ Minecraft のサーバー本体は入っていない。初回の起動時に Moj
 | `tools/shifu.py`、`tools/rules/` | rule を当てるツールと、その試験 |
 | `tools/make/` | 作業ディレクトリの用意から jar までのスクリプト |
 
-## コンパイルする
+## ビルド
 
 Windows の Git Bash でビルドする。Python 3.11 以上と、JDK 17、21、25 が要る。1.16.5 以前は JDK 8 も要る。
 
@@ -77,6 +88,3 @@ PR では、作業ディレクトリの作り方が違う 7 バージョンの�
 ## ライセンス
 
 GPLv3。Paper (Bukkit / CraftBukkit / Spigot 由来) のライセンスを継承する。
-
-Minecraft のバイナリは配布物に含まない。実行時に Mojang の公式 server.jar を取得して、
-ユーザーのマシン上で合成する。Paper 由来のコードはサーバーの jar に入る(GPLv3)。

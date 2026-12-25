@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, unify]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -101,8 +101,7 @@ jobs:
   # 作業ディレクトリの作り方が違うものから 1 つずつ選んだ 7 本。全バージョンはリリースのときにビルドする。
   server:
     name: サーバー
-    # unify への push でもビルドするのは、main に入れる前に runner で動くかを見るため。main に入れたら外す
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/unify'
+    if: github.event_name == 'pull_request'
     uses: ./.github/workflows/build.yml
     with:
       versions: '["1.14", "1.16.5", "1.18.2", "1.20.1", "1.20.6", "1.21.4", "26.4.1"]'
